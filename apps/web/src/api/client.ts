@@ -1,0 +1,81 @@
+import type { KillSwitchMode, Lang, LlmProviderId, ProviderStatus, SessionSnapshot, SpeechProviderId, TurnResult } from '../types.ts';
+
+async function jsonFetch<T>(url: string, init: RequestInit = {}, operatorToken?: string): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.body !== undefined && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+  if (operatorToken) {
+    headers.set('x-operator-token', operatorToken);
+  }
+  const res = await fetch(url, { ...init, headers });
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) {
+    const msg = typeof data.message === 'string' ? data.message : typeof data.error === 'string' ? data.error : `HTTP ${res.status}`;
+    const err = new Error(msg) as Error & { code?: string; envVar?: string; status?: number };
+    err.code = typeof data.code === 'string' ? data.code : typeof data.error === 'string' ? data.error : undefined;
+    err.envVar = typeof data.envVar === 'string' ? data.envVar : undefined;
+    err.status = res.status;
+    throw err;
+  }
+  return data as T;
+}
+
+export const api = {
+  health: () => jsonFetch<Record<string, unknown>>('/api/health'),
+  providers: () => jsonFetch<ProviderStatus>('/api/providers'),
+  customers: () => jsonFetch<{ provenance: Record<string, unknown>; unknownLine: string; customers: unknown[] }>('/api/bank/customers'),
+  kbChunks: () => jsonFetch<{ provenance: Record<string, unknown>; chunks: unknown[] }>('/api/kb/chunks'),
+  startCall: (body: { callerLine: string; lang?: Lang; condition?: 'clean' | 'telephony_8khz_g711'; synthesizeGreeting?: boolean }) =>
+    jsonFetch<{ snapshot: SessionSnapshot; greeting: string; tts?: TurnResult['tts']; ttsError?: TurnResult['ttsError'] }>('/api/call/start', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  sendUtterance: (sessionId: string, body: { text: string; vadMs?: number; synthesizeTts?: boolean }) =>
+    jsonFetch<TurnResult>(`/api/call/${sessionId}/utterance`, { method: 'POST', body: JSON.stringify(body) }),
+  sendAudio: (sessionId: string, body: { audioBase64: string; vadMs?: number; synthesizeTts?: boolean }) =>
+    jsonFetch<TurnResult>(`/api/call/${sessionId}/audio`, { method: 'POST', body: JSON.stringify(body) }),
+  sendKeypad: (sessionId: string, digits: string, synthesizeTts = true) =>
+    jsonFetch<TurnResult>(`/api/call/${sessionId}/keypad`, {
+      method: 'POST',
+      body: JSON.stringify({ digits, synthesizeTts }),
+    }),
+  bargeIn: (sessionId: string, stopLatencyMs = 250) =>
+    jsonFetch<SessionSnapshot>(`/api/call/${sessionId}/barge-in`, {
+      method: 'POST',
+      body: JSON.stringify({ stopLatencyMs }),
+    }),
+  setLanguage: (sessionId: string, lang: Lang) =>
+    jsonFetch<SessionSnapshot>(`/api/call/${sessionId}/language`, {
+      method: 'POST',
+      body: JSON.stringify({ lang }),
+    }),
+  callState: (sessionId: string) => jsonFetch<SessionSnapshot>(`/api/call/${sessionId}/state`),
+  retryTts: (sessionId: string, text: string) =>
+    jsonFetch<{ tts?: TurnResult['tts'] }>(`/api/call/${sessionId}/tts`, {
+      method: 'POST',
+      body: JSON.stringify({ text }),
+    }),
+
+  // Operator-authenticated endpoints
+  setProviders: (body: { speechProviderId?: SpeechProviderId; llmProviderId?: LlmProviderId }, opToken: string) =>
+    jsonFetch<ProviderStatus>('/api/providers/config', { method: 'POST', body: JSON.stringify(body) }, opToken),
+  resetBank: (opToken: string) =>
+    jsonFetch<{ ok: boolean }>('/api/bank/reset', { method: 'POST', body: '{}' }, opToken),
+  setKillSwitch: (mode: KillSwitchMode, opToken: string) =>
+    jsonFetch<{ ok: boolean; killSwitch: KillSwitchMode }>('/api/kill-switch', { method: 'POST', body: JSON.stringify({ mode }) }, opToken),
+  auditEntries: (limit = 100) => jsonFetch<{ total: number; entries: unknown[]; checkpoints: unknown[] }>(`/api/audit/entries?limit=${limit}`),
+  auditVerify: () => jsonFetch<Record<string, unknown>>('/api/audit/verify'),
+  anchorNow: (opToken: string) => jsonFetch<Record<string, unknown>>('/api/audit/anchor', { method: 'POST', body: '{}' }, opToken),
+  simulateTamper: (opToken: string) => jsonFetch<Record<string, unknown>>('/api/audit/simulate-tamper', { method: 'POST', body: '{}' }, opToken),
+  friction: () => jsonFetch<{ summary: Record<string, unknown>; interactions: unknown[]; latencySpans: unknown[] }>('/api/friction'),
+  dpdpErase: (customerId: string, opToken?: string, sessionId?: string) =>
+    jsonFetch<{ ok: boolean; erasedRows: number }>(
+      `/api/privacy/customer/${customerId}`,
+      {
+        method: 'DELETE',
+        headers: sessionId ? { 'x-session-id': sessionId } : undefined,
+      },
+      opToken,
+    ),
+};
