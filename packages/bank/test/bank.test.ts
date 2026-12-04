@@ -1,0 +1,202 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import ExcelJS from 'exceljs';
+import {
+  MemoryMockBank,
+  SqliteMockBank,
+  loadExcelWorkbook,
+  mapAccountToDebitCard,
+  SYNTHETIC_CUSTOMERS,
+} from '../src/index.ts';
+
+test('account-to-debit-card mapping matches UC3 data dictionary', () => {
+  assert.equal(mapAccountToDebitCard('BSBDA'), 'RuPay Classic');
+  assert.equal(mapAccountToDebitCard('Vikaas'), 'RuPay Classic');
+  assert.equal(mapAccountToDebitCard('Digital'), 'RuPay Platinum');
+  assert.equal(mapAccountToDebitCard('Value'), 'Visa Gold');
+  assert.equal(mapAccountToDebitCard('Platinum'), 'Platinum Debit Card');
+  assert.equal(mapAccountToDebitCard('Royale'), 'Royale Debit Card');
+});
+
+test('loadExcelWorkbook parses official UC3 Customer_Master + Last_5_Transactions schema', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-bank-'));
+  const xlsxPath = path.join(tmpDir, 'uc3-sample.xlsx');
+  try {
+    const wb = new ExcelJS.Workbook();
+    const cm = wb.addWorksheet('Customer_Master');
+    cm.addRow([
+      'CIF ID', 'Name', 'Mobile Number',
+      'Savings Account 1 Number', 'Savings Account 1 Type', 'Savings Account 1 Balance',
+      'Savings Account 2 Number', 'Savings Account 2 Type', 'Savings Account 2 Balance',
+      'Savings Account 3 Number', 'Savings Account 3 Type', 'Savings Account 3 Balance',
+      'FD Balance', 'FD Interest Rate', 'FD Maturity Date',
+      'Loan Balance', 'EMI Amount', 'EMIs Paid', 'EMIs Left', 'EMI Due Date',
+      'Debit Card Last 4', 'ECOM Status', 'POS Status', 'ATM Status',
+      'Credit Card Last 4', 'Credit Card Type', 'Outstanding', 'Credit Limit', 'Due Date', 'Bill Date',
+    ]);
+    cm.addRow([
+      'CIF101', 'Kavita Sharma', '9829011122',
+      'AU1000011234', 'Royale', 250000,
+      'AU1000015678', 'BSBDA', 1500,
+      'AU1000019999', 'Digital', 18000,
+      500000, 7.5, '20 Apr 2027',
+      null, null, null, null, null,
+      '4411', 'ON', 'ON', 'OFF',
+      '8822', 'Zenith', 14200, 100000, '15 Dec 2026', '25 Nov 2026',
+    ]);
+    cm.addRow([
+      'CIF102', 'Arjun Rao', '+919829022233',
+      'AU2000017777', 'Vikaas', 12000,
+      null, null, null,
+      null, null, null,
+      null, null, null,
+      240000, 9500, 10, 26, '5 Dec 2026',
+      '6655', 'OFF', 'ON', 'ON',
+      null, null, null, null, null, null,
+    ]);
+
+    const tx = wb.addWorksheet('Last_5_Transactions');
+    tx.addRow(['Account Number', 'Date', 'Description', 'Credit/Debit', 'Amount']);
+    tx.addRow(['AU1000011234', '2026-12-03', 'ECOM-AIRLINES', 'Debit', 19200]);
+    tx.addRow(['AU2000017777', '2026-12-01', 'NEFT-CREDIT', 'Credit', 32000]);
+
+    await wb.xlsx.writeFile(xlsxPath);
+
+    const loaded = await loadExcelWorkbook(xlsxPath);
+    assert.equal(loaded.provenance.sourceKind, 'OFFICIAL_UC3_EXCEL');
+    assert.equal(loaded.provenance.label, 'SIMULATED');
+    assert.equal(loaded.customers.length, 2);
+    assert.equal(loaded.provenance.transactionCount, 2);
+    assert.equal(loaded.provenance.demoSlots.CUST_A, 'CIF101');
+    assert.equal(loaded.provenance.demoSlots.CUST_B, 'CIF101');
+    assert.equal(loaded.provenance.demoSlots.CUST_C, 'CIF102');
+
+    const kavita = loaded.customers[0];
+    assert.equal(kavita.mobile, '+919829011122');
+    assert.equal(kavita.savingsAccounts.length, 3);
+    assert.equal(kavita.cards[0].variant, 'Royale Debit Card');
+    assert.equal(kavita.cards[0].atm, false);
+    assert.equal(kavita.cards[0].ecom, true);
+    assert.equal(kavita.cards[1].last4, '8822');
+    assert.equal(kavita.txns[0].dir, 'DR');
+
+    const sqliteBank = new SqliteMockBank(':memory:');
+    sqliteBank.loadDataset(loaded.customers, loaded.provenance);
+    const readSav = (await sqliteBank.read({
+      idemKey: 'R1',
+      op: 'read_balance',
+      customerId: 'CIF101',
+      account: 'savings',
+      accountLast4: '5678',
+    })) as { status: string; data: { amount: number; accountType: string } };
+    assert.equal(readSav.status, 'COMMITTED');
+    assert.equal(readSav.data.amount, 1500);
+    assert.equal(readSav.data.accountType, 'BSBDA');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('SqliteMockBank enforces idempotency and terminal PERM_BLOCKED state', async () => {
+  const bank = new SqliteMockBank(':memory:');
+  assert.equal(bank.getProvenance().sourceKind, 'SYNTHETIC_SEED');
+
+  const r1 = (await bank.card({ idemKey: 'K1', op: 'block_perm', cardId: 'A-debit', customerId: 'C001' })) as {
+    status: string;
+    ref: string;
+  };
+  assert.equal(r1.status, 'COMMITTED');
+  assert.match(r1.ref, /^BNK-[0-9A-F]{10}$/);
+
+  const r1Dup = (await bank.card({ idemKey: 'K1', op: 'block_perm', cardId: 'A-debit', customerId: 'C001' })) as {
+    status: string;
+    ref: string;
+  };
+  assert.equal(r1Dup.status, 'ALREADY_APPLIED');
+  assert.equal(r1Dup.ref, r1.ref);
+
+  const rUnblock = (await bank.card({ idemKey: 'K2', op: 'unblock', cardId: 'A-debit', customerId: 'C001' })) as {
+    status: string;
+    code: string;
+  };
+  assert.equal(rUnblock.status, 'REJECTED');
+  assert.equal(rUnblock.code, 'CARD_PERMANENTLY_BLOCKED');
+
+  const rChan = (await bank.card({
+    idemKey: 'K3',
+    op: 'channel_off',
+    cardId: 'A-debit',
+    customerId: 'C001',
+    channel: 'ecom',
+  })) as { status: string; code: string };
+  assert.equal(rChan.status, 'REJECTED');
+  assert.equal(rChan.code, 'CARD_PERMANENTLY_BLOCKED');
+});
+
+test('MemoryMockBank multi-savings-account read reports ambiguity when accountLast4 omitted', async () => {
+  const bank = new MemoryMockBank(SYNTHETIC_CUSTOMERS);
+  const res = (await bank.read({
+    idemKey: 'R-MULTI',
+    op: 'read_balance',
+    customerId: 'C004',
+    account: 'savings',
+  })) as { status: string; data: { ambiguous: boolean; accounts: unknown[] } };
+  assert.equal(res.status, 'COMMITTED');
+  assert.equal(res.data.ambiguous, true);
+  assert.equal(res.data.accounts.length, 2);
+});
+
+test('no-op ALREADY_APPLIED responses are cached in idempotency ledger and replay original ref', async () => {
+  const sqliteBank = new SqliteMockBank(':memory:');
+  const memBank = new MemoryMockBank(SYNTHETIC_CUSTOMERS);
+  for (const bank of [sqliteBank, memBank]) {
+    const r1 = (await bank.card({
+      idemKey: 'K-NOOP',
+      op: 'channel_on',
+      cardId: 'A-debit',
+      customerId: 'C001',
+      channel: 'ecom',
+    })) as { status: string; ref: string };
+    assert.equal(r1.status, 'ALREADY_APPLIED');
+    assert.ok(r1.ref);
+
+    // Disable ecom using a second key, then replay K-NOOP — must NOT re-enable ecom!
+    await bank.card({ idemKey: 'K-OFF', op: 'channel_off', cardId: 'A-debit', customerId: 'C001', channel: 'ecom' });
+    const replay = (await bank.card({
+      idemKey: 'K-NOOP',
+      op: 'channel_on',
+      cardId: 'A-debit',
+      customerId: 'C001',
+      channel: 'ecom',
+    })) as { status: string; ref: string };
+    assert.equal(replay.status, 'ALREADY_APPLIED');
+    assert.equal(replay.ref, r1.ref);
+
+    const statusCheck = (await bank.status('K-NOOP')) as { status: string; ref: string };
+    assert.equal(statusCheck.status, 'ALREADY_APPLIED');
+    assert.equal(statusCheck.ref, r1.ref);
+  }
+});
+
+test('missing FD rate stays null (never invented as 0) and ambiguous last-4 txns are skipped', async () => {
+  const { buildCustomersFromRows } = await import('../src/loader.ts');
+  const loaded = buildCustomersFromRows(
+    [
+      { 'CIF ID': 'C1', Name: 'One', Mobile: '9000000011', 'Savings Account 1 Number': '1000009999', 'FD Balance': 50000, 'FD Maturity Date': '1 Jan 2027' },
+      { 'CIF ID': 'C2', Name: 'Two', Mobile: '9000000012', 'Savings Account 1 Number': '2000009999', 'FD Balance': 60000, 'FD Interest Rate': 0, 'FD Maturity Date': '1 Feb 2027' },
+    ],
+    [
+      { 'Account Number': '9999', Date: '2026-12-01', Description: 'AMBIGUOUS', 'Credit/Debit': 'DR', Amount: 100 },
+      { 'Account Number': '1000009999', Date: '2026-12-02', Description: 'EXACT', 'Credit/Debit': 'DR', Amount: 200 },
+    ],
+    'inline',
+  );
+  assert.equal(loaded.customers[0].fd?.ratePct, null);
+  assert.equal(loaded.customers[1].fd?.ratePct, 0);
+  assert.equal(loaded.customers[0].txns.length, 1);
+  assert.equal(loaded.customers[0].txns[0].desc, 'EXACT');
+  assert.equal(loaded.customers[1].txns.length, 0);
+});

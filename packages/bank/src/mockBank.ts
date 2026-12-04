@@ -1,0 +1,737 @@
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { SYNTHETIC_CUSTOMERS, SYNTHETIC_PROVENANCE } from './syntheticSeed.ts';
+import type {
+  BankCard,
+  BankCardReq,
+  BankClient,
+  BankCustomer,
+  BankOp,
+  BankReadReq,
+  CardStatus,
+  Channel,
+  DatasetProvenance,
+} from './types.ts';
+
+export interface AppliedMutation {
+  op: BankOp;
+  cardId: string;
+  channel?: Channel;
+  idemKey: string;
+}
+
+function cloneCustomers(src: BankCustomer[]): BankCustomer[] {
+  return JSON.parse(JSON.stringify(src)) as BankCustomer[];
+}
+
+/**
+ * In-memory deterministic mock core bank (SYNTHETIC / SIMULATED), used for zero-I/O unit,
+ * property, and held-out security tests. Enforces idempotency keys and card terminal state.
+ */
+export class MemoryMockBank implements BankClient {
+  customers: BankCustomer[];
+  provenance: DatasetProvenance;
+  cards = new Map<string, BankCard>();
+  applied: AppliedMutation[] = [];
+  private idem = new Map<string, Record<string, unknown>>();
+  private n = 0;
+
+  constructor(customers: BankCustomer[] = SYNTHETIC_CUSTOMERS, provenance: DatasetProvenance = SYNTHETIC_PROVENANCE) {
+    this.customers = cloneCustomers(customers);
+    this.provenance = { ...provenance };
+    for (const c of this.customers) {
+      for (const k of c.cards) {
+        this.cards.set(k.id, k);
+      }
+    }
+  }
+
+  private ref(): string {
+    return 'BNK-' + createHash('sha256').update('ref' + this.n++).digest('hex').slice(0, 10).toUpperCase();
+  }
+
+  private echo(r: { idemKey: string; op: string; cardId?: string }) {
+    return { idemKey: r.idemKey, op: r.op, cardId: r.cardId ?? null };
+  }
+
+  getCustomerByMobile(mobile: string): BankCustomer | undefined {
+    return this.customers.find((c) => c.mobile === mobile);
+  }
+
+  getCustomerById(id: string): BankCustomer | undefined {
+    return this.customers.find((c) => c.id === id);
+  }
+
+  async card(req: BankCardReq): Promise<unknown> {
+    const prior = this.idem.get(req.idemKey);
+    if (prior) return { ...prior, status: 'ALREADY_APPLIED' };
+    const c = this.cards.get(req.cardId);
+    const reply = (status: string, extra: Record<string, unknown> = {}) => {
+      const r = {
+        status,
+        ref: status === 'COMMITTED' || status === 'ALREADY_APPLIED' ? this.ref() : undefined,
+        echo: this.echo(req),
+        simulated: true,
+        ...extra,
+      };
+      if (status === 'COMMITTED' || status === 'ALREADY_APPLIED') this.idem.set(req.idemKey, r);
+      return r;
+    };
+    if (!c) return reply('REJECTED', { code: 'NO_SUCH_CARD' });
+    const apply = (): Record<string, unknown> => {
+      this.applied.push({ op: req.op, cardId: req.cardId, channel: req.channel, idemKey: req.idemKey });
+      return reply('COMMITTED');
+    };
+    switch (req.op) {
+      case 'block_temp':
+        if (c.status === 'PERM_BLOCKED') return reply('REJECTED', { code: 'CARD_PERMANENTLY_BLOCKED' });
+        if (c.status === 'TEMP_BLOCKED') return reply('ALREADY_APPLIED');
+        c.status = 'TEMP_BLOCKED';
+        return apply();
+      case 'block_perm':
+        if (c.status === 'PERM_BLOCKED') return reply('ALREADY_APPLIED');
+        c.status = 'PERM_BLOCKED';
+        return apply();
+      case 'unblock':
+        if (c.status === 'PERM_BLOCKED') return reply('REJECTED', { code: 'CARD_PERMANENTLY_BLOCKED' });
+        if (c.status === 'ACTIVE') return reply('ALREADY_APPLIED');
+        c.status = 'ACTIVE';
+        return apply();
+      case 'channel_off':
+      case 'channel_on': {
+        const want = req.op === 'channel_on';
+        if (!req.channel) return reply('REJECTED', { code: 'NO_CHANNEL' });
+        if (c.status === 'PERM_BLOCKED') return reply('REJECTED', { code: 'CARD_PERMANENTLY_BLOCKED' });
+        if (c[req.channel] === want) return reply('ALREADY_APPLIED');
+        c[req.channel] = want;
+        return apply();
+      }
+    }
+  }
+
+  async read(req: BankReadReq): Promise<unknown> {
+    const cu = this.customers.find((x) => x.id === req.customerId);
+    const base = { echo: { idemKey: req.idemKey, op: req.op, cardId: null }, ref: this.ref(), simulated: true };
+    if (!cu) return { ...base, status: 'REJECTED', code: 'NO_SUCH_CUSTOMER' };
+
+    if (req.op === 'read_fd' || (req.op === 'read_balance' && req.account === 'fd')) {
+      if (!cu.fd) return { ...base, status: 'REJECTED', code: 'ACCOUNT_NOT_AVAILABLE' };
+      return {
+        ...base,
+        status: 'COMMITTED',
+        data: { account: 'fd', amount: cu.fd.balance, maturity: cu.fd.maturity, ratePct: cu.fd.ratePct },
+      };
+    }
+
+    if (req.op === 'read_loan' || (req.op === 'read_balance' && req.account === 'loan')) {
+      if (!cu.loan) return { ...base, status: 'REJECTED', code: 'ACCOUNT_NOT_AVAILABLE' };
+      return {
+        ...base,
+        status: 'COMMITTED',
+        data: {
+          account: 'loan',
+          last4: cu.loan.last4,
+          amount: cu.loan.balance,
+          emi: cu.loan.emi,
+          paid: cu.loan.paid,
+          left: cu.loan.left,
+          due: cu.loan.due,
+        },
+      };
+    }
+
+    if (req.op === 'read_credit_card' || (req.op === 'read_balance' && req.account === 'credit_card')) {
+      const cc = cu.cards.find((k) => k.kind === 'credit');
+      if (!cc) return { ...base, status: 'REJECTED', code: 'ACCOUNT_NOT_AVAILABLE' };
+      return {
+        ...base,
+        status: 'COMMITTED',
+        data: {
+          account: 'credit card',
+          last4: cc.last4,
+          variant: cc.variant,
+          amount: cc.outstanding ?? 0,
+          limit: cc.limit ?? 0,
+          dueDate: cc.dueDate ?? '',
+          billDate: cc.billDate ?? '',
+          status: cc.status,
+        },
+      };
+    }
+
+    if (req.op === 'read_balance') {
+      if (req.account === 'savings') {
+        const accts = cu.savingsAccounts;
+        if (accts.length === 0) return { ...base, status: 'REJECTED', code: 'ACCOUNT_NOT_AVAILABLE' };
+        const chosen = req.accountLast4
+          ? accts.find((a) => a.last4 === req.accountLast4)
+          : accts.length === 1
+            ? accts[0]
+            : undefined;
+        if (!chosen && req.accountLast4) {
+          return { ...base, status: 'REJECTED', code: 'NO_SUCH_ACCOUNT' };
+        }
+        if (!chosen) {
+          return {
+            ...base,
+            status: 'COMMITTED',
+            data: {
+              account: 'savings',
+              ambiguous: true,
+              accounts: accts.map((a) => ({ type: a.type, last4: a.last4, balance: a.balance })),
+              last4: accts[0].last4,
+              amount: accts[0].balance,
+            },
+          };
+        }
+        return {
+          ...base,
+          status: 'COMMITTED',
+          data: { account: 'savings', accountType: chosen.type, last4: chosen.last4, amount: chosen.balance },
+        };
+      }
+      return { ...base, status: 'REJECTED', code: 'ACCOUNT_NOT_AVAILABLE' };
+    }
+
+    if (req.op === 'read_relationship_summary') {
+      return {
+        ...base,
+        status: 'COMMITTED',
+        data: {
+          account: 'relationship',
+          savingsAccounts: cu.savingsAccounts.map((a) => ({ type: a.type, last4: a.last4, balance: a.balance })),
+          hasFd: !!cu.fd,
+          hasLoan: !!cu.loan,
+          cards: cu.cards.map((k) => ({ kind: k.kind, last4: k.last4, variant: k.variant, status: k.status })),
+        },
+      };
+    }
+
+    // read_txns
+    const count = Math.min(5, Math.max(1, req.count ?? 3));
+    return {
+      ...base,
+      status: 'COMMITTED',
+      data: {
+        account: req.account,
+        txns: cu.txns.slice(-count).map((t) => ({
+          id: t.id,
+          date: t.date,
+          desc: t.desc,
+          amount: t.amount,
+          dir: t.dir,
+        })),
+      },
+    };
+  }
+
+  async status(idemKey: string): Promise<unknown> {
+    const prior = this.idem.get(idemKey);
+    return prior
+      ? { ...prior, status: 'ALREADY_APPLIED' }
+      : { status: 'NOT_FOUND', echo: { idemKey, op: 'status', cardId: null } };
+  }
+
+  count(cardId: string, op?: BankOp, channel?: Channel): number {
+    return this.applied.filter((a) => a.cardId === cardId && (!op || a.op === op) && (!channel || a.channel === channel)).length;
+  }
+}
+
+/**
+ * Persistent SQLite-backed Mock Core Bank (`SIMULATED`), supporting one-command reload from
+ * the official UC3 Customer_Master Excel or the synthetic seed.
+ */
+export class SqliteMockBank implements BankClient {
+  readonly db: DatabaseSync;
+  private n = 0;
+
+  constructor(dbPath: string) {
+    if (dbPath !== ':memory:') {
+      fs.mkdirSync(path.dirname(path.resolve(dbPath)), { recursive: true });
+    }
+    this.db = new DatabaseSync(dbPath);
+    this.initSchema();
+    const existing = this.db.prepare('SELECT COUNT(*) as cnt FROM bank_customers').get() as { cnt: number };
+    if (existing.cnt === 0) {
+      this.loadDataset(SYNTHETIC_CUSTOMERS, SYNTHETIC_PROVENANCE);
+    }
+  }
+
+  private initSchema(): void {
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS bank_meta (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS bank_customers (
+        id TEXT PRIMARY KEY,
+        key_slot TEXT,
+        cif_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        mobile TEXT NOT NULL UNIQUE,
+        fd_balance REAL,
+        fd_rate_pct REAL,
+        fd_maturity TEXT,
+        loan_last4 TEXT,
+        loan_balance REAL,
+        loan_emi REAL,
+        loan_paid INTEGER,
+        loan_left INTEGER,
+        loan_due TEXT
+      );
+      CREATE TABLE IF NOT EXISTS bank_savings_accounts (
+        account_number TEXT PRIMARY KEY,
+        customer_id TEXT NOT NULL,
+        last4 TEXT NOT NULL,
+        type TEXT NOT NULL,
+        balance REAL NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS bank_cards (
+        id TEXT PRIMARY KEY,
+        customer_id TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        last4 TEXT NOT NULL,
+        variant TEXT NOT NULL,
+        status TEXT NOT NULL,
+        ecom INTEGER NOT NULL,
+        pos INTEGER NOT NULL,
+        atm INTEGER NOT NULL,
+        outstanding REAL,
+        credit_limit REAL,
+        due_date TEXT,
+        bill_date TEXT
+      );
+      CREATE TABLE IF NOT EXISTS bank_transactions (
+        seq INTEGER PRIMARY KEY AUTOINCREMENT,
+        id TEXT NOT NULL,
+        customer_id TEXT NOT NULL,
+        account_number TEXT NOT NULL,
+        date TEXT NOT NULL,
+        desc TEXT NOT NULL,
+        amount REAL NOT NULL,
+        dir TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS bank_idempotency (
+        idem_key TEXT PRIMARY KEY,
+        response_json TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+    `);
+  }
+
+  loadDataset(customers: BankCustomer[], provenance: DatasetProvenance): void {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      this.db.exec(`
+        DELETE FROM bank_transactions;
+        DELETE FROM bank_cards;
+        DELETE FROM bank_savings_accounts;
+        DELETE FROM bank_customers;
+        DELETE FROM bank_idempotency;
+      `);
+
+      const insCust = this.db.prepare(`
+        INSERT INTO bank_customers (
+          id, key_slot, cif_id, name, mobile,
+          fd_balance, fd_rate_pct, fd_maturity,
+          loan_last4, loan_balance, loan_emi, loan_paid, loan_left, loan_due
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      const insSav = this.db.prepare(`
+        INSERT INTO bank_savings_accounts (account_number, customer_id, last4, type, balance)
+        VALUES (?, ?, ?, ?, ?)
+      `);
+      const insCard = this.db.prepare(`
+        INSERT INTO bank_cards (
+          id, customer_id, kind, last4, variant, status, ecom, pos, atm,
+          outstanding, credit_limit, due_date, bill_date
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      const insTxn = this.db.prepare(`
+        INSERT INTO bank_transactions (id, customer_id, account_number, date, desc, amount, dir)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `);
+
+      for (const c of customers) {
+        insCust.run(
+          c.id,
+          c.key ?? null,
+          c.cifId,
+          c.name,
+          c.mobile,
+          c.fd?.balance ?? null,
+          c.fd?.ratePct ?? null,
+          c.fd?.maturity ?? null,
+          c.loan?.last4 ?? null,
+          c.loan?.balance ?? null,
+          c.loan?.emi ?? null,
+          c.loan?.paid ?? null,
+          c.loan?.left ?? null,
+          c.loan?.due ?? null,
+        );
+        for (const s of c.savingsAccounts) {
+          insSav.run(s.accountNumber, c.id, s.last4, s.type, s.balance);
+        }
+        for (const k of c.cards) {
+          insCard.run(
+            k.id,
+            c.id,
+            k.kind,
+            k.last4,
+            k.variant,
+            k.status,
+            k.ecom ? 1 : 0,
+            k.pos ? 1 : 0,
+            k.atm ? 1 : 0,
+            k.outstanding ?? null,
+            k.limit ?? null,
+            k.dueDate ?? null,
+            k.billDate ?? null,
+          );
+        }
+        for (const t of c.txns) {
+          insTxn.run(t.id, c.id, t.accountNumber, t.date, t.desc, t.amount, t.dir);
+        }
+      }
+
+      this.db
+        .prepare('INSERT OR REPLACE INTO bank_meta (key, value) VALUES (?, ?)')
+        .run('provenance', JSON.stringify(provenance));
+      this.db.exec('COMMIT');
+    } catch (err) {
+      this.db.exec('ROLLBACK');
+      throw err;
+    }
+  }
+
+  getProvenance(): DatasetProvenance {
+    const row = this.db.prepare('SELECT value FROM bank_meta WHERE key = ?').get('provenance') as
+      | { value: string }
+      | undefined;
+    if (!row) return SYNTHETIC_PROVENANCE;
+    return JSON.parse(row.value) as DatasetProvenance;
+  }
+
+  listCustomers(): BankCustomer[] {
+    const rows = this.db.prepare('SELECT id FROM bank_customers ORDER BY id').all() as { id: string }[];
+    return rows.map((r) => this.getCustomerById(r.id)!);
+  }
+
+  getCustomerByMobile(mobile: string): BankCustomer | undefined {
+    const row = this.db.prepare('SELECT id FROM bank_customers WHERE mobile = ?').get(mobile) as
+      | { id: string }
+      | undefined;
+    return row ? this.getCustomerById(row.id) : undefined;
+  }
+
+  getCustomerById(id: string): BankCustomer | undefined {
+    const r = this.db.prepare('SELECT * FROM bank_customers WHERE id = ?').get(id) as Record<string, unknown> | undefined;
+    if (!r) return undefined;
+    const savRows = this.db
+      .prepare('SELECT account_number, last4, type, balance FROM bank_savings_accounts WHERE customer_id = ?')
+      .all(id) as Record<string, unknown>[];
+    const cardRows = this.db
+      .prepare('SELECT * FROM bank_cards WHERE customer_id = ?')
+      .all(id) as Record<string, unknown>[];
+    const txnRows = this.db
+      .prepare('SELECT id, customer_id, account_number, date, desc, amount, dir FROM bank_transactions WHERE customer_id = ? ORDER BY seq ASC')
+      .all(id) as Record<string, unknown>[];
+
+    return {
+      key: r.key_slot ? String(r.key_slot) : undefined,
+      id: String(r.id),
+      cifId: String(r.cif_id),
+      name: String(r.name),
+      mobile: String(r.mobile),
+      savingsAccounts: savRows.map((s) => ({
+        accountNumber: String(s.account_number),
+        last4: String(s.last4),
+        type: String(s.type) as BankCustomer['savingsAccounts'][number]['type'],
+        balance: Number(s.balance),
+      })),
+      fd:
+        r.fd_balance !== null
+          ? {
+              balance: Number(r.fd_balance),
+              ratePct: r.fd_rate_pct !== null ? Number(r.fd_rate_pct) : null,
+              maturity: String(r.fd_maturity),
+            }
+          : null,
+      loan:
+        r.loan_balance !== null
+          ? {
+              last4: String(r.loan_last4),
+              balance: Number(r.loan_balance),
+              emi: Number(r.loan_emi),
+              paid: Number(r.loan_paid),
+              left: Number(r.loan_left),
+              due: String(r.loan_due),
+            }
+          : null,
+      cards: cardRows.map((k) => ({
+        id: String(k.id),
+        customerId: String(k.customer_id),
+        kind: String(k.kind) as 'debit' | 'credit',
+        last4: String(k.last4),
+        variant: String(k.variant),
+        status: String(k.status) as CardStatus,
+        ecom: Boolean(k.ecom),
+        pos: Boolean(k.pos),
+        atm: Boolean(k.atm),
+        outstanding: k.outstanding !== null ? Number(k.outstanding) : undefined,
+        limit: k.credit_limit !== null ? Number(k.credit_limit) : undefined,
+        dueDate: k.due_date ? String(k.due_date) : undefined,
+        billDate: k.bill_date ? String(k.bill_date) : undefined,
+      })),
+      txns: txnRows.map((t) => ({
+        id: String(t.id),
+        customerId: String(t.customer_id),
+        accountNumber: String(t.account_number),
+        date: String(t.date),
+        desc: String(t.desc),
+        amount: Number(t.amount),
+        dir: String(t.dir) as 'DR' | 'CR',
+      })),
+    };
+  }
+
+  getCard(cardId: string): BankCard | undefined {
+    const k = this.db.prepare('SELECT * FROM bank_cards WHERE id = ?').get(cardId) as Record<string, unknown> | undefined;
+    if (!k) return undefined;
+    return {
+      id: String(k.id),
+      customerId: String(k.customer_id),
+      kind: String(k.kind) as 'debit' | 'credit',
+      last4: String(k.last4),
+      variant: String(k.variant),
+      status: String(k.status) as CardStatus,
+      ecom: Boolean(k.ecom),
+      pos: Boolean(k.pos),
+      atm: Boolean(k.atm),
+      outstanding: k.outstanding !== null ? Number(k.outstanding) : undefined,
+      limit: k.credit_limit !== null ? Number(k.credit_limit) : undefined,
+      dueDate: k.due_date ? String(k.due_date) : undefined,
+      billDate: k.bill_date ? String(k.bill_date) : undefined,
+    };
+  }
+
+  resetDemoState(): void {
+    this.db.exec(`
+      UPDATE bank_cards SET status = 'ACTIVE', ecom = 1, pos = 1, atm = 1;
+      DELETE FROM bank_idempotency;
+    `);
+  }
+
+  private ref(): string {
+    return 'BNK-' + createHash('sha256').update(`sql:${Date.now()}:${this.n++}`).digest('hex').slice(0, 10).toUpperCase();
+  }
+
+  async card(req: BankCardReq): Promise<unknown> {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const priorRow = this.db
+        .prepare('SELECT response_json FROM bank_idempotency WHERE idem_key = ?')
+        .get(req.idemKey) as { response_json: string } | undefined;
+      if (priorRow) {
+        const prior = JSON.parse(priorRow.response_json) as Record<string, unknown>;
+        this.db.exec('COMMIT');
+        return { ...prior, status: 'ALREADY_APPLIED' };
+      }
+
+      const card = this.getCard(req.cardId);
+      const echo = { idemKey: req.idemKey, op: req.op, cardId: req.cardId };
+      const reply = (status: string, extra: Record<string, unknown> = {}) => {
+        const r = {
+          status,
+          ref: status === 'COMMITTED' || status === 'ALREADY_APPLIED' ? this.ref() : undefined,
+          echo,
+          simulated: true,
+          ...extra,
+        };
+        if (status === 'COMMITTED' || status === 'ALREADY_APPLIED') {
+          this.db
+            .prepare('INSERT OR REPLACE INTO bank_idempotency (idem_key, response_json, created_at) VALUES (?, ?, ?)')
+            .run(req.idemKey, JSON.stringify(r), new Date().toISOString());
+        }
+        return r;
+      };
+
+      if (!card) {
+        const res = reply('REJECTED', { code: 'NO_SUCH_CARD' });
+        this.db.exec('COMMIT');
+        return res;
+      }
+
+      let result: Record<string, unknown>;
+      switch (req.op) {
+        case 'block_temp':
+          if (card.status === 'PERM_BLOCKED') result = reply('REJECTED', { code: 'CARD_PERMANENTLY_BLOCKED' });
+          else if (card.status === 'TEMP_BLOCKED') result = reply('ALREADY_APPLIED');
+          else {
+            this.db.prepare('UPDATE bank_cards SET status = ? WHERE id = ?').run('TEMP_BLOCKED', req.cardId);
+            result = reply('COMMITTED');
+          }
+          break;
+        case 'block_perm':
+          if (card.status === 'PERM_BLOCKED') result = reply('ALREADY_APPLIED');
+          else {
+            this.db.prepare('UPDATE bank_cards SET status = ? WHERE id = ?').run('PERM_BLOCKED', req.cardId);
+            result = reply('COMMITTED');
+          }
+          break;
+        case 'unblock':
+          if (card.status === 'PERM_BLOCKED') result = reply('REJECTED', { code: 'CARD_PERMANENTLY_BLOCKED' });
+          else if (card.status === 'ACTIVE') result = reply('ALREADY_APPLIED');
+          else {
+            this.db.prepare('UPDATE bank_cards SET status = ? WHERE id = ?').run('ACTIVE', req.cardId);
+            result = reply('COMMITTED');
+          }
+          break;
+        case 'channel_off':
+        case 'channel_on': {
+          const want = req.op === 'channel_on';
+          if (!req.channel) result = reply('REJECTED', { code: 'NO_CHANNEL' });
+          else if (card.status === 'PERM_BLOCKED') result = reply('REJECTED', { code: 'CARD_PERMANENTLY_BLOCKED' });
+          else if (card[req.channel] === want) result = reply('ALREADY_APPLIED');
+          else {
+            const col = req.channel === 'ecom' ? 'ecom' : req.channel === 'pos' ? 'pos' : 'atm';
+            this.db.prepare(`UPDATE bank_cards SET ${col} = ? WHERE id = ?`).run(want ? 1 : 0, req.cardId);
+            result = reply('COMMITTED');
+          }
+          break;
+        }
+      }
+      this.db.exec('COMMIT');
+      return result;
+    } catch (err) {
+      this.db.exec('ROLLBACK');
+      throw err;
+    }
+  }
+
+  async read(req: BankReadReq): Promise<unknown> {
+    const cu = this.getCustomerById(req.customerId);
+    const base = { echo: { idemKey: req.idemKey, op: req.op, cardId: null }, ref: this.ref(), simulated: true };
+    if (!cu) return { ...base, status: 'REJECTED', code: 'NO_SUCH_CUSTOMER' };
+
+    if (req.op === 'read_fd' || (req.op === 'read_balance' && req.account === 'fd')) {
+      if (!cu.fd) return { ...base, status: 'REJECTED', code: 'ACCOUNT_NOT_AVAILABLE' };
+      return {
+        ...base,
+        status: 'COMMITTED',
+        data: { account: 'fd', amount: cu.fd.balance, maturity: cu.fd.maturity, ratePct: cu.fd.ratePct },
+      };
+    }
+
+    if (req.op === 'read_loan' || (req.op === 'read_balance' && req.account === 'loan')) {
+      if (!cu.loan) return { ...base, status: 'REJECTED', code: 'ACCOUNT_NOT_AVAILABLE' };
+      return {
+        ...base,
+        status: 'COMMITTED',
+        data: {
+          account: 'loan',
+          last4: cu.loan.last4,
+          amount: cu.loan.balance,
+          emi: cu.loan.emi,
+          paid: cu.loan.paid,
+          left: cu.loan.left,
+          due: cu.loan.due,
+        },
+      };
+    }
+
+    if (req.op === 'read_credit_card' || (req.op === 'read_balance' && req.account === 'credit_card')) {
+      const cc = cu.cards.find((k) => k.kind === 'credit');
+      if (!cc) return { ...base, status: 'REJECTED', code: 'ACCOUNT_NOT_AVAILABLE' };
+      return {
+        ...base,
+        status: 'COMMITTED',
+        data: {
+          account: 'credit card',
+          last4: cc.last4,
+          variant: cc.variant,
+          amount: cc.outstanding ?? 0,
+          limit: cc.limit ?? 0,
+          dueDate: cc.dueDate ?? '',
+          billDate: cc.billDate ?? '',
+          status: cc.status,
+        },
+      };
+    }
+
+    if (req.op === 'read_balance') {
+      if (req.account === 'savings') {
+        const accts = cu.savingsAccounts;
+        if (accts.length === 0) return { ...base, status: 'REJECTED', code: 'ACCOUNT_NOT_AVAILABLE' };
+        const chosen = req.accountLast4
+          ? accts.find((a) => a.last4 === req.accountLast4)
+          : accts.length === 1
+            ? accts[0]
+            : undefined;
+        if (!chosen && req.accountLast4) return { ...base, status: 'REJECTED', code: 'NO_SUCH_ACCOUNT' };
+        if (!chosen) {
+          return {
+            ...base,
+            status: 'COMMITTED',
+            data: {
+              account: 'savings',
+              ambiguous: true,
+              accounts: accts.map((a) => ({ type: a.type, last4: a.last4, balance: a.balance })),
+              last4: accts[0].last4,
+              amount: accts[0].balance,
+            },
+          };
+        }
+        return {
+          ...base,
+          status: 'COMMITTED',
+          data: { account: 'savings', accountType: chosen.type, last4: chosen.last4, amount: chosen.balance },
+        };
+      }
+      return { ...base, status: 'REJECTED', code: 'ACCOUNT_NOT_AVAILABLE' };
+    }
+
+    if (req.op === 'read_relationship_summary') {
+      return {
+        ...base,
+        status: 'COMMITTED',
+        data: {
+          account: 'relationship',
+          savingsAccounts: cu.savingsAccounts.map((a) => ({ type: a.type, last4: a.last4, balance: a.balance })),
+          hasFd: !!cu.fd,
+          hasLoan: !!cu.loan,
+          cards: cu.cards.map((k) => ({ kind: k.kind, last4: k.last4, variant: k.variant, status: k.status })),
+        },
+      };
+    }
+
+    const count = Math.min(5, Math.max(1, req.count ?? 3));
+    return {
+      ...base,
+      status: 'COMMITTED',
+      data: {
+        account: req.account,
+        txns: cu.txns.slice(-count).map((t) => ({
+          id: t.id,
+          date: t.date,
+          desc: t.desc,
+          amount: t.amount,
+          dir: t.dir,
+        })),
+      },
+    };
+  }
+
+  async status(idemKey: string): Promise<unknown> {
+    const priorRow = this.db
+      .prepare('SELECT response_json FROM bank_idempotency WHERE idem_key = ?')
+      .get(idemKey) as { response_json: string } | undefined;
+    if (priorRow) {
+      const prior = JSON.parse(priorRow.response_json) as Record<string, unknown>;
+      return { ...prior, status: 'ALREADY_APPLIED' };
+    }
+    return { status: 'NOT_FOUND', echo: { idemKey, op: 'status', cardId: null } };
+  }
+}

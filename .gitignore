@@ -27,6 +27,7 @@ playwright-report/
 test-results/
 
 # Runtime data & logs
+data/
 *.log
 npm-debug.log*
 pnpm-debug.log*

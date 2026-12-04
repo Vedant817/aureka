@@ -1,0 +1,33 @@
+{
+  "name": "aureka",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "AUreka — UC3 Multilingual Inbound Voice Agent with Deterministic Policy Gateway",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "eval/*"
+  ],
+  "scripts": {
+    "dev": "npm --workspace @aureka/server run dev",
+    "dev:web": "npm --workspace @aureka/web run dev",
+    "build": "npm --workspace @aureka/web run build",
+    "start": "npm --workspace @aureka/server run start",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "npm --workspace @aureka/bank run test && npm --workspace @aureka/kb run test && npm --workspace @aureka/audit run test && npm --workspace @aureka/gateway run test && npm --workspace @aureka/voice run test && npm --workspace @aureka/server run test",
+    "test:gateway": "npm --workspace @aureka/gateway run gate",
+    "bank:load": "node packages/bank/src/cli.ts",
+    "kb:load": "node packages/kb/src/cli.ts",
+    "verify-chain": "node packages/audit/src/verifyCli.ts",
+    "benchmark:eval": "node eval/benchmark/run-eval.ts",
+    "benchmark:latency": "node eval/benchmark/run-latency.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.9.0"
+  }
+}
