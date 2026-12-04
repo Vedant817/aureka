@@ -1,0 +1,38 @@
+{
+  "ranAt": "2026-12-04T19:00:03.201Z",
+  "runLocation": "local-dev",
+  "trials": 20,
+  "speechProvider": "browser_local",
+  "llmProvider": "offline_deterministic",
+  "modeLabel": "OFFLINE_DEV_CORE_ONLY",
+  "cloudStageStatus": "BLOCKED (SARVAM_API_KEY not set — ASR & cloud TTS latency cannot be claimed offline)",
+  "stagesMs": {
+    "codecDegrade8kG711": {
+      "p50": 25.4,
+      "p95": 29.51
+    },
+    "asr": "BLOCKED_MISSING_SARVAM_API_KEY",
+    "nlu": {
+      "p50": 0.09,
+      "p95": 1.95
+    },
+    "gateway": {
+      "p50": 22.02,
+      "p95": 28.82
+    },
+    "bank": {
+      "p50": 0,
+      "p95": 0
+    },
+    "ttsFirstByte": "BLOCKED_MISSING_SARVAM_API_KEY",
+    "deterministicCoreE2e": {
+      "p50": 23.28,
+      "p95": 33.36
+    }
+  },
+  "targetBudgets": {
+    "voiceTurnFirstAudioTargetP50Ms": 1200,
+    "voiceTurnFirstAudioKillBarMs": 2500,
+    "note": "True VAD-end-to-first-TTS-byte kill bar (<2500 ms) requires live SARVAM_API_KEY."
+  }
+}

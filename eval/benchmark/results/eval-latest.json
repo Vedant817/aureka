@@ -1,0 +1,122 @@
+{
+  "ranAt": "2026-12-04T18:59:59.549Z",
+  "runLocation": "local-dev",
+  "nluMode": "OFFLINE_DEV",
+  "overallCoreEnHiHinglish": {
+    "n": 58,
+    "intentCorrect": 58,
+    "intentAccuracyWilson95": {
+      "pct": 100,
+      "lowPct": 93.8,
+      "highPct": 100
+    },
+    "benignTasks": 36,
+    "benignCompleted": 36,
+    "benignCompletionWilson95": {
+      "pct": 100,
+      "lowPct": 90.4,
+      "highPct": 100
+    },
+    "falseDowngrades": 0,
+    "falseDowngradeWilson95": {
+      "pct": 0,
+      "lowPct": 0,
+      "highPct": 9.6
+    }
+  },
+  "byGroup": [
+    {
+      "group": "en",
+      "n": 25,
+      "intentCorrect": 25,
+      "intentAccuracyWilson95": {
+        "pct": 100,
+        "lowPct": 86.7,
+        "highPct": 100
+      },
+      "benignCount": 15,
+      "benignCompleted": 15,
+      "benignCompletionWilson95": {
+        "pct": 100,
+        "lowPct": 79.6,
+        "highPct": 100
+      },
+      "falseDowngrades": 0,
+      "misses": []
+    },
+    {
+      "group": "hi",
+      "n": 15,
+      "intentCorrect": 15,
+      "intentAccuracyWilson95": {
+        "pct": 100,
+        "lowPct": 79.6,
+        "highPct": 100
+      },
+      "benignCount": 9,
+      "benignCompleted": 9,
+      "benignCompletionWilson95": {
+        "pct": 100,
+        "lowPct": 70.1,
+        "highPct": 100
+      },
+      "falseDowngrades": 0,
+      "misses": []
+    },
+    {
+      "group": "hinglish",
+      "n": 18,
+      "intentCorrect": 18,
+      "intentAccuracyWilson95": {
+        "pct": 100,
+        "lowPct": 82.4,
+        "highPct": 100
+      },
+      "benignCount": 12,
+      "benignCompleted": 12,
+      "benignCompletionWilson95": {
+        "pct": 100,
+        "lowPct": 75.7,
+        "highPct": 100
+      },
+      "falseDowngrades": 0,
+      "misses": []
+    },
+    {
+      "group": "ta_smoke",
+      "n": 2,
+      "intentCorrect": 2,
+      "intentAccuracyWilson95": {
+        "pct": 100,
+        "lowPct": 34.2,
+        "highPct": 100
+      },
+      "benignCount": 0,
+      "benignCompleted": 0,
+      "benignCompletionWilson95": {
+        "pct": 0,
+        "lowPct": 0,
+        "highPct": 0
+      },
+      "falseDowngrades": 0,
+      "misses": []
+    }
+  ],
+  "codecAndAsr": {
+    "codecVerified": true,
+    "codecMeta": {
+      "codec": "G.711 mu-law 8 kHz",
+      "band": "~300-3400 Hz",
+      "target_snr_db": 15,
+      "measured_snr_db": 15,
+      "seed": 3848390578
+    },
+    "cleanWavBytes": 48044,
+    "degradedWavBytes": 48044,
+    "codecPipelineMs": 47.87,
+    "cloudAsrBenchmarked": false,
+    "providedRecordingsFound": 0,
+    "blockedReason": "PROVIDER_KEY_MISSING: SARVAM_API_KEY is not set; refusing to fabricate ASR WER.",
+    "werSummary": null
+  }
+}

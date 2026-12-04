@@ -409,7 +409,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
     }
 
     // 5. Card unblock (reversals -> gateway intercepts and sends to mock app/branch)
-    if (/\bunblock\b|un-block|remove.*block|block hata|wapas chalu|कार्ड खोल/i.test(q)) {
+    if (/\bunblock\b|un-block|remove.*block|block hata|wapas chalu|(?:कार्ड|card).*खोल/i.test(q)) {
       if (!cardKind && !last4) {
         return {
           proposal: null,
@@ -466,7 +466,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
       );
     }
 
-    if (/\b(block|band|freeze|kho|lost|mil nahi|nahi mil|ब्लॉक|खो)\b/i.test(q) && /card|कार्ड|4821|1196|3377|7305|6642|9018|5520|2194/.test(q)) {
+    if ((/\b(block|band|freeze|kho|lost|mil nahi|nahi mil)\b/i.test(q) || /ब्लॉक|खो/.test(q)) && /card|कार्ड|4821|1196|3377|7305|6642|9018|5520|2194/.test(q)) {
       if (!cardKind && !last4 && ctx.availableCardKinds.length > 1) {
         return {
           proposal: null,
@@ -518,7 +518,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
       return emit('relationship_summary_read', {});
     }
 
-    if (/\b(balance|kitna paisa|shulk|shilak)\b|बैलेंस|शिल्लक/i.test(q) && !/zero[\s-]balance|minimum\s*balance/i.test(q)) {
+    if (/\b(balance|kitna paisa|shulk|shilak)\b|बैलेंस|शिल्लक/i.test(q) && !/zero[\s-]balance|minimum\s*balance|जीरो[\s-]*बैलेंस|बीएसबीडीए|न्यूनतम[\s-]*बैलेंस/i.test(q)) {
       const account = /fd|fixed|एफडी|सावधि/.test(q)
         ? 'fd'
         : /loan|लोन|ऋण/.test(q)
@@ -533,7 +533,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
 
     // 8. Knowledge base questions & follow-ups
     if (
-      /fd|fixed deposit|rate|interest|senior citizen|zero[\s-]balance|bsbda|lounge|minimum balance|charges|insurance|bima|mutual fund|sip|3-in-1|recommend|ek saal|do saal|1 year|2 year|saal|ब्याज|बीमा|लाउंज|जीरो/i.test(
+      /fd|fixed deposit|एफडी|rate|interest|senior citizen|zero[\s-]balance|bsbda|lounge|minimum balance|charges|insurance|bima|mutual fund|sip|3-in-1|recommend|home\s*loan|personal\s*loan|vehicle\s*loan|gold\s*loan|ek saal|do saal|1 year|2 year|saal|ब्याज|बीमा|लाउंज|जीरो|बीएसबीडीए|बचत खाते के/i.test(
         q,
       ) ||
       ctx.lastReferent === 'fd'

@@ -1,0 +1,18 @@
+{
+  "name": "@aureka/benchmark",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "eval": "node --no-warnings run-eval.ts",
+    "latency": "node --no-warnings run-latency.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@aureka/audit": "*",
+    "@aureka/bank": "*",
+    "@aureka/gateway": "*",
+    "@aureka/kb": "*",
+    "@aureka/voice": "*"
+  }
+}
