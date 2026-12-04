@@ -1,0 +1,20 @@
+{
+  "name": "@aureka/gateway",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --no-warnings --test test/*.test.ts",
+    "gate": "node --no-warnings run-gates.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@aureka/audit": "*",
+    "@aureka/bank": "*",
+    "@aureka/kb": "*",
+    "zod": "^3.24.2"
+  }
+}

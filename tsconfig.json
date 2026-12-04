@@ -2,6 +2,9 @@
   "extends": "./tsconfig.base.json",
   "files": [],
   "references": [
-    { "path": "packages/bank" }
+    { "path": "packages/bank" },
+    { "path": "packages/kb" },
+    { "path": "packages/audit" },
+    { "path": "packages/gateway" }
   ]
 }

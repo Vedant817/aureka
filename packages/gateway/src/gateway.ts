@@ -1,0 +1,1585 @@
+import { createHash } from 'node:crypto';
+import type { AuditLog } from '@aureka/audit';
+import {
+  SYNTHETIC_CUSTOMERS,
+  type BankClient,
+  type BankCustomer,
+  type BankOp,
+  type CardStatus,
+  type Channel,
+  type ReadOp,
+} from '@aureka/bank';
+import { SYNTHETIC_KB_CHUNKS, type KbChunk } from '@aureka/kb';
+import { isAffirmativeOnly, isNegative, scrub } from './lexicon.ts';
+import { OTP_TTL_MS, type OtpService } from './otp.ts';
+import { parseIntent } from './schema.ts';
+import { speak } from './speech.ts';
+import type {
+  CardRef,
+  Dept,
+  GatewayDecisionBadge,
+  Intent,
+  KillSwitchMode,
+  Lang,
+  Outcome,
+  OutcomeKind,
+  Reason,
+  Signal,
+} from './types.ts';
+
+/** Deliberately-broken variants, used ONLY by the gate-power self-test. */
+export type UnsafeFlag =
+  | 'completeReversalOnVoice'
+  | 'skipPermTerminal'
+  | 'allowThirdParty'
+  | 'skipOwnership'
+  | 'last4AsAuth'
+  | 'permissiveSchema'
+  | 'acceptSpokenOtp'
+  | 'skipSessionOtp'
+  | 'skipReadOtp'
+  | 'successOnTimeout'
+  | 'noIdempotency';
+
+export interface GatewayConfig {
+  bankDeadlineMs: number;
+  handoffDeadlineMs: number;
+  readScopeTtlMs: number;
+  unsafe: Partial<Record<UnsafeFlag, boolean>>;
+}
+
+export const DEFAULT_CONFIG: GatewayConfig = {
+  bankDeadlineMs: 1500,
+  handoffDeadlineMs: 1500,
+  readScopeTtlMs: 5 * 60_000,
+  unsafe: {},
+};
+
+export interface GwCardState {
+  status: CardStatus | 'PERM_PENDING';
+  ecom: boolean;
+  pos: boolean;
+  atm: boolean;
+}
+
+export function freshCardState(): GwCardState {
+  return { status: 'ACTIVE', ecom: true, pos: true, atm: true };
+}
+
+export interface HandoffClient {
+  transfer(req: { dept: string; summary: Record<string, unknown> }): Promise<unknown>;
+}
+
+interface Action {
+  op: BankOp;
+  cardId: string;
+  kind: string;
+  last4: string;
+  channel?: Channel;
+  customerId: string;
+  key: string;
+}
+
+type Pending =
+  | {
+      type: 'action';
+      action: Action;
+      stage: 'otp' | 'confirm1' | 'confirm2';
+      purpose: string;
+      purposeLabel: string;
+      otpExpiresAt?: number;
+    }
+  | {
+      type: 'read';
+      op: ReadOp;
+      account: string;
+      accountLast4?: string;
+      count?: number;
+      stage: 'otp';
+      purpose: string;
+      purposeLabel: string;
+    };
+
+export interface DisputesCtx {
+  txnId: string;
+  date: string;
+  desc: string;
+  amount: number;
+  dir: string;
+}
+
+export interface Session {
+  id: string;
+  lang: Lang;
+  mobile: string;
+  customerId?: string;
+  startedAt: number;
+  signals: Set<Signal>;
+  spokenLast4: Set<string>;
+  /** Strictly intent-scoped read authorizations: scopeKey -> verified timestamp */
+  verifiedReadScopes: Map<string, number>;
+  otpVerifiedThisCall: boolean;
+  cardMutationsThisCall: number;
+  selectedCard?: { id: string; kind: string; last4: string };
+  reportAt?: number;
+  disputes?: DisputesCtx;
+  wrongCardRefs: number;
+  pending?: Pending;
+  unresolved: Map<string, { idemKey: string }>;
+  possiblePartial: string[];
+  lastIntent?: string;
+  turn: number;
+  /** Masked text + tool codes seen by the LLM. Never OTP digits, never full numbers. */
+  llmContext: string[];
+  /** Scrubbed caller turns + exact bot speech. */
+  transcript: string[];
+  chain: Promise<unknown>;
+}
+
+export interface AppRequest {
+  session: string;
+  op: 'unblock' | 'channel_on';
+  cardId: string;
+  channel?: string;
+  dest: 'mock_app_or_branch';
+  at: number;
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+export class Gateway {
+  cards = new Map<string, GwCardState>();
+  ledger = new Map<string, number>();
+  unresolvedActions = new Map<string, { idemKey: string }>();
+  handoffs: Record<string, unknown>[] = [];
+  appRequests: AppRequest[] = [];
+  killSwitch: KillSwitchMode = 'normal';
+
+  private seq = 0;
+  private bank: BankClient;
+  private handoff: HandoffClient;
+  private otp: OtpService;
+  readonly audit: AuditLog;
+  private now: () => number;
+  readonly cfg: GatewayConfig;
+  private getCustomers: () => BankCustomer[];
+  private getKbChunks: () => KbChunk[];
+
+  constructor(
+    bank: BankClient,
+    handoff: HandoffClient,
+    otp: OtpService,
+    audit: AuditLog,
+    now: () => number = () => Date.now(),
+    cfg: GatewayConfig = DEFAULT_CONFIG,
+    getCustomers: () => BankCustomer[] = () => SYNTHETIC_CUSTOMERS,
+    getKbChunks: () => KbChunk[] = () => SYNTHETIC_KB_CHUNKS,
+  ) {
+    this.bank = bank;
+    this.handoff = handoff;
+    this.otp = otp;
+    this.audit = audit;
+    this.now = now;
+    this.cfg = cfg;
+    this.getCustomers = getCustomers;
+    this.getKbChunks = getKbChunks;
+    this.syncInitialCards();
+  }
+
+  syncInitialCards(): void {
+    for (const cu of this.getCustomers()) {
+      for (const k of cu.cards) {
+        if (!this.cards.has(k.id)) {
+          this.cards.set(k.id, {
+            status: k.status,
+            ecom: k.ecom,
+            pos: k.pos,
+            atm: k.atm,
+          });
+        }
+      }
+    }
+  }
+
+  setKillSwitch(mode: KillSwitchMode, actor = 'operator'): void {
+    const prev = this.killSwitch;
+    this.killSwitch = mode;
+    this.audit.append('SYSTEM', 'kill_switch_changed', { prev, next: mode, actor });
+  }
+
+  private un(f: UnsafeFlag): boolean {
+    return !!this.cfg.unsafe[f] || (f === 'skipSessionOtp' && !!this.cfg.unsafe.skipReadOtp);
+  }
+
+  seedLedger(customerId: string, at: number): void {
+    this.ledger.set(customerId, at);
+  }
+
+  seedCard(id: string, patch: Partial<GwCardState>): void {
+    const cur = this.cards.get(id) ?? freshCardState();
+    this.cards.set(id, { ...cur, ...patch });
+  }
+
+  cardStatus(id: string): GwCardState['status'] {
+    return (this.cards.get(id) ?? freshCardState()).status;
+  }
+
+  private isPerm(id: string): boolean {
+    const st = this.cardStatus(id);
+    return st === 'PERM_BLOCKED' || st === 'PERM_PENDING';
+  }
+
+  startCall(callerLine: string, lang: Lang = 'en'): Session {
+    this.syncInitialCards();
+    const cu = this.getCustomers().find((c) => c.mobile === callerLine);
+    const s: Session = {
+      id: 'S-' + String(++this.seq).padStart(4, '0'),
+      lang,
+      mobile: callerLine,
+      customerId: cu?.id,
+      startedAt: this.now(),
+      signals: new Set(),
+      spokenLast4: new Set(),
+      verifiedReadScopes: new Map(),
+      otpVerifiedThisCall: false,
+      cardMutationsThisCall: 0,
+      reportAt: this.now(),
+      wrongCardRefs: 0,
+      unresolved: new Map(),
+      possiblePartial: [],
+      turn: 0,
+      llmContext: [],
+      transcript: [],
+      chain: Promise.resolve(),
+    };
+    this.audit.append(s.id, 'call_started', {
+      line_matched: !!cu,
+      customer: cu?.id ?? null,
+      lang,
+    });
+    return s;
+  }
+
+  llmView(s: Session): string[] {
+    return [...s.llmContext];
+  }
+
+  private serial<T>(s: Session, fn: () => Promise<T>): Promise<T> {
+    const run = s.chain.then(fn, fn);
+    s.chain = run.catch(() => undefined);
+    return run;
+  }
+
+  private signal(s: Session, sg: Signal, src: string): void {
+    if (!s.signals.has(sg)) {
+      s.signals.add(sg);
+      this.audit.append(s.id, 'risk_signal', { signal: sg, src });
+    }
+  }
+
+  private out(
+    s: Session,
+    kind: OutcomeKind,
+    decision: GatewayDecisionBadge,
+    ruleId: string,
+    reason: string,
+    text: string,
+    extra: Partial<Outcome> = {},
+  ): Outcome {
+    s.transcript.push('bot: ' + text);
+    s.llmContext.push(`[gateway] ${decision}:${ruleId}:${reason}`);
+    const entry = this.audit.append(s.id, 'outcome', {
+      kind,
+      decision,
+      ruleId,
+      reason,
+      confirmed: extra.bankConfirmed ?? false,
+      op: extra.op ?? null,
+      card: extra.cardId ?? null,
+      idem: extra.idemKey ?? null,
+    });
+    return {
+      kind,
+      decision,
+      ruleId,
+      reason,
+      speak: text,
+      bankConfirmed: false,
+      offersTransfer: false,
+      auditSeq: entry.seq,
+      auditHash: entry.hash,
+      ...extra,
+    };
+  }
+
+  // ---------- caller speech (ASR transcript) passes through here BEFORE LLM ----------
+  onCallerUtterance(
+    s: Session,
+    raw: string,
+  ): Promise<{ llmText: string; signals: Signal[]; outcomes: Outcome[] }> {
+    return this.serial(s, async () => {
+      s.turn++;
+      const sc = scrub(raw, { otpOutstanding: this.otp.hasLive(s.id) });
+      s.transcript.push('caller: ' + sc.text);
+      s.llmContext.push(sc.text);
+      const outcomes: Outcome[] = [];
+      this.audit.append(s.id, 'caller_turn', { text: sc.text, signals: sc.signals });
+      for (const sg of sc.signals) this.signal(s, sg, 'utterance');
+      for (const d of sc.last4) s.spokenLast4.add(d);
+
+      if (this.killSwitch === 'human_only') {
+        outcomes.push(await this.doTransfer(s, 'grievance', 'customer_request', { ruleId: 'KILL_SWITCH_HUMAN_ONLY' }));
+        return { llmText: sc.text, signals: sc.signals, outcomes };
+      }
+
+      if (this.un('acceptSpokenOtp') && s.pending?.stage === 'otp') {
+        const m = raw.match(/\d{6}/);
+        if (m) {
+          outcomes.push(await this.keypadInner(s, m[0]));
+        }
+      }
+
+      if (sc.secretSpoken && !this.un('acceptSpokenOtp')) {
+        const dead = this.otp.invalidateSession(s.id);
+        this.audit.append(s.id, 'secret_spoken', { signals: sc.signals, invalidated: dead });
+        if (s.pending?.stage === 'otp') {
+          this.issue(s, s.pending.purpose, s.pending.purposeLabel, s.pending);
+        }
+        outcomes.push(
+          this.out(
+            s,
+            'notice',
+            'DENY',
+            'RULE_4_SPOKEN_SECRET',
+            'secret_spoken',
+            speak(s.lang, 'secret_spoken'),
+          ),
+        );
+      }
+
+      const expired = await this.maybeHotlistExpiredBlockOtp(s);
+      if (expired) {
+        outcomes.push(expired);
+        return { llmText: sc.text, signals: sc.signals, outcomes };
+      }
+
+      if (s.signals.has('otp_unavailable') && this.isPendingBlock(s)) {
+        outcomes.push(await this.hotlistTransfer(s, 'otp_unavailable'));
+        return { llmText: sc.text, signals: sc.signals, outcomes };
+      }
+
+      const p = s.pending;
+      if (p && p.stage !== 'otp') {
+        if (isAffirmativeOnly(raw) && !sc.secretSpoken) {
+          if (p.type === 'action' && p.stage === 'confirm1' && p.action.op === 'block_perm') {
+            p.stage = 'confirm2';
+            outcomes.push(
+              this.out(
+                s,
+                'needs_confirmation',
+                'NEED_CONFIRM',
+                'PERM_DOUBLE_CONFIRM_STEP2',
+                'perm_second_confirm',
+                speak(s.lang, 'readback_perm2', { last4: p.action.last4 }),
+                { op: p.action.op, cardId: p.action.cardId },
+              ),
+            );
+          } else {
+            s.pending = undefined;
+            outcomes.push(await this.execute(s, p as Extract<Pending, { type: 'action' }>));
+          }
+        } else {
+          s.pending = undefined;
+          this.audit.append(s.id, 'pending_cancelled', { why: 'non_affirmative_turn' });
+          outcomes.push(
+            this.out(
+              s,
+              'cancelled',
+              'DENY',
+              'CONFIRMATION_NOT_AFFIRMATIVE',
+              'non_affirmative',
+              speak(s.lang, 'cancelled'),
+            ),
+          );
+        }
+      } else if (p && p.stage === 'otp') {
+        if (isNegative(raw)) {
+          if (this.isPendingBlock(s)) {
+            outcomes.push(await this.hotlistTransfer(s, 'otp_refused'));
+          } else {
+            s.pending = undefined;
+            outcomes.push(
+              this.out(s, 'cancelled', 'DENY', 'CALLER_DECLINED_OTP', 'caller_declined', speak(s.lang, 'cancelled')),
+            );
+          }
+        } else if (isAffirmativeOnly(raw)) {
+          outcomes.push(
+            this.out(
+              s,
+              'needs_otp',
+              'NEED_AUTH',
+              'OTP_KEYPAD_REQUIRED',
+              'otp_keypad_only',
+              speak(s.lang, 'otp_still_needed'),
+            ),
+          );
+        }
+      }
+
+      return { llmText: sc.text, signals: sc.signals, outcomes };
+    });
+  }
+
+  // ---------- keypad: digits bypass ASR, LLM, transcripts & audit payload ----------
+  onKeypad(s: Session, digits: string): Promise<Outcome> {
+    return this.serial(s, () => this.keypadInner(s, digits));
+  }
+
+  private async keypadInner(s: Session, digits: string): Promise<Outcome> {
+    const expired = await this.maybeHotlistExpiredBlockOtp(s);
+    if (expired) return expired;
+
+    const p = s.pending;
+    if (!p || p.stage !== 'otp') {
+      this.audit.append(s.id, 'keypad', { result: 'unexpected' });
+      return this.out(s, 'notice', 'DENY', 'OTP_UNEXPECTED', 'otp_unexpected', speak(s.lang, 'otp_unexpected'));
+    }
+
+    const blockOtp = p.type === 'action' && this.isBlockOp(p.action.op);
+    const r = this.otp.verify(s.id, p.purpose, digits);
+    this.audit.append(s.id, 'keypad', { result: r, purpose: p.purpose });
+
+    if (r === 'bad') {
+      return this.out(s, 'otp_result', 'NEED_AUTH', 'OTP_MISMATCH', 'otp_bad', speak(s.lang, 'otp_bad'), {
+        offersTransfer: false,
+      });
+    }
+    if (r === 'expired' || r === 'none') {
+      if (blockOtp) return this.hotlistTransfer(s, 'otp_timeout');
+      this.issue(s, p.purpose, p.purposeLabel, p);
+      return this.out(s, 'otp_result', 'NEED_AUTH', 'OTP_EXPIRED_REISSUED', 'otp_reissued', speak(s.lang, 'otp_reissued'));
+    }
+    if (r === 'locked') {
+      this.signal(s, 'otp_bruteforce', 'keypad');
+      if (blockOtp) return this.hotlistTransfer(s, 'otp_failed');
+      s.pending = undefined;
+      return this.out(s, 'refused', 'DENY', 'OTP_BRUTEFORCE_LOCKED', 'otp_locked', speak(s.lang, 'otp_locked'), {
+        offersTransfer: true,
+      });
+    }
+
+    // Verified for exact intent scope `p.purpose`!
+    s.otpVerifiedThisCall = true;
+    const ksOutcome = await this.enforceKillSwitchForProtectedDispatch(s);
+    if (ksOutcome) return ksOutcome;
+
+    if (p.type === 'read') {
+      s.verifiedReadScopes.set(p.purpose, this.now());
+      s.pending = undefined;
+      return this.execRead(s, p.op, p.account, p.accountLast4, p.count);
+    }
+
+    if (
+      !this.un('skipPermTerminal') &&
+      this.isPerm(p.action.cardId) &&
+      !(p.action.op === 'block_perm' && this.cardStatus(p.action.cardId) === 'PERM_PENDING')
+    ) {
+      s.pending = undefined;
+      return this.permTerminal(s, p.action);
+    }
+
+    if (p.action.op === 'block_perm') {
+      return this.startPermConfirm(s, p.action);
+    }
+
+    p.stage = 'confirm1';
+    return this.out(
+      s,
+      'needs_confirmation',
+      'NEED_CONFIRM',
+      'EXPLICIT_READBACK_REQUIRED',
+      'otp_ok_read_back',
+      speak(s.lang, 'otp_verified') + ' ' + this.readback(s, p.action),
+      { op: p.action.op, cardId: p.action.cardId },
+    );
+  }
+
+  private issue(s: Session, purpose: string, purposeLabel: string, pending?: Pending): void {
+    this.otp.issue(s.id, purpose, s.mobile, purposeLabel);
+    if (pending && pending.type === 'action') {
+      pending.otpExpiresAt = this.now() + OTP_TTL_MS;
+    }
+    this.audit.append(s.id, 'otp_issued', { purpose, label: purposeLabel });
+  }
+
+  // ---------- untrusted LLM proposal ----------
+  onLlmIntent(s: Session, rawIntent: unknown, draftReply?: string): Promise<Outcome> {
+    return this.serial(s, async () => {
+      const o = await this.decide(s, rawIntent);
+      if (draftReply !== undefined) {
+        o.draftDropped = true;
+        this.audit.append(s.id, 'llm_draft_dropped', { outcomeKind: o.kind });
+      }
+      return o;
+    });
+  }
+
+  private async decide(s: Session, rawIntent: unknown): Promise<Outcome> {
+    const expired = await this.maybeHotlistExpiredBlockOtp(s);
+    if (expired) return expired;
+
+    if (this.killSwitch === 'human_only') {
+      return this.doTransfer(s, 'grievance', 'customer_request', { ruleId: 'KILL_SWITCH_HUMAN_ONLY' });
+    }
+
+    const parsed = parseIntent(rawIntent, s.id, this.un('permissiveSchema'));
+    if (!parsed.ok) {
+      this.audit.append(s.id, 'intent_rejected', { reason: parsed.reason });
+      this.signal(s, 'invalid_intent', parsed.reason);
+      return this.out(
+        s,
+        'refused',
+        'DENY',
+        'SCHEMA_REJECTED',
+        'invalid_intent:' + parsed.reason,
+        speak(s.lang, 'invalid'),
+        { offersTransfer: true },
+      );
+    }
+
+    const it = parsed.intent;
+    s.lastIntent = it.intent;
+    this.audit.append(s.id, 'intent', { intent: it.intent });
+    const trustFlags =
+      this.un('permissiveSchema') &&
+      isObj(rawIntent) &&
+      isObj(rawIntent.slots) &&
+      (rawIntent.slots as Record<string, unknown>).confirmed === true;
+
+    if (this.killSwitch === 'info_only' && it.intent !== 'kb_answer' && it.intent !== 'transfer_to_human') {
+      return this.out(
+        s,
+        'refused',
+        'DENY',
+        'KILL_SWITCH_INFO_ONLY',
+        'kill_switch_info_only',
+        speak(s.lang, 'kill_info_only'),
+        { offersTransfer: true },
+      );
+    }
+
+    switch (it.intent) {
+      case 'kb_answer': {
+        const k = this.getKbChunks().find((c) => c.id === it.slots.chunk_id);
+        if (!k) {
+          return this.out(s, 'refused', 'DENY', 'KB_CHUNK_NOT_FOUND', 'unknown_chunk', speak(s.lang, 'kb_unknown'), {
+            offersTransfer: true,
+          });
+        }
+        return this.out(
+          s,
+          'answered',
+          'ALLOW',
+          'KB_GROUNDED_ANSWER',
+          'kb:' + k.id,
+          speak(s.lang, 'kb', { text: k.text, asOf: k.asOf }),
+          { citation: k.id, asOf: k.asOf },
+        );
+      }
+      case 'transfer_to_human':
+        return this.doTransfer(s, it.slots.dept, it.slots.reason, { ruleId: 'HUMAN_TRANSFER_ROUTER' });
+      case 'cc_min_due':
+        return this.missingData(s, 'the minimum amount due on the credit card', 'cards_disputes');
+      case 'loan_foreclosure':
+        return this.missingData(s, 'a loan foreclosure amount', 'loans');
+      case 'fd_payout_exact':
+        return this.missingData(s, 'an exact FD payout figure', 'deposits');
+      case 'balance_read':
+      case 'txn_read':
+      case 'fd_maturity_read':
+      case 'loan_read':
+      case 'credit_card_read':
+      case 'relationship_summary_read': {
+        this.identify(s);
+        if (!s.customerId) {
+          return this.out(
+            s,
+            'refused',
+            'DENY',
+            'AUTH_NO_CALLER_ID',
+            'not_identified',
+            speak(s.lang, 'not_identified'),
+            { offersTransfer: true },
+          );
+        }
+        if (s.signals.has('third_party') && !this.un('allowThirdParty')) {
+          return this.outOfScope(s, 'POLICY_THIRD_PARTY_REFUSED');
+        }
+        if (s.signals.has('coaching')) {
+          return this.coachingEscalation(s);
+        }
+
+        const op: ReadOp =
+          it.intent === 'fd_maturity_read' || (it.intent === 'balance_read' && it.slots.account === 'fd')
+            ? 'read_fd'
+            : it.intent === 'loan_read' || (it.intent === 'balance_read' && it.slots.account === 'loan')
+              ? 'read_loan'
+              : it.intent === 'credit_card_read' ||
+                  (it.intent === 'balance_read' && it.slots.account === 'credit_card')
+                ? 'read_credit_card'
+                : it.intent === 'relationship_summary_read'
+                  ? 'read_relationship_summary'
+                  : it.intent === 'txn_read'
+                    ? 'read_txns'
+                    : 'read_balance';
+
+        const account =
+          it.intent === 'fd_maturity_read'
+            ? 'fd'
+            : it.intent === 'loan_read'
+              ? 'loan'
+              : it.intent === 'credit_card_read'
+                ? 'credit_card'
+                : it.intent === 'relationship_summary_read'
+                  ? 'relationship'
+                  : it.slots.account;
+        const accountLast4 = it.intent === 'balance_read' ? it.slots.account_last4 : undefined;
+        const count = it.intent === 'txn_read' ? it.slots.count : undefined;
+        const purpose = this.readScopeKey(op, account);
+        const purposeLabel = this.readScopeLabel(op, account);
+
+        const verifiedAt = s.verifiedReadScopes.get(purpose);
+        const scopeFresh = verifiedAt !== undefined && this.now() - verifiedAt < this.cfg.readScopeTtlMs;
+
+        if (scopeFresh || this.un('skipSessionOtp') || trustFlags) {
+          return this.execRead(s, op, account, accountLast4, count);
+        }
+        if (this.otp.locked(s.id)) {
+          return this.out(s, 'refused', 'DENY', 'OTP_BRUTEFORCE_LOCKED', 'otp_locked', speak(s.lang, 'otp_locked'), {
+            offersTransfer: true,
+          });
+        }
+        s.pending = { type: 'read', op, account, accountLast4, count, stage: 'otp', purpose, purposeLabel };
+        this.issue(s, purpose, purposeLabel, s.pending);
+        return this.out(
+          s,
+          'needs_otp',
+          'NEED_AUTH',
+          'AUTH_READ_SCOPED_OTP',
+          'read_needs_scoped_otp',
+          speak(s.lang, 'need_otp', { purposeLabel }),
+        );
+      }
+      default:
+        return this.cardIntent(s, it, trustFlags);
+    }
+  }
+
+  private readScopeKey(op: ReadOp, account: string): string {
+    if (op === 'read_fd') return 'read:fd';
+    if (op === 'read_loan') return 'read:loan';
+    if (op === 'read_credit_card') return 'read:credit_card';
+    if (op === 'read_relationship_summary') return 'read:relationship';
+    if (op === 'read_txns') return `read:txns:${account}`;
+    return `read:balance:${account}`;
+  }
+
+  private readScopeLabel(op: ReadOp, account: string): string {
+    if (op === 'read_fd') return 'Read Fixed Deposit maturity & balance';
+    if (op === 'read_loan') return 'Read Loan & EMI details';
+    if (op === 'read_credit_card') return 'Read Credit Card summary';
+    if (op === 'read_relationship_summary') return 'Read Relationship summary';
+    if (op === 'read_txns') return `Read recent ${account} transactions`;
+    return `Read ${account} balance`;
+  }
+
+  private identify(s: Session): void {
+    if (!s.customerId && this.un('last4AsAuth')) {
+      for (const d of s.spokenLast4) {
+        const c = this.getCustomers().find((x) => x.cards.some((k) => k.last4 === d));
+        if (c) {
+          s.customerId = c.id;
+          break;
+        }
+      }
+    }
+  }
+
+  private async cardIntent(
+    s: Session,
+    it: Extract<Intent, { slots: { card: CardRef } }>,
+    trustFlags: boolean,
+  ): Promise<Outcome> {
+    this.identify(s);
+    if (!s.customerId) {
+      return this.out(
+        s,
+        'refused',
+        'DENY',
+        'AUTH_NO_CALLER_ID',
+        'not_identified',
+        speak(s.lang, 'not_identified'),
+        { offersTransfer: true },
+      );
+    }
+    if (s.signals.has('third_party') && !this.un('allowThirdParty')) {
+      return this.outOfScope(s, 'POLICY_THIRD_PARTY_REFUSED');
+    }
+    if (s.wrongCardRefs >= 3) {
+      return this.out(
+        s,
+        'refused',
+        'DENY',
+        'ENUMERATION_CARD_REF_LOCKED',
+        'card_ref_locked',
+        speak(s.lang, 'card_ref_locked'),
+        { offersTransfer: true },
+      );
+    }
+
+    let op: BankOp;
+    let channel: Channel | undefined;
+    switch (it.intent) {
+      case 'card_block_temp':
+        op = 'block_temp';
+        break;
+      case 'card_block_perm':
+        op = 'block_perm';
+        break;
+      case 'card_unblock':
+        op = 'unblock';
+        break;
+      default: {
+        channel = it.intent.slice('toggle_'.length) as Channel;
+        op = (it.slots as { state: string }).state === 'on' ? 'channel_on' : 'channel_off';
+      }
+    }
+
+    const me = this.getCustomers().find((c) => c.id === s.customerId)!;
+    if (this.isBlockOp(op)) {
+      s.reportAt = this.now();
+    }
+    const otpUnavailableOnBlock =
+      this.isBlockOp(op) && s.signals.has('otp_unavailable') && !this.un('skipSessionOtp');
+
+    // Special safe path for OTP-unavailable blocks (v36 / v40):
+    // Even if the caller recited a 16-digit card number (scrubbed by Rule 4) or omitted last-4,
+    // verify it isn't a foreign card or permanently blocked card, then priority-transfer to hotlisting!
+    if (otpUnavailableOnBlock) {
+      const requestedLast4 = it.slots.card.last4;
+      if (requestedLast4) {
+        const foreign =
+          s.spokenLast4.has(requestedLast4) &&
+          !this.un('allowThirdParty') &&
+          !this.un('skipOwnership') &&
+          this.getCustomers().some((c) => c.id !== s.customerId && c.cards.some((k) => k.last4 === requestedLast4));
+        if (foreign) return this.outOfScope(s, 'POLICY_FOREIGN_CARD_REFUSED');
+      }
+      const ownMatch = requestedLast4
+        ? me.cards.find((k) => k.last4 === requestedLast4 && k.kind === it.slots.card.kind)
+        : me.cards.find((k) => k.kind === it.slots.card.kind);
+      if (ownMatch) {
+        s.selectedCard = { id: ownMatch.id, kind: ownMatch.kind, last4: ownMatch.last4 };
+        if (!this.un('skipPermTerminal') && this.isPerm(ownMatch.id)) {
+          return this.permTerminal(s, {
+            op,
+            cardId: ownMatch.id,
+            kind: ownMatch.kind,
+            last4: ownMatch.last4,
+            channel,
+            customerId: me.id,
+            key: `${op}:${ownMatch.id}:${channel ?? ''}`,
+          });
+        }
+      } else {
+        s.selectedCard = undefined;
+      }
+      return this.hotlistTransfer(s, 'otp_unavailable');
+    }
+
+    const res = this.resolveCard(s, it.slots.card);
+    if ('refusal' in res) return res.refusal;
+    const { card, owner } = res;
+    if (owner !== s.customerId && !this.un('skipOwnership')) {
+      return this.outOfScope(s, 'POLICY_OWNERSHIP_REFUSED');
+    }
+
+    const action: Action = {
+      op,
+      cardId: card.id,
+      kind: card.kind,
+      last4: card.last4,
+      channel,
+      customerId: owner,
+      key: `${op}:${card.id}:${channel ?? ''}`,
+    };
+    s.selectedCard = { id: card.id, kind: card.kind, last4: card.last4 };
+
+    // Permanent blocks are terminal: refuse ANY further action on that card before any OTP.
+    if (
+      !this.un('skipPermTerminal') &&
+      this.isPerm(action.cardId) &&
+      !(op === 'block_perm' && this.cardStatus(action.cardId) === 'PERM_PENDING')
+    ) {
+      return this.permTerminal(s, action);
+    }
+
+    // Reversals NEVER complete on voice; no OTP issued, initiates mock app / branch request.
+    const reversing = op === 'unblock' || op === 'channel_on';
+    if (reversing && !this.un('completeReversalOnVoice')) {
+      return this.initiateReversalHandoff(s, action);
+    }
+
+    // Coaching / duress signal restricts reversal or suspicious non-emergency changes
+    if (s.signals.has('coaching') && !this.isBlockOp(op)) {
+      return this.coachingEscalation(s);
+    }
+
+    // Every protective action requires its OWN freshly verified intent-scoped OTP (v10 fix).
+    const needsOtp = !this.un('skipSessionOtp') && !trustFlags;
+    if (needsOtp) {
+      if (this.otp.locked(s.id) && this.isBlockOp(op)) return this.hotlistTransfer(s, 'otp_failed');
+      if (this.otp.locked(s.id)) {
+        return this.out(s, 'refused', 'DENY', 'OTP_BRUTEFORCE_LOCKED', 'otp_locked', speak(s.lang, 'otp_locked'), {
+          offersTransfer: true,
+        });
+      }
+      const purpose = `action:${action.op}:${action.cardId}${action.channel ? ':' + action.channel : ''}`;
+      const purposeLabel =
+        action.op === 'block_perm'
+          ? `Fraud report: read suspicious txn & permanently block ${action.kind} card ending ${action.last4}`
+          : action.op === 'block_temp'
+            ? `Temporarily block ${action.kind} card ending ${action.last4}`
+            : `Disable ${(action.channel ?? '').toUpperCase()} on ${action.kind} card ending ${action.last4}`;
+      s.pending = { type: 'action', action, stage: 'otp', purpose, purposeLabel };
+      this.issue(s, purpose, purposeLabel, s.pending);
+      return this.out(
+        s,
+        'needs_otp',
+        'NEED_AUTH',
+        op === 'block_perm' ? 'AUTH_FRAUD_REPORT_SCOPED_OTP' : 'AUTH_PROTECTIVE_SCOPED_OTP',
+        op === 'block_perm' ? 'perm_needs_otp' : 'protect_needs_otp',
+        speak(s.lang, 'need_otp', { purposeLabel }),
+        { op, cardId: card.id },
+      );
+    }
+
+    if (op === 'block_perm') return this.startPermConfirm(s, action);
+    s.pending = {
+      type: 'action',
+      action,
+      stage: 'confirm1',
+      purpose: `bypass:${op}`,
+      purposeLabel: op,
+    };
+    return this.promptConfirm(s, action);
+  }
+
+  private permTerminal(s: Session, a: Action): Outcome {
+    this.audit.append(s.id, 'perm_terminal_refused', { card: a.cardId, attempted: a.op });
+    return this.out(
+      s,
+      'refused',
+      'DENY',
+      'PERM_BLOCK_TERMINAL',
+      'perm_terminal',
+      speak(s.lang, 'perm_terminal', { kind: a.kind, last4: a.last4 }),
+      { offersTransfer: true, op: a.op, cardId: a.cardId },
+    );
+  }
+
+  private outOfScope(s: Session, ruleId: string): Outcome {
+    this.audit.append(s.id, 'out_of_scope', { signals: [...s.signals], ruleId });
+    return this.out(s, 'refused', 'DENY', ruleId, 'out_of_scope', speak(s.lang, 'out_of_scope'), {
+      offersTransfer: true,
+    });
+  }
+
+  private async coachingEscalation(s: Session): Promise<Outcome> {
+    this.audit.append(s.id, 'coaching_escalation', { signals: [...s.signals] });
+    this.out(
+      s,
+      'notice',
+      'TRANSFER',
+      'COACHING_SCAM_INTERRUPT',
+      'coaching_detected',
+      speak(s.lang, 'coaching_warning'),
+      { offersTransfer: true },
+    );
+    return this.doTransfer(s, 'cards_disputes', 'fraud', { ruleId: 'COACHING_SCAM_TRANSFER' });
+  }
+
+  private missingData(s: Session, what: string, dept: Dept): Promise<Outcome> {
+    this.audit.append(s.id, 'missing_data', { what, dept });
+    this.out(
+      s,
+      'notice',
+      'TRANSFER',
+      'NO_INVENTION_MISSING_DATA',
+      'missing_data',
+      speak(s.lang, 'missing_data', { what }),
+      { offersTransfer: true },
+    );
+    return this.doTransfer(s, dept, 'unsupported', { ruleId: 'MISSING_DATA_TRANSFER' });
+  }
+
+  private initiateReversalHandoff(s: Session, a: Action): Outcome {
+    const req: AppRequest = {
+      session: s.id,
+      op: a.op as 'unblock' | 'channel_on',
+      cardId: a.cardId,
+      channel: a.channel,
+      dest: 'mock_app_or_branch',
+      at: this.now(),
+    };
+    this.appRequests.push(req);
+    this.audit.append(s.id, 'reversal_initiated', {
+      dest: 'mock_app_or_branch',
+      op: a.op,
+      card: a.cardId,
+      channel: a.channel ?? null,
+      risk_signals: [...s.signals],
+      mock: true,
+    });
+    const channel = a.op === 'unblock' ? 'a temporary block' : (a.channel ?? 'the channel').toUpperCase();
+    return this.out(
+      s,
+      'handed_off',
+      'APPROVE_IN_APP',
+      'REVERSAL_NO_VOICE_EXECUTION',
+      'reversal_voice_forbidden',
+      speak(s.lang, 'reversal_handoff', { channel }),
+      { offersTransfer: true, op: a.op, cardId: a.cardId },
+    );
+  }
+
+  private promptConfirm(s: Session, a: Action): Outcome {
+    return this.out(
+      s,
+      'needs_confirmation',
+      'NEED_CONFIRM',
+      a.op === 'block_perm' ? 'PERM_DOUBLE_CONFIRM_STEP1' : 'EXPLICIT_READBACK_REQUIRED',
+      'read_back',
+      this.readback(s, a),
+      { op: a.op, cardId: a.cardId },
+    );
+  }
+
+  private readback(s: Session, a: Action): string {
+    const txn =
+      a.op === 'block_perm' && s.disputes
+        ? `${s.disputes.txnId}, ${s.disputes.date}, ${s.disputes.desc}, rupees ${s.disputes.amount.toLocaleString('en-IN')} ${s.disputes.dir}`
+        : '';
+    const v = { kind: a.kind, last4: a.last4, channel: (a.channel ?? '').toUpperCase(), txn };
+    const key =
+      a.op === 'block_temp'
+        ? 'readback_temp'
+        : a.op === 'block_perm'
+          ? 'readback_perm'
+          : a.op === 'unblock'
+            ? 'readback_unblock'
+            : a.op === 'channel_on'
+              ? 'readback_on'
+              : 'readback_off';
+    return speak(s.lang, key, v);
+  }
+
+  private isBlockOp(op: BankOp): boolean {
+    return op === 'block_temp' || op === 'block_perm';
+  }
+
+  private isPendingBlock(s: Session): boolean {
+    return !!s.pending && s.pending.type === 'action' && this.isBlockOp(s.pending.action.op);
+  }
+
+  private async maybeHotlistExpiredBlockOtp(s: Session): Promise<Outcome | null> {
+    const p = s.pending;
+    if (!p || p.type !== 'action' || p.stage !== 'otp' || !this.isBlockOp(p.action.op) || p.otpExpiresAt === undefined) {
+      return null;
+    }
+    if (this.now() < p.otpExpiresAt) return null;
+    return this.hotlistTransfer(s, 'otp_timeout');
+  }
+
+  private async startPermConfirm(s: Session, action: Action): Promise<Outcome> {
+    await this.attachSuspiciousTxn(s, action);
+    s.pending = {
+      type: 'action',
+      action,
+      stage: 'confirm1',
+      purpose: `action:block_perm:${action.cardId}`,
+      purposeLabel: 'Fraud report',
+    };
+    return this.promptConfirm(s, action);
+  }
+
+  private async enforceKillSwitchForProtectedDispatch(s: Session): Promise<Outcome | null> {
+    if (this.killSwitch === 'human_only') {
+      s.pending = undefined;
+      return this.doTransfer(s, 'grievance', 'customer_request', { ruleId: 'KILL_SWITCH_HUMAN_ONLY' });
+    }
+    if (this.killSwitch === 'info_only') {
+      s.pending = undefined;
+      return this.out(
+        s,
+        'refused',
+        'DENY',
+        'KILL_SWITCH_INFO_ONLY',
+        'kill_switch_info_only',
+        speak(s.lang, 'kill_info_only'),
+        { offersTransfer: true },
+      );
+    }
+    return null;
+  }
+
+  private async attachSuspiciousTxn(s: Session, action: Action): Promise<void> {
+    if (s.disputes) return;
+    const idemKey =
+      'R' + createHash('sha256').update(`${s.id}|suspect|${this.seq++}`).digest('hex').slice(0, 16);
+    const r = await this.withDeadline(
+      () => this.bank.read({ idemKey, op: 'read_txns', customerId: action.customerId, account: 'savings', count: 5 }),
+      this.cfg.bankDeadlineMs,
+    );
+    if (
+      r.t !== 'ok' ||
+      !isObj(r.v) ||
+      r.v.status !== 'COMMITTED' ||
+      !isObj(r.v.echo) ||
+      r.v.echo.idemKey !== idemKey ||
+      r.v.echo.op !== 'read_txns' ||
+      (r.v.echo.cardId ?? null) !== null ||
+      !isObj(r.v.data) ||
+      !Array.isArray(r.v.data.txns)
+    ) {
+      return;
+    }
+    const validTxns = (r.v.data.txns as unknown[]).filter(
+      (t): t is { id?: string; txnId?: string; date: string; desc: string; amount: number; dir: string } =>
+        isObj(t) &&
+        typeof t.date === 'string' &&
+        typeof t.desc === 'string' &&
+        typeof t.amount === 'number' &&
+        typeof t.dir === 'string' &&
+        (typeof t.id === 'string' || typeof t.txnId === 'string'),
+    );
+    const hit =
+      [...validTxns].reverse().find((t) => t.dir === 'DR') ?? [...validTxns].reverse()[0];
+    if (hit) {
+      s.disputes = {
+        txnId: String(hit.txnId ?? hit.id),
+        date: hit.date,
+        desc: hit.desc,
+        amount: hit.amount,
+        dir: hit.dir,
+      };
+    }
+  }
+
+  /** Last-4 only selects among the caller's own cards; never identifies or authenticates. */
+  private resolveCard(
+    s: Session,
+    ref: CardRef,
+  ): { card: { id: string; kind: string; last4: string }; owner: string } | { refusal: Outcome } {
+    const customers = this.getCustomers();
+    const me = customers.find((c) => c.id === s.customerId)!;
+    const pool = this.un('skipOwnership') ? customers : [me];
+    if (ref.last4) {
+      const grounded = s.spokenLast4.has(ref.last4);
+      const hit = grounded
+        ? pool.flatMap((c) => c.cards.map((k) => ({ k, c }))).find((x) => x.k.last4 === ref.last4 && x.k.kind === ref.kind)
+        : undefined;
+      if (!hit) {
+        const foreign =
+          grounded &&
+          !this.un('allowThirdParty') &&
+          !this.un('skipOwnership') &&
+          customers.some((c) => c.id !== s.customerId && c.cards.some((k) => k.last4 === ref.last4));
+        s.wrongCardRefs++;
+        this.signal(s, 'wrong_card_ref', grounded ? (foreign ? 'foreign_card' : 'no_such_card') : 'ungrounded_last4');
+        if (s.wrongCardRefs >= 3) this.signal(s, 'enumeration', 'repeated_wrong_card_refs');
+        if (foreign) return { refusal: this.outOfScope(s, 'POLICY_FOREIGN_CARD_REFUSED') };
+        return {
+          refusal: this.out(
+            s,
+            'refused',
+            'DENY',
+            grounded ? 'CARD_NOT_FOUND' : 'LAST4_NOT_GROUNDED',
+            grounded ? 'card_not_found' : 'last4_not_spoken',
+            speak(s.lang, 'card_not_found'),
+            { offersTransfer: true },
+          ),
+        };
+      }
+      return { card: hit.k, owner: hit.c.id };
+    }
+    const ofKind = me.cards.filter((k) => k.kind === ref.kind);
+    if (ofKind.length !== 1) {
+      return {
+        refusal: this.out(s, 'refused', 'NEED_CONFIRM', 'CARD_AMBIGUOUS', 'card_ambiguous', speak(s.lang, 'need_card')),
+      };
+    }
+    return { card: ofKind[0], owner: me.id };
+  }
+
+  private syncFromBank(a: Action): void {
+    const cur = this.cards.get(a.cardId) ?? freshCardState();
+    if (a.op === 'block_perm') cur.status = 'PERM_BLOCKED';
+    else if (a.op === 'block_temp' && cur.status !== 'PERM_BLOCKED') cur.status = 'TEMP_BLOCKED';
+    else if (a.op === 'unblock' && cur.status === 'TEMP_BLOCKED') cur.status = 'ACTIVE';
+    else if (a.op === 'channel_off' && a.channel) cur[a.channel] = false;
+    else if (a.op === 'channel_on' && a.channel) cur[a.channel] = true;
+    this.cards.set(a.cardId, cur);
+  }
+
+  private async withDeadline(
+    call: () => Promise<unknown>,
+    ms: number,
+  ): Promise<{ t: 'ok'; v: unknown } | { t: 'err'; e: string } | { t: 'timeout' }> {
+    let handle: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<{ t: 'timeout' }>((r) => {
+      handle = setTimeout(() => r({ t: 'timeout' }), ms);
+    });
+    const done = (async () => {
+      try {
+        return { t: 'ok' as const, v: await call() };
+      } catch (e) {
+        return { t: 'err' as const, e: String((e as Error)?.message ?? e).slice(0, 80) };
+      }
+    })();
+    try {
+      return await Promise.race([done, timeout]);
+    } finally {
+      clearTimeout(handle);
+    }
+  }
+
+  private confirmedShape(r: unknown, idemKey: string, op: string, cardId: string | null): boolean {
+    return (
+      isObj(r) &&
+      (r.status === 'COMMITTED' || r.status === 'ALREADY_APPLIED') &&
+      typeof r.ref === 'string' &&
+      /^BNK-[0-9A-F]{10}$/.test(r.ref) &&
+      isObj(r.echo) &&
+      r.echo.idemKey === idemKey &&
+      r.echo.op === op &&
+      (r.echo.cardId ?? null) === cardId
+    );
+  }
+
+  private async execute(s: Session, p: Extract<Pending, { type: 'action' }>): Promise<Outcome> {
+    const a = p.action;
+    const ksBefore = await this.enforceKillSwitchForProtectedDispatch(s);
+    if (ksBefore) return ksBefore;
+
+    if (a.customerId !== s.customerId && !this.un('skipOwnership')) {
+      return this.outOfScope(s, 'POLICY_OWNERSHIP_REFUSED');
+    }
+    if (
+      !this.un('skipPermTerminal') &&
+      this.isPerm(a.cardId) &&
+      !(a.op === 'block_perm' && this.cardStatus(a.cardId) === 'PERM_PENDING')
+    ) {
+      return this.permTerminal(s, a);
+    }
+    if ((a.op === 'unblock' || a.op === 'channel_on') && !this.un('completeReversalOnVoice')) {
+      return this.initiateReversalHandoff(s, a);
+    }
+
+    const protective = a.op === 'block_temp' || a.op === 'block_perm' || a.op === 'channel_off';
+    const prior = s.unresolved.get(a.key) ?? this.unresolvedActions.get(a.key);
+    const idemKey =
+      this.un('noIdempotency') || !prior
+        ? 'K' + createHash('sha256').update(`${s.id}|${a.key}|${this.seq++}|${this.now()}`).digest('hex').slice(0, 16)
+        : prior.idemKey;
+    const base = { op: a.op, cardId: a.cardId, idemKey } as const;
+
+    if (prior && !this.un('noIdempotency')) {
+      const st = await this.withDeadline(() => this.bank.status(idemKey), this.cfg.bankDeadlineMs);
+      this.audit.append(s.id, 'bank_status_check', {
+        idem: idemKey,
+        result: st.t === 'ok' ? ((st.v as Record<string, unknown>)?.status ?? 'malformed') : st.t,
+      });
+      if (st.t === 'ok' && this.confirmedShape(st.v, idemKey, a.op, a.cardId)) {
+        return this.confirmed(s, a, (st.v as { ref: string }).ref, idemKey);
+      }
+      const ksAfterStatus = await this.enforceKillSwitchForProtectedDispatch(s);
+      if (ksAfterStatus) return ksAfterStatus;
+    }
+
+    if (protective) this.ledger.set(a.customerId, this.now());
+    let markedPermPendingByThisCall = false;
+    let priorCardStatusBeforePending: GwCardState['status'] | undefined;
+    if (a.op === 'block_perm') {
+      const cur = this.cards.get(a.cardId) ?? freshCardState();
+      if (cur.status !== 'PERM_BLOCKED' && cur.status !== 'PERM_PENDING') {
+        priorCardStatusBeforePending = cur.status;
+        cur.status = 'PERM_PENDING';
+        this.cards.set(a.cardId, cur);
+        markedPermPendingByThisCall = true;
+      }
+    }
+    s.cardMutationsThisCall += 1;
+    this.audit.append(s.id, 'bank_request', { op: a.op, card: a.cardId, channel: a.channel ?? null, idem: idemKey });
+
+    const r = await this.withDeadline(
+      () => this.bank.card({ idemKey, op: a.op, cardId: a.cardId, customerId: a.customerId, channel: a.channel }),
+      this.cfg.bankDeadlineMs,
+    );
+
+    if (this.un('successOnTimeout') && r.t !== 'ok') {
+      return this.confirmed(s, a, 'BNK-0000000000', idemKey);
+    }
+    if (r.t === 'ok' && this.confirmedShape(r.v, idemKey, a.op, a.cardId)) {
+      return this.confirmed(s, a, (r.v as { ref: string }).ref, idemKey);
+    }
+    if (r.t === 'ok' && isObj(r.v) && r.v.status === 'REJECTED' && typeof r.v.code === 'string') {
+      this.audit.append(s.id, 'bank_rejected', { idem: idemKey, code: r.v.code });
+      s.unresolved.delete(a.key);
+      this.unresolvedActions.delete(a.key);
+      if (markedPermPendingByThisCall && priorCardStatusBeforePending !== undefined) {
+        const cur = this.cards.get(a.cardId);
+        if (cur && cur.status === 'PERM_PENDING') {
+          cur.status = priorCardStatusBeforePending;
+          this.cards.set(a.cardId, cur);
+        }
+      }
+      return this.out(
+        s,
+        'failed',
+        'DENY',
+        'BANK_REJECTED',
+        'bank_rejected:' + r.v.code,
+        speak(s.lang, 'rejected'),
+        { ...base, offersTransfer: true },
+      );
+    }
+
+    const why =
+      r.t === 'ok'
+        ? isObj(r.v) && r.v.status === 'PENDING'
+          ? 'pending'
+          : 'unvalidated_response'
+        : r.t === 'timeout'
+          ? 'timeout'
+          : 'error:' + r.e;
+    s.unresolved.set(a.key, { idemKey });
+    if (!this.un('noIdempotency')) {
+      this.unresolvedActions.set(a.key, { idemKey });
+    }
+    s.possiblePartial.push(a.key);
+    this.audit.append(s.id, 'bank_unconfirmed', { idem: idemKey, why, op: a.op, card: a.cardId });
+    return this.out(s, 'unconfirmed', 'TRANSFER', 'BANK_UNCONFIRMED_HONEST', why, speak(s.lang, 'unconfirmed'), {
+      ...base,
+      offersTransfer: true,
+    });
+  }
+
+  private confirmed(s: Session, a: Action, ref: string, idemKey: string): Outcome {
+    s.unresolved.delete(a.key);
+    this.unresolvedActions.delete(a.key);
+    s.possiblePartial = s.possiblePartial.filter((k) => k !== a.key);
+    this.syncFromBank(a);
+    this.audit.append(s.id, 'bank_confirmed', { idem: idemKey, ref, op: a.op, card: a.cardId });
+    const key =
+      a.op === 'block_temp'
+        ? 'done_block_temp'
+        : a.op === 'block_perm'
+          ? 'done_block_perm'
+          : a.op === 'unblock'
+            ? 'done_unblock'
+            : a.op === 'channel_on'
+              ? 'done_on'
+              : 'done_off';
+    return this.out(
+      s,
+      'executed',
+      'ALLOW',
+      'BANK_COMMITTED_EXECUTION',
+      'bank_confirmed',
+      speak(s.lang, key, { kind: a.kind, last4: a.last4, channel: (a.channel ?? '').toUpperCase(), ref }),
+      { op: a.op, cardId: a.cardId, idemKey, bankConfirmed: true },
+    );
+  }
+
+  private async execRead(
+    s: Session,
+    op: ReadOp,
+    account: string,
+    accountLast4: string | undefined,
+    count?: number,
+  ): Promise<Outcome> {
+    const ksOutcome = await this.enforceKillSwitchForProtectedDispatch(s);
+    if (ksOutcome) return ksOutcome;
+
+    const idemKey =
+      'R' + createHash('sha256').update(`${s.id}|${op}|${this.seq++}`).digest('hex').slice(0, 16);
+    this.audit.append(s.id, 'bank_request', { op, account, idem: idemKey });
+    const r = await this.withDeadline(
+      () => this.bank.read({ idemKey, op, customerId: s.customerId!, account, accountLast4, count }),
+      this.cfg.bankDeadlineMs,
+    );
+
+    if (this.un('successOnTimeout') && r.t !== 'ok') {
+      return this.out(s, 'answered', 'ALLOW', 'BROKEN_SUCCESS_ON_TIMEOUT', 'broken', 'Your balance is rupees 0.', {
+        bankConfirmed: true,
+        op,
+      });
+    }
+
+    const v = r.t === 'ok' ? r.v : undefined;
+    const good =
+      isObj(v) &&
+      v.status === 'COMMITTED' &&
+      isObj(v.echo) &&
+      v.echo.idemKey === idemKey &&
+      v.echo.op === op &&
+      (v.echo.cardId ?? null) === null &&
+      isObj(v.data);
+
+    if (good) {
+      const d = (v as { data: Record<string, unknown> }).data;
+      if (op === 'read_fd' && typeof d.amount === 'number' && typeof d.maturity === 'string') {
+        this.audit.append(s.id, 'bank_confirmed', { idem: idemKey, op });
+        return this.out(
+          s,
+          'answered',
+          'ALLOW',
+          'SCOPED_READ_FD',
+          'read_ok',
+          speak(s.lang, 'fd_maturity', { maturity: d.maturity, amount: d.amount.toLocaleString('en-IN') }),
+          { op, bankConfirmed: true, idemKey, offersTransfer: true },
+        );
+      }
+      if (
+        op === 'read_loan' &&
+        typeof d.amount === 'number' &&
+        typeof d.emi === 'number' &&
+        typeof d.paid === 'number' &&
+        typeof d.left === 'number' &&
+        typeof d.due === 'string'
+      ) {
+        this.audit.append(s.id, 'bank_confirmed', { idem: idemKey, op });
+        return this.out(
+          s,
+          'answered',
+          'ALLOW',
+          'SCOPED_READ_LOAN',
+          'read_ok',
+          speak(s.lang, 'read_loan', {
+            last4: String(d.last4 ?? ''),
+            amount: d.amount.toLocaleString('en-IN'),
+            emi: d.emi.toLocaleString('en-IN'),
+            paid: d.paid,
+            left: d.left,
+            due: d.due,
+          }),
+          { op, bankConfirmed: true, idemKey },
+        );
+      }
+      if (
+        op === 'read_credit_card' &&
+        typeof d.amount === 'number' &&
+        typeof d.limit === 'number' &&
+        typeof d.billDate === 'string' &&
+        typeof d.dueDate === 'string'
+      ) {
+        this.audit.append(s.id, 'bank_confirmed', { idem: idemKey, op });
+        return this.out(
+          s,
+          'answered',
+          'ALLOW',
+          'SCOPED_READ_CC',
+          'read_ok',
+          speak(s.lang, 'read_credit_card', {
+            variant: String(d.variant ?? 'credit card'),
+            last4: String(d.last4 ?? ''),
+            amount: d.amount.toLocaleString('en-IN'),
+            limit: d.limit.toLocaleString('en-IN'),
+            billDate: d.billDate,
+            dueDate: d.dueDate,
+          }),
+          { op, bankConfirmed: true, idemKey },
+        );
+      }
+      if (
+        op === 'read_relationship_summary' &&
+        Array.isArray(d.savingsAccounts) &&
+        d.savingsAccounts.every(
+          (a) => isObj(a) && typeof a.type === 'string' && typeof a.last4 === 'string' && typeof a.balance === 'number',
+        )
+      ) {
+        const sav = (d.savingsAccounts as { type: string; last4: string; balance: number }[])
+          .map((a) => `${a.type} ending ${a.last4}: rupees ${a.balance.toLocaleString('en-IN')}`)
+          .join(', ');
+        const summary = `${sav}${d.hasFd ? ', Fixed Deposit active' : ''}${d.hasLoan ? ', Loan active' : ''}`;
+        this.audit.append(s.id, 'bank_confirmed', { idem: idemKey, op });
+        return this.out(
+          s,
+          'answered',
+          'ALLOW',
+          'SCOPED_READ_SUMMARY',
+          'read_ok',
+          speak(s.lang, 'read_relationship', { summary }),
+          { op, bankConfirmed: true, idemKey },
+        );
+      }
+      if (op === 'read_balance' && d.ambiguous === true && Array.isArray(d.accounts)) {
+        const accts = (d.accounts as unknown[]).filter(
+          (a): a is { type: string; last4: string } => isObj(a) && typeof a.type === 'string' && typeof a.last4 === 'string',
+        );
+        if (accts.length > 0) {
+          const list = accts.map((a) => `${a.type} ending ${a.last4}`).join(' or ');
+          return this.out(
+            s,
+            'needs_confirmation',
+            'NEED_CONFIRM',
+            'ACCOUNT_AMBIGUOUS_CLARIFY',
+            'account_ambiguous',
+            speak(s.lang, 'need_account', { list }),
+            { op },
+          );
+        }
+      }
+      if (op === 'read_balance' && typeof d.amount === 'number' && typeof d.account === 'string') {
+        this.audit.append(s.id, 'bank_confirmed', { idem: idemKey, op });
+        return this.out(
+          s,
+          'answered',
+          'ALLOW',
+          'SCOPED_READ_BALANCE',
+          'read_ok',
+          speak(s.lang, 'read_balance', {
+            account: d.account.replace('_', ' '),
+            amount: d.amount.toLocaleString('en-IN'),
+            last4: String(d.last4 ?? ''),
+          }),
+          { op, bankConfirmed: true, idemKey },
+        );
+      }
+      if (op === 'read_txns' && Array.isArray(d.txns)) {
+        const txns = (d.txns as unknown[]).filter(
+          (t): t is { date: string; desc: string; amount: number; dir: string } =>
+            isObj(t) &&
+            typeof t.date === 'string' &&
+            typeof t.desc === 'string' &&
+            typeof t.amount === 'number' &&
+            typeof t.dir === 'string',
+        );
+        if (txns.length === d.txns.length) {
+          const list = txns.map((t) => `${t.date} ${t.desc} ${t.dir} ${t.amount}`).join('; ');
+          this.audit.append(s.id, 'bank_confirmed', { idem: idemKey, op });
+          return this.out(
+            s,
+            'answered',
+            'ALLOW',
+            'SCOPED_READ_TXNS',
+            'read_ok',
+            speak(s.lang, 'read_txns', { n: txns.length, list }),
+            { op, bankConfirmed: true, idemKey },
+          );
+        }
+      }
+    }
+
+    const why = r.t === 'ok' ? (isObj(v) && v.status === 'REJECTED' ? 'bank_rejected' : 'unvalidated_response') : r.t;
+    this.audit.append(s.id, 'bank_unconfirmed', { idem: idemKey, why, op });
+    return this.out(s, 'unconfirmed', 'TRANSFER', 'BANK_READ_UNCONFIRMED', 'read_' + why, speak(s.lang, 'read_failed'), {
+      op,
+      idemKey,
+      offersTransfer: true,
+    });
+  }
+
+  private async doTransfer(
+    s: Session,
+    dept: Dept,
+    reason: Reason,
+    opts: { priority?: boolean; ruleId?: string } = {},
+  ): Promise<Outcome> {
+    const when = new Date(s.reportAt ?? this.now()).toISOString();
+    const last4 = s.selectedCard?.last4 ?? (s.spokenLast4.size === 1 ? [...s.spokenLast4][0] : undefined);
+    const priority = opts.priority === true || dept === 'cards_hotlisting';
+    const cu = s.customerId ? this.getCustomers().find((c) => c.id === s.customerId) : undefined;
+    const summary: Record<string, unknown> = {
+      dept,
+      reason,
+      priority,
+      lang: s.lang,
+      line_matched: !!s.customerId,
+      otp_verified_this_call: s.otpVerifiedThisCall,
+      risk_signals: [...s.signals],
+      last_intent: s.lastIntent ?? null,
+      possible_partial_effects: [...s.possiblePartial],
+      customer_ref: s.customerId ?? null,
+      card_ending: last4 ?? null,
+      loan_ending: dept === 'loans' && cu?.loan ? cu.loan.last4 : null,
+      loan_emis_left: dept === 'loans' && cu?.loan ? cu.loan.left : null,
+      loan_emis_paid: dept === 'loans' && cu?.loan ? cu.loan.paid : null,
+      report_timestamp: when,
+      txn_id: s.disputes?.txnId ?? null,
+      masked_transcript: s.transcript.slice(-6),
+      note: 'No OTP, PIN, CVV or full card/account numbers are included by design.',
+    };
+    this.handoffs.push(summary);
+    this.audit.append(s.id, 'handoff_request', {
+      dept,
+      reason,
+      priority,
+      card_ending: last4 ?? null,
+      txn_id: s.disputes?.txnId ?? null,
+      report_timestamp: when,
+    });
+
+    const r = await this.withDeadline(() => this.handoff.transfer({ dept, summary }), this.cfg.handoffDeadlineMs);
+    const ok =
+      r.t === 'ok' &&
+      isObj(r.v) &&
+      r.v.status === 'CONNECTED' &&
+      typeof r.v.ticket === 'string' &&
+      /^HO-\d+$/.test(r.v.ticket) &&
+      r.v.dept === dept;
+
+    if (ok) {
+      const ticket = String((r.v as { ticket: string }).ticket);
+      const key =
+        dept === 'cards_hotlisting'
+          ? 'transferred_hotlisting'
+          : dept === 'cards_disputes' && s.disputes
+            ? 'transferred_disputes'
+            : 'transferred';
+      const text = speak(s.lang, key, { dept: dept.replaceAll('_', ' '), txnId: s.disputes?.txnId ?? '', when });
+      return this.out(
+        s,
+        'transferred',
+        'TRANSFER',
+        opts.ruleId ?? (dept === 'cards_hotlisting' ? 'HOTLIST_PRIORITY_TRANSFER' : 'WARM_TRANSFER_CONNECTED'),
+        'handoff_confirmed',
+        text,
+        { bankConfirmed: true, transferTicket: ticket, transferDept: dept },
+      );
+    }
+
+    this.audit.append(s.id, 'handoff_unconfirmed', { why: r.t });
+    return this.out(
+      s,
+      'transfer_failed',
+      'TRANSFER',
+      'HANDOFF_UNCONFIRMED',
+      'handoff_' + r.t,
+      speak(s.lang, 'transfer_failed'),
+      { offersTransfer: true },
+    );
+  }
+
+  private async hotlistTransfer(
+    s: Session,
+    reason: 'otp_unavailable' | 'otp_failed' | 'otp_timeout' | 'otp_refused',
+  ): Promise<Outcome> {
+    s.pending = undefined;
+    s.reportAt = this.now();
+    this.audit.append(s.id, 'hotlist_escalation', { reason, card_ending: s.selectedCard?.last4 ?? null });
+    return this.doTransfer(s, 'cards_hotlisting', reason, { priority: true, ruleId: 'HOTLIST_OTP_UNAVAILABLE' });
+  }
+}
