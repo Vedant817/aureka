@@ -1,0 +1,101 @@
+import type { Lang } from '@aureka/gateway';
+
+export type ProviderModeLabel = 'CLOUD_SARVAM' | 'CLOUD_OPENAI_COMPAT' | 'CLOUD_GEMINI' | 'CLOUD_ANTHROPIC' | 'OFFLINE_DEV';
+
+export type SpeechProviderId = 'sarvam' | 'openai_compatible' | 'browser_local';
+export type LlmProviderId = 'sarvam' | 'gemini' | 'anthropic' | 'openai_compatible' | 'offline_deterministic';
+
+export class ProviderMissingKeyError extends Error {
+  readonly code = 'PROVIDER_KEY_MISSING';
+  readonly envVar: string;
+  readonly provider: string;
+
+  constructor(provider: string, envVar: string, message?: string) {
+    super(message ?? `Cannot use provider "${provider}": missing ${envVar} in environment.`);
+    this.name = 'ProviderMissingKeyError';
+    this.provider = provider;
+    this.envVar = envVar;
+  }
+}
+
+export interface SttResult {
+  transcript: string;
+  langDetected?: string;
+  langConfidence?: number;
+  latencyMs: number;
+  modeLabel: ProviderModeLabel;
+}
+
+export interface SttProvider {
+  readonly id: SpeechProviderId;
+  readonly modeLabel: ProviderModeLabel;
+  isAvailable(): { ok: boolean; missingKey?: string };
+  transcribe(
+    wavBuf: Buffer,
+    opts?: { lang?: string; mode?: string; keyterms?: string[] },
+  ): Promise<SttResult>;
+}
+
+export interface TtsResult {
+  audioBase64: string;
+  mimeType: string;
+  latencyMs: number;
+  modeLabel: ProviderModeLabel;
+  isSilentOffline?: boolean;
+}
+
+export interface TtsProvider {
+  readonly id: SpeechProviderId;
+  readonly modeLabel: ProviderModeLabel;
+  isAvailable(): { ok: boolean; missingKey?: string };
+  synthesize(
+    text: string,
+    opts: { lang: 'en-IN' | 'hi-IN'; speaker?: string; sampleRate?: number },
+  ): Promise<TtsResult>;
+}
+
+export interface ProposerContext {
+  sessionId: string;
+  scrubbedText: string;
+  lang: Lang;
+  llmHistory: string[];
+  lastReferent: 'fd' | 'loan' | 'savings' | 'credit_card' | 'debit_card' | null;
+  availableCardKinds: ('debit' | 'credit')[];
+  availableSavingsLast4s: string[];
+  hasPendingConfirmation: boolean;
+  hasPendingOtp: boolean;
+  pendingClarification?: {
+    clarifyReason: string;
+    originalUtterance: string;
+  } | null;
+}
+
+export interface ProposerResult {
+  proposal: {
+    intent: string;
+    slots: Record<string, unknown>;
+    session_id: string;
+  } | null;
+  rawText: string;
+  draftReply?: string;
+  confidence: number;
+  detectedLang: Lang;
+  needsClarification?: boolean;
+  clarifyPrompt?: { en: string; hi: string };
+  clarifyReason?: string;
+  kbQuery?: string;
+  ttftMs: number;
+  totalMs: number;
+  modeLabel: ProviderModeLabel;
+  model: string;
+  /** True when the rule-based ensemble disagrees or text is ambiguous */
+  ensembleDisagreed?: boolean;
+}
+
+export interface LlmProposer {
+  readonly id: LlmProviderId;
+  readonly modeLabel: ProviderModeLabel;
+  readonly model: string;
+  isAvailable(): { ok: boolean; missingKey?: string };
+  propose(ctx: ProposerContext): Promise<ProposerResult>;
+}

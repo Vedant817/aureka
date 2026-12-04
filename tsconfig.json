@@ -5,6 +5,8 @@
     { "path": "packages/bank" },
     { "path": "packages/kb" },
     { "path": "packages/audit" },
-    { "path": "packages/gateway" }
+    { "path": "packages/gateway" },
+    { "path": "packages/voice" },
+    { "path": "apps/server" }
   ]
 }

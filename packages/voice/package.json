@@ -1,0 +1,19 @@
+{
+  "name": "@aureka/voice",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --no-warnings --test test/*.test.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@aureka/audit": "*",
+    "@aureka/bank": "*",
+    "@aureka/gateway": "*",
+    "@aureka/kb": "*"
+  }
+}

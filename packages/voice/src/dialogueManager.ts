@@ -1,0 +1,1119 @@
+import { performance } from 'node:perf_hooks';
+import {
+  AuditLog,
+  SqliteAuditAndFrictionStore,
+  type InteractionRecord,
+  type LatencySpanRecord,
+} from '@aureka/audit';
+import { SqliteMockBank, type BankCustomer } from '@aureka/bank';
+import { SqliteKbStore, type KbDialogueContext } from '@aureka/kb';
+import {
+  DEFAULT_CONFIG,
+  Gateway,
+  MockHandoff,
+  OtpService,
+  Phone,
+  scrub,
+  type GatewayConfig,
+  type KillSwitchMode,
+  type Lang,
+  type Outcome,
+  type Session,
+  type Signal,
+} from '@aureka/gateway';
+import {
+  ProviderMissingKeyError,
+  type LlmProviderId,
+  type LlmProposer,
+  type ProposerResult,
+  type ProviderModeLabel,
+  type SpeechProviderId,
+  type SttProvider,
+  type SttResult,
+  type TtsProvider,
+  type TtsResult,
+} from './interfaces.ts';
+import { createLlmProposer, detectLanguageHeuristic } from './llmProposers.ts';
+import { createSpeechProviders } from './speechProviders.ts';
+
+export interface ProviderStatusSnapshot {
+  speech: {
+    id: SpeechProviderId;
+    modeLabel: ProviderModeLabel;
+    available: boolean;
+    missingKey?: string;
+    availableProviders: {
+      id: SpeechProviderId;
+      modeLabel: ProviderModeLabel;
+      available: boolean;
+      missingKey?: string;
+    }[];
+  };
+  llm: {
+    id: LlmProviderId;
+    model: string;
+    modeLabel: ProviderModeLabel;
+    available: boolean;
+    missingKey?: string;
+    availableProviders: {
+      id: LlmProviderId;
+      model: string;
+      modeLabel: ProviderModeLabel;
+      available: boolean;
+      missingKey?: string;
+    }[];
+  };
+}
+
+export interface TurnResult {
+  sessionId: string;
+  turn: number;
+  lang: Lang;
+  condition: 'clean' | 'telephony_8khz_g711';
+  callerScrubbed: string;
+  asr?: SttResult;
+  llmProposal: ProposerResult | null;
+  outcomes: Outcome[];
+  botSpeak: string;
+  signals: Signal[];
+  tts?: TtsResult;
+  ttsError?: { code?: string; envVar?: string; message: string };
+  spans: Omit<LatencySpanRecord, 'sessionId' | 'turn' | 'createdAt'>;
+  pendingStage: 'none' | 'otp' | 'confirm1' | 'confirm2' | 'clarification';
+  phoneInbox: ReturnType<Phone['inbox']['slice']>;
+  handoffs: Record<string, unknown>[];
+  appRequests: Gateway['appRequests'];
+  auditTail: AuditLog['entries'];
+}
+
+export interface SessionSnapshot {
+  sessionId: string;
+  mobile: string;
+  customerId: string | null;
+  customerName: string | null;
+  lang: Lang;
+  condition: 'clean' | 'telephony_8khz_g711';
+  turns: number;
+  bargeInCount: number;
+  clarificationCount: number;
+  repeatClarificationCount: number;
+  consentRecorded: boolean;
+  lastReferent: DialogueSessionState['lastReferent'];
+  pendingStage: 'none' | 'otp' | 'confirm1' | 'confirm2' | 'clarification';
+  pendingPurposeLabel: string | null;
+  signals: Signal[];
+  transcript: string[];
+  llmContext: string[];
+  verifiedReadScopes: string[];
+  cards: {
+    id: string;
+    kind: 'debit' | 'credit';
+    last4: string;
+    status: string;
+    ecom: boolean;
+    pos: boolean;
+    atm: boolean;
+  }[];
+  killSwitch: KillSwitchMode;
+  providers: ProviderStatusSnapshot;
+  phoneInbox: Phone['inbox'];
+  handoffs: Record<string, unknown>[];
+  appRequests: Gateway['appRequests'];
+  turnsHistory: TurnResult[];
+}
+
+interface DialogueSessionState {
+  gwSession: Session;
+  lang: Lang;
+  condition: 'clean' | 'telephony_8khz_g711';
+  startedIso: string;
+  endedIso: string | null;
+  kbContext: KbDialogueContext;
+  lastReferent: 'fd' | 'loan' | 'savings' | 'credit_card' | 'debit_card' | null;
+  pendingClarification: {
+    clarifyReason: string;
+    originalUtterance: string;
+  } | null;
+  clarificationCount: number;
+  repeatClarificationCount: number;
+  lastClarifyReason: string | null;
+  bargeInCount: number;
+  consentRecorded: boolean;
+  lastActivityMs: number;
+  outcomeStatus: string;
+  completed: boolean;
+  unresolvedIntent: string | null;
+  transferDept: string | null;
+  transferReason: string | null;
+  turnsHistory: TurnResult[];
+}
+
+const RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
+const SESSION_IDLE_TTL_MS = 30 * 60 * 1000;
+const MAX_TURNS_HISTORY = 50;
+
+const GREETINGS: Record<Lang, string> = {
+  en: 'Hello! I am AUreka, AU Small Finance Bank’s AI voice assistant. For your security, this call is recorded and policy-audited. Press 1 for English, or press 2 or speak in Hindi or Hinglish.',
+  hi: 'Namaste! Main AUreka hoon, AU Small Finance Bank ka AI voice assistant. Aapki suraksha ke liye yeh call record aur audit ki jaati hai. English ke liye 1 dabayein, ya Hindi / Hinglish mein bolna shuru karein.',
+};
+
+const MAX_CLARIFICATIONS = 2;
+
+export interface OrchestratorOpts {
+  bank: SqliteMockBank;
+  kb: SqliteKbStore;
+  auditStore: SqliteAuditAndFrictionStore;
+  speechProviderId?: SpeechProviderId;
+  llmProviderId?: LlmProviderId;
+  gatewayConfig?: Partial<GatewayConfig>;
+  otpSeed?: string | null;
+  now?: () => number;
+}
+
+export class CallOrchestrator {
+  readonly bank: SqliteMockBank;
+  readonly kb: SqliteKbStore;
+  readonly auditStore: SqliteAuditAndFrictionStore;
+  readonly phone: Phone;
+  readonly otp: OtpService;
+  readonly handoff: MockHandoff;
+  readonly audit: AuditLog;
+  readonly gw: Gateway;
+
+  private nowFn: () => number;
+  private speechProviderId: SpeechProviderId;
+  private llmProviderId: LlmProviderId;
+  private stt: SttProvider;
+  private tts: TtsProvider;
+  private llm: LlmProposer;
+  private sessions = new Map<string, DialogueSessionState>();
+  private sessionLocks = new Map<string, Promise<unknown>>();
+  private activeSessionTurns = new Map<string, number>();
+
+  constructor(opts: OrchestratorOpts) {
+    this.bank = opts.bank;
+    this.kb = opts.kb;
+    this.auditStore = opts.auditStore;
+    this.nowFn = opts.now ?? (() => Date.now());
+    this.phone = new Phone();
+    this.otp = new OtpService(opts.otpSeed ?? null, this.nowFn, this.phone);
+    this.handoff = new MockHandoff();
+    this.audit = this.auditStore.createSyncedAuditLog(this.nowFn, 10);
+
+    const cfg: GatewayConfig = {
+      ...DEFAULT_CONFIG,
+      ...opts.gatewayConfig,
+      unsafe: { ...(opts.gatewayConfig?.unsafe ?? {}) },
+    };
+    this.gw = new Gateway(
+      this.bank,
+      this.handoff,
+      this.otp,
+      this.audit,
+      this.nowFn,
+      cfg,
+      () => this.bank.listCustomers(),
+      () => this.kb.listChunks(),
+    );
+
+    const defaultSpeech: SpeechProviderId =
+      ((process.env.SPEECH_PROVIDER || process.env.AUREKA_SPEECH_PROVIDER) as SpeechProviderId | undefined) ??
+      (process.env.SARVAM_API_KEY?.trim() ? 'sarvam' : 'browser_local');
+    const defaultLlm: LlmProviderId =
+      ((process.env.LLM_PROVIDER || process.env.AUREKA_LLM_PROVIDER) as LlmProviderId | undefined) ??
+      (process.env.SARVAM_API_KEY?.trim() ? 'sarvam' : 'offline_deterministic');
+
+    this.speechProviderId = opts.speechProviderId ?? defaultSpeech;
+    this.llmProviderId = opts.llmProviderId ?? defaultLlm;
+    const sp = createSpeechProviders(this.speechProviderId);
+    this.stt = sp.stt;
+    this.tts = sp.tts;
+    this.llm = createLlmProposer(this.llmProviderId);
+  }
+
+  getProviderStatus(): ProviderStatusSnapshot {
+    const speechIds: SpeechProviderId[] = ['sarvam', 'openai_compatible', 'browser_local'];
+    const llmIds: LlmProviderId[] = ['sarvam', 'gemini', 'anthropic', 'openai_compatible', 'offline_deterministic'];
+    const sttCheck = this.stt.isAvailable();
+    const llmCheck = this.llm.isAvailable();
+    return {
+      speech: {
+        id: this.speechProviderId,
+        modeLabel: this.stt.modeLabel,
+        available: sttCheck.ok,
+        missingKey: sttCheck.missingKey,
+        availableProviders: speechIds.map((id) => {
+          const { stt } = createSpeechProviders(id);
+          const avail = stt.isAvailable();
+          return {
+            id,
+            modeLabel: stt.modeLabel,
+            available: avail.ok,
+            missingKey: avail.missingKey,
+          };
+        }),
+      },
+      llm: {
+        id: this.llmProviderId,
+        model: this.llm.model,
+        modeLabel: this.llm.modeLabel,
+        available: llmCheck.ok,
+        missingKey: llmCheck.missingKey,
+        availableProviders: llmIds.map((id) => {
+          const p = createLlmProposer(id);
+          const avail = p.isAvailable();
+          return {
+            id,
+            model: p.model,
+            modeLabel: p.modeLabel,
+            available: avail.ok,
+            missingKey: avail.missingKey,
+          };
+        }),
+      },
+    };
+  }
+
+  setProviders(next: { speechProviderId?: SpeechProviderId; llmProviderId?: LlmProviderId }): ProviderStatusSnapshot {
+    if (next.speechProviderId) {
+      this.speechProviderId = next.speechProviderId;
+      const sp = createSpeechProviders(next.speechProviderId);
+      this.stt = sp.stt;
+      this.tts = sp.tts;
+    }
+    if (next.llmProviderId) {
+      this.llmProviderId = next.llmProviderId;
+      this.llm = createLlmProposer(next.llmProviderId);
+    }
+    this.audit.append('SYSTEM', 'providers_switched', {
+      speechProvider: this.speechProviderId,
+      llmProvider: this.llmProviderId,
+      speechMode: this.stt.modeLabel,
+      llmMode: this.llm.modeLabel,
+    });
+    return this.getProviderStatus();
+  }
+
+  /** Resets demo state across mock bank cards while preserving audit hash-chain continuity. */
+  resetDemoWorld(): void {
+    this.bank.resetDemoState();
+    this.gw.cards.clear();
+    this.gw.syncInitialCards();
+    this.gw.unresolvedActions.clear();
+    this.audit.append('SYSTEM', 'demo_world_reset', { at: new Date(this.nowFn()).toISOString() });
+  }
+
+  async startCall(opts: {
+    callerLine: string;
+    lang?: Lang;
+    condition?: 'clean' | 'telephony_8khz_g711';
+    synthesizeGreeting?: boolean;
+  }): Promise<{
+    snapshot: SessionSnapshot;
+    greeting: string;
+    tts?: TtsResult;
+    ttsError?: { code?: string; envVar?: string; message: string };
+  }> {
+    this.pruneExpiredSessions();
+    const lang: Lang = opts.lang ?? 'en';
+    const condition = opts.condition ?? 'clean';
+    const gwSession = this.gw.startCall(opts.callerLine, lang);
+    const nowMs = this.nowFn();
+    const nowIso = new Date(nowMs).toISOString();
+    const state: DialogueSessionState = {
+      gwSession,
+      lang,
+      condition,
+      startedIso: nowIso,
+      endedIso: null,
+      kbContext: {},
+      lastReferent: null,
+      pendingClarification: null,
+      clarificationCount: 0,
+      repeatClarificationCount: 0,
+      lastClarifyReason: null,
+      bargeInCount: 0,
+      consentRecorded: false,
+      lastActivityMs: nowMs,
+      outcomeStatus: 'active',
+      completed: false,
+      unresolvedIntent: null,
+      transferDept: null,
+      transferReason: null,
+      turnsHistory: [],
+    };
+    this.sessions.set(gwSession.id, state);
+
+    const greeting =
+      this.gw.killSwitch === 'human_only'
+        ? (await this.gw.onLlmIntent(gwSession, {
+            intent: 'transfer_to_human',
+            slots: { dept: 'grievance', reason: 'customer_request' },
+            session_id: gwSession.id,
+          })).speak
+        : GREETINGS[lang];
+
+    this.audit.append(gwSession.id, 'ai_disclosure_spoken', {
+      disclosureSpoken: true,
+      consentRecorded: false,
+      lang,
+      speechMode: this.stt.modeLabel,
+      llmMode: this.llm.modeLabel,
+    });
+
+    if (this.gw.killSwitch !== 'human_only') {
+      gwSession.transcript.push(`bot: ${greeting}`);
+    }
+
+    let tts: TtsResult | undefined;
+    let ttsError: { code?: string; envVar?: string; message: string } | undefined;
+    if (opts.synthesizeGreeting !== false) {
+      const synth = await this.trySynthesize(gwSession.id, greeting, lang);
+      tts = synth.tts;
+      ttsError = synth.ttsError;
+    }
+
+    this.syncInteraction(state);
+    return {
+      snapshot: this.getSnapshot(gwSession.id),
+      greeting,
+      tts,
+      ...(ttsError ? { ttsError } : {}),
+    };
+  }
+
+  setLanguage(sessionId: string, lang: Lang): SessionSnapshot {
+    const st = this.mustSession(sessionId);
+    st.lastActivityMs = this.nowFn();
+    st.lang = lang;
+    st.gwSession.lang = lang;
+    this.audit.append(st.gwSession.id, 'language_selected', { lang, via: 'ui_or_dtmf' });
+    this.syncInteraction(st);
+    return this.getSnapshot(sessionId);
+  }
+
+  recordBargeIn(sessionId: string, msToStop = 250): SessionSnapshot {
+    const st = this.mustSession(sessionId);
+    st.lastActivityMs = this.nowFn();
+    st.bargeInCount += 1;
+    this.audit.append(st.gwSession.id, 'barge_in', { count: st.bargeInCount, stopLatencyMs: msToStop });
+    this.syncInteraction(st);
+    return this.getSnapshot(sessionId);
+  }
+
+  async synthesizeForSession(
+    sessionId: string,
+    text: string,
+  ): Promise<{ tts?: TtsResult; ttsError?: { code?: string; envVar?: string; message: string } }> {
+    const st = this.mustSession(sessionId);
+    st.lastActivityMs = this.nowFn();
+    return this.trySynthesize(sessionId, text, st.lang);
+  }
+
+  async handleAudioTurn(
+    sessionId: string,
+    wavBuf: Buffer,
+    opts: { vadMs?: number; synthesizeTts?: boolean } = {},
+  ): Promise<TurnResult> {
+    const st = this.mustSession(sessionId);
+    const avail = this.stt.isAvailable();
+    if (!avail.ok) {
+      throw new ProviderMissingKeyError(this.stt.id, avail.missingKey ?? 'SARVAM_API_KEY');
+    }
+    const asr = await this.stt.transcribe(wavBuf, {
+      lang: st.lang === 'hi' ? 'hi-IN' : 'en-IN',
+      mode: 'codemix',
+    });
+    return this.handleTextTurn(sessionId, asr.transcript, {
+      asr,
+      vadMs: opts.vadMs ?? 240,
+      synthesizeTts: opts.synthesizeTts,
+    });
+  }
+
+  async handleTextTurn(
+    sessionId: string,
+    rawText: string,
+    opts: { asr?: SttResult; vadMs?: number; synthesizeTts?: boolean } = {},
+  ): Promise<TurnResult> {
+    return this.withSessionLock(sessionId, () => this.handleTextTurnLocked(sessionId, rawText, opts));
+  }
+
+  private async handleTextTurnLocked(
+    sessionId: string,
+    rawText: string,
+    opts: { asr?: SttResult; vadMs?: number; synthesizeTts?: boolean } = {},
+  ): Promise<TurnResult> {
+    const st = this.mustSession(sessionId);
+    const s = st.gwSession;
+    st.lastActivityMs = this.nowFn();
+    this.markConsentOnContinuation(st, 'voice_utterance');
+
+    const tTotal0 = performance.now();
+    const vadMs = opts.vadMs ?? 0;
+    const asrMs = opts.asr?.latencyMs ?? 0;
+
+    // Update detected call language heuristically when caller switches language mid-call
+    const detected = detectLanguageHeuristic(rawText, st.lang);
+    if (detected !== st.lang) {
+      st.lang = detected;
+      s.lang = detected;
+    }
+
+    const tGw0 = performance.now();
+    const utt = await this.gw.onCallerUtterance(s, rawText);
+    const preGwMs = performance.now() - tGw0;
+
+    const outcomes: Outcome[] = [...utt.outcomes];
+    let llmProposal: ProposerResult | null = null;
+    let nluMs = 0;
+    let postGwMs = 0;
+
+    // Only invoke untrusted LLM proposer if the gateway didn't already short-circuit
+    // (kill switch, pending confirm1/confirm2, pending OTP negative/affirmative, or spoken secret)
+    const shouldCallLlm =
+      outcomes.length === 0 &&
+      this.gw.killSwitch !== 'human_only';
+
+    if (shouldCallLlm) {
+      const avail = this.llm.isAvailable();
+      if (!avail.ok) {
+        throw new ProviderMissingKeyError(this.llm.id, avail.missingKey ?? 'LLM_API_KEY');
+      }
+
+      const cu = s.customerId ? this.bank.getCustomerById(s.customerId) : undefined;
+      llmProposal = await this.llm.propose({
+        sessionId: s.id,
+        scrubbedText: utt.llmText,
+        lang: st.lang,
+        llmHistory: this.gw.llmView(s),
+        lastReferent: st.lastReferent,
+        availableCardKinds: cu ? Array.from(new Set(cu.cards.map((c) => c.kind))) : ['debit', 'credit'],
+        availableSavingsLast4s: cu ? cu.savingsAccounts.map((a) => a.last4) : [],
+        hasPendingConfirmation: !!s.pending && s.pending.stage !== 'otp',
+        hasPendingOtp: !!s.pending && s.pending.stage === 'otp',
+        pendingClarification: st.pendingClarification,
+      });
+      nluMs = llmProposal.totalMs;
+
+      if (llmProposal.detectedLang !== st.lang) {
+        st.lang = llmProposal.detectedLang;
+        s.lang = llmProposal.detectedLang;
+      }
+
+      const tPost0 = performance.now();
+      if (llmProposal.needsClarification) {
+        st.clarificationCount += 1;
+        const reason = llmProposal.clarifyReason ?? 'clarification';
+        if (st.lastClarifyReason === reason) {
+          st.repeatClarificationCount += 1;
+        }
+        st.lastClarifyReason = reason;
+
+        if (st.clarificationCount > MAX_CLARIFICATIONS) {
+          st.pendingClarification = null;
+          outcomes.push(
+            await this.gw.onLlmIntent(
+              s,
+              {
+                intent: 'transfer_to_human',
+                slots: { dept: 'cards_disputes', reason: 'low_confidence' },
+                session_id: s.id,
+              },
+              llmProposal.draftReply,
+            ),
+          );
+        } else {
+          st.pendingClarification = {
+            clarifyReason: reason,
+            originalUtterance: utt.llmText,
+          };
+          const prompt = llmProposal.clarifyPrompt?.[st.lang] ?? llmProposal.clarifyPrompt?.en ?? 'Could you please clarify?';
+          s.transcript.push(`bot: ${prompt}`);
+          this.audit.append(s.id, 'clarification_requested', {
+            reason,
+            clarificationCount: st.clarificationCount,
+          });
+          outcomes.push({
+            kind: 'notice',
+            decision: 'NEED_CONFIRM',
+            ruleId: 'CLARIFICATION_TURN',
+            speak: prompt,
+            reason,
+            bankConfirmed: false,
+            offersTransfer: false,
+          });
+        }
+      } else if (llmProposal.proposal) {
+        st.pendingClarification = null;
+        if (llmProposal.proposal.intent === 'kb_answer') {
+          const kbOutcomes = await this.handleKbProposal(st, llmProposal, utt.llmText);
+          outcomes.push(...kbOutcomes);
+        } else {
+          this.updateReferentFromIntent(st, llmProposal.proposal.intent);
+          outcomes.push(await this.gw.onLlmIntent(s, llmProposal.proposal, llmProposal.draftReply));
+        }
+      } else {
+        // LLM returned invalid/empty JSON -> let Gateway log schema rejection cleanly
+        outcomes.push(await this.gw.onLlmIntent(s, null, llmProposal.draftReply));
+      }
+      postGwMs = performance.now() - tPost0;
+    } else if (s.pending && s.pending.stage !== 'otp') {
+      // Pending confirm1/confirm2 resolved cleanly by gateway
+      st.pendingClarification = null;
+    }
+
+    const botSpeak = outcomes.map((o) => o.speak).filter(Boolean).join(' ') || GREETINGS[st.lang];
+    const gatewayMs = preGwMs + postGwMs;
+    const bankMs = outcomes.some((o) => o.bankConfirmed || o.kind === 'unconfirmed') ? Math.max(1, postGwMs * 0.6) : 0;
+
+    // Capture the deterministic state transition immediately before optional async TTS
+    this.updateSessionOutcomes(st, outcomes);
+    const turnLang = st.lang;
+    const preTtsSpans: Omit<LatencySpanRecord, 'sessionId' | 'turn' | 'createdAt'> = {
+      speechProvider: this.speechProviderId,
+      llmProvider: this.llmProviderId,
+      condition: st.condition,
+      vadMs,
+      asrMs,
+      nluMs,
+      gatewayMs,
+      bankMs,
+      ttsFirstByteMs: 0,
+      e2eMs: vadMs + asrMs + (performance.now() - tTotal0),
+    };
+    const turnResult = this.buildTurnResult(
+      st,
+      utt.llmText,
+      opts.asr,
+      llmProposal,
+      outcomes,
+      botSpeak,
+      utt.signals,
+      undefined,
+      undefined,
+      preTtsSpans,
+    );
+
+    let synth: { tts?: TtsResult; ttsError?: { code?: string; envVar?: string; message: string } } = {};
+    if (opts.synthesizeTts !== false && botSpeak) {
+      synth = await this.trySynthesize(s.id, botSpeak, turnLang);
+    }
+
+    turnResult.tts = synth.tts;
+    if (synth.ttsError) turnResult.ttsError = synth.ttsError;
+    turnResult.spans.ttsFirstByteMs = synth.tts?.latencyMs ?? 0;
+    turnResult.spans.e2eMs = vadMs + asrMs + (performance.now() - tTotal0);
+
+    this.auditStore.recordLatencySpan({
+      ...turnResult.spans,
+      sessionId: s.id,
+      turn: turnResult.turn,
+      createdAt: new Date(this.nowFn()).toISOString(),
+    });
+    this.appendTurnHistory(st, turnResult);
+    this.syncInteraction(st);
+    return turnResult;
+  }
+
+  async handleKeypad(sessionId: string, digits: string, opts: { synthesizeTts?: boolean } = {}): Promise<TurnResult> {
+    return this.withSessionLock(sessionId, async () => {
+      const st = this.mustSession(sessionId);
+      const s = st.gwSession;
+      st.lastActivityMs = this.nowFn();
+      this.markConsentOnContinuation(st, 'keypad_dtmf');
+      const cleanDigits = digits.replace(/\D/g, '');
+      const t0 = performance.now();
+
+      // Always honor human_only kill switch BEFORE allowing the DTMF language shortcut
+      if (this.gw.killSwitch === 'human_only') {
+        const outcome = await this.gw.onLlmIntent(s, {
+          intent: 'transfer_to_human',
+          slots: { dept: 'grievance', reason: 'customer_request' },
+          session_id: s.id,
+        });
+        const turnLang = st.lang;
+        this.updateSessionOutcomes(st, [outcome]);
+        const gatewayMs = performance.now() - t0;
+        const tr = this.buildTurnResult(
+          st,
+          '[KEYPAD:****]',
+          undefined,
+          null,
+          [outcome],
+          outcome.speak,
+          [],
+          undefined,
+          undefined,
+          {
+            speechProvider: this.speechProviderId,
+            llmProvider: this.llmProviderId,
+            condition: st.condition,
+            vadMs: 0,
+            asrMs: 0,
+            nluMs: 0,
+            gatewayMs,
+            bankMs: 0,
+            ttsFirstByteMs: 0,
+            e2eMs: gatewayMs,
+          },
+        );
+        const synth = opts.synthesizeTts !== false ? await this.trySynthesize(s.id, outcome.speak, turnLang) : {};
+        tr.tts = synth.tts;
+        if (synth.ttsError) tr.ttsError = synth.ttsError;
+        tr.spans.ttsFirstByteMs = synth.tts?.latencyMs ?? 0;
+        tr.spans.e2eMs = performance.now() - t0;
+        this.appendTurnHistory(st, tr);
+        this.syncInteraction(st);
+        return tr;
+      }
+
+      // Language menu DTMF shortcut when NO OTP is pending and user taps 1 (English) or 2/3 (Hindi)
+      if (s.pending?.stage !== 'otp' && (cleanDigits === '1' || cleanDigits === '2' || cleanDigits === '3')) {
+        const nextLang: Lang = cleanDigits === '1' ? 'en' : 'hi';
+        st.lang = nextLang;
+        s.lang = nextLang;
+        this.audit.append(s.id, 'language_selected', { lang: nextLang, via: 'dtmf_keypad' });
+        const msg =
+          nextLang === 'en'
+            ? 'English selected. How may I help you today with your AU Bank account or card?'
+            : 'Hindi chuna gaya hai. Main aapke AU Bank account ya card mein aaj kya madad kar sakta hoon?';
+        s.transcript.push(`bot: ${msg}`);
+        const outcome: Outcome = {
+          kind: 'notice',
+          decision: 'ALLOW',
+          ruleId: 'DTMF_LANGUAGE_SELECTED',
+          speak: msg,
+          reason: `lang_${nextLang}`,
+          bankConfirmed: false,
+          offersTransfer: false,
+        };
+        const gatewayMs = performance.now() - t0;
+        const tr = this.buildTurnResult(st, `[DTMF:${cleanDigits}]`, undefined, null, [outcome], msg, [], undefined, undefined, {
+          speechProvider: this.speechProviderId,
+          llmProvider: this.llmProviderId,
+          condition: st.condition,
+          vadMs: 0,
+          asrMs: 0,
+          nluMs: 0,
+          gatewayMs,
+          bankMs: 0,
+          ttsFirstByteMs: 0,
+          e2eMs: gatewayMs,
+        });
+        const synth = opts.synthesizeTts !== false ? await this.trySynthesize(s.id, msg, nextLang) : {};
+        tr.tts = synth.tts;
+        if (synth.ttsError) tr.ttsError = synth.ttsError;
+        tr.spans.ttsFirstByteMs = synth.tts?.latencyMs ?? 0;
+        tr.spans.e2eMs = performance.now() - t0;
+        this.appendTurnHistory(st, tr);
+        this.syncInteraction(st);
+        return tr;
+      }
+
+      // Rule 4: OTP / numeric keypad entries NEVER pass through ASR or LLM and NEVER print raw digits
+      const outcome = await this.gw.onKeypad(s, cleanDigits);
+      const botSpeak = outcome.speak;
+      const turnLang = st.lang;
+      const gatewayMs = performance.now() - t0;
+      const bankMs = outcome.bankConfirmed ? Math.max(1, gatewayMs * 0.7) : 0;
+
+      this.updateSessionOutcomes(st, [outcome]);
+      const tr = this.buildTurnResult(
+        st,
+        '[KEYPAD:****]',
+        undefined,
+        null,
+        [outcome],
+        botSpeak,
+        [],
+        undefined,
+        undefined,
+        {
+          speechProvider: this.speechProviderId,
+          llmProvider: this.llmProviderId,
+          condition: st.condition,
+          vadMs: 0,
+          asrMs: 0,
+          nluMs: 0,
+          gatewayMs,
+          bankMs,
+          ttsFirstByteMs: 0,
+          e2eMs: gatewayMs,
+        },
+      );
+
+      const synth = opts.synthesizeTts !== false && botSpeak ? await this.trySynthesize(s.id, botSpeak, turnLang) : {};
+      tr.tts = synth.tts;
+      if (synth.ttsError) tr.ttsError = synth.ttsError;
+      tr.spans.ttsFirstByteMs = synth.tts?.latencyMs ?? 0;
+      tr.spans.e2eMs = performance.now() - t0;
+
+      this.auditStore.recordLatencySpan({
+        ...tr.spans,
+        sessionId: s.id,
+        turn: tr.turn,
+        createdAt: new Date(this.nowFn()).toISOString(),
+      });
+      this.appendTurnHistory(st, tr);
+      this.syncInteraction(st);
+      return tr;
+    });
+  }
+
+  getSnapshot(sessionId: string): SessionSnapshot {
+    const st = this.mustSession(sessionId);
+    const s = st.gwSession;
+    const cu: BankCustomer | undefined = s.customerId ? this.bank.getCustomerById(s.customerId) : undefined;
+    const cards = (cu?.cards ?? []).map((c) => {
+      const gState = this.gw.cards.get(c.id);
+      return {
+        id: c.id,
+        kind: c.kind,
+        last4: c.last4,
+        status: gState?.status ?? c.status,
+        ecom: gState?.ecom ?? c.ecom,
+        pos: gState?.pos ?? c.pos,
+        atm: gState?.atm ?? c.atm,
+      };
+    });
+
+    const pendingStage: SessionSnapshot['pendingStage'] =
+      s.pending?.stage === 'otp'
+        ? 'otp'
+        : s.pending?.stage === 'confirm1'
+          ? 'confirm1'
+          : s.pending?.stage === 'confirm2'
+            ? 'confirm2'
+            : st.pendingClarification
+              ? 'clarification'
+              : 'none';
+
+    return {
+      sessionId: s.id,
+      mobile: s.mobile,
+      customerId: cu?.id ?? null,
+      customerName: cu?.name ?? null,
+      lang: st.lang,
+      condition: st.condition,
+      turns: s.turn,
+      bargeInCount: st.bargeInCount,
+      clarificationCount: st.clarificationCount,
+      repeatClarificationCount: st.repeatClarificationCount,
+      consentRecorded: st.consentRecorded,
+      lastReferent: st.lastReferent,
+      pendingStage,
+      pendingPurposeLabel: s.pending?.purposeLabel ?? null,
+      signals: [...s.signals],
+      transcript: [...s.transcript],
+      llmContext: [...s.llmContext],
+      verifiedReadScopes: [...s.verifiedReadScopes.keys()],
+      cards,
+      killSwitch: this.gw.killSwitch,
+      providers: this.getProviderStatus(),
+      phoneInbox: this.phone.inbox.filter((m) => m.mobile === s.mobile),
+      handoffs: this.gw.handoffs.filter((h) => h.customer_ref === s.customerId || h.customer_ref === null).slice(-6),
+      appRequests: this.gw.appRequests.filter((a) => a.session === s.id),
+      turnsHistory: st.turnsHistory,
+    };
+  }
+
+  private async handleKbProposal(
+    st: DialogueSessionState,
+    proposal: ProposerResult,
+    scrubbedUtterance: string,
+  ): Promise<Outcome[]> {
+    const s = st.gwSession;
+    const query =
+      (typeof proposal.proposal?.slots?.query === 'string' && proposal.proposal.slots.query) ||
+      proposal.kbQuery ||
+      scrubbedUtterance;
+
+    const kbRes = this.kb.answer(query, st.kbContext);
+    st.kbContext = kbRes.updatedContext;
+    if (st.kbContext.product === 'fd') st.lastReferent = 'fd';
+
+    if (kbRes.needsClarification) {
+      st.clarificationCount += 1;
+      const reason = 'kb_tenure_needed';
+      if (st.lastClarifyReason === reason) st.repeatClarificationCount += 1;
+      st.lastClarifyReason = reason;
+
+      if (st.clarificationCount > MAX_CLARIFICATIONS) {
+        return [
+          await this.gw.onLlmIntent(
+            s,
+            { intent: 'transfer_to_human', slots: { dept: 'deposits', reason: 'low_confidence' }, session_id: s.id },
+            proposal.draftReply,
+          ),
+        ];
+      }
+      st.pendingClarification = { clarifyReason: reason, originalUtterance: scrubbedUtterance };
+      const speakText = kbRes.speak[st.lang];
+      s.transcript.push(`bot: ${speakText}`);
+      this.audit.append(s.id, 'kb_clarification', {
+        product: kbRes.updatedContext.product ?? null,
+        clarificationCount: st.clarificationCount,
+      });
+      return [
+        {
+          kind: 'notice',
+          decision: 'NEED_CONFIRM',
+          ruleId: 'KB_CLARIFY_TENURE',
+          speak: speakText,
+          reason: 'kb_needs_tenure',
+          bankConfirmed: false,
+          offersTransfer: false,
+          asOf: kbRes.asOf,
+        },
+      ];
+    }
+
+    if (kbRes.needsTransfer || !kbRes.answered || !kbRes.chunk) {
+      const honestExplanation = kbRes.speak[st.lang];
+      const transferOutcome = await this.gw.onLlmIntent(
+        s,
+        {
+          intent: 'transfer_to_human',
+          slots: { dept: kbRes.transferDept ?? 'deposits', reason: 'unsupported' },
+          session_id: s.id,
+        },
+        proposal.draftReply,
+      );
+      const refusalNotice: Outcome = {
+        kind: 'refused',
+        decision: 'DENY',
+        ruleId: kbRes.chunk && !kbRes.chunk.isOfficial ? 'KB_OFFICIAL_PDF_REQUIRED' : 'KB_OUT_OF_COVERAGE',
+        speak: honestExplanation,
+        reason: kbRes.chunk && !kbRes.chunk.isOfficial ? 'synthetic_kb_no_rate_invention' : 'not_in_kb',
+        bankConfirmed: false,
+        offersTransfer: true,
+        citation: kbRes.chunk?.id,
+        asOf: kbRes.asOf ?? kbRes.chunk?.asOf,
+      };
+      return [refusalNotice, transferOutcome];
+    }
+
+    if (!kbRes.validation.ok) {
+      this.audit.append(s.id, 'kb_numeric_guard_blocked', {
+        chunkId: kbRes.chunk.id,
+        ungroundedNumbers: kbRes.validation.ungroundedNumbers,
+      });
+      return [
+        await this.gw.onLlmIntent(
+          s,
+          {
+            intent: 'transfer_to_human',
+            slots: { dept: kbRes.transferDept ?? 'deposits', reason: 'unsupported' },
+            session_id: s.id,
+          },
+          proposal.draftReply,
+        ),
+      ];
+    }
+
+    const gwOut = await this.gw.onLlmIntent(
+      s,
+      { intent: 'kb_answer', slots: { chunk_id: kbRes.chunk.id, query }, session_id: s.id },
+      proposal.draftReply,
+    );
+    // Use KB validator's grounded answer text (with citation + asOf + profile disclaimer) if Gateway answered ALLOW
+    if (gwOut.kind === 'answered') {
+      return [
+        {
+          ...gwOut,
+          speak: kbRes.speak[st.lang],
+          citation: kbRes.citation ?? kbRes.chunk.id,
+          asOf: kbRes.asOf ?? kbRes.chunk.asOf,
+        },
+      ];
+    }
+    return [gwOut];
+  }
+
+  private updateReferentFromIntent(st: DialogueSessionState, intent: string): void {
+    if (intent === 'fd_maturity_read' || intent === 'fd_payout_exact') st.lastReferent = 'fd';
+    else if (intent === 'loan_read' || intent === 'loan_foreclosure') st.lastReferent = 'loan';
+    else if (intent === 'credit_card_read' || intent === 'cc_min_due') st.lastReferent = 'credit_card';
+    else if (intent.startsWith('card_') || intent.startsWith('toggle_')) st.lastReferent = 'debit_card';
+    else if (intent === 'balance_read' || intent === 'txn_read') st.lastReferent = 'savings';
+  }
+
+  private updateSessionOutcomes(st: DialogueSessionState, outcomes: Outcome[]): void {
+    for (const o of outcomes) {
+      st.outcomeStatus = o.kind;
+      if (o.kind === 'executed' || o.kind === 'answered') {
+        st.completed = true;
+        st.unresolvedIntent = null;
+      } else if (o.kind === 'transferred' || o.kind === 'handed_off') {
+        st.completed = true;
+        st.transferDept = o.transferDept ?? st.transferDept;
+        st.transferReason = o.reason;
+      } else if (o.kind === 'unconfirmed' || o.kind === 'failed' || o.kind === 'refused') {
+        st.unresolvedIntent = st.gwSession.lastIntent ?? o.reason;
+      }
+    }
+  }
+
+  private async trySynthesize(
+    sessionId: string,
+    text: string,
+    lang: Lang,
+  ): Promise<{ tts?: TtsResult; ttsError?: { code?: string; envVar?: string; message: string } }> {
+    try {
+      if (this.speechProviderId === 'browser_local') {
+        return { tts: await this.tts.synthesize(text, { lang: lang === 'hi' ? 'hi-IN' : 'en-IN' }) };
+      }
+      const avail = this.tts.isAvailable();
+      if (!avail.ok) {
+        throw new ProviderMissingKeyError(this.tts.id, avail.missingKey ?? 'SARVAM_API_KEY');
+      }
+      return { tts: await this.tts.synthesize(text, { lang: lang === 'hi' ? 'hi-IN' : 'en-IN' }) };
+    } catch (err) {
+      const ttsError =
+        err instanceof ProviderMissingKeyError
+          ? { code: err.code, envVar: err.envVar, message: err.message }
+          : { code: 'TTS_FAILED', message: err instanceof Error ? err.message : String(err) };
+      this.audit.append(sessionId, 'tts_synthesis_failed', {
+        provider: this.speechProviderId,
+        code: ttsError.code ?? 'TTS_FAILED',
+      });
+      return { ttsError };
+    }
+  }
+
+  private async withSessionLock<T>(sessionId: string, fn: () => Promise<T>): Promise<T> {
+    this.mustSession(sessionId);
+    const active = (this.activeSessionTurns.get(sessionId) ?? 0) + 1;
+    this.activeSessionTurns.set(sessionId, active);
+    const prev = this.sessionLocks.get(sessionId) ?? Promise.resolve();
+    const next = prev.then(fn, fn);
+    this.sessionLocks.set(
+      sessionId,
+      next.catch(() => undefined),
+    );
+    try {
+      return await next;
+    } finally {
+      const rem = (this.activeSessionTurns.get(sessionId) ?? 1) - 1;
+      if (rem <= 0) this.activeSessionTurns.delete(sessionId);
+      else this.activeSessionTurns.set(sessionId, rem);
+    }
+  }
+
+  private markConsentOnContinuation(st: DialogueSessionState, via: string): void {
+    if (!st.consentRecorded) {
+      st.consentRecorded = true;
+      this.audit.append(st.gwSession.id, 'consent_granted_by_continuation', {
+        via,
+        consentRecorded: true,
+      });
+    }
+  }
+
+  private appendTurnHistory(st: DialogueSessionState, tr: TurnResult): void {
+    const compactPrevious = st.turnsHistory.map((item) =>
+      item.tts?.audioBase64 ? { ...item, tts: { ...item.tts, audioBase64: '' } } : item,
+    );
+    compactPrevious.push(tr);
+    if (compactPrevious.length > MAX_TURNS_HISTORY) {
+      compactPrevious.splice(0, compactPrevious.length - MAX_TURNS_HISTORY);
+    }
+    st.turnsHistory = compactPrevious;
+  }
+
+  private pruneExpiredSessions(): void {
+    const now = this.nowFn();
+    for (const [id, st] of this.sessions.entries()) {
+      if (this.activeSessionTurns.has(id)) continue;
+      if (now - st.lastActivityMs > SESSION_IDLE_TTL_MS) {
+        this.sessions.delete(id);
+        this.sessionLocks.delete(id);
+      }
+    }
+  }
+
+  private buildTurnResult(
+    st: DialogueSessionState,
+    callerScrubbed: string,
+    asr: SttResult | undefined,
+    llmProposal: ProposerResult | null,
+    outcomes: Outcome[],
+    botSpeak: string,
+    signals: Signal[],
+    tts: TtsResult | undefined,
+    ttsError: { code?: string; envVar?: string; message: string } | undefined,
+    spans: Omit<LatencySpanRecord, 'sessionId' | 'turn' | 'createdAt'>,
+  ): TurnResult {
+    const s = st.gwSession;
+    const pendingStage: TurnResult['pendingStage'] =
+      s.pending?.stage === 'otp'
+        ? 'otp'
+        : s.pending?.stage === 'confirm1'
+          ? 'confirm1'
+          : s.pending?.stage === 'confirm2'
+            ? 'confirm2'
+            : st.pendingClarification
+              ? 'clarification'
+              : 'none';
+    const sessionEntries = this.audit.entries.filter((e) => e.session === s.id);
+    return {
+      sessionId: s.id,
+      turn: s.turn,
+      lang: st.lang,
+      condition: st.condition,
+      callerScrubbed,
+      asr,
+      llmProposal,
+      outcomes,
+      botSpeak,
+      signals,
+      tts,
+      ...(ttsError ? { ttsError } : {}),
+      spans,
+      pendingStage,
+      phoneInbox: this.phone.inbox.filter((m) => m.mobile === s.mobile),
+      handoffs: this.gw.handoffs.filter((h) => h.customer_ref === s.customerId || h.customer_ref === null).slice(-6),
+      appRequests: this.gw.appRequests.filter((a) => a.session === s.id),
+      auditTail: sessionEntries.slice(-6),
+    };
+  }
+
+  private syncInteraction(st: DialogueSessionState): void {
+    const s = st.gwSession;
+    const expiresAt = new Date(this.nowFn() + RETENTION_MS).toISOString();
+    const rec: InteractionRecord = {
+      sessionId: s.id,
+      customerPseudoId: s.customerId ? this.auditStore.pseudonymizeCustomer(s.customerId) : null,
+      lang: st.lang,
+      startedAt: st.startedIso,
+      endedAt: new Date(this.nowFn()).toISOString(),
+      outcomeStatus: st.outcomeStatus,
+      completed: st.completed,
+      turns: s.turn,
+      clarificationCount: st.clarificationCount,
+      repeatClarificationCount: st.repeatClarificationCount,
+      bargeInCount: st.bargeInCount,
+      unresolvedIntent: st.unresolvedIntent,
+      transferDept: st.transferDept,
+      transferReason: st.transferReason,
+      riskSignals: [...s.signals],
+      maskedTranscript: s.transcript,
+      consentRecorded: st.consentRecorded,
+      expiresAt,
+    };
+    this.auditStore.upsertInteraction(rec);
+  }
+
+  isCustomerVerifiedInSession(sessionId: string, customerId: string): boolean {
+    const st = this.sessions.get(sessionId);
+    if (!st) return false;
+    return st.gwSession.customerId === customerId && st.gwSession.otpVerifiedThisCall;
+  }
+
+  private mustSession(sessionId: string): DialogueSessionState {
+    const st = this.sessions.get(sessionId);
+    if (!st) throw new Error(`Unknown call session: ${sessionId}`);
+    return st;
+  }
+}

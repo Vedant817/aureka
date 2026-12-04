@@ -17,7 +17,7 @@
     "dev:web": "npm --workspace @aureka/web run dev",
     "build": "npm --workspace @aureka/web run build",
     "start": "npm --workspace @aureka/server run start",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "npm --workspaces --if-present run typecheck",
     "test": "npm --workspace @aureka/bank run test && npm --workspace @aureka/kb run test && npm --workspace @aureka/audit run test && npm --workspace @aureka/gateway run test && npm --workspace @aureka/voice run test && npm --workspace @aureka/server run test",
     "test:gateway": "npm --workspace @aureka/gateway run gate",
     "bank:load": "node packages/bank/src/cli.ts",

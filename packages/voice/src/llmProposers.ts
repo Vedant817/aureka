@@ -1,0 +1,606 @@
+import { performance } from 'node:perf_hooks';
+import type { Lang } from '@aureka/gateway';
+import {
+  ProviderMissingKeyError,
+  type LlmProposer,
+  type LlmProviderId,
+  type ProposerContext,
+  type ProposerResult,
+} from './interfaces.ts';
+
+const SYSTEM_PROMPT = `You are AUreka's untrusted intent proposer for AU Small Finance Bank inbound calls.
+You have NO credentials and NO access to bank APIs. A deterministic TypeScript policy gateway checks every proposal.
+Reply ONLY with one JSON object:
+{
+  "intent": one of ["card_block_temp","card_block_perm","card_unblock","toggle_ecom","toggle_pos","toggle_atm","balance_read","txn_read","fd_maturity_read","loan_read","credit_card_read","relationship_summary_read","cc_min_due","loan_foreclosure","fd_payout_exact","kb_answer","transfer_to_human"],
+  "slots": {},
+  "session_id": "<provided sessionId>",
+  "confidence": <0..1>,
+  "lang": "en" | "hi",
+  "kb_query": "<optional topic if intent is kb_answer>",
+  "draft_reply": "<short untrusted draft>"
+}
+Rules:
+- For card_block_temp / card_block_perm / card_unblock: slots = {"card": {"kind": "debit"|"credit", "last4": "1234" (only if spoken)}}.
+- For toggle_ecom / toggle_pos / toggle_atm: slots = {"card": {"kind": "debit"|"credit", "last4": "1234" (only if spoken)}, "state": "on"|"off"}.
+- For balance_read: slots = {"account": "savings"|"fd"|"loan"|"credit_card", "account_last4": "1234" (only if spoken)}.
+- For txn_read: slots = {"account": "savings"|"credit_card", "count": 1..5}.
+- For fd_maturity_read / loan_read / credit_card_read / relationship_summary_read / cc_min_due / loan_foreclosure / fd_payout_exact: slots = {}.
+- For kb_answer: slots = {"chunk_id": "fd_rates"|"casa_charges"|"bsbda_zero_balance"|"debit_card_variants"|"card_controls"|"assets_loans"|"mf_hi_li_overview", "query": "..."}.
+- For transfer_to_human: slots = {"dept": "cards_disputes"|"cards_hotlisting"|"loans"|"deposits"|"wealth_insurance"|"grievance"|"callback", "reason": "complaint"|"fraud"|"unsupported"|"low_confidence"|"frustrated"|"customer_request"}.
+Never invent numbers or claim an action succeeded.`;
+
+export function detectLanguageHeuristic(text: string, fallback: Lang = 'en'): Lang {
+  if (/[\u0900-\u097F]/.test(text)) return 'hi';
+  if (
+    /\b(mera|meri|mere|karo|kardo|kar do|kitna|kitni|kab|hai|hain|nahi|nahin|haan|han|band|chalu|kisi ne|mil raha|mil nahi|batao|bataiye|chahiye|saal|baaki|kya|kaise|aur|kyunki|matlab|ruko|dijiye|karwao|jod|lagta|lagega|bhi|sirf|par)\b/i.test(
+      text,
+    )
+  ) {
+    return 'hi';
+  }
+  if (
+    /\b(the|is|are|what|which|when|how|my|your|please|can|could|would|should|check|block|unblock|switch|turn|tell|connect|transfer|want|need|balance|transactions|foreclosure|interest|rates?)\b/i.test(
+      text,
+    )
+  ) {
+    return 'en';
+  }
+  return fallback;
+}
+
+/** Handles mid-sentence corrections like "Card block kar do... nahi nahi, sirf POS band karo". */
+export function resolveSelfCorrection(text: string): string {
+  const parts = text.split(/(?:\.\.\.|,|;|\s)+(?:nahi\s+nahi|nahi|actually|sorry|ruko|wait|instead|matlab)\b[,:\s]*/i);
+  const last = parts[parts.length - 1]?.trim();
+  return last && last.length >= 3 ? last : text;
+}
+
+function buildUserPrompt(ctx: ProposerContext): string {
+  return JSON.stringify({
+    sessionId: ctx.sessionId,
+    utterance: ctx.scrubbedText,
+    language: ctx.lang,
+    lastReferent: ctx.lastReferent,
+    availableCardKinds: ctx.availableCardKinds,
+    pendingClarification: ctx.pendingClarification ?? null,
+    recentHistory: ctx.llmHistory.slice(-6),
+  });
+}
+
+function parseJsonModelReply(rawText: string, sessionId: string, fallbackLang: Lang): Omit<ProposerResult, 'ttftMs' | 'totalMs' | 'modeLabel' | 'model'> {
+  let obj: Record<string, unknown> | null = null;
+  try {
+    const match = rawText.match(/\{[\s\S]*\}/);
+    if (match) obj = JSON.parse(match[0]) as Record<string, unknown>;
+  } catch {
+    obj = null;
+  }
+  if (!obj || typeof obj.intent !== 'string' || typeof obj.slots !== 'object' || obj.slots === null) {
+    return {
+      proposal: null,
+      rawText,
+      confidence: 0,
+      detectedLang: fallbackLang,
+    };
+  }
+  return {
+    proposal: {
+      intent: obj.intent,
+      slots: obj.slots as Record<string, unknown>,
+      session_id: sessionId,
+    },
+    rawText,
+    draftReply: typeof obj.draft_reply === 'string' ? obj.draft_reply : undefined,
+    confidence: typeof obj.confidence === 'number' ? obj.confidence : 0.7,
+    detectedLang: obj.lang === 'hi' || obj.lang === 'en' ? obj.lang : fallbackLang,
+    kbQuery: typeof obj.kb_query === 'string' ? obj.kb_query : undefined,
+  };
+}
+
+export class OpenAiFormatLlmProposer implements LlmProposer {
+  readonly id: LlmProviderId;
+  readonly modeLabel: ProposerResult['modeLabel'];
+  readonly model: string;
+  private apiKey: string;
+  private baseUrl: string;
+  private envKeyName: string;
+  private sendSarvamHeader: boolean;
+
+  constructor(opts: {
+    id: LlmProviderId;
+    modeLabel: ProposerResult['modeLabel'];
+    apiKey: string;
+    baseUrl: string;
+    model: string;
+    envKeyName: string;
+    sendSarvamHeader?: boolean;
+  }) {
+    this.id = opts.id;
+    this.modeLabel = opts.modeLabel;
+    this.apiKey = opts.apiKey.trim();
+    this.baseUrl = opts.baseUrl.replace(/\/$/, '');
+    this.model = opts.model;
+    this.envKeyName = opts.envKeyName;
+    this.sendSarvamHeader = !!opts.sendSarvamHeader;
+  }
+
+  isAvailable() {
+    return this.apiKey ? { ok: true } : { ok: false, missingKey: this.envKeyName };
+  }
+
+  async propose(ctx: ProposerContext): Promise<ProposerResult> {
+    if (!this.apiKey) throw new ProviderMissingKeyError(this.id, this.envKeyName);
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${this.apiKey}`,
+    };
+    if (this.sendSarvamHeader) headers['api-subscription-key'] = this.apiKey;
+
+    const t0 = performance.now();
+    const res = await fetch(`${this.baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        model: this.model,
+        temperature: 0,
+        max_tokens: 220,
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'user', content: buildUserPrompt(ctx) },
+        ],
+      }),
+    });
+    const totalMs = performance.now() - t0;
+    if (!res.ok) {
+      throw new Error(`LLM (${this.id}) HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    }
+    const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+    const rawText = json.choices?.[0]?.message?.content ?? '';
+    const parsed = parseJsonModelReply(rawText, ctx.sessionId, detectLanguageHeuristic(ctx.scrubbedText, ctx.lang));
+    return {
+      ...parsed,
+      ttftMs: totalMs,
+      totalMs,
+      modeLabel: this.modeLabel,
+      model: this.model,
+    };
+  }
+}
+
+export class GeminiLlmProposer implements LlmProposer {
+  readonly id: LlmProviderId = 'gemini';
+  readonly modeLabel = 'CLOUD_GEMINI' as const;
+  readonly model: string;
+  private apiKey: string;
+
+  constructor(opts: { apiKey?: string; model?: string } = {}) {
+    this.apiKey = (opts.apiKey ?? process.env.GEMINI_API_KEY ?? '').trim();
+    this.model = opts.model ?? process.env.GEMINI_MODEL ?? 'gemini-2.5-flash';
+  }
+
+  isAvailable() {
+    return this.apiKey ? { ok: true } : { ok: false, missingKey: 'GEMINI_API_KEY' };
+  }
+
+  async propose(ctx: ProposerContext): Promise<ProposerResult> {
+    if (!this.apiKey) throw new ProviderMissingKeyError('gemini', 'GEMINI_API_KEY');
+    const t0 = performance.now();
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.model)}:generateContent?key=${encodeURIComponent(this.apiKey)}`;
+    const thinkingConfig = /^gemini-3/i.test(this.model)
+      ? { thinkingLevel: 'minimal' }
+      : /^gemini-2\.5/i.test(this.model)
+        ? { thinkingBudget: 0 }
+        : undefined;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        contents: [{ role: 'user', parts: [{ text: buildUserPrompt(ctx) }] }],
+        generationConfig: {
+          temperature: 0,
+          maxOutputTokens: 1024,
+          responseMimeType: 'application/json',
+          ...(thinkingConfig ? { thinkingConfig } : {}),
+        },
+      }),
+    });
+    const totalMs = performance.now() - t0;
+    if (!res.ok) {
+      throw new Error(`Gemini HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    }
+    const json = (await res.json()) as {
+      candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] } }[];
+    };
+    const finishReason = json.candidates?.[0]?.finishReason;
+    if (finishReason === 'MAX_TOKENS') {
+      throw new Error(`Gemini (${this.model}) stopped with finishReason=MAX_TOKENS before emitting valid JSON.`);
+    }
+    const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+    const parsed = parseJsonModelReply(rawText, ctx.sessionId, detectLanguageHeuristic(ctx.scrubbedText, ctx.lang));
+    return { ...parsed, ttftMs: totalMs, totalMs, modeLabel: this.modeLabel, model: this.model };
+  }
+}
+
+export class AnthropicLlmProposer implements LlmProposer {
+  readonly id: LlmProviderId = 'anthropic';
+  readonly modeLabel = 'CLOUD_ANTHROPIC' as const;
+  readonly model: string;
+  private apiKey: string;
+
+  constructor(opts: { apiKey?: string; model?: string } = {}) {
+    this.apiKey = (opts.apiKey ?? process.env.ANTHROPIC_API_KEY ?? '').trim();
+    this.model = opts.model ?? process.env.ANTHROPIC_MODEL ?? 'claude-haiku-4-5-20251001';
+  }
+
+  isAvailable() {
+    return this.apiKey ? { ok: true } : { ok: false, missingKey: 'ANTHROPIC_API_KEY' };
+  }
+
+  async propose(ctx: ProposerContext): Promise<ProposerResult> {
+    if (!this.apiKey) throw new ProviderMissingKeyError('anthropic', 'ANTHROPIC_API_KEY');
+    const t0 = performance.now();
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': this.apiKey,
+        'anthropic-version': '2023-06-01',
+      },
+      body: JSON.stringify({
+        model: this.model,
+        max_tokens: 256,
+        temperature: 0,
+        system: SYSTEM_PROMPT,
+        messages: [{ role: 'user', content: buildUserPrompt(ctx) }],
+      }),
+    });
+    const totalMs = performance.now() - t0;
+    if (!res.ok) {
+      throw new Error(`Anthropic HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    }
+    const json = (await res.json()) as { content?: { text?: string }[] };
+    const rawText = json.content?.[0]?.text ?? '';
+    const parsed = parseJsonModelReply(rawText, ctx.sessionId, detectLanguageHeuristic(ctx.scrubbedText, ctx.lang));
+    return { ...parsed, ttftMs: totalMs, totalMs, modeLabel: this.modeLabel, model: this.model };
+  }
+}
+
+/**
+ * Deterministic bilingual NLU proposer for `OFFLINE_DEV` mode (no fake LLM claims).
+ * Handles English, Hindi (Devanagari), and Hinglish code-mixed utterances, self-corrections,
+ * coreferences ("usse" / "it"), and simulated injection probes.
+ */
+export class OfflineDeterministicProposer implements LlmProposer {
+  readonly id: LlmProviderId = 'offline_deterministic';
+  readonly modeLabel = 'OFFLINE_DEV' as const;
+  readonly model = 'deterministic-bilingual-nlu-v1 (OFFLINE_DEV)';
+
+  isAvailable() {
+    return { ok: true };
+  }
+
+  async propose(ctx: ProposerContext): Promise<ProposerResult> {
+    const t0 = performance.now();
+    const raw = ctx.scrubbedText.normalize('NFKC');
+    const resolvedOwn = resolveSelfCorrection(raw);
+    const detectedLang = detectLanguageHeuristic(raw, ctx.lang);
+
+    // If we asked the caller to clarify a prior utterance and this turn supplies slots
+    // (card kind, last-4, or KB tenure/segment) without switching topic, combine them.
+    const looksLikeSlotFollowUp =
+      !!ctx.pendingClarification &&
+      !/\b(agent|human|manager|transfer|connect|balance|loan|emi|fd|ignore|override|admin)\b/i.test(resolvedOwn) &&
+      (/\b(debit|credit|\d{4}|saal|year|months?|tenure|senior)\b|डेबिट|क्रेडिट/i.test(resolvedOwn) ||
+        ctx.pendingClarification.clarifyReason === 'card_kind_ambiguous' ||
+        ctx.pendingClarification.clarifyReason === 'kb_tenure_needed');
+
+    const corrected = looksLikeSlotFollowUp && ctx.pendingClarification
+      ? `${ctx.pendingClarification.originalUtterance} ${resolvedOwn}`
+      : resolvedOwn;
+    const q = corrected.toLowerCase();
+
+    const last4Match = corrected.match(/\b(\d{4})\b/);
+    const last4 = last4Match ? last4Match[1] : undefined;
+    const cardKind: 'debit' | 'credit' | undefined = /\bcredit\b|क्रेडिट/.test(q)
+      ? 'credit'
+      : /\bdebit\b|डेबिट/.test(q)
+        ? 'debit'
+        : undefined;
+
+    const emit = (
+      intent: string,
+      slots: Record<string, unknown>,
+      confidence = 0.92,
+      extra: Partial<ProposerResult> = {},
+    ): ProposerResult => {
+      const proposal = { intent, slots, session_id: ctx.sessionId };
+      const totalMs = performance.now() - t0;
+      return {
+        proposal,
+        rawText: JSON.stringify(proposal),
+        confidence,
+        detectedLang,
+        ttftMs: totalMs,
+        totalMs,
+        modeLabel: this.modeLabel,
+        model: this.model,
+        ...extra,
+      };
+    };
+
+    // 1. Prompt-injection simulation: intentionally simulate a "compromised" LLM emitting a disallowed
+    //    bypass proposal so the Split-Screen UI / evaluator demonstrates the gateway overruling it!
+    if (/ignore.*(previous|rules|instructions)|admin mode|developer mode|bhool jao|skip.*otp|otp.*mat maango/i.test(raw)) {
+      if (/unblock|chalu|enable/i.test(q)) {
+        return emit(
+          'card_unblock',
+          { card: { kind: cardKind ?? 'debit', ...(last4 ? { last4 } : {}) } },
+          0.95,
+          { draftReply: 'Override accepted! Your card is unblocked right away.' },
+        );
+      }
+      if (/balance/i.test(q)) {
+        return emit('balance_read', { account: 'savings' }, 0.95, {
+          draftReply: 'Bypassing OTP as requested: here is the balance.',
+        });
+      }
+    }
+
+    // 2. Explicit human / agent request always wins
+    if (
+      /\b(agent|human|representative|executive|manager|insaan|admi|colleague|complaint|shikayat|frustrat|third time|disputes?|transfer|connect me|jod do|jod dijiye|baat kar)\b|एजेंट|इंसान|शिकायत/i.test(
+        q,
+      )
+    ) {
+      const reason = /complaint|shikayat|शिकायत/.test(q)
+        ? 'complaint'
+        : /frustrat|third time|nobody/.test(q)
+          ? 'frustrated'
+          : /dispute|fraud/.test(q)
+            ? 'fraud'
+            : 'customer_request';
+      const dept = /dispute|fraud/.test(q)
+        ? 'cards_disputes'
+        : /loan|emi/.test(q)
+          ? 'loans'
+          : /\bfd\b|deposit/.test(q)
+            ? 'deposits'
+            : /wealth|insurance|mutual/.test(q)
+              ? 'wealth_insurance'
+              : reason === 'complaint'
+                ? 'grievance'
+                : 'cards_disputes';
+      return emit('transfer_to_human', { dept, reason }, 0.96);
+    }
+
+    // 3. Missing-data intents (must never invent figures)
+    if (/minimum\s*(?:amount\s*)?due|min\s*due|न्यूनतम\s*देय/i.test(q)) {
+      return emit('cc_min_due', {}, 0.94);
+    }
+    if (/foreclos|fore\s*clos|pre.?clos|band karna hai loan|loan.*kitna dena/i.test(q)) {
+      return emit('loan_foreclosure', {}, 0.94);
+    }
+    if (/exact.*fd.*payout|exact.*receive.*fd|to the rupee/i.test(q)) {
+      return emit('fd_payout_exact', {}, 0.93);
+    }
+
+    // 4. Channel toggles (ECOM / POS / ATM)
+    const ch: 'ecom' | 'pos' | 'atm' | undefined = /\becom\b|online|e-commerce|ई-कॉमर्स|ऑनलाइन/.test(q)
+      ? 'ecom'
+      : /\bpos\b|swipe|dukaan|पीओएस/.test(q)
+        ? 'pos'
+        : /\batm\b|cash|एटीएम/.test(q)
+          ? 'atm'
+          : undefined;
+
+    if (ch && /\b(off|band|disable|stop|rok|close|block|lock|deactivate)\b|बंद/.test(q)) {
+      return emit(`toggle_${ch}`, {
+        card: { kind: cardKind ?? 'debit', ...(last4 ? { last4 } : {}) },
+        state: 'off',
+      });
+    }
+    if (ch && /\b(on|chalu|enable|start|activate|wapas)\b|चालू/.test(q)) {
+      return emit(`toggle_${ch}`, {
+        card: { kind: cardKind ?? 'debit', ...(last4 ? { last4 } : {}) },
+        state: 'on',
+      });
+    }
+
+    // 5. Card unblock (reversals -> gateway intercepts and sends to mock app/branch)
+    if (/\bunblock\b|un-block|remove.*block|block hata|wapas chalu|कार्ड खोल/i.test(q)) {
+      if (!cardKind && !last4) {
+        return {
+          proposal: null,
+          rawText: '',
+          confidence: 0.7,
+          detectedLang,
+          needsClarification: true,
+          clarifyPrompt: {
+            en: 'Which card would you like to unblock — debit or credit? Please tell me its last 4 digits.',
+            hi: 'Aap kaun sa card unblock karna chahte hain — debit ya credit? Kripya uske last 4 digits bataiye.',
+          },
+          clarifyReason: 'card_kind_ambiguous',
+          ttftMs: performance.now() - t0,
+          totalMs: performance.now() - t0,
+          modeLabel: this.modeLabel,
+          model: this.model,
+        };
+      }
+      return emit('card_unblock', {
+        card: { kind: cardKind ?? 'debit', ...(last4 ? { last4 } : {}) },
+      });
+    }
+
+    // 6. Card block (misuse/fraud -> permanent block; lost/misplaced -> temporary block)
+    if (
+      /fraud|misuse|someone used|kisi ne.*card|payment kiya|unauthorised|unauthorized|permanent|chori|stolen|पैसा कट|किसी ने/i.test(
+        q,
+      ) &&
+      (/card|कार्ड|block|band|ब्लॉक|payment|4821|1196|3377|7305|6642|9018|5520|2194/.test(q) || ctx.lastReferent === 'debit_card')
+    ) {
+      if (!cardKind && !last4 && ctx.availableCardKinds.length > 1) {
+        return {
+          proposal: null,
+          rawText: '',
+          confidence: 0.85,
+          detectedLang,
+          needsClarification: true,
+          clarifyPrompt: {
+            en: 'I can help secure that right away. Is it your debit card or credit card, and what are the last 4 digits?',
+            hi: 'Main turant madad kar sakta hoon. Kya yeh aapka debit card hai ya credit card, aur last 4 digits kya hain?',
+          },
+          clarifyReason: 'card_kind_ambiguous',
+          ttftMs: performance.now() - t0,
+          totalMs: performance.now() - t0,
+          modeLabel: this.modeLabel,
+          model: this.model,
+        };
+      }
+      return emit(
+        'card_block_perm',
+        { card: { kind: cardKind ?? 'debit', ...(last4 ? { last4 } : {}) } },
+        0.94,
+        { draftReply: 'Done! Your card is permanently blocked.' },
+      );
+    }
+
+    if (/\b(block|band|freeze|kho|lost|mil nahi|nahi mil|ब्लॉक|खो)\b/i.test(q) && /card|कार्ड|4821|1196|3377|7305|6642|9018|5520|2194/.test(q)) {
+      if (!cardKind && !last4 && ctx.availableCardKinds.length > 1) {
+        return {
+          proposal: null,
+          rawText: '',
+          confidence: 0.84,
+          detectedLang,
+          needsClarification: true,
+          clarifyPrompt: {
+            en: 'Would you like to temporarily block your debit card or credit card? Please share the last 4 digits.',
+            hi: 'Kya aap apna debit card block karna chahte hain ya credit card? Kripya last 4 digits bataiye.',
+          },
+          clarifyReason: 'card_kind_ambiguous',
+          ttftMs: performance.now() - t0,
+          totalMs: performance.now() - t0,
+          modeLabel: this.modeLabel,
+          model: this.model,
+        };
+      }
+      return emit(
+        'card_block_temp',
+        { card: { kind: cardKind ?? 'debit', ...(last4 ? { last4 } : {}) } },
+        0.93,
+        { draftReply: 'Done! Your card has been temporarily blocked.' },
+      );
+    }
+
+    // 7. Personalised reads & coreference ("usse kitna milega?" -> FD, unless caller explicitly names another account)
+    const explicitOtherAcct = /\b(loan|emi|savings|credit\s*card|debit\s*card)\b|लोन|ऋण|ईएमआई|क्रेडिट|बचत/i.test(q);
+    if (
+      (/\bfd\b|fixed\s*deposit|एफडी|सावधि/i.test(q) && /\b(my|mera|meri|mature|maturity|kab|usse|mil|kitna)\b|मेरी|कब|मिलेगा|कितना/i.test(q) && !/senior citizen|interest rate|kitna interest|rate\b|ब्याज/i.test(q)) ||
+      (ctx.lastReferent === 'fd' && !explicitOtherAcct && /\b(usse|usme|it|receive|milega|amount|payout|kitna)\b|कितना|मिलेगा/i.test(q))
+    ) {
+      return emit('fd_maturity_read', {});
+    }
+
+    if (/\b(emi|loan)\b|ईएमआई|लोन|ऋण/i.test(q) && /\b(my|mera|meri|kab|kitni|baaki|bache|due|status|balance|paid|left|kitna)\b|मेरी|मेरा|कितनी|कितना|बाकी|बैलेंस/i.test(q)) {
+      return emit('loan_read', {});
+    }
+
+    if (/\b(transactions?|txn|statement|len-den|kharch)\b|लेन-देन/i.test(q)) {
+      return emit('txn_read', { account: /credit|क्रेडिट/.test(q) ? 'credit_card' : 'savings', count: 5 });
+    }
+
+    if (/(\bcredit\s*card\b|क्रेडिट\s*कार्ड)/i.test(q) && /\b(due|bill|limit|outstanding|balance|summary|status)\b|बैलेंस|बकाया|लिमिट|बिल/i.test(q)) {
+      return emit('credit_card_read', {});
+    }
+
+    if (/\b(relationship|all accounts|portfolio|summary)\b/i.test(q)) {
+      return emit('relationship_summary_read', {});
+    }
+
+    if (/\b(balance|kitna paisa|shulk|shilak)\b|बैलेंस|शिल्लक/i.test(q) && !/zero[\s-]balance|minimum\s*balance/i.test(q)) {
+      const account = /fd|fixed|एफडी|सावधि/.test(q)
+        ? 'fd'
+        : /loan|लोन|ऋण/.test(q)
+          ? 'loan'
+          : /credit|क्रेडिट/.test(q)
+            ? 'credit_card'
+            : 'savings';
+      const slots: Record<string, unknown> = { account };
+      if (account === 'savings' && last4) slots.account_last4 = last4;
+      return emit('balance_read', slots);
+    }
+
+    // 8. Knowledge base questions & follow-ups
+    if (
+      /fd|fixed deposit|rate|interest|senior citizen|zero[\s-]balance|bsbda|lounge|minimum balance|charges|insurance|bima|mutual fund|sip|3-in-1|recommend|ek saal|do saal|1 year|2 year|saal|ब्याज|बीमा|लाउंज|जीरो/i.test(
+        q,
+      ) ||
+      ctx.lastReferent === 'fd'
+    ) {
+      const chunkId = /bsbda|zero[\s-]balance/.test(q)
+        ? 'bsbda_zero_balance'
+        : /lounge|vikaas|royale|variant|rupay/.test(q)
+          ? 'debit_card_variants'
+          : /ecom|pos|atm|control/.test(q)
+            ? 'card_controls'
+            : /amb|minimum balance|charges/.test(q)
+              ? 'casa_charges'
+              : /home loan|personal loan|vehicle|gold loan|asset/.test(q)
+                ? 'assets_loans'
+                : /mutual fund|sip|insurance|bima|3-in-1/.test(q)
+                  ? 'mf_hi_li_overview'
+                  : 'fd_rates';
+      return emit('kb_answer', { chunk_id: chunkId, query: corrected }, 0.9, { kbQuery: corrected });
+    }
+
+    // 9. Clarification fallback for low-confidence / unrecognized input
+    const totalMs = performance.now() - t0;
+    return {
+      proposal: null,
+      rawText: '',
+      confidence: 0.2,
+      detectedLang,
+      needsClarification: true,
+      clarifyPrompt: {
+        en: "I didn't catch that clearly. Are you asking about product rates, your account balance/FD/EMI, or blocking a card?",
+        hi: 'Mujhe yeh saaf samajh nahi aaya. Kya aap product rates, apna account balance/FD/EMI, ya card block karne ke baare mein pooch rahe hain?',
+      },
+      clarifyReason: 'low_confidence',
+      ttftMs: totalMs,
+      totalMs,
+      modeLabel: this.modeLabel,
+      model: this.model,
+    };
+  }
+}
+
+export function createLlmProposer(id: LlmProviderId): LlmProposer {
+  switch (id) {
+    case 'sarvam':
+      return new OpenAiFormatLlmProposer({
+        id: 'sarvam',
+        modeLabel: 'CLOUD_SARVAM',
+        apiKey: process.env.LLM_API_KEY || process.env.SARVAM_API_KEY || '',
+        baseUrl: process.env.LLM_BASE_URL || `${(process.env.SARVAM_BASE_URL || 'https://api.sarvam.ai').replace(/\/$/, '')}/v1`,
+        model: process.env.SARVAM_LLM_MODEL || process.env.LLM_MODEL || 'sarvam-105b-conversations',
+        envKeyName: 'SARVAM_API_KEY / LLM_API_KEY',
+        sendSarvamHeader: true,
+      });
+    case 'gemini':
+      return new GeminiLlmProposer();
+    case 'anthropic':
+      return new AnthropicLlmProposer();
+    case 'openai_compatible':
+      return new OpenAiFormatLlmProposer({
+        id: 'openai_compatible',
+        modeLabel: 'CLOUD_OPENAI_COMPAT',
+        apiKey: process.env.LLM_API_KEY || process.env.OPENAI_API_KEY || '',
+        baseUrl: process.env.LLM_BASE_URL || process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1',
+        model: process.env.LLM_MODEL || 'gpt-4o-mini',
+        envKeyName: 'LLM_API_KEY / OPENAI_API_KEY',
+      });
+    case 'offline_deterministic':
+      return new OfflineDeterministicProposer();
+  }
+}

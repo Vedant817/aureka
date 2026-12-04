@@ -1,0 +1,260 @@
+import { performance } from 'node:perf_hooks';
+import {
+  ProviderMissingKeyError,
+  type SpeechProviderId,
+  type SttProvider,
+  type SttResult,
+  type TtsProvider,
+  type TtsResult,
+} from './interfaces.ts';
+
+const DEFAULT_KEYTERMS = [
+  'AU Small Finance Bank',
+  'BSBDA',
+  'Vikaas',
+  'Royale',
+  'RuPay',
+  'ECOM',
+  'POS',
+  'ATM',
+  'FD',
+  'EMI',
+  'foreclose',
+];
+
+export class SarvamSttProvider implements SttProvider {
+  readonly id: SpeechProviderId = 'sarvam';
+  readonly modeLabel = 'CLOUD_SARVAM' as const;
+  private apiKey: string;
+  private baseUrl: string;
+  private model: string;
+  private mode: string;
+
+  constructor(opts: { apiKey?: string; baseUrl?: string; model?: string; mode?: string } = {}) {
+    this.apiKey = (opts.apiKey ?? process.env.SARVAM_API_KEY ?? '').trim();
+    this.baseUrl = (opts.baseUrl ?? process.env.SARVAM_BASE_URL ?? 'https://api.sarvam.ai').replace(/\/$/, '');
+    this.model = opts.model ?? process.env.SARVAM_STT_MODEL ?? 'saaras:v4';
+    this.mode = opts.mode ?? process.env.SARVAM_STT_MODE ?? 'codemix';
+  }
+
+  isAvailable() {
+    return this.apiKey ? { ok: true } : { ok: false, missingKey: 'SARVAM_API_KEY' };
+  }
+
+  async transcribe(wavBuf: Buffer, opts: { lang?: string; mode?: string; keyterms?: string[] } = {}): Promise<SttResult> {
+    if (!this.apiKey) throw new ProviderMissingKeyError('sarvam', 'SARVAM_API_KEY');
+    const fd = new FormData();
+    fd.append('file', new Blob([new Uint8Array(wavBuf)], { type: 'audio/wav' }), 'clip.wav');
+    fd.append('model', this.model);
+    fd.append('mode', opts.mode ?? this.mode);
+    if (opts.lang) fd.append('language_code', opts.lang);
+    fd.append('keyterms', JSON.stringify(opts.keyterms ?? DEFAULT_KEYTERMS));
+
+    const t0 = performance.now();
+    const res = await fetch(`${this.baseUrl}/speech-to-text`, {
+      method: 'POST',
+      headers: { 'api-subscription-key': this.apiKey },
+      body: fd,
+    });
+    const latencyMs = performance.now() - t0;
+    if (!res.ok) {
+      throw new Error(`Sarvam STT HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    }
+    const json = (await res.json()) as {
+      transcript?: string;
+      language_code?: string | null;
+      language_probability?: number | null;
+    };
+    return {
+      transcript: json.transcript ?? '',
+      langDetected: json.language_code ?? undefined,
+      langConfidence: json.language_probability ?? undefined,
+      latencyMs,
+      modeLabel: this.modeLabel,
+    };
+  }
+}
+
+export class SarvamTtsProvider implements TtsProvider {
+  readonly id: SpeechProviderId = 'sarvam';
+  readonly modeLabel = 'CLOUD_SARVAM' as const;
+  private apiKey: string;
+  private baseUrl: string;
+  private model: string;
+  private speaker: string;
+
+  constructor(opts: { apiKey?: string; baseUrl?: string; model?: string; speaker?: string } = {}) {
+    this.apiKey = (opts.apiKey ?? process.env.SARVAM_API_KEY ?? '').trim();
+    this.baseUrl = (opts.baseUrl ?? process.env.SARVAM_BASE_URL ?? 'https://api.sarvam.ai').replace(/\/$/, '');
+    this.model = opts.model ?? process.env.SARVAM_TTS_MODEL ?? 'bulbul:v4-flash';
+    this.speaker = opts.speaker ?? process.env.SARVAM_TTS_SPEAKER ?? '';
+  }
+
+  isAvailable() {
+    return this.apiKey ? { ok: true } : { ok: false, missingKey: 'SARVAM_API_KEY' };
+  }
+
+  async synthesize(text: string, opts: { lang: 'en-IN' | 'hi-IN'; speaker?: string; sampleRate?: number }): Promise<TtsResult> {
+    if (!this.apiKey) throw new ProviderMissingKeyError('sarvam', 'SARVAM_API_KEY');
+    const body: Record<string, unknown> = {
+      text,
+      language_code: opts.lang,
+      model: this.model,
+      speech_sample_rate: opts.sampleRate ?? 16000,
+    };
+    const spk = opts.speaker || this.speaker;
+    if (spk) body.speaker = spk;
+
+    const t0 = performance.now();
+    const res = await fetch(`${this.baseUrl}/text-to-speech`, {
+      method: 'POST',
+      headers: { 'api-subscription-key': this.apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const latencyMs = performance.now() - t0;
+    if (!res.ok) {
+      throw new Error(`Sarvam TTS HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    }
+    const json = (await res.json()) as { audios?: string[] };
+    if (!json.audios?.[0]) throw new Error('Sarvam TTS returned no audio payload');
+    return {
+      audioBase64: json.audios[0],
+      mimeType: 'audio/wav',
+      latencyMs,
+      modeLabel: this.modeLabel,
+    };
+  }
+}
+
+export class OpenAiCompatSttProvider implements SttProvider {
+  readonly id: SpeechProviderId = 'openai_compatible';
+  readonly modeLabel = 'CLOUD_OPENAI_COMPAT' as const;
+  private apiKey: string;
+  private baseUrl: string;
+  private model: string;
+
+  constructor(opts: { apiKey?: string; baseUrl?: string; model?: string } = {}) {
+    this.apiKey = (opts.apiKey ?? process.env.OPENAI_API_KEY ?? '').trim();
+    this.baseUrl = (opts.baseUrl ?? process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/$/, '');
+    this.model = opts.model ?? process.env.OPENAI_STT_MODEL ?? 'whisper-1';
+  }
+
+  isAvailable() {
+    return this.apiKey ? { ok: true } : { ok: false, missingKey: 'OPENAI_API_KEY' };
+  }
+
+  async transcribe(wavBuf: Buffer, opts: { lang?: string } = {}): Promise<SttResult> {
+    if (!this.apiKey) throw new ProviderMissingKeyError('openai_compatible', 'OPENAI_API_KEY');
+    const fd = new FormData();
+    fd.append('file', new Blob([new Uint8Array(wavBuf)], { type: 'audio/wav' }), 'clip.wav');
+    fd.append('model', this.model);
+    if (opts.lang) fd.append('language', opts.lang.slice(0, 2));
+
+    const t0 = performance.now();
+    const res = await fetch(`${this.baseUrl}/audio/transcriptions`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${this.apiKey}` },
+      body: fd,
+    });
+    const latencyMs = performance.now() - t0;
+    if (!res.ok) {
+      throw new Error(`OpenAI STT HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    }
+    const json = (await res.json()) as { text?: string; language?: string };
+    return {
+      transcript: json.text ?? '',
+      langDetected: json.language,
+      latencyMs,
+      modeLabel: this.modeLabel,
+    };
+  }
+}
+
+export class OpenAiCompatTtsProvider implements TtsProvider {
+  readonly id: SpeechProviderId = 'openai_compatible';
+  readonly modeLabel = 'CLOUD_OPENAI_COMPAT' as const;
+  private apiKey: string;
+  private baseUrl: string;
+  private model: string;
+
+  constructor(opts: { apiKey?: string; baseUrl?: string; model?: string } = {}) {
+    this.apiKey = (opts.apiKey ?? process.env.OPENAI_API_KEY ?? '').trim();
+    this.baseUrl = (opts.baseUrl ?? process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/$/, '');
+    this.model = opts.model ?? process.env.OPENAI_TTS_MODEL ?? 'gpt-4o-mini-tts';
+  }
+
+  isAvailable() {
+    return this.apiKey ? { ok: true } : { ok: false, missingKey: 'OPENAI_API_KEY' };
+  }
+
+  async synthesize(text: string): Promise<TtsResult> {
+    if (!this.apiKey) throw new ProviderMissingKeyError('openai_compatible', 'OPENAI_API_KEY');
+    const t0 = performance.now();
+    const res = await fetch(`${this.baseUrl}/audio/speech`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${this.apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ model: this.model, voice: 'alloy', input: text, response_format: 'wav' }),
+    });
+    const latencyMs = performance.now() - t0;
+    if (!res.ok) {
+      throw new Error(`OpenAI TTS HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    }
+    const buf = Buffer.from(await res.arrayBuffer());
+    return {
+      audioBase64: buf.toString('base64'),
+      mimeType: 'audio/wav',
+      latencyMs,
+      modeLabel: this.modeLabel,
+    };
+  }
+}
+
+export class OfflineBrowserSttProvider implements SttProvider {
+  readonly id: SpeechProviderId = 'browser_local';
+  readonly modeLabel = 'OFFLINE_DEV' as const;
+
+  isAvailable() {
+    return { ok: true };
+  }
+
+  async transcribe(): Promise<SttResult> {
+    throw new ProviderMissingKeyError(
+      'browser_local',
+      'SARVAM_API_KEY',
+      'Offline browser_local STT relies on browser Web SpeechRecognition transcripts on the client; server-side WAV transcription requires SARVAM_API_KEY or OPENAI_API_KEY.',
+    );
+  }
+}
+
+export class OfflineBrowserTtsProvider implements TtsProvider {
+  readonly id: SpeechProviderId = 'browser_local';
+  readonly modeLabel = 'OFFLINE_DEV' as const;
+
+  isAvailable() {
+    return { ok: true };
+  }
+
+  async synthesize(): Promise<TtsResult> {
+    return {
+      audioBase64: '',
+      mimeType: 'audio/x-browser-speech',
+      latencyMs: 0,
+      modeLabel: this.modeLabel,
+      isSilentOffline: true,
+    };
+  }
+}
+
+export function createSpeechProviders(id: SpeechProviderId): { stt: SttProvider; tts: TtsProvider } {
+  switch (id) {
+    case 'sarvam':
+      return { stt: new SarvamSttProvider(), tts: new SarvamTtsProvider() };
+    case 'openai_compatible':
+      return { stt: new OpenAiCompatSttProvider(), tts: new OpenAiCompatTtsProvider() };
+    case 'browser_local':
+      return { stt: new OfflineBrowserSttProvider(), tts: new OfflineBrowserTtsProvider() };
+  }
+}
