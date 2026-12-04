@@ -1,0 +1,393 @@
+import { createHmac } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { AuditLog } from './auditLog.ts';
+import { ExternalAnchorStore } from './externalAnchor.ts';
+import type {
+  AuditEntry,
+  ChainVerificationResult,
+  FrictionSummary,
+  InteractionRecord,
+  LatencySpanRecord,
+} from './types.ts';
+
+function pct(arr: number[], p: number): number {
+  if (arr.length === 0) return 0;
+  const sorted = [...arr].sort((a, b) => a - b);
+  return sorted[Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1)];
+}
+
+export class SqliteAuditAndFrictionStore {
+  readonly db: DatabaseSync;
+  readonly anchor: ExternalAnchorStore;
+  readonly pseudonymSecret: string;
+
+  constructor(dbPath: string, anchorPath: string | null, secret?: string) {
+    if (dbPath !== ':memory:') {
+      fs.mkdirSync(path.dirname(path.resolve(dbPath)), { recursive: true });
+    }
+    this.db = new DatabaseSync(dbPath);
+    this.anchor = new ExternalAnchorStore(anchorPath, secret);
+    this.pseudonymSecret = this.anchor.secret;
+    this.initSchema();
+  }
+
+  private initSchema(): void {
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS audit_entries (
+        seq INTEGER PRIMARY KEY,
+        ts TEXT NOT NULL,
+        session TEXT NOT NULL,
+        event TEXT NOT NULL,
+        data_json TEXT NOT NULL,
+        prev TEXT NOT NULL,
+        hash TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS interactions (
+        session_id TEXT PRIMARY KEY,
+        customer_pseudo_id TEXT,
+        lang TEXT NOT NULL,
+        started_at TEXT NOT NULL,
+        ended_at TEXT,
+        outcome_status TEXT NOT NULL,
+        completed INTEGER NOT NULL,
+        turns INTEGER NOT NULL,
+        clarification_count INTEGER NOT NULL,
+        repeat_clarification_count INTEGER NOT NULL,
+        barge_in_count INTEGER NOT NULL,
+        unresolved_intent TEXT,
+        transfer_dept TEXT,
+        transfer_reason TEXT,
+        risk_signals_json TEXT NOT NULL,
+        masked_transcript_json TEXT NOT NULL,
+        consent_recorded INTEGER NOT NULL,
+        expires_at TEXT NOT NULL,
+        erased_at TEXT
+      );
+
+      CREATE TABLE IF NOT EXISTS latency_spans (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        session_id TEXT NOT NULL,
+        turn INTEGER NOT NULL,
+        speech_provider TEXT NOT NULL,
+        llm_provider TEXT NOT NULL,
+        condition TEXT NOT NULL,
+        vad_ms REAL NOT NULL,
+        asr_ms REAL NOT NULL,
+        nlu_ms REAL NOT NULL,
+        gateway_ms REAL NOT NULL,
+        bank_ms REAL NOT NULL,
+        tts_first_byte_ms REAL NOT NULL,
+        e2e_ms REAL NOT NULL,
+        created_at TEXT NOT NULL
+      );
+
+      CREATE VIEW IF NOT EXISTS v_friction_by_language AS
+      SELECT
+        lang,
+        COUNT(*) AS calls,
+        SUM(completed) AS completed,
+        SUM(CASE WHEN transfer_dept IS NOT NULL THEN 1 ELSE 0 END) AS transfers,
+        AVG(clarification_count) AS avg_clarifications
+      FROM interactions
+      GROUP BY lang;
+
+      CREATE VIEW IF NOT EXISTS v_unresolved_intents AS
+      SELECT
+        unresolved_intent AS intent,
+        COUNT(*) AS count
+      FROM interactions
+      WHERE unresolved_intent IS NOT NULL AND unresolved_intent != ''
+      GROUP BY unresolved_intent
+      ORDER BY count DESC;
+
+      CREATE VIEW IF NOT EXISTS v_transfer_reasons AS
+      SELECT
+        transfer_dept AS dept,
+        COALESCE(transfer_reason, 'unspecified') AS reason,
+        COUNT(*) AS count
+      FROM interactions
+      WHERE transfer_dept IS NOT NULL
+      GROUP BY transfer_dept, reason
+      ORDER BY count DESC;
+    `);
+  }
+
+  pseudonymizeCustomer(customerId: string): string {
+    return 'PSE-' + createHmac('sha256', this.pseudonymSecret).update(customerId).digest('hex').slice(0, 16);
+  }
+
+  listAuditEntries(): AuditEntry[] {
+    const rows = this.db.prepare('SELECT * FROM audit_entries ORDER BY seq ASC').all() as Record<string, unknown>[];
+    return rows.map((r) => ({
+      seq: Number(r.seq),
+      ts: String(r.ts),
+      session: String(r.session),
+      event: String(r.event),
+      data: JSON.parse(String(r.data_json)) as Record<string, unknown>,
+      prev: String(r.prev),
+      hash: String(r.hash),
+    }));
+  }
+
+  createSyncedAuditLog(now: () => number = () => Date.now(), anchorEvery = 5): AuditLog {
+    const log = new AuditLog(
+      now,
+      (entry) => {
+        this.db
+          .prepare(
+            'INSERT INTO audit_entries (seq, ts, session, event, data_json, prev, hash) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          )
+          .run(entry.seq, entry.ts, entry.session, entry.event, JSON.stringify(entry.data), entry.prev, entry.hash);
+      },
+      (entry) => {
+        if (
+          anchorEvery > 0 &&
+          ((entry.seq + 1) % anchorEvery === 0 || entry.event === 'outcome' || entry.event === 'kill_switch_changed')
+        ) {
+          this.anchor.anchorHead(entry, new Date(now()).toISOString());
+        }
+      },
+    );
+    log.entries = this.listAuditEntries();
+    return log;
+  }
+
+  anchorNow(): ReturnType<ExternalAnchorStore['anchorHead']> | null {
+    const entries = this.listAuditEntries();
+    if (entries.length === 0) return null;
+    return this.anchor.anchorHead(entries[entries.length - 1]);
+  }
+
+  verifyChain(): ChainVerificationResult {
+    return this.anchor.verifyAgainstEntries(this.listAuditEntries());
+  }
+
+  close(): void {
+    this.db.close();
+  }
+
+  upsertInteraction(rec: InteractionRecord): void {
+    this.db
+      .prepare(`
+        INSERT INTO interactions (
+          session_id, customer_pseudo_id, lang, started_at, ended_at,
+          outcome_status, completed, turns, clarification_count,
+          repeat_clarification_count, barge_in_count, unresolved_intent,
+          transfer_dept, transfer_reason, risk_signals_json,
+          masked_transcript_json, consent_recorded, expires_at, erased_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(session_id) DO UPDATE SET
+          customer_pseudo_id = excluded.customer_pseudo_id,
+          lang = excluded.lang,
+          ended_at = excluded.ended_at,
+          outcome_status = excluded.outcome_status,
+          completed = excluded.completed,
+          turns = excluded.turns,
+          clarification_count = excluded.clarification_count,
+          repeat_clarification_count = excluded.repeat_clarification_count,
+          barge_in_count = excluded.barge_in_count,
+          unresolved_intent = excluded.unresolved_intent,
+          transfer_dept = excluded.transfer_dept,
+          transfer_reason = excluded.transfer_reason,
+          risk_signals_json = excluded.risk_signals_json,
+          masked_transcript_json = CASE
+            WHEN interactions.erased_at IS NOT NULL THEN interactions.masked_transcript_json
+            ELSE excluded.masked_transcript_json
+          END,
+          consent_recorded = excluded.consent_recorded
+      `)
+      .run(
+        rec.sessionId,
+        rec.customerPseudoId,
+        rec.lang,
+        rec.startedAt,
+        rec.endedAt ?? null,
+        rec.outcomeStatus,
+        rec.completed ? 1 : 0,
+        rec.turns,
+        rec.clarificationCount,
+        rec.repeatClarificationCount,
+        rec.bargeInCount,
+        rec.unresolvedIntent,
+        rec.transferDept,
+        rec.transferReason,
+        JSON.stringify(rec.riskSignals),
+        JSON.stringify(rec.maskedTranscript),
+        rec.consentRecorded ? 1 : 0,
+        rec.expiresAt,
+        rec.erasedAt ?? null,
+      );
+  }
+
+  listInteractions(): InteractionRecord[] {
+    const rows = this.db.prepare('SELECT * FROM interactions ORDER BY started_at DESC').all() as Record<string, unknown>[];
+    return rows.map((r) => ({
+      sessionId: String(r.session_id),
+      customerPseudoId: r.customer_pseudo_id ? String(r.customer_pseudo_id) : null,
+      lang: String(r.lang),
+      startedAt: String(r.started_at),
+      endedAt: r.ended_at ? String(r.ended_at) : null,
+      outcomeStatus: String(r.outcome_status),
+      completed: Boolean(r.completed),
+      turns: Number(r.turns),
+      clarificationCount: Number(r.clarification_count),
+      repeatClarificationCount: Number(r.repeat_clarification_count),
+      bargeInCount: Number(r.barge_in_count),
+      unresolvedIntent: r.unresolved_intent ? String(r.unresolved_intent) : null,
+      transferDept: r.transfer_dept ? String(r.transfer_dept) : null,
+      transferReason: r.transfer_reason ? String(r.transfer_reason) : null,
+      riskSignals: JSON.parse(String(r.risk_signals_json)) as string[],
+      maskedTranscript: JSON.parse(String(r.masked_transcript_json)) as string[],
+      consentRecorded: Boolean(r.consent_recorded),
+      expiresAt: String(r.expires_at),
+      erasedAt: r.erased_at ? String(r.erased_at) : null,
+    }));
+  }
+
+  recordLatencySpan(span: LatencySpanRecord): void {
+    this.db
+      .prepare(`
+        INSERT INTO latency_spans (
+          session_id, turn, speech_provider, llm_provider, condition,
+          vad_ms, asr_ms, nlu_ms, gateway_ms, bank_ms, tts_first_byte_ms, e2e_ms, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `)
+      .run(
+        span.sessionId,
+        span.turn,
+        span.speechProvider,
+        span.llmProvider,
+        span.condition,
+        span.vadMs,
+        span.asrMs,
+        span.nluMs,
+        span.gatewayMs,
+        span.bankMs,
+        span.ttsFirstByteMs,
+        span.e2eMs,
+        span.createdAt,
+      );
+  }
+
+  listLatencySpans(limit = 200): LatencySpanRecord[] {
+    const rows = this.db
+      .prepare('SELECT * FROM latency_spans ORDER BY id DESC LIMIT ?')
+      .all(limit) as Record<string, unknown>[];
+    return rows.map((r) => ({
+      sessionId: String(r.session_id),
+      turn: Number(r.turn),
+      speechProvider: String(r.speech_provider),
+      llmProvider: String(r.llm_provider),
+      condition: String(r.condition),
+      vadMs: Number(r.vad_ms),
+      asrMs: Number(r.asr_ms),
+      nluMs: Number(r.nlu_ms),
+      gatewayMs: Number(r.gateway_ms),
+      bankMs: Number(r.bank_ms),
+      ttsFirstByteMs: Number(r.tts_first_byte_ms),
+      e2eMs: Number(r.e2e_ms),
+      createdAt: String(r.created_at),
+    }));
+  }
+
+  /**
+   * DPDP erasure endpoint: wipes masked transcript content and disassociates the pseudonymous customer ID
+   * from analytics while leaving the cryptographic audit chain intact for statutory retention.
+   */
+  eraseCustomerData(customerId: string, nowIso = new Date().toISOString()): number {
+    const pseudo = this.pseudonymizeCustomer(customerId);
+    const res = this.db
+      .prepare(`
+        UPDATE interactions
+        SET customer_pseudo_id = NULL,
+            masked_transcript_json = '["[ERASED_UNDER_DPDP]"]',
+            erased_at = ?
+        WHERE customer_pseudo_id = ?
+      `)
+      .run(nowIso, pseudo);
+    return Number(res.changes);
+  }
+
+  purgeExpired(nowIso = new Date().toISOString()): number {
+    const res = this.db
+      .prepare(`
+        UPDATE interactions
+        SET customer_pseudo_id = NULL,
+            masked_transcript_json = '["[EXPIRED_BY_RETENTION_TTL]"]',
+            erased_at = ?
+        WHERE expires_at <= ? AND erased_at IS NULL
+      `)
+      .run(nowIso, nowIso);
+    return Number(res.changes);
+  }
+
+  getFrictionSummary(): FrictionSummary {
+    const totals = this.db
+      .prepare(`
+        SELECT
+          COUNT(*) AS total_calls,
+          COALESCE(SUM(completed), 0) AS completed_calls,
+          COALESCE(AVG(clarification_count), 0) AS avg_clarifications,
+          COALESCE(SUM(CASE WHEN repeat_clarification_count > 0 THEN 1 ELSE 0 END), 0) AS repeat_calls,
+          COALESCE(SUM(barge_in_count), 0) AS barge_in_total
+        FROM interactions
+      `)
+      .get() as Record<string, unknown>;
+
+    const byLangRows = this.db.prepare('SELECT * FROM v_friction_by_language').all() as Record<string, unknown>[];
+    const unresolvedRows = this.db.prepare('SELECT * FROM v_unresolved_intents').all() as Record<string, unknown>[];
+    const transferRows = this.db.prepare('SELECT * FROM v_transfer_reasons').all() as Record<string, unknown>[];
+    const spans = this.listLatencySpans(500);
+
+    const groups = new Map<string, LatencySpanRecord[]>();
+    for (const sp of spans) {
+      const k = `${sp.speechProvider}|${sp.llmProvider}|${sp.condition}`;
+      const list = groups.get(k) ?? [];
+      list.push(sp);
+      groups.set(k, list);
+    }
+
+    const totalCalls = Number(totals.total_calls);
+    const completedCalls = Number(totals.completed_calls);
+
+    return {
+      totalCalls,
+      completedCalls,
+      completionRatePct: totalCalls > 0 ? Math.round((completedCalls / totalCalls) * 1000) / 10 : 0,
+      avgClarifications: Math.round(Number(totals.avg_clarifications) * 100) / 100,
+      repeatClarificationCalls: Number(totals.repeat_calls),
+      bargeInTotal: Number(totals.barge_in_total),
+      byLanguage: byLangRows.map((r) => ({
+        lang: String(r.lang),
+        calls: Number(r.calls),
+        completed: Number(r.completed),
+        transfers: Number(r.transfers),
+        avgClarifications: Math.round(Number(r.avg_clarifications) * 100) / 100,
+      })),
+      unresolvedIntents: unresolvedRows.map((r) => ({
+        intent: String(r.intent),
+        count: Number(r.count),
+      })),
+      transfersByReason: transferRows.map((r) => ({
+        dept: String(r.dept),
+        reason: String(r.reason),
+        count: Number(r.count),
+      })),
+      latencyByProvider: [...groups.values()].map((list) => ({
+        speechProvider: list[0].speechProvider,
+        llmProvider: list[0].llmProvider,
+        condition: list[0].condition,
+        samples: list.length,
+        p50E2eMs: Math.round(pct(list.map((x) => x.e2eMs), 50)),
+        p95E2eMs: Math.round(pct(list.map((x) => x.e2eMs), 95)),
+        p50AsrMs: Math.round(pct(list.map((x) => x.asrMs), 50)),
+        p50NluMs: Math.round(pct(list.map((x) => x.nluMs), 50)),
+        p50GatewayMs: Math.round(pct(list.map((x) => x.gatewayMs), 50)),
+        p50TtsMs: Math.round(pct(list.map((x) => x.ttsFirstByteMs), 50)),
+      })),
+    };
+  }
+}
