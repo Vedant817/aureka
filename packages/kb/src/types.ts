@@ -1,0 +1,47 @@
+export type KbCategory = 'casa_td' | 'assets' | 'mf_hi_li' | 'rates_at_a_glance';
+
+export interface KbChunk {
+  id: string;
+  category: KbCategory;
+  docTitle: string;
+  sourceFile: string;
+  asOf: string;
+  isOfficial: boolean;
+  text: string;
+  keywords: string[];
+  profileDependent: boolean;
+  sanitizationFlags: string[];
+}
+
+export interface KbProvenance {
+  sourceKind: 'SYNTHETIC_KB_SEED' | 'OFFICIAL_UC3_KB';
+  loadedAt: string;
+  chunkCount: number;
+  flaggedChunks: number;
+  categoriesPresent: KbCategory[];
+}
+
+export interface KbDialogueContext {
+  product?: 'fd' | 'savings' | 'loan' | 'card' | 'mf_hi_li';
+  customerSegment?: 'senior_citizen' | 'general';
+  tenure?: string;
+}
+
+export interface KbAnswerResult {
+  answered: boolean;
+  needsClarification?: boolean;
+  clarifyPrompt?: { en: string; hi: string };
+  needsTransfer?: boolean;
+  transferDept?: 'deposits' | 'loans' | 'wealth_insurance' | 'cards_disputes';
+  chunk?: KbChunk;
+  score: number;
+  citation?: string;
+  asOf?: string;
+  speak: { en: string; hi: string };
+  validation: {
+    ok: boolean;
+    ungroundedNumbers: string[];
+    reason?: string;
+  };
+  updatedContext: KbDialogueContext;
+}

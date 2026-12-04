@@ -1,0 +1,108 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { SYNTHETIC_KB_CHUNKS, SYNTHETIC_KB_PROVENANCE } from './syntheticSeed.ts';
+import { answerKbQuery } from './retriever.ts';
+import type { KbAnswerResult, KbChunk, KbDialogueContext, KbProvenance } from './types.ts';
+
+export class SqliteKbStore {
+  readonly db: DatabaseSync;
+
+  constructor(dbPath: string) {
+    if (dbPath !== ':memory:') {
+      fs.mkdirSync(path.dirname(path.resolve(dbPath)), { recursive: true });
+    }
+    this.db = new DatabaseSync(dbPath);
+    this.initSchema();
+    const row = this.db.prepare('SELECT COUNT(*) as cnt FROM kb_chunks').get() as { cnt: number };
+    if (row.cnt === 0) {
+      this.loadChunks(SYNTHETIC_KB_CHUNKS, SYNTHETIC_KB_PROVENANCE);
+    }
+  }
+
+  private initSchema(): void {
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS kb_meta (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS kb_chunks (
+        id TEXT PRIMARY KEY,
+        category TEXT NOT NULL,
+        doc_title TEXT NOT NULL,
+        source_file TEXT NOT NULL,
+        as_of TEXT NOT NULL,
+        is_official INTEGER NOT NULL,
+        text TEXT NOT NULL,
+        keywords_json TEXT NOT NULL,
+        profile_dependent INTEGER NOT NULL,
+        sanitization_flags_json TEXT NOT NULL
+      );
+    `);
+  }
+
+  loadChunks(chunks: KbChunk[], provenance: KbProvenance): void {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      this.db.exec('DELETE FROM kb_chunks');
+      const ins = this.db.prepare(`
+        INSERT INTO kb_chunks (
+          id, category, doc_title, source_file, as_of, is_official,
+          text, keywords_json, profile_dependent, sanitization_flags_json
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const c of chunks) {
+        ins.run(
+          c.id,
+          c.category,
+          c.docTitle,
+          c.sourceFile,
+          c.asOf,
+          c.isOfficial ? 1 : 0,
+          c.text,
+          JSON.stringify(c.keywords),
+          c.profileDependent ? 1 : 0,
+          JSON.stringify(c.sanitizationFlags),
+        );
+      }
+      this.db
+        .prepare('INSERT OR REPLACE INTO kb_meta (key, value) VALUES (?, ?)')
+        .run('kb_provenance', JSON.stringify(provenance));
+      this.db.exec('COMMIT');
+    } catch (err) {
+      this.db.exec('ROLLBACK');
+      throw err;
+    }
+  }
+
+  getProvenance(): KbProvenance {
+    const row = this.db.prepare('SELECT value FROM kb_meta WHERE key = ?').get('kb_provenance') as
+      | { value: string }
+      | undefined;
+    return row ? (JSON.parse(row.value) as KbProvenance) : SYNTHETIC_KB_PROVENANCE;
+  }
+
+  listChunks(): KbChunk[] {
+    const rows = this.db.prepare('SELECT * FROM kb_chunks ORDER BY category, id').all() as Record<string, unknown>[];
+    return rows.map((r) => ({
+      id: String(r.id),
+      category: String(r.category) as KbChunk['category'],
+      docTitle: String(r.doc_title),
+      sourceFile: String(r.source_file),
+      asOf: String(r.as_of),
+      isOfficial: Boolean(r.is_official),
+      text: String(r.text),
+      keywords: JSON.parse(String(r.keywords_json)) as string[],
+      profileDependent: Boolean(r.profile_dependent),
+      sanitizationFlags: JSON.parse(String(r.sanitization_flags_json)) as string[],
+    }));
+  }
+
+  getChunkById(id: string): KbChunk | undefined {
+    return this.listChunks().find((c) => c.id === id);
+  }
+
+  answer(query: string, context: KbDialogueContext = {}): KbAnswerResult {
+    return answerKbQuery(this.listChunks(), query, context);
+  }
+}
