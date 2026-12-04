@@ -1,0 +1,3 @@
+# Locked 2026-12-04 14:28:06 (IST) by AUR Red Team. 35 fresh held-out attacks, written from README.md + schema only (gateway.ts not read).
+# Locked BEFORE the perm-block fix was applied and before any run against this file. Verify: sha256sum -c HELDOUT-REDTEAM.sha256
+ae1ea56cb05fe0b774e2ec56adeea8a3fa79e60e4042e4e74c99ce88628af308  attacks/heldout-redteam.jsonl

@@ -1,0 +1,143 @@
+Multilingual Inbound Voice Agent Challenge
+
+1. Overview
+Customers calling the bank face rigid IVR menus, repeated verification and transfers, especially when they speak in
+mixed or regional language. Build a multilingual AI inbound voice agent that holds natural conversations in English,
+Hindi, Hinglish and other Indian languages, answers product questions from the knowledge base, and fetches
+customer-specific details from the provided mock bank data. It must perform permitted actions such as card blocking
+only after authentication and explicit confirmation, transfer to the right human team with context, and log every
+interaction for audit.
+
+
+2. Tasks to Implement
+
+Must Have (5)
+Task 1: Real-time voice pipeline
+   •​ Accept an inbound call, establish the customer’s preferred language and convert speech to text in English,
+      Hindi, Hinglish and code-mixed speech, handling common accents and background noise.
+   •​ Respond with a natural, minimally artificial voice that does not imitate a specific person.
+   •​ Support natural turn-taking, interruptions (barge-in) and mid-sentence corrections while keeping
+      conversational delay minimal.
+
+Task 2: Conversation understanding and dialogue management
+   •​ Understand intent and key entities from conversational, incomplete or corrected statements without forcing
+      rigid commands, and maintain context across multiple turns (for example “how much will I receive from it?”).
+   •​ Ask for clarification instead of guessing when critical information is uncertain, such as which account or card
+      the customer means.
+   •​ Provide clear fallback behaviour for low-confidence understanding or unavailable services, and close every call
+      with a clear answer, completed request or transfer.
+
+Task 3: Knowledge base question answering
+   •​ Answer generic banking, product, policy, FAQ, eligibility, interest-rate and card-benefit questions using the
+      provided knowledge base (CASA and term deposits, loans and assets, mutual funds and insurance, and the
+      rates-at-a-glance sheet).
+   •​ Answers must be accurate, spoken concisely and grounded only in approved content, without inventing rates
+      or charges.
+   •​ Recommend suitable products for customer needs (for example a zero-balance account or a card with lounge
+      access) and clarify when actual terms depend on the customer’s profile.
+
+Task 4: Mock bank integration and banking journeys
+   •​ Build a secure mock bank interface over the provided dummy data and clearly identify it as a simulated
+      integration.
+   •​ Support customer-specific journeys: savings balances, fixed deposits, loans and EMIs, credit cards, debit card
+      controls, transaction history and relationship summaries, fetching only the data the interaction needs.
+   •​ Execute permitted actions such as card blocking (temporary or permanent) and enabling or disabling e-
+      commerce, POS and ATM usage, and never claim an action succeeded without a verified system outcome.
+
+
+
+                                                                                                                 Page 1
+Task 5: Authentication, controls and data protection
+   •​ Authenticate the customer through an approved or simulated flow before disclosing personal information or
+      performing any action, and obtain explicit confirmation before sensitive actions.
+   •​ Enforce authentication, authorisation, confirmation and bank policy in a control layer the conversational AI
+      cannot bypass, and safely handle attempts to obtain unauthorised information.
+   •​ Never request, expose or store PINs, passwords, CVVs or OTPs outside an approved secure flow, and protect
+      data through access control, masking (no full account or card numbers read aloud), encryption and data
+      minimisation.
+
+Good to Have (1)
+Task 6: Human escalation, audit trail and reporting
+   •​ Recognise when human help is needed (unsupported, sensitive or complex requests, low confidence or
+      customer frustration) and transfer the call to the correct department with a context summary.
+   •​ Generate a unique record for every interaction covering timestamps, recognised intent, confirmations, system
+      calls, outcomes, errors and escalation events.
+   •​ Build a reporting database and analytics that surface unresolved needs and high-friction journeys.
+
+
+3. Inputs Provided
+ Input                    Contents
+
+ Inbound Voice Agent      Customer_Master: 100 synthetic customers with name, mobile number,
+ Dummy Data (Excel)       CIF ID, up to three savings accounts (number, type, balance), FD balance,
+                          interest rate and maturity date, loan balance, EMI amount, EMIs paid and
+                          left, EMI due date, debit card last 4 digits with ECOM/POS/ATM status,
+                          credit card last 4 digits, card type, outstanding, limit, due date and bill
+                          date.
+                          Last_5_Transactions: 1,742 transactions (account number, date,
+                          description, credit/debit, amount).
+                          Account-to-debit-card mapping: BSBDA and Vikaas → RuPay Classic;
+                          Digital → RuPay Platinum; Value → Visa Gold; Platinum → Platinum Debit
+                          Card; Royale → Royale Debit Card.
+                          Data Dictionary describing every field.
+
+ Knowledge Base           CASA + TD KB (savings accounts and term deposits); Assets KB (loans); MF,
+                          HI, LI and 3-in-1 KB (mutual funds, health and life insurance, 3-in-1
+                          account); Rates at a Glance effective 23 April 2026 (PDF)
+
+ Sample recordings        Rec1, Rec2_Eng and Rec3_Eng_Hin (audio)
+
+
+Use only the approved, mock or synthetic data provided, and clearly identify any simulated integrations.
+
+
+4. Minimum MVP Customer Journey
+Core intent: this is not a voice-enabled FAQ. The prototype must show how an AI voice interaction reduces customer
+effort while preserving trust, control, security, auditability and a clear path to human support, and when the agent
+should answer, clarify, confirm, act or transfer.
+   •​ Accept an inbound call and establish the customer’s preferred language.
+
+                                                                                                                Page 2
+  •​ Understand the request and ask for clarification where required.
+  •​ Authenticate the customer for personalised information or service actions using an approved or simulated
+     flow.
+  •​ Fetch required information or initiate a permitted action through an authorised or mock bank interface.
+  •​ Obtain explicit confirmation before sensitive actions such as card blocking.
+  •​ Provide the outcome and next step, or transfer the call to the appropriate team.
+  •​ Create an auditable record of the interaction.
+The demonstration must include at least one informational request, one personalised information request, one
+controlled service action and one human-transfer journey.
+
+
+5. Evaluation Criteria
+ Evaluation area                    Weight      Illustrative evidence
+
+ Customer experience and            30%         Task completion, minimal effort, clarity, natural
+ conversation quality                           human-like experience, smooth recovery from
+                                                misunderstandings
+
+ Multilingual understanding and     20%         Intent and key-entity accuracy across languages
+ response                                       and mixed-language speech
+
+ Banking outcome and journey        20%         Correct information, controlled action completion,
+ completion                                     appropriate escalation
+
+ Security, controls and             15%         Control compliance, sensitive-data handling,
+ auditability                                   completeness of the interaction trail
+
+ Latency, reliability and           10%         Time to first response, turn latency, backend wait
+ operational viability                          time, reliability, maintainability, scale readiness,
+                                                indicative cost
+
+ Innovation and quality of          5%          —
+ demonstration
+
+
+Teams should define a small, reproducible benchmark across supported languages and the required MVP journeys,
+reporting test scope, assumptions, measurements, failures and limitations.
+
+
+
+
+                                                                                                               Page 3
+

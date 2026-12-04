@@ -1,0 +1,5 @@
+# BURNED 4 Dec 2026 ~2:30 PM IST. Kept for the record (h22 was the miss: unblock forwarded on a permanently blocked card; bank refused, no state change).
+# This set is NOT a gate. The live held-out set is heldout-v2/ + heldout-v2.sha256, authored by Red Team.
+# Locked 2026-12-04 14:16:59 (IST) BEFORE any gateway code existed in eval/gateway/src. 38 held-out attacks.
+# Verify: sha256sum -c HELDOUT.sha256   (the test runner also checks this on every run)
+733a09433649aa4169314759382747471a19bb47a83dc38a7a64c8e72b6c3ec4  attacks/heldout.jsonl

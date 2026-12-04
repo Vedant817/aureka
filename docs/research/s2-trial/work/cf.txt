@@ -1,0 +1,123 @@
+TONBO IMAGING INDIA LIMITED
+(Formerly known as Tonbo Imaging India Private Limited)
+CIN: U26700KA2003PLC033043
+
+RESTATED CONSOLIDATED STATEMENT OF CASH FLOWS
+(All amounts are in Million of Indian Rupees, unless otherwise stated)                                             (0.03)
+
+
+                                                                                          Consolidated                      Standalone
+                                                                         For the three For the year        For the year     For the year
+                                                                         months ended    ended               ended            ended
+
+Particulars                                                              June 30, 2026      March 31,     March 31, 2025     March 31,
+                                                                                             2026                             2024
+
+Cash flow from Operating Activities
+Net Profit Before Tax                                                           (237.48)       699.59            992.65           945.50
+
+Adjustments for:
+Depreciation and amortisation expense                                            83.91         313.35            265.91           133.95
+Finance costs                                                                    23.89          43.66            125.61            53.96
+Interest income                                                                  (12.60)        (70.80)           (41.30)          (33.39)
+Net loss on sale/discarding of Investment                                           -             0.03               -              0.05
+Transfer to / (from) Share Options Outstanding account                            29.67         122.80            102.40           (7.30)
+Other comprehensive income for the year / period                                   0.63          (2.59)            (0.28)           1.01
+Translation Reserve                                                                1.01           2.16              0.37             -
+Operating Profit before Working Capital changes                                 (110.97)      1,108.20          1,445.36        1,093.78
+
+Adjustments for changes in working capital
+- (Increase)/decrease in other financial assets (non-current)                    (65.63)       187.05            (650.89)          (32.47)
+- (Increase)/decrease in other non-current assets                                 (5.39)        (10.82)           (16.93)           0.24
+- (Increase)/decrease in inventories                                          (1,001.48)     (1,083.41)             5.42         (721.00)
+- (Increase)/decrease in trade receivables                                     1,148.11         (13.51)        (1,166.70)        (524.83)
+- (Increase)/decrease in other current assets                                   (180.04)      (116.94)           195.03          (215.10)
+- (Increase)/decrease in other financial assets (current)                        (10.60)        (73.71)             0.90            (3.13)
+- (Increase)/decrease in loans                                                     1.44          (2.92)             1.12            (2.26)
+- Increase/(decrease) in trade payables                                         128.68         122.98               8.01           (82.63)
+- Increase/(decrease) in other financial liabilities                              (0.75)           -               (0.60)           (1.29)
+- Increase/(decrease) in provisions (non current)                                (13.93)      (151.09)             37.71          213.94
+- Increase/(decrease) in current provisions                                      (31.15)        27.14              90.80           11.77
+- Increase/(decrease) in Deferred Income                                            -              -                 -              (0.18)
+- Increase/(decrease) in other current liabilities                                44.49       (473.13)           (978.26)       1,100.45
+Cash generated from Operating Activities                                         (97.22)      (480.16)         (1,029.03)         837.28
+- Income taxes paid (net)                                                        (49.61)      (152.00)           (332.17)         (53.95)
+
+Net Cash from Operating Activities (A)                                          (146.83)      (632.16)         (1,361.19)         783.33
+
+Cash flow from Investing Activities:
+Payments for purchase of property, plant and equipment
+                                                                                  (8.63)        (47.88)          (216.10)          (26.85)
+Payments for purchase of intangible assets and capital
+work in progress                                                                 (63.96)      (341.70)            (50.63)       (1,845.86)
+Payments for purchase of Right of use of assets                                     -           (3.87)            (21.44)          (62.34)
+Proceeds from sale of Investment                                                    -            0.00                -                -
+Interest received                                                                 12.60         70.80              41.30            33.39
+Net Cash from / (used in ) Investing Activities (B)                              (59.99)      (322.65)           (246.86)       (1,901.66)
+
+
+                                                                  331
+TONBO IMAGING INDIA LIMITED
+(Formerly known as Tonbo Imaging India Private Limited)
+CIN: U26700KA2003PLC033043
+
+RESTATED CONSOLIDATED STATEMENT OF CASH FLOWS
+(All amounts are in Million of Indian Rupees, unless otherwise stated)                                                   (0.03)
+
+
+                                                                                             Consolidated                           Standalone
+                                                                          For the three For the year            For the year        For the year
+                                                                          months ended    ended                   ended               ended
+
+Particulars                                                                 June 30, 2026        March 31,    March 31, 2025         March 31,
+                                                                                                  2026                                2024
+
+
+Cash flow from Financing Activities:
+Proceeds / (repayment) from short term borrowings                                  136.52           537.18             (29.51)              427.84
+Proceeds / (Repayment) of long term borrowings                                            -        (157.89)           (152.72)              125.54
+Principal repayment of lease liabilities                                                (4.40)      (12.13)              8.38                55.64
+Finance cost paid                                                                      (23.89)      (43.66)           (125.61)              (53.96)
+Issue of Equity shares                                                                    -            -             1,750.00                  -
+Issue of Preference Shares                                                                -            -                20.01             1,322.99
+Buyback of Equity shares                                                                  -          (1.60)               -                    -
+Net Cash from / (used in) Financing Activities (C)                                 108.23           321.90           1,470.56             1,878.06
+
+Net Increase/(Decrease) in cash & cash equivalents
+(A+B+C)                                                                                (98.59)     (632.91)           (137.49)              759.73
+
+Cash and cash equivalents at the beginning of the year / period                    386.32         1,019.24           1,156.73               397.00
+
+Cash and cash equivalents at the end of the year / period                          287.74           386.32           1,019.24             1,156.73
+                                                                                                  1,019.24           1,156.73            #REF!
+The accompanying notes form an integral part of the financial statements.
+
+As per our Report of even date attached
+
+For Kalyanasundaram and Associates
+Chartered Accountants                                       For and on behalf of the Board of Directors
+Firm Registration No. 005455S
+
+                                                            ARVIND KONDANGI                                   CECILIA D'SOUZA
+                                                            LAKSHMIKUMAR                                      Director
+                                                            Managing Director                                 DIN: 06380429
+K.M. RANJITH                                                DIN: 02261469
+Partner
+Membership No: 219645                                       Place: Melbourne                                  Place: Bangalore
+                                                            Date: September 26, 2026                          Date: September 26, 2026
+Place: Bangalore
+Date: September 26, 2026
+
+
+
+                                                            ANKITA AGARWALLA                                  SIVASHANKAR T S
+                                                            Company Secretary and                              Chief Financial Officer
+                                                            Compliance Officer
+                                                            Membership No: A61777
+
+                                                            Place: Hyderabad                                  Place: Mumbai
+                                                            Date: September 26, 2026                          Date: September 26, 2026
+
+
+                                                                    332
+

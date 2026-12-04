@@ -1,0 +1,326 @@
+6.     EBITDA Margin% is calculated as EBITDA divided by Revenue from Operations.
+7.     PAT is Restated Profit for the year, net of tax as per Restated Consolidated Financial Statements.
+8.     PAT Margin is calculated as Restated Profit for the year, net of tax divided by Total Income.
+9.     Return on Capital Employed (ROCE) % is calculated as Earnings before Interest and Taxes (‘EBIT’) divided by Capital Employed; EBIT is calculated as EBITDA minus Depreciation and Amortization; Capital
+       Employed is calculated as Total Equity minus Intangible Assets minus Capital Work-In-Progress plus Long Term and Short Term Borrowings and Deferred Tax Liability.
+10.    Return on Equity (ROE) % is calculated as Restated Profit for the year, net of tax divided by Average Shareholder’s Equity; Average Shareholder’s Equity is calculated as Total Equity as of the current year plus
+       Total Equity as of the previous year divided by 2.
+11.    Net Tangible Fixed Asset Turnover is calculated as Revenue from Operations divided by Property, Plant and Equipment for the relevant year/period.
+12.    Working Capital Days is calculated as Inventory Turnover Days plus Trade Receivable Days minus Trade Payable Days. Inventory Days is calculated as Average Inventories divided by Cost of Goods Sold
+       multiplied by number of days for the year. Trade Receivables Days is calculated as Average Trade Receivables divided by Revenue from Operations multiplied by number of days in the year. Trade Payables Days
+       is calculated as Average Trade Payables divided by Purchases and Incidental Expenses multiplied by number of days in the year.
+13.    Export Share % in Revenue is calculated as Exports Sales divided by Revenue from Operations for the relevant year/period.
+14.    Revenue Split (Tactical) represents the revenue from Tactical Product Category at the end of relevant year/period.
+15.    Revenue Split (Platform) represents the revenue from Platform Product Category at the end of relevant year/period.
+16.    Revenue Split (Others) represents the revenue from Others Product Category at the end of relevant year/period. ‘Others’ include OEM component sales.
+17.    Confirmed Order Book is the total value of confirmed customer orders yet to be fulfilled at the end of relevant year/period.
+18.    Orderbook Split (Domestic) represents the total value of confirmed domestic customer orders at the end of relevant year/period.
+19.    Orderbook Split (International) represents the total value of confirmed international customer orders at the end of relevant year/period.
+20.    Orderbook Split (Tactical) represents the confirmed orderbook from Tactical Product Category at the end of relevant year/period.
+21.    Orderbook Split (Platform) represents the confirmed orderbook from Platform Product Category at the end of relevant year/period.
+22.    Orderbook Split (Others) represents the confirmed orderbook from Others Product Category at the end of relevant year/period.
+
+Comparison of our KPIs with listed industry peers for the Financial Years indicated below
+
+Set forth below is a comparison of our KPIs with our peer group companies listed in India:
+
+Comparison of KPIs with Industry Peers
+
+
+
+As at and For the period ended June 30, 2026
+
+      Sr. No.        Key Performance Indicators              Units            Our              Paras Defence            Data Patterns          Astra Microwave          Zen Technologies               Bharat
+                               (KPIs)                                       Company             and Space              (India) Limited         Products Limited             Limited                  Electronics
+                                                                                               Technologies                                                                                           Limited
+                                                                                                  Limited
+     Financial Metrics
+         1         Revenue from Operations                 ₹ million              360.08                 1,279.10                 1,160.30                 1,766.62                 1,416.38                55,469.80
+         2         Revenue Growth                             %                      NA                       NA                       NA                       NA                       NA                       NA
+         3         Gross Profit                            ₹ million              135.78                      NA                    915.00                   840.00                      NA                       NA
+         4         Gross Profit Margin                        %                  37.71%                       NA                   78.90%                   47.30%                       NA                       NA
+         5         EBITDA                                  ₹ million            (130.37)                      NA                    314.00                   330.00                   578.80                      NA
+         6         EBITDA Margin                              %                (36.21%)                       NA                   27.00%                   18.70%                   40.90%                       NA
+         7         PAT                                     ₹ million            (177.37)                   207.40                   220.60                   123.48                   318.49                10,545.30
+         8         PAT Margin                                 %                (47.52%)                   15.97%                   19.00%                    7.00%                   19.81%                   18.45%
+
+
+
+                                                                                                          145
+   Sr. No.     Key Performance Indicators     Units        Our        Paras Defence        Data Patterns      Astra Microwave    Zen Technologies      Bharat
+                         (KPIs)                          Company       and Space          (India) Limited     Products Limited       Limited         Electronics
+                                                                      Technologies                                                                    Limited
+                                                                         Limited
+     9         ROCE %                           %         (4.31%)*                NA                   NA                  NA                 NA                   NA
+     10        ROE %                            %         (3.25%)*                NA                   NA                  NA                 NA                   NA
+     11        Net Tangible Fixed Asset       Times
+                                                             1.48*                NA                   NA                  NA                 NA                   NA
+               Turnover (x)
+     12        Working Capital Days         No of Days   Refer Note
+                                                                                  NA                   NA                  NA                 NA                   NA
+                                                                 1#
+ Operational measures
+     13        Export Share % in Revenue        %            0.25%                NA               12.80%               5.00%                 NA                   NA
+     14        Revenue Split (Tactical)      ₹ million       214.43               NA                   NA                  NA                 NA                   NA
+     15        Revenue Split (Platform)      ₹ million       141.20               NA                   NA                  NA                 NA                   NA
+     16        Revenue Split (Others)        ₹ million            -               NA                   NA                  NA                 NA                   NA
+     17        Confirmed Order Book          ₹ million     3,142.40               NA              9,277.00                 NA           12,390.20                  NA
+     18        Orderbook Split (Domestic)    ₹ million     2,318.72               NA                   NA                  NA                 NA                   NA
+     19        Orderbook Split               ₹ million
+                                                            823.68                NA                   NA                  NA                 NA                   NA
+               (International)
+     20        Orderbook Split (Tactical)    ₹ million     1,154.30               NA                   NA                  NA                 NA                   NA
+     21        Orderbook Split (Platform)    ₹ million     1,983.48               NA                   NA                  NA                 NA                   NA
+     22        Orderbook Split (Others)      ₹ million         4.62               NA                   NA                  NA                 NA                   NA
+
+
+As at and for the period ended March 31, 2026
+
+   Sr. No.     Key Performance Indicators     Units        Our        Paras Defence        Data Patterns      Astra Microwave    Zen Technologies      Bharat
+                         (KPIs)                          Company       and Space          (India) Limited     Products Limited       Limited         Electronics
+                                                                      Technologies                                                                    Limited
+                                                                         Limited
+                                                                        Financial Metrics
+     1         Revenue from Operations       ₹ million     3,626.48          4,765.70              9,247.70          11,628.02            6,876.90      2,76,101.10
+     2         Revenue Growth                   %         (22.69%)            30.69%                30.55%             10.62%            (29.37%)           16.16%
+     3         Gross Profit                  ₹ million     1,851.26               NA               5,849.00           5,920.00                 NA               NA
+     4         Gross Profit Margin              %           51.05%                NA                63.25%             50.90%                  NA               NA
+     5         EBITDA                        ₹ million     1,046.18          1,204.60              3,710.00           3,340.00            3,326.60              NA
+     6         EBITDA Margin                    %           28.85%            26.00%                40.12%             28.70%              48.37%               NA
+     7         PAT                           ₹ million       508.80            894.60              2,714.00           1,930.00            2,179.25        60,622.60
+     8         PAT Margin                       %           13.75%            18.16%                28.48%             16.60%              28.19%           21.52%
+     9         ROCE %                           %           14.54%                NA                20.80%                 NA                  NA               NA
+     10        ROE %                            %            9.75%                NA                17.00%                 NA                  NA               NA
+
+
+
+
+                                                                               146
+   Sr. No.    Key Performance Indicators     Units        Our        Paras Defence        Data Patterns      Astra Microwave    Zen Technologies     Bharat
+                        (KPIs)                          Company       and Space          (India) Limited     Products Limited       Limited        Electronics
+                                                                     Technologies                                                                   Limited
+                                                                        Limited
+     11       Net Tangible Fixed Asset       Times          14.62                NA                   NA                  NA                 NA                  NA
+              Turnover (x)
+     12       Working Capital Days         No of Days         517                 NA                  365                 NA                 NA                  NA
+                                                                      Operational measures
+     13       Export Share % in Revenue        %            5.57%                 NA                   NA                 NA                 NA               NA
+     14       Revenue Split (Tactical)      ₹ million     2,116.75                NA                   NA                 NA                 NA               NA
+     15       Revenue Split (Platform)      ₹ million     1,448.08                NA                   NA                 NA                 NA               NA
+     16       Revenue Split (Others)        ₹ million        11.95                NA                   NA                 NA                 NA               NA
+     17       Confirmed Order Book          ₹ million     2,790.16           9,860.00             9,265.00          21,410.00          13,360.40      7,38,820.00
+     18       Orderbook Split (Domestic)    ₹ million     1,971.09                NA                   NA           19,620.00          12,472.60              NA
+     19       Orderbook Split               ₹ million       819.07                NA                   NA            1,790.00             887.80              NA
+              (International)
+     20       Orderbook Split (Tactical)    ₹ million       882.74                NA                  NA                  NA                 NA                  NA
+     21       Orderbook Split (Platform)    ₹ million     1,907.42                NA                  NA                  NA                 NA                  NA
+     22       Orderbook Split (Others)      ₹ million            -                NA                  NA                  NA                 NA                  NA
+
+As at and for the period ended March 31, 2025
+
+   Sr. No.    Key Performance Indicators      Units       Our        Paras Defence        Data Patterns      Astra Microwave    Zen Technologies     Bharat
+                        (KPIs)                          Company       and Space          (India) Limited     Products Limited       Limited        Electronics
+                                                                     Technologies                                                                   Limited
+                                                                       Limited
+                                                                        Financial Metrics
+      1       Revenue from Operations       ₹ million    4,690.80           3,646.61              7,083.50          10,511.79           9,736.42      2,37,687.50
+      2       Revenue Growth                   %           9.55%             43.85%                36.27%             15.66%            121.36%           17.27%
+      3       Gross Profit                  ₹ million    2,644.69                NA               4,323.00           4,740.00                NA               NA
+      4       Gross Profit Margin              %          56.38%                 NA                61.03%             45.09%                 NA               NA
+      5       EBITDA                        ₹ million    1,390.64             972.03              2,750.00           2,690.19           3,830.30        67,680.00
+      6       EBITDA Margin                    %          29.65%             28.00%                38.82%             25.59%             39.34%           29.00%
+      7       PAT                           ₹ million      727.57             614.92              2,218.10           1,535.09           2,993.35        53,226.80
+      8       PAT Margin                       %          15.34%             16.50%                31.30%             14.60%             29.00%           23.00%
+      9       ROCE %                           %          27.41%             13.28%                18.00%             16.53%             20.78%           39.22%
+     10       ROE %                            %          20.20%             11.70%                16.00%             13.93%             24.55%           29.56%
+     11       Net Tangible Fixed Asset       Times          19.16                NA                    NA                 NA                 NA               NA
+              Turnover (x)
+     12       Working Capital Days         No of Days         280                NA                   428                 NA                 NA                  NA
+                                                                      Operational measures
+
+
+
+
+                                                                              147
+   Sr. No.        Key Performance Indicators       Units        Our        Paras Defence       Data Patterns      Astra Microwave     Zen Technologies      Bharat
+                            (KPIs)                            Company       and Space         (India) Limited     Products Limited        Limited         Electronics
+                                                                           Technologies                                                                    Limited
+                                                                             Limited
+        13        Export Share % in Revenue          %           65.52%            14.59%               15.00%              10.00%              37.97%            3.86%
+        14        Revenue Split (Tactical)        ₹ million     3,622.96               NA                   NA                  NA                  NA               NA
+        15        Revenue Split (Platform)        ₹ million     1,010.53               NA                   NA                  NA                  NA               NA
+        16        Revenue Split (Others)          ₹ million        10.33               NA                   NA                  NA                  NA               NA
+        17        Confirmed Order Book            ₹ million     2,186.08          9,280.00             7,298.00           19,515.30            6,919.40      7,16,500.00
+        18        Orderbook Split (Domestic)      ₹ million     2,127.05               NA                   NA            17,795.30            6,163.70              NA
+        19        Orderbook Split                 ₹ million        59.03               NA                   NA             1,720.00              755.70              NA
+                  (International)
+        20        Orderbook Split (Tactical)      ₹ million       698.17               NA                   NA                 NA                  NA                   NA
+        21        Orderbook Split (Platform)      ₹ million     1,487.76               NA                   NA                 NA                  NA                   NA
+        22        Orderbook Split (Others)        ₹ million         0.15               NA                   NA                 NA                  NA                   NA
+
+As at and for the period ended March 31, 2024
+
+  Sr.           Key Performance Indicators         Units        Our        Paras Defence        Data Patterns     Astra Microwave     Zen Technologies      Bharat
+  No.                     (KPIs)                              Company       and Space         (India) Limited     Products Limited        Limited         Electronics
+                                                                           Technologies                                                                    Limited
+                                                                              Limited
+                                                                              Financial Metrics
+   1         Revenue from Operations              ₹ million    4,281.89           2,534.98             5,198.00           9,088.20            4,398.52       2,02,682.40
+   2         Revenue Growth                          %           342.22               13.97               14.63              11.44            100.99%              14.86
+   3         Gross Profit                         ₹ million    2,082.60                 NA             3,547.00           3,630.00                 NA                NA
+   4         Gross Profit Margin                     %            48.64                 NA                68.24              39.94                 NA                NA
+   5         EBITDA                               ₹ million    1,123.24             510.55             2,216.20           1,920.00            1,848.50         49,980.00
+   6         EBITDA Margin                           %            26.23               22.00               42.64              21.13               42.03             25.00
+   7         PAT                                  ₹ million      685.43             300.38             1,816.90           1,210.66            1,295.04         39,852.40
+   8         PAT Margin                              %            15.87               11.47               35.00              13.30               28.48             20.00
+   9         ROCE %                                  %            67.76                9.79               16.00              15.85               40.56             36.44
+   10        ROE %                                   %            52.72                7.96               15.00              13.93               33.47             27.10
+   11        Net Tangible Fixed Asset Turnover     Times          89.45                 NA                  NA                 NA                  NA                NA
+             (x)
+   12        Working Capital Days                No of Days         152                NA                  432                 NA                  NA                   NA
+                                                                            Operational measures
+   13        Export Share % in Revenue               %            48.61              16.28                 6.20              32.00               18.62              3.86
+   14        Revenue Split (Tactical)             ₹ million    3,592.69                NA                   NA                 NA                  NA                NA
+   15        Revenue Split (Platform)             ₹ million      127.00                NA                   NA                 NA                  NA                NA
+   16        Revenue Split (Others)               ₹ million      110.39                NA                   NA                 NA                  NA                NA
+
+
+
+
+                                                                                    148
+     Sr.         Key Performance Indicators                   Units            Our              Paras Defence             Data Patterns           Astra Microwave           Zen Technologies                Bharat
+     No.                   (KPIs)                                            Company             and Space               (India) Limited          Products Limited              Limited                   Electronics
+                                                                                                Technologies                                                                                               Limited
+                                                                                                   Limited
+     17      Confirmed Order Book                           ₹ million           5,631.44               6,300.00                    10,831.00                 19,560.00                 14,019.74               7,59,340.00
+     18      Orderbook Split (Domestic)                     ₹ million           2,595.91                    NA                           NA                  17,300.00                  9,648.24                       NA
+     19      Orderbook Split (International)                ₹ million           3,035.53                    NA                           NA                   2,260.00                  4,371.50                       NA
+     20      Orderbook Split (Tactical)                     ₹ million           3,367.63                    NA                           NA                        NA                        NA                        NA
+     21      Orderbook Split (Platform)                     ₹ million           2,263.81                    NA                           NA                        NA                        NA                        NA
+     22      Orderbook Split (Others)                       ₹ million                  -                    NA                           NA                        NA                        NA                        NA
+* Not Annualized for the period ended June 30, 2026.
+Note1#: The working capital days for period ended June 30, 2026 is 1,454 days and has been calculated basis 91 days for the said period. The working capital days for the three months ended June 30, 2026 are not
+directly comparable with those presented for the annual periods primarily due to the cyclic nature of the business and the concentration of revenue recognition towards the second half of the financial year.
+Accordingly, the working capital days are higher as compared to the annual periods presented. For further details, see “Management’s Discussion and Analysis of Financial Condition and Results of Operations”
+on page 405.
+Notes related to the listed peers:
+1.    All the financials for the industry peers mentioned above are on a consolidated basis (unless called out otherwise in notes) and is sourced from the annual reports, audited financial results and investor presentations
+      as available of the respective company for the relevant year/period submitted to the Stock Exchanges except for Data Patterns (India) Limited. where all metrics are on a standalone basis. NA refers to Not Available
+      where the financial information is unavailable i.e. not reported by the listed peers in either their annual reports, audited financial results and investor presentations as submitted to the Stock Exchanges.
+2.    Revenue Growth is calculated as a percentage of Revenue from Operations for current year minus Revenue from Operations for previous year divided by Revenue from Operations for previous year multiplied by
+      100 for Paras Defence and Space Technologies Limited, Data Patterns (India) Limited, Astra Microwave Products Limited, Zen Technologies Limited and Bharat Electronics Limited.
+3.    Gross Profit Margin % is calculated as Gross Profit divided by Revenue from Operations for Paras Defence and Space Technologies Limited, Data Patterns (India) Limited, Astra Microwave Products Limited,
+      Zen Technologies Limited and Bharat Electronics Limited.
+4.    EBITDA Margin % is calculated as EBITDA divided by Revenue from Operations for Paras Defence and Space Technologies Limited, Data Patterns (India) Limited, Astra Microwave Products Limited, Zen
+      Technologies Limited and Bharat Electronics Limited.
+5.    PAT Margin is calculated as Profit for the year divided by Total Income for Paras Defence and Space Technologies Limited, Data Patterns (India) Limited, Astra Microwave Products Limited, Zen Technologies
+      Limited and Bharat Electronics Limited.
+6.    ROE % and ROCE % for Astra Microwave Products Limited and Bharat Electronics Limited are on standalone basis for the relevant year/period.
+
+
+Notes related to our Company:
+1.  Revenue from Operations means the Revenue from Operations for the year/period as appears in the Restated Consolidated Financial Statements.
+2.  Revenue Growth is calculated as a percentage of Revenue from Operations for current year minus Revenue from Operations for previous year divided by Revenue from Operations for previous year multiplied by
+    100.
+3. Gross Profit is calculated as Revenue From Operations minus COGS; COGS is calculated as Cost of Materials Consumed plus Changes In Inventories of Finished Goods for the relevant year/period.
+4. Gross Profit Margin % is calculated as Gross Profit divided by Revenue from Operations.
+5. EBITDA is calculated as Profit / (Loss) before Exceptional and Extraordinary items and Tax plus Finance Cost, Depreciation and Amortisation minus Other Income.
+6. EBITDA Margin % is calculated as EBITDA divided by Revenue from Operations.
+7. PAT is Restated Profit for the year, net of tax as per Restated Consolidated Financial Statements.
+8. PAT Margin is calculated as Restated Profit for the year, net of tax divided by Total Income.
+9. Return on Capital Employed (ROCE) % is calculated as Earnings before Interest and Taxes (‘EBIT’) divided by Capital Employed; EBIT is calculated as EBITDA minus Depreciation and Amortization; Capital
+    Employed is calculated as Total Equity minus Intangible Assets minus Capital Work-In-Progress plus Long Term and Short Term Borrowings and Deferred Tax Liability.
+10. Return on Equity (ROE) % is calculated as Restated Profit for the year, net of tax divided by Average Shareholder’s Equity; Average Shareholder’s Equity is calculated as Total Equity as of the current year plus
+    Total Equity as of the previous year divided by 2.
+11. Net Tangible Fixed Asset Turnover is calculated as Revenue from Operations divided by Property, Plant and Equipment for the relevant year/period.
+
+
+
+
+                                                                                                             149
+12. Working Capital Days is calculated as Inventory Turnover Days plus Trade Receivable Days minus Trade Payable Days. Inventory Days is calculated as Average Inventories divided by Cost of Goods Sold
+    multiplied by number of days for the year. Trade Receivables Days is calculated as Average Trade Receivables divided by Revenue from Operations multiplied by number of days in the year. Trade Payables Days
+    is calculated as Average Trade Payables divided by Purchases and Incidental Expenses multiplied by number of days in the year.
+13. Export Share % in Revenue is calculated as Exports Sales divided by Revenue from Operations for the relevant year/period.
+14. Revenue Split (Tactical) represents the revenue from Tactical Product Category at the end of the relevant year/period.
+15. Revenue Split (Platform) represents the revenue from Platform Product Category at the end of the relevant year/period.
+16. Revenue Split (Others) represents the revenue from Others Product Category at the end of the relevant year/period. ‘Others’ include OEM component sales.
+17. Confirmed Order Book is the total value of confirmed customer orders yet to be fulfilled at the end of the relevant year/period.
+18. Orderbook Split (Domestic) represents the total value of confirmed domestic customer orders at the end of the relevant year/period.
+19. Orderbook Split (International) represents the total value of confirmed international customer orders at the end of the relevant year/period.
+20. Orderbook Split (Tactical) represents the confirmed orderbook from Tactical Product Category at the end of the relevant year/period.
+21. Orderbook Split (Platform) represents the confirmed orderbook from Platform Product Category at the end of the relevant year/period.
+22. Orderbook Split (Others) represents the confirmed orderbook from Others Product Category at the end of the relevant year/period.
+
+
+
+
+                                                                                                      150
+     The KPIs set out above are not standardised terms and accordingly a direct comparison of such KPIs between
+     companies may not be possible. Other companies may calculate such KPIs differently from us.
+
+     Comparison of KPIs based on additions or dispositions to our business
+
+     (g)       Our Company has not made any additions or dispositions to its business during the Fiscals 2026, 2025
+               and 2024.
+
+     Weighted average cost of acquisition, Floor Price and Cap Price
+
+1.         Price per share of our Company (as adjusted for corporate actions, including split, bonus issuances)
+           based on primary issuances of Equity Shares or convertible securities (excluding Equity Shares issued
+           under an employee stock option scheme and issuance of Equity Shares pursuant to a bonus issue)
+           during the 18 months preceding the date of this Red Herring Prospectus, where such issuance is equal
+           to or more than 5% of the fully diluted paid-up share capital of the Company in a single transaction or
+           multiple transactions combined together over a span of rolling 30 days (“Primary Issuances”)
+
+           There have been no primary issuances of Equity Shares or convertible securities during the 18 months
+           preceding the date of this Red Herring Prospectus, where such issuance is equal to or more than 5% of the
+           fully diluted paid-up equity share capital of our Company excluding issuance of Equity Shares pursuant to
+           employee stock option schemes and issuance of Equity Shares pursuant to a bonus issue (calculated based on
+           the pre-Offer fully diluted capital before such transaction(s)), in a single transaction or multiple transactions
+           combined together over a span of rolling 30 days.
+
+2.         Price per share of the Company (as adjusted for corporate actions, including split, bonus issuances)
+           based on secondary sale or acquisition of equity shares or convertible securities (excluding gifts)
+           involving our Promoters, members of our Promoter Group, Selling Shareholders and/or any
+           shareholders of the Company with rights to nominate directors during the 18 months preceding the
+           date of filing of this Red Herring Prospectus, where the acquisition or sale is equal to or more than 5%
+           of the fully diluted paid-up share capital of our Company (calculated based on the pre-Offer capital
+           before such transaction/s and excluding employee stock options granted but not vested), in a single
+           transaction or multiple transactions combined together over a span of rolling 30 days (“Secondary
+           Transactions”)
+
+
+
+                Date of      Number of       Details of      Details of          Nature of     Face    Transaction   Natu
+              transfer of      Equity       transferor       transferee          transactio   value     price per    re of
+                Equity         Shares                                                n         per       equity      consi
+                Shares       transferred                                                      equity      share      derat
+                                                                                              share        (₹)        ion
+                                                                                                (₹)
+                                                          Selling Shareholders
+             CEAQ Singapore
+             September    (572,800)        CEAQ           Susquehanna Asia    Transfer          2.00        700.00   Cash
+             29, 2026                      Singapore      Technology Pty
+                                                          Limited
+             September       (172,000)     CEAQ           Malabar     India   Transfer          2.00        700.00   Cash
+             30, 2026                      Singapore      Fund Limited
+             CEAQ India
+             September       (572,800)     CEAQ           Valuequest          Transfer          2.00        700.00   Cash
+             29, 2026                      India          Founders
+                                                          Conviction LVF
+             September       (500,000)     CEAQ           SBI Emergent        Transfer          2.00        700.00   Cash
+             29, 2026                      India          India Fund
+             September       (287,000)     CEAQ           SBI Optimal         Transfer          2.00        700.00   Cash
+             29, 2026                      India          Equity Fund
+             September       (229,000)     CEAQ           HDFC Life           Transfer          2.00        700.00   Cash
+             29, 2026                      India          Insurance
+                                                          Company Limited
+             September       (2,432,000)   CEAQ           Amansa              Transfer          2.00        700.00   Cash
+             30, 2026                      India          Investments Ltd.
+             September       (565,600)     CEAQ           Akash Manek         Transfer          2.00        700.00   Cash
+             30, 2026                      India          Bhanshali
+
+
+                                                               151
+

@@ -1,0 +1,348 @@
+# Sarvam AI Developer Documentation
+
+> Sarvam Voice Agents (Samvaad): build, test and deploy AI calling agents in Indian languages from ₹3 a minute. Plus model APIs for speech, text and documents.
+
+Indus: Full Stack AI Platform
+
+# AI for all from India.
+
+Speech, text, and document models trained for 22 Indian languages and English, plus
+no-code platforms for voice agents, coding agents, Cowork, and Content Studio. Create a key
+and make your first call in a minute.
+
+[Get started](/api/getting-started/quickstart)
+
+[Browse the API reference](/api-reference/introduction)
+
+Native support for हिन्दी বাংলা தமிழ் తెలుగు मराठी ગુજરાતી ಕನ್ನಡ മലയാളം ਪੰਜਾਬੀ ଓଡ଼ିଆ অসমীয়া اردو नेपाली कोंकणी کٲشُر سنڌي संस्कृतम् संताली মৈতৈলোন্ बर' मैथिली डोगरी English
+
+### Call the models
+
+REST, WebSocket, and batch endpoints for transcription, speech synthesis, translation,
+chat, and document extraction. Official Python and JavaScript SDKs.
+
+[Quickstart](/api/getting-started/quickstart)
+
+[SDKs](/api/getting-started/sdks)
+
+[Document AI API](/api/api-guides-tutorials/document-intelligence/overview)
+
+### Build agents
+
+Design, deploy, and monitor conversational agents across phone and chat in 11 Indian
+languages, hand recurring work to agents wired into Gmail, Slack, and Notion, or deploy coding agents for development tasks.
+
+[Voice Agents](/voice-agents/overview)
+
+[Cowork](/cowork/overview)
+
+[Coding Agents](/api/sarvam-code)
+
+### Work without code
+
+Dub video, clone voices, generate speech, and turn scans and handwritten forms into
+structured data, all from the dashboard with no integration required.
+
+[Content Studio](/creative/studio-overview)
+
+[Document AI](/doc-ai/getting-started/overview)
+
+## Explore the platform
+
+Seven entry points, one account. Start wherever your problem lives.
+
+[Model APIs](/api/getting-started/welcome)
+
+Speech, text, chat, Document AI, and document-to-document translation behind a single API key. Build it into your own product.
+
+[Voice Agents](/voice-agents/overview)
+
+Build, deploy, and monitor voice and chat agents. Bring your own telephony or rent a number from Sarvam.
+
+[Document AI](/doc-ai/getting-started/overview)
+
+Extract fields and parse documents (invoices, KYC, land deeds, handwritten manuscripts) into JSON, CSV, Markdown, or DOCX, in the app or through the API.
+
+[Document Translation](/api/api-guides-tutorials/doc-translation/overview)
+
+Translate whole PDF and Office files into up to 12 Indian languages per job — layout preserved, document-to-document (PDF stays PDF, DOCX stays DOCX).
+
+[Content Studio](/creative/studio-overview)
+
+Dub video, clone voices, generate speech, and transcribe audio from the browser.
+
+[Cowork](/cowork/overview)
+
+An agentic workspace for real work: email triage, morning briefings, internal helpdesk, lead follow-up.
+
+[Coding Agent](/api/sarvam-code)
+
+An agentic coding assistant for your terminal and IDE, built on Sarvam models for development tasks.
+
+## Build voice agents
+
+Guides for AI voice agents in 11 Indian languages, from a first agent to outbound
+campaigns at scale.
+
+[All Voice Agents docs →](/voice-agents/overview)
+
+[Quickstart](/voice-agents/quickstart)
+
+Build your first AI calling agent, test it, and put it on a phone number in minutes.
+
+[Build an agent](/voice-agents/build/overview)
+
+Write the instruction, add variables, tools, and a knowledge base, and pick a voice.
+
+[Tests](/voice-agents/build/tests)
+
+Run simulated calls against scripted scenarios, with an AI judge grading each conversation.
+
+[Phone numbers](/voice-agents/deploy/telephony)
+
+Bring your own Exotel, Twilio, Plivo, or other provider, or rent a number from Sarvam.
+
+[Campaigns](/voice-agents/deploy/campaigns)
+
+Dial a contact list for outbound calls, with schedules, retries, and concurrency control.
+
+[Monitor](/voice-agents/monitor/overview)
+
+Track connect rates and goals, read call logs and transcripts, and build SQL boards.
+
+## Build with the APIs
+
+Guides and tutorials for each capability, from a first request to production
+patterns.
+
+[All API guides →](/api/getting-started/welcome)
+
+[Speech-to-Text Saaras v4](/api/api-guides-tutorials/speech-to-text/overview)
+
+Transcribe, translate, and caption audio in real time or in batch, across code-mixed and regional speech.
+
+[Text-to-Speech Bulbul v3](/api/api-guides-tutorials/text-to-speech/overview)
+
+Generate natural, expressive speech in Indian languages with control over pitch, pace, and speaker.
+
+[Chat Completion Sarvam-105B](/api/token-factory/chat-completions)
+
+Build conversational AI on a flagship model tuned for Indic reasoning, with a 128K context window.
+
+[Text translation Mayura](/api/api-guides-tutorials/text-processing/overview)
+
+Translate, transliterate, and detect languages in short text — not whole files. Use Document Translation for PDF and Office exports.
+
+[Document Translation](/api/api-guides-tutorials/doc-translation/overview)
+
+Translate PDF, Word, Excel, PowerPoint, and HTML into up to 12 languages per job while keeping layout and formatting intact.
+
+[Document AI Sarvam Vision](/api/api-guides-tutorials/document-intelligence/overview)
+
+Turn PDFs, scans, and handwriting into structured, searchable data: whole documents or just the fields you define.
+
+[Dubbing Beta](/api/api-guides-tutorials/dubbing/overview)
+
+Localize video and audio into Indian languages with speaker voice cloning, tone control, and multi-format exports.
+
+[Instant Voice Cloning Beta](/api/api-guides-tutorials/voice-cloning/overview)
+
+Generate speech in a cloned voice from a short reference clip, in 13 Indian languages, with cross-lingual cloning and built-in quality control.
+
+## Models
+
+Every model is trained and evaluated on Indian languages, accents, and code-mixed
+usage, not adapted from an English-first baseline.
+
+[Compare models →](/api/getting-started/models)
+
+[Saaras v4 Speech-to-text](/api/api-guides-tutorials/models/saaras)
+
+23 languages (22 Indian + English), with transcribe, translate, verbatim, translit, and codemix output modes.
+
+[Bulbul v3 Text-to-speech](/api/api-guides-tutorials/models/bulbul)
+
+Natural voices for 11 languages (10 Indian + English), with customizable pitch, pace, and speaker.
+
+[Sarvam-105B Chat](/api/token-factory/models/sarvam-105b)
+
+Flagship 105B-parameter chat model: the highest quality Indian language understanding, reasoning, and generation.
+
+[Mayura Translation](/api/api-guides-tutorials/models/mayura)
+
+High-quality translation between 11 languages (10 Indian + English) with context preservation.
+
+[Sarvam Vision Document AI](/api/api-guides-tutorials/models/sarvam-vision)
+
+Document model with accurate OCR and structured output across 23 languages.
+
+## Integrations
+
+Drop Sarvam into the frameworks and telephony you already run.
+
+[All integrations →](/api/integration/build-voice-agent-with-live-kit)
+
+[LiveKit](/api/integration/build-voice-agent-with-live-kit)
+
+Real-time voice agents with Saaras and Bulbul in the pipeline.
+
+[Pipecat](/api/integration/build-voice-agent-with-pipecat)
+
+Build a real-time voice agent wired end to end to Sarvam models.
+
+[Vapi](/api/integration/build-voice-agent-with-vapi)
+
+Run a Vapi agent on Saaras v4, Sarvam-105B, and Bulbul v3.
+
+[Twilio](/api/integration/build-voice-agent-with-twilio)
+
+Phone voice agents and WhatsApp bots over Twilio.
+
+[Exotel](/api/integration/build-voice-agent-with-exotel)
+
+Phone voice agents on Exotel telephony, via Pipecat.
+
+[LangChain](/api/integration/langchain)
+
+The official langchain-sarvam package: streaming, tools, structured output.
+
+[Vercel AI SDK](/api/integration/vercel-ai-sdk)
+
+Chat, speech, and translation through the sarvam-ai-sdk provider.
+
+[n8n](/api/integration/n8n)
+
+Automate Indian-language speech and chat with the community node.
+
+## Cookbook
+
+End-to-end projects you can run today, with the full source in each guide.
+
+[All recipes →](/api/cookbook)
+
+[Document translation API](/api/api-guides-tutorials/doc-translation/guides/translate-a-pdf)
+
+Upload a PDF or Office file, poll job status, and download layout-preserving translations for multiple Indian languages.
+
+[Call analytics pipeline](/api/cookbook/guides/call-analytics-pipeline)
+
+Transcribe support calls, then summarise, tag, and score them into a reporting pipeline.
+
+[WhatsApp bot](/api/cookbook/guides/whats-app-bot)
+
+Wire Sarvam speech and chat into a WhatsApp bot that answers in the user's own language.
+
+[Live video transcription](/api/cookbook/guides/live-video-transcription)
+
+Real-time transcription and translation with the streaming STT API, Flask-SocketIO, and the Web Audio API.
+
+[Podcast generator](/api/cookbook/guides/podcast-generator)
+
+Turn a script into a multi-speaker podcast episode with distinct Bulbul voices.
+
+[Support voice notes](/api/cookbook/guides/support-voice-notes)
+
+Clone a support agent once, then reply to WhatsApp text and voice notes in that voice.
+
+## What's new
+
+[Full changelog →](/changelog)
+
+[November 2026 Custom SIP: Connect Your Own SIP Trunk](/voice-agents/deploy/telephony/custom-sip)
+
+Connect your carrier's SIP trunk to Voice Agents yourself.
+
+Read the changelog →
+
+[November 2026 Connect: Export Call Data to SFTP and Amazon S3](/voice-agents/monitor/connect)
+
+Send call reports and recordings from your voice agents to your own SFTP server or Amazon S3 bucket on a daily, weekly or monthly schedule.
+
+[November 2026 Public Signed URLs for Call Recordings](/api/platform/data-retention#public-signed-urls-for-call-recordings)
+
+Share call recordings with people who don't have a Sarvam login. Links open without signing in and expire after 14 days. Off by default.
+
+[November 2026 Knowledge Base Metadata Fields](/cowork/build/knowledge-bases)
+
+Define your own fields on a knowledge base, such as department, year or document type, and fill in the values as you upload each file.
+
+## Resources
+
+Get started
+
+* [Quickstart](/api/getting-started/quickstart)
+* [Authentication](/api-reference/authentication)
+* [SDKs & libraries](/api/getting-started/sdks)
+* [Building for Indian languages](/api/getting-started/building-for-india)
+
+Operate
+
+* [Pricing](/api/getting-started/pricing)
+* [Credits & rate limits](/api/getting-started/pricing#rate-limits)
+* [Errors & troubleshooting](/api/getting-started/errors-troubleshooting)
+* [API status](https://status.sarvam.ai/)
+
+Tools
+
+* [MCP server](/api/developer-tools/mcp)
+* [Agent Skills](/api/developer-tools/agent-skills)
+* [Meta prompt guide](/api-reference/metaprompt)
+* [Self-hosted deployments](/api/self-hosted/introduction)
+
+Community
+
+* [Dashboard](https://indus.sarvam.ai/?ref=docs)
+* [Discord](https://discord.com/invite/5rAsykttcs)
+* [GitHub](https://github.com/sarvamai/sarvam-ai-cookbook)
+* [Talk to us](/api/getting-started/help)
+
+Instructions for AI Agents:
+
+- For clean Markdown of any page, append `.md` to the page URL
+- For section-specific indexes, append `/llms.txt` to any section URL
+- For AI client integration (Claude Code, Cursor, etc.), connect to the MCP server at https://docs.sarvam.ai/_mcp/server
+
+## Products
+
+- [Model APIs](https://docs.sarvam.ai/api/llms.txt): Token Factory open-weight LLMs & Sarvam models
+  - [Welcome](https://docs.sarvam.ai/api/getting-started/welcome.md)
+  - [Quickstart](https://docs.sarvam.ai/api/getting-started/quickstart.md)
+  - [SDKs & Libraries](https://docs.sarvam.ai/api/getting-started/sdks.md)
+  - [Pricing, Credits & Rate Limits](https://docs.sarvam.ai/api/getting-started/pricing.md)
+  - [Talk to us](https://docs.sarvam.ai/api/getting-started/help.md)
+- [Voice Agents](https://docs.sarvam.ai/voice-agents/llms.txt): Build, deploy & monitor voice agents
+  - [Introduction](https://docs.sarvam.ai/voice-agents/introduction.md)
+  - [Why Voice Agents](https://docs.sarvam.ai/voice-agents/why-voice-agents.md)
+  - [Overview](https://docs.sarvam.ai/voice-agents/overview.md)
+  - [Quickstart](https://docs.sarvam.ai/voice-agents/quickstart.md)
+  - [MCP Server](https://docs.sarvam.ai/voice-agents/mcp.md)
+- [Document AI](https://docs.sarvam.ai/doc-ai/llms.txt): Extract & parse documents
+  - [Overview](https://docs.sarvam.ai/doc-ai/getting-started/overview.md)
+  - [Parse a document](https://docs.sarvam.ai/doc-ai/how-to/parse-a-document.md)
+  - [Extract fields](https://docs.sarvam.ai/doc-ai/how-to/extract-fields.md)
+  - [Classify documents](https://docs.sarvam.ai/doc-ai/how-to/classify-documents.md)
+  - [Split a document bundle](https://docs.sarvam.ai/doc-ai/how-to/split-a-document-bundle.md)
+- [Content Studio](https://docs.sarvam.ai/creative/llms.txt): Generate voice & media content
+  - [Overview](https://docs.sarvam.ai/creative/studio-overview.md)
+  - [Creating a Dub](https://docs.sarvam.ai/creative-dubbing-create.md)
+  - [Editing a Dub](https://docs.sarvam.ai/creative-dubbing-edit.md)
+  - [Dubbing Best Practices](https://docs.sarvam.ai/creative-dubbing-best-practices.md)
+  - [Generating Speech](https://docs.sarvam.ai/creative-tts-generate.md)
+- [Cowork](https://docs.sarvam.ai/cowork/llms.txt): Build & deploy AI agents for real work
+  - [Overview](https://docs.sarvam.ai/cowork/overview.md)
+  - [Quickstart](https://docs.sarvam.ai/cowork/quickstart.md)
+  - [Chat](https://docs.sarvam.ai/cowork/build/chat.md)
+  - [Create custom agents](https://docs.sarvam.ai/cowork/build/creating-an-agent.md)
+  - [Connectors](https://docs.sarvam.ai/cowork/build/connectors.md)
+- [API Reference](https://docs.sarvam.ai/api-reference/llms.txt): Explore REST & WebSocket endpoints
+  - [Introduction](https://docs.sarvam.ai/api-reference/introduction.md)
+  - [Authentication](https://docs.sarvam.ai/api-reference/authentication.md)
+  - [Beta APIs](https://docs.sarvam.ai/api-reference/beta-apis.md)
+  - [Meta Prompt Guide](https://docs.sarvam.ai/api-reference/metaprompt.md)
+  - [Introduction](https://docs.sarvam.ai/api-reference/conversations.md)
+- [Changelog](https://docs.sarvam.ai/changelog/llms.txt): Track API and product updates
+  - [November 26, 2026](https://docs.sarvam.ai/changelog/2026/11/26.md)
+  - [November 23, 2026](https://docs.sarvam.ai/changelog/2026/11/23.md)
+  - [November 22, 2026](https://docs.sarvam.ai/changelog/2026/11/22.md)
+  - [November 18, 2026](https://docs.sarvam.ai/changelog/2026/11/18.md)
+  - [November 16, 2026](https://docs.sarvam.ai/changelog/2026/11/16.md)

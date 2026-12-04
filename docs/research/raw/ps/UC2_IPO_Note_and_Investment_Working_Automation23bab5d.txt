@@ -1,0 +1,183 @@
+AI-Powered IPO Note and Investment Working Automation
+
+1. Overview
+AU Bank’s Debt Capital Markets (DCM) team appraises IPO investments by manually reading offer documents,
+gathering anchor and market data, applying the Investment Policy and drafting an Investment Committee (IC) note.
+Build an AI decision-support solution that extracts facts with page-level citations, runs deterministic calculations and
+policy checks, flags exceptions, and generates the IPO Working, IC note draft, exception report and audit trail.
+Humans review and approve every output, and the system never makes or executes an investment decision.
+Reference case: Tonbo Imaging India Limited.
+
+
+2. Tasks to Implement
+
+Must Have (5)
+Task 1: Document ingestion and parsing
+   •​ Upload the RHP, anchor allocation file, redacted Investment Policy extract, approved public-data snapshots and
+      output templates, recording document ID, file name, type, version/date, source owner, confidentiality,
+      checksum and ingestion timestamp for each.
+   •​ Parse text, tables and financial statements, using OCR for scanned or image-based pages (the policy extract and
+      price-band advertisements are scanned).
+   •​ Accept date- and time-stamped NSE/BSE and public-portal snapshots and display the retrieval timestamp for all
+      changeable market information.
+
+Task 2: Field extraction with source citations
+   •​ Extract all mandatory issuer, issue, financial, valuation, market, risk, objects-of-issue and anchor fields,
+      including issuer and issue details, restated financials and ratios, valuation multiples and anchor allocation data.
+   •​ Store each value with its unit, period, source file, page or section reference, confidence score and validation
+      status.
+   •​ Flag missing mandatory fields as critical or non-critical without fabricating values, and show the page image or
+      source excerpt wherever table extraction is uncertain.
+
+Task 3: Source validation and exception reporting
+   •​ Apply the source hierarchy (RHP first, then official exchange, issuer or lead-manager filings, the anchor filing,
+      the Investment Policy, approved public snapshots and finally previous notes) and detect conflicts between
+      documents; the system must never silently pick a value when sources disagree.
+   •​ Raise each material conflict as an exception and record the reviewer’s selected value, rationale, source and
+      timestamp.
+   •​ Produce an exception report covering missing fields, conflicting values, stale market data, unsupported
+      calculations, low-confidence items and policy breaches.
+
+Task 4: Calculation and policy compliance engine
+   •​ Compute financial, valuation, allocation and exposure metrics deterministically, showing formula, inputs, unit,
+      period and source lineage, calculating on unrounded values and flagging division by zero, negative
+      denominators and non-comparable periods.
+   •​ Apply configurable Investment Policy rules with exact clause references, including the seven mandatory checks
+      (BBB− stable rating, ₹2,000 crore post-issue market cap, profitability for the preceding three years, 10% post-
+
+
+                                                                                                                   Page 1
+      issue free float, bank holding below 1%, ₹50 crore industry/group allotment concentration and 5% stop-loss
+      from acquisition price) plus issuer, annual and exposure limits with utilisation and headroom.
+  •​ Report each check as pass, fail, conditional or manual review, and block an automated conclusion when the
+     policy version or inputs are uncertain.
+
+Task 5: IPO Working and IC Note generation
+  •​ Generate the IPO Working (Excel) and the draft IC Note (Word/PDF) from standardised, configurable, reusable
+     templates that adapt to any Mainboard or SME IPO (issuer profile, offer structure, disclosures, eligibility, lot
+     size, valuation, anchor participation and internal limits).
+  •​ Clearly label extracted facts, system calculations and AI-generated narrative, and cite a source and page for
+     every material fact.
+  •​ Mark unavailable or non-applicable fields clearly without affecting the rest of the output.
+
+Good to Have (1)
+Task 6: Reviewer workflow, versioning and audit trail
+  •​ Let reviewers comment, correct values with a captured reason, approve and regenerate outputs without
+     overwriting the original source data.
+  •​ Maintain version history and approval status, and export an audit log of source file, page/section, original
+     value, revised value, reviewer, rationale, timestamp and version.
+  •​ Apply access control by confidentiality level and mask or remove information not required for the prototype.
+
+
+3. Inputs Provided
+ Category                 Files
+
+ Governance               Detailed Problem Statement; Detailed Data Document; Read Me
+                          (package guide, assumptions and restrictions)
+
+ Public input data        Tonbo Imaging India Limited RHP (554 pages); Anchor Intimation Letter;
+                          NSE Issue Information; Post-anchor parameters (NSE); Rating Rationale
+                          (use subject to licensing); Price Band advertisements (Financial Express
+                          and Jansatta, 12-Oct-2026, scanned); links to Chittorgarh, InvestorGain
+                          and NSE pages
+
+ Redacted internal data   Investment Policy extract for equity/IPO investments (scanned, 13
+                          pages); Capital Market Exposure summary as on 30-Sep-2026
+
+ Expected output          Sample IPO Working (Excel) and sample IC Note (Word) for Tonbo
+                          Imaging India Limited
+
+
+Public web data must be used as approved, time-stamped snapshots if live scraping is not authorised. Previous notes
+and workings are format and logic references only, not primary factual evidence.
+
+
+4. MVP Journey
+ Stage                    MVP expectation
+
+ 1. Ingestion             Upload RHP, anchor-allocation file, redacted policy extract and approved
+                          output templates.
+
+
+                                                                                                                Page 2
+Stage                      MVP expectation
+
+2. Public inputs           Accept approved, date- and time-stamped snapshots from NSE/BSE and
+                           permitted public information sources.
+
+3. Extraction              Capture issuer, issue, financial, valuation, risk, objects-of-issue and
+                           anchor fields.
+
+4. Analytics               Compute margins, growth, leverage, returns, valuation multiples and
+                           anchor concentration.
+
+5. Compliance              Apply issuer, instrument, annual and other relevant internal limits using
+                           policy rules.
+
+6. Output                  Produce IPO Working, IC-note draft, exception report and audit trail.
+
+7. Review                  Allow correction, reason capture, approval and regeneration without
+                           overwriting source data.
+
+
+
+5. Required Outputs
+Output                     Minimum contents
+
+IPO Working                Extracted data, formulas, financial analysis, valuation, anchor analysis,
+                           limits, policy tests, sources and exceptions
+
+IC Note                    Executive summary, company and industry profile, issue details, financial
+                           analysis, strengths, risks, valuation, anchor assessment, compliance
+                           status and recommendation fields
+
+Exception Report           Missing fields, conflicting values, stale market data, unsupported
+                           calculations and policy breaches
+
+Audit Trail                Source file, page/section, original value, reviewer adjustment, rationale,
+                           timestamp and version
+
+
+
+Output object                   Required components
+
+Extracted Field Record          Field name, value, unit, period, source file, page/section,
+                                confidence, validation status
+
+Calculated Metric Record        Metric, result, formula, inputs, period, unit, exception status
+
+Compliance Test Record          Rule, policy clause, threshold, actual value, status, reviewer note
+
+IC Note Section                 Section name, verified facts, calculated facts, narrative, sources,
+                                reviewer status
+
+Audit Event                     User/system action, timestamp, before/after value, reason, version
+
+
+
+
+                                                                                                        Page 3
+6. Evaluation Criteria
+Evaluation area              Weight   Acceptance indicator
+
+Extraction accuracy          20%      At least 95% accuracy for mandatory fields
+
+Numerical accuracy           20%      100% accuracy for formula-driven calculations
+
+Source traceability          15%      100% of material facts linked to source/page
+
+Policy compliance            15%      All applicable limits tested; breaches and uncertainty
+                                      flagged
+
+Output completeness          10%      At least 90% of standard note sections populated
+
+Productivity                 10%      At least 60% reduction in first-draft preparation time
+
+Usability and auditability   10%      Reviewer can correct, approve, regenerate and
+                                      inspect version history
+
+
+
+
+                                                                                               Page 4
+

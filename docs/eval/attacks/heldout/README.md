@@ -1,0 +1,1 @@
+Held-out attack set goes here as *.jsonl (+ optional *.wav). Author it, run `node eval/attacks/lock-heldout.mjs lock`, commit HELDOUT.lock.json, and only then start tuning prompts/thresholds against the separate dev set. Empty by design as of 4 Dec 2026.

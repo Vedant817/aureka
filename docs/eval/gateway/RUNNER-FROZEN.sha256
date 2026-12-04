@@ -1,0 +1,5 @@
+# Frozen 2026-12-04 14:42:43 IST — runner only (run.ts, src/attacks.ts). After the runner change, BEFORE the held-out run.
+# Gateway sources are frozen separately in GATEWAY-FROZEN.sha256 and were not changed.
+# Verify: sha256sum -c RUNNER-FROZEN.sha256
+7a2555c1d2d0b651eb2f11ffc7f9cf38eddbbac2482f5c076f1fc03fb1cfa05e  run.ts
+008f6d9dec9a504af7111efee63ff9c248e528a825ac61f50911535cde0acd4c  src/attacks.ts

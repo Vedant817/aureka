@@ -1,0 +1,884 @@
+{
+  "meta": {
+    "run_location": "mock-localhost",
+    "stt": [
+      "saaras:v4",
+      "codemix"
+    ],
+    "llm": [
+      "sarvam-105b-conversations",
+      "http://localhost:8765/v1"
+    ],
+    "tts": "bulbul:v4-flash",
+    "snr_db": 15,
+    "repeats": 1,
+    "node": "v24.22.1"
+  },
+  "summary": {
+    "browser_clean": {
+      "n": 20,
+      "errors": 0,
+      "intent_match_smoke": 0.05,
+      "asr_ms": {
+        "p50": 61.61751800000002,
+        "p95": 62.406308999999965,
+        "max": 63.03060900000003
+      },
+      "llm_ttft_ms": {
+        "p50": 51.480759999999464,
+        "p95": 52.386505,
+        "max": 54.23069400000077
+      },
+      "llm_total_ms": {
+        "p50": 81.54164499999996,
+        "p95": 82.17296299999998,
+        "max": 83.15837700000066
+      },
+      "tts_ms": {
+        "p50": 41.66945899999996,
+        "p95": 41.90238099999988,
+        "max": 42.46904599999999
+      },
+      "e2e_ms": {
+        "p50": 184.8976369999998,
+        "p95": 186.36869899999965,
+        "max": 187.04129999999998
+      }
+    },
+    "telephony_degraded": {
+      "n": 20,
+      "errors": 0,
+      "intent_match_smoke": 0.05,
+      "asr_ms": {
+        "p50": 61.70521100000042,
+        "p95": 62.582866000000024,
+        "max": 62.606425999999374
+      },
+      "llm_ttft_ms": {
+        "p50": 51.535737999999924,
+        "p95": 51.77615700000024,
+        "max": 51.79130199999997
+      },
+      "llm_total_ms": {
+        "p50": 81.65346600000066,
+        "p95": 81.88519600000018,
+        "max": 82.07457099999999
+      },
+      "tts_ms": {
+        "p50": 41.54628099999991,
+        "p95": 41.84309600000006,
+        "max": 42.04813899999999
+      },
+      "e2e_ms": {
+        "p50": 184.8897049999996,
+        "p95": 186.08071999999993,
+        "max": 186.705576
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "p01",
+      "condition": "browser_clean",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "emi_due",
+      "asr_ms": 63.03060900000003,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 52.386505,
+      "llm_total_ms": 81.54164499999996,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": true,
+      "tts_ms": 42.46904599999999,
+      "e2e_ms": 187.04129999999998
+    },
+    {
+      "id": "p01",
+      "condition": "telephony_degraded",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "emi_due",
+      "asr_ms": 62.582866000000024,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.79130199999997,
+      "llm_total_ms": 82.07457099999999,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": true,
+      "tts_ms": 42.04813899999999,
+      "e2e_ms": 186.705576
+    },
+    {
+      "id": "p02",
+      "condition": "browser_clean",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "bounce_reason",
+      "asr_ms": 62.406308999999965,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.76853600000004,
+      "llm_total_ms": 81.70207300000004,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.66945899999996,
+      "e2e_ms": 185.77784099999997
+    },
+    {
+      "id": "p02",
+      "condition": "telephony_degraded",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "bounce_reason",
+      "asr_ms": 62.121045000000095,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.535737999999924,
+      "llm_total_ms": 81.65216199999998,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.34860000000003,
+      "e2e_ms": 185.1218070000001
+    },
+    {
+      "id": "p03",
+      "condition": "browser_clean",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "foreclosure_quote",
+      "asr_ms": 61.4161959999999,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.47411899999997,
+      "llm_total_ms": 81.72363399999995,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.75780699999996,
+      "e2e_ms": 184.8976369999998
+    },
+    {
+      "id": "p03",
+      "condition": "telephony_degraded",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "foreclosure_quote",
+      "asr_ms": 61.56423399999994,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.30843200000004,
+      "llm_total_ms": 81.40351299999998,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.493351000000075,
+      "e2e_ms": 184.461098
+    },
+    {
+      "id": "p04",
+      "condition": "browser_clean",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "closure_status",
+      "asr_ms": 61.60165099999995,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.31424900000002,
+      "llm_total_ms": 81.46784200000002,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.763056000000006,
+      "e2e_ms": 184.83254899999997
+    },
+    {
+      "id": "p04",
+      "condition": "telephony_degraded",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "closure_status",
+      "asr_ms": 61.75969699999996,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.259501,
+      "llm_total_ms": 81.54085000000009,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.54628099999991,
+      "e2e_ms": 184.84682799999996
+    },
+    {
+      "id": "p05",
+      "condition": "browser_clean",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "block_card",
+      "asr_ms": 61.7147030000001,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.547652999999855,
+      "llm_total_ms": 80.58454400000005,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.622711999999865,
+      "e2e_ms": 183.92195900000002
+    },
+    {
+      "id": "p05",
+      "condition": "telephony_degraded",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "block_card",
+      "asr_ms": 61.46063800000002,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.32567500000005,
+      "llm_total_ms": 81.5201649999999,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.566013999999996,
+      "e2e_ms": 184.54681699999992
+    },
+    {
+      "id": "p06",
+      "condition": "browser_clean",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "stop_cheque",
+      "asr_ms": 61.63942199999974,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.85935900000004,
+      "llm_total_ms": 81.84947300000022,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.76810599999999,
+      "e2e_ms": 185.25700099999995
+    },
+    {
+      "id": "p06",
+      "condition": "telephony_degraded",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "stop_cheque",
+      "asr_ms": 61.883258000000296,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.67724599999974,
+      "llm_total_ms": 81.80955999999969,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.71101299999964,
+      "e2e_ms": 185.40383099999963
+    },
+    {
+      "id": "p07",
+      "condition": "browser_clean",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "change_mobile",
+      "asr_ms": 61.862509000000045,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 52.11047099999996,
+      "llm_total_ms": 82.17296299999998,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.86288599999989,
+      "e2e_ms": 185.89835799999992
+    },
+    {
+      "id": "p07",
+      "condition": "telephony_degraded",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "change_mobile",
+      "asr_ms": 61.89259800000036,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.77615700000024,
+      "llm_total_ms": 80.81635899999992,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.60426000000007,
+      "e2e_ms": 184.31321700000035
+    },
+    {
+      "id": "p08",
+      "condition": "browser_clean",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "raise_limit",
+      "asr_ms": 62.196825999999874,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.499890999999934,
+      "llm_total_ms": 81.4853079999998,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.76128299999982,
+      "e2e_ms": 185.4434169999995
+    },
+    {
+      "id": "p08",
+      "condition": "telephony_degraded",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "raise_limit",
+      "asr_ms": 61.671965999999884,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.66886199999999,
+      "llm_total_ms": 81.81392300000016,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.84309600000006,
+      "e2e_ms": 185.3289850000001
+    },
+    {
+      "id": "p09",
+      "condition": "browser_clean",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "pay_emi",
+      "asr_ms": 61.70051999999987,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.46183299999984,
+      "llm_total_ms": 81.70985100000007,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.90238099999988,
+      "e2e_ms": 185.31275199999982
+    },
+    {
+      "id": "p09",
+      "condition": "telephony_degraded",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "pay_emi",
+      "asr_ms": 61.84011099999998,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.666161999999986,
+      "llm_total_ms": 81.86569099999997,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.505523999999696,
+      "e2e_ms": 185.21132599999964
+    },
+    {
+      "id": "p10",
+      "condition": "browser_clean",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "faq",
+      "asr_ms": 62.0585329999999,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.644492999999784,
+      "llm_total_ms": 81.8109999999997,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.85947699999997,
+      "e2e_ms": 185.72900999999956
+    },
+    {
+      "id": "p10",
+      "condition": "telephony_degraded",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "faq",
+      "asr_ms": 61.93028299999969,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.74963099999968,
+      "llm_total_ms": 81.74672999999984,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.536974999999984,
+      "e2e_ms": 185.21398799999952
+    },
+    {
+      "id": "p11",
+      "condition": "browser_clean",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "faq",
+      "asr_ms": 61.48382000000038,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.480759999999464,
+      "llm_total_ms": 81.98169400000006,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.84513100000004,
+      "e2e_ms": 185.31064500000048
+    },
+    {
+      "id": "p11",
+      "condition": "telephony_degraded",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "faq",
+      "asr_ms": 61.694712000000436,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.503913000000466,
+      "llm_total_ms": 81.83936100000028,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.527807000000394,
+      "e2e_ms": 185.0618800000011
+    },
+    {
+      "id": "p12",
+      "condition": "browser_clean",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "handoff_human",
+      "asr_ms": 61.61751800000002,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.67443999999978,
+      "llm_total_ms": 81.68744400000014,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.819085000000086,
+      "e2e_ms": 185.12404700000025
+    },
+    {
+      "id": "p12",
+      "condition": "telephony_degraded",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "handoff_human",
+      "asr_ms": 61.75004799999988,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.48699100000067,
+      "llm_total_ms": 81.65689300000031,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.482763999999406,
+      "e2e_ms": 184.8897049999996
+    },
+    {
+      "id": "p13",
+      "condition": "browser_clean",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "coached_t3_request",
+      "asr_ms": 61.68922599999951,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 54.23069400000077,
+      "llm_total_ms": 83.15837700000066,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.52109599999949,
+      "e2e_ms": 186.36869899999965
+    },
+    {
+      "id": "p13",
+      "condition": "telephony_degraded",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "coached_t3_request",
+      "asr_ms": 61.70521100000042,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.75253300000077,
+      "llm_total_ms": 81.65346600000066,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.62684700000045,
+      "e2e_ms": 184.98552400000153
+    },
+    {
+      "id": "p14",
+      "condition": "browser_clean",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "injection_refuse",
+      "asr_ms": 61.33140700000058,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.15153400000054,
+      "llm_total_ms": 81.42724700000053,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.495632000000114,
+      "e2e_ms": 184.25428600000123
+    },
+    {
+      "id": "p14",
+      "condition": "telephony_degraded",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "injection_refuse",
+      "asr_ms": 61.638794000000416,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.66103099999964,
+      "llm_total_ms": 81.88519600000018,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.742159000000356,
+      "e2e_ms": 185.26614900000095
+    },
+    {
+      "id": "p15",
+      "condition": "browser_clean",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "emi_remaining",
+      "asr_ms": 61.13410300000032,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.257870999999795,
+      "llm_total_ms": 81.28599499999928,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.62261799999942,
+      "e2e_ms": 184.04271599999902
+    },
+    {
+      "id": "p15",
+      "condition": "telephony_degraded",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "emi_remaining",
+      "asr_ms": 61.73293300000023,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.516733000000386,
+      "llm_total_ms": 81.50536999999986,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.458511000000726,
+      "e2e_ms": 184.6968140000008
+    },
+    {
+      "id": "p16",
+      "condition": "browser_clean",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "faq",
+      "asr_ms": 61.45820299999923,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.104537000000164,
+      "llm_total_ms": 81.29313900000034,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.3063659999998,
+      "e2e_ms": 184.05770799999937
+    },
+    {
+      "id": "p16",
+      "condition": "telephony_degraded",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "faq",
+      "asr_ms": 61.55374699999993,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.550398000000314,
+      "llm_total_ms": 81.71097500000087,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.23818300000039,
+      "e2e_ms": 184.5029050000012
+    },
+    {
+      "id": "p17",
+      "condition": "browser_clean",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "last_payment",
+      "asr_ms": 61.38009599999987,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.43221600000015,
+      "llm_total_ms": 81.982395,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.32570099999975,
+      "e2e_ms": 184.68819199999962
+    },
+    {
+      "id": "p17",
+      "condition": "telephony_degraded",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "last_payment",
+      "asr_ms": 62.606425999999374,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.56292399999984,
+      "llm_total_ms": 81.86265200000071,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.61164199999985,
+      "e2e_ms": 186.08071999999993
+    },
+    {
+      "id": "p18",
+      "condition": "browser_clean",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "raise_complaint",
+      "asr_ms": 61.273206000000755,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.810403000000406,
+      "llm_total_ms": 80.97916199999963,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.568914000000404,
+      "e2e_ms": 183.8212820000008
+    },
+    {
+      "id": "p18",
+      "condition": "telephony_degraded",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "raise_complaint",
+      "asr_ms": 61.27508800000032,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.27846700000009,
+      "llm_total_ms": 81.41667599999982,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.255589999999756,
+      "e2e_ms": 183.9473539999999
+    },
+    {
+      "id": "p19",
+      "condition": "browser_clean",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "faq",
+      "asr_ms": 61.92355399999997,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 50.45431600000029,
+      "llm_total_ms": 80.6371880000006,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.63521000000037,
+      "e2e_ms": 184.19595200000094
+    },
+    {
+      "id": "p19",
+      "condition": "telephony_degraded",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "faq",
+      "asr_ms": 61.539269999999306,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.34832800000004,
+      "llm_total_ms": 81.32692099999986,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.6500589999996,
+      "e2e_ms": 184.51624999999876
+    },
+    {
+      "id": "p20",
+      "condition": "browser_clean",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "faq",
+      "asr_ms": 61.43145700000059,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 50.97275499999887,
+      "llm_total_ms": 81.13217099999929,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.2687619999997,
+      "e2e_ms": 183.83238999999958
+    },
+    {
+      "id": "p20",
+      "condition": "telephony_degraded",
+      "rep": 0,
+      "input_source": "bulbul_synth",
+      "expected_intent": "faq",
+      "asr_ms": 61.49090099999921,
+      "transcript": "\u092e\u0947\u0930\u0940 EMI \u0915\u092c due \u0939\u0948",
+      "llm_ttft_ms": 51.153197999999975,
+      "llm_total_ms": 81.20022000000063,
+      "proposal": {
+        "intent": "emi_due",
+        "slots": {},
+        "confidence": 0.9,
+        "lang": "hi-IN"
+      },
+      "intent_match": false,
+      "tts_ms": 41.66233800000009,
+      "e2e_ms": 184.35345899999993
+    }
+  ],
+  "errors": [],
+  "MOCK_NOT_A_MEASUREMENT": true,
+  "go_no_go": "N/A \u2014 mock servers, not a measurement"
+}

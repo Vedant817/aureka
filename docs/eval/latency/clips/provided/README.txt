@@ -1,0 +1,1 @@
+Drop AU's Rec1, Rec2_Eng, Rec3_Eng_Hin here (any format ffmpeg reads; they ship with the UC3 materials behind the HackerEarth login). Optional <name>.gold.txt = human transcript for WER. Do NOT commit them if the licence/terms forbid redistribution.

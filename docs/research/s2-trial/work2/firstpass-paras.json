@@ -1,0 +1,43 @@
+{
+  "document": "Paras Healthcare Limited, Red Herring Prospectus dated 14 October 2026",
+  "url": "https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1792057816601.PDF",
+  "local_file": "research/raw/s2/Paras_Healthcare_RHP.pdf",
+  "sha256": "e0a3187fe18d1c12f88f29170291972714cf15be7946e8a7f4a7d8c914570e74",
+  "pdf_pages": 651,
+  "producer": "Microsoft Word for Microsoft 365",
+  "native_text": true,
+  "section": "Basis for Offer Price",
+  "pdf_page_range": "145-175+",
+  "printed_page_range": "140-170+",
+  "code_changes": "PDF path only. No parser, page-number, peer-list, KPI-list, or offset changes.",
+  "method_A": {
+    "result": "crash",
+    "error": "AssertionError: 0",
+    "location": "peer-comparison table, expected 6 rows on pdf page 146",
+    "fields_emitted": 0
+  },
+  "method_B": {
+    "result": "crash",
+    "error": "IndexError: list index out of range",
+    "location": "simple_period cluster() on pdf page 144 EPS table (that page is intentionally blank in this RHP)",
+    "fields_emitted": 0
+  },
+  "first_pass_accuracy": {
+    "fields_emitted": 0,
+    "core_valuation_fields_in_document_approx": 173,
+    "core_breakdown": "EPS 18; P/E at floor/cap 2 visible placeholders (diluted row appears merged/blank); peer P/E summary 3; RoNW 12; NAV 4; peer comparison 11 companies x 12 columns = 132 plus 2 listed-peer averages",
+    "kpi_fields": "not fully counted; own-KPI table begins pdf page 155 with 5 periods and hospital-level splits; all missed",
+    "match_rate": "0 / 173 (0%) on the valuation tables comparable to the Tonbo trial, plus all KPIs missed",
+    "flagged_uncertain": 0,
+    "silent_misses": 173,
+    "wrong_values_emitted": 0,
+    "note": "The extractor has no uncertainty flag that holds a value back. The hard assert aborted the run, so it did not emit wrong numbers, but it also failed closed only by crashing. Every miss was silent in the sense that nothing was flagged for review."
+  },
+  "why_zero_without_parser_changes": [
+    "Hardcoded Tonbo pages 144-155. In Paras, page 144 is blank, 145 is qualitative intro, EPS starts at the bottom of 146 and the weighted average continues on 147, RoNW is on 147, NAV on 148, peers on 150-151, KPIs from 155.",
+    "Paras has an extra period (June 30, 2025) that the row regex does not name.",
+    "Weighted-average label is 'Weighted Average for the above three Fiscals', weights use NA and an en-dash (–).",
+    "11 listed peers (plus the issuer), not 6, and 12 columns including EV, EV/EBITDA and Net Worth.",
+    "KPI set is hospital operating metrics, not Tonbo's 22 defence-electronics KPIs."
+  ]
+}

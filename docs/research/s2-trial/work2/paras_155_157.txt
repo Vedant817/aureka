@@ -1,0 +1,136 @@
+Details of our KPIs as of and for the three months period ended June 30,2026 and June 30, 2025 and as of and for the Financial Years ended March 31, 2026, March 31, 2025, and
+March 31, 2024, are set out below:
+
+                                                                                                    As of, and for the financial period/year ended
+
+             Particulars                     Unit          For the three months    For the three months
+                                                            period ended June      period ended June 30,            Fiscal 2026                  Fiscal 2025             Fiscal 2024
+                                                                 30, 2026*                 2025*
+ Operating metrics:
+ Number of Hospitals(19)                        Number                        8                         8                            8                         8                         8
+ Total bed capacity(20)                         Number                    2,211                     2,135                        2,211                     2,135                     2,135
+ Number of ICU beds(21)                         Number                      559                       466                          559                       466                       425
+  Operational Beds(22)                          Number                    1,502                     1,465                        1,502                     1,465                     1,332
+   -    Gurugram                                Number                      235                       250                          235                       250                       250
+   -    Patna                                   Number                      309                       269                          309                       269                       269
+   -    Panchkula                               Number                      230                       220                          230                       220                       220
+   -    Darbhanga                               Number                       79                        79                           79                        79                        79
+   -    Udaipur                                 Number                      169                       169                          169                       169                       169
+   -                                            Number                      177                       177                          177                       177                       177
+        Ranchi
+   -    Srinagar                                Number                      168                       168                          168                       168                       168
+   -    Kanpur hospital                         Number                      135                       133                          135                       133                         -
+ Bed Occupancy Rate (23)                              %                 69.72%                    56.75%                       61.75%                    50.78%                    52.46%
+   -    Gurugram                                      %                 89.11%                    80.03%                       83.85%                    74.27%                    74.91%
+   -    Patna                                         %                 72.93%                    82.78%                       73.16%                    64.98%                    67.44%
+   -    Panchkula                                     %                 67.25%                    68.54%                       67.61%                    66.29%                    63.02%
+   -    Darbhanga                                     %                 61.58%                    49.42%                       58.66%                    43.49%                    38.60%
+   -    Udaipur                                       %                 58.66%                    41.30%                       55.65%                    48.58%                    41.74%
+   -    Ranchi                                        %                 74.72%                    48.11%                       59.91%                    49.27%                    41.42%
+   -    Srinagar                                      %                 53.08%                    23.17%                       36.08%                    13.44%                    10.19%
+   -    Kanpur                                        %                 65.62%                    18.75%                       30.96%                     8.59%                     0.00%
+ Occupied Bed Days(24)                          Number                   95,272                    75,679                     3,38,321                  2,68,927                  2,54,716
+ Average revenue per occupied bed           In ₹ per day              49,351.70                 48,663.65                    47,397.82                 48,088.57                 44,305.65
+ (“ARPOB”) (25)
+   -    Gurugram                            In ₹ per day              74,911.63                 70,821.39                    70,925.76                 68,694.55                 61,983.36
+   -    Patna                               In ₹ per day              43,246.52                 41,815.15                    42,558.33                 43,068.87                 39,252.60
+   -    Panchkula                           In ₹ per day              52,677.59                 49,977.93                    49,878.08                 47,904.62                 42,988.51
+   -    Darbhanga                           In ₹ per day              22,189.04                 20,438.49                    19,980.75                 21,396.79                 21,059.94
+
+
+
+
+                                                                                       150
+                                                                                                As of, and for the financial period/year ended
+
+             Particulars                Unit           For the three months    For the three months
+                                                        period ended June      period ended June 30,           Fiscal 2026                   Fiscal 2025          Fiscal 2024
+                                                             30, 2026*                 2025*
+  -     Udaipur                         In ₹ per day               43,366.04                38,158.08                    35,801.56                 35,681.90              31,665.21
+  -     Ranchi                          In ₹ per day               42,970.74                38,591.97                    41,233.71                 33,759.28              31,554.63
+  -     Srinagar                        In ₹ per day               40,644.37                43,470.67                    36,532.56                 62,401.30              67,007.19
+  -     Kanpur                          In ₹ per day               38,534.82                40,288.20                    41,273.33                 42,506.64                      -
+Average length of stay (“ALOS”) (26)         In days                    2.77                     2.87                         2.93                      2.89                   3.14
+In-patient volume(27)                       Number                    34,354                   26,362                     115,496                     93,170                 81,047
+Out-patient volume(28)                      Number                   225,734                 178,977                      778,707                   638,193                569,139
+Capex per bed(29)                          ₹ million                    7.70                     7.46                         7.63                      7.18                   5.84
+Number of surgeries(30)                     Number                    11,112                    9,260                       39,687                    33,072                 30,219
+Tier 2 city revenue mix (31)                      %                  69.64%                   64.99%                       68.18%                    64.01%                 62.35%
+Specialty-wise revenue mix(32)
+  -     Cardiac sciences                          %                 13.31%                   12.11%                          12.78%                  11.72%                 13.24%
+  -     Oncology                                  %                 19.43%                   23.00%                          21.63%                  19.86%                 18.90%
+  -     Neuro sciences                            %                 12.50%                   13.43%                          13.03%                  15.13%                 15.14%
+  -     Orthopedics and sports injury             %                 12.13%                   11.64%                          10.75%                  10.69%                 12.30%
+  -     Gastro sciences                           %                  8.24%                    7.50%                           8.30%                   6.46%                  5.11%
+  -     Renal sciences                            %                  8.74%                    7.62%                           8.21%                   8.06%                  7.65%
+  -     Others                                    %                 25.65%                   24.70%                          25.30%                  28.08%                 27.66%
+Payor-wise revenue mix(33)
+  -     Self Pay                                  %                 31.30%                   34.27%                          33.88%                  41.01%                 40.63%
+  -     Insurance/ TPA                            %                 25.07%                   27.67%                          24.84%                  28.08%                 29.61%
+  -     Government Schemes and                    %                 43.63%                   38.06%                          41.28%                  30.91%                 29.76%
+        PSUs
+Doctor-to-bed ratio (34)
+                                               Times                   0.63                      0.54                          0.58                        0.52                 0.62
+Nurse-to-bed ratio(35)
+                                               Times                   1.29                      0.96                          1.11                        0.90                 1.13
+
+
+Financial metrics:
+Revenue from Operations(1)
+                                          ₹ million                4,702.78                  3,683.87                    16,059.52                 12,940.63              11,290.39
+
+
+
+
+                                                                                   151
+                                                                                                                        As of, and for the financial period/year ended
+
+               Particulars                           Unit              For the three months        For the three months
+                                                                        period ended June          period ended June 30,                   Fiscal 2026                       Fiscal 2025                    Fiscal 2024
+                                                                             30, 2026*                     2025*
+ Revenue from operations growth
+                                                                %                      27.66%                             NA                             24.10%                         14.62%                                NA
+ rate(2)
+ In-patient revenue(3)                                  ₹ million                    3,680.14                       2,907.53                          12,567.53                      10,282.69                         9,225.33
+ Out-patient revenue(4)                                 ₹ million                      853.99                         639.26                           2,859.17                       2,175.97                         1,641.97
+ Total Income(5)                                        ₹ million                    4,787.46                       3,742.32                          16,287.84                      13,142.07                        11,510.23
+ EBITDA(6)                                              ₹ million                    1,134.77                         663.09                           3,355.77                       1,564.61                         1,544.11
+ EBITDA Margin(7)                                              %                      23.70%                         17.72%                             20.60%                         11.91%                           13.42%
+ EBITDA growth rate(8)                                         %                      71.13%                             NA                            114.48%                          1.33%                               NA
+ Profit/(loss) before tax(9)                            ₹ million                      481.20                          58.43                             760.33                       (500.36)                            66.30
+ Profit/ (loss) before tax margin (PBT
+                                                                %                      10.05%                          1.56%                              4.67%                        (3.81%)                             0.58%
+ Margin)(10)
+ Profit/(loss) for the period/year(11)                  ₹ million                      496.82                         (10.24)                             438.34                       (579.83)                           (153.31)
+ Profit for the period/year margin or
+                                                                %                      10.38%                        (0.27%)                              2.69%                        (4.41%)                            (1.33%)
+ Net profit ratio(12)
+ Capital employed(13)                                   ₹ million                   18,536.67                      16,285.74                          17,844.06                      15,105.29                        12,568.24
+ Return on Capital Employed
+                                                                %                       4.23%                          2.07%                             10.76%                          2.71%                             5.86%
+ (ROCE)(14)*
+ Adjusted Return on Capital
+                                                                %                       5.52%                          2.52%                             13.57%                          1.09%                             7.08%
+ Employed (ROCE) (15)*
+ Debt to Equity ratio(16)                                   Times                         3.21                           3.68                               3.53                           4.39                               2.73
+ Adjusted Debt to Equity ratio (17)                         Times                         2.00                           2.15                               2.16                           2.60                               1.62
+ Return on Equity(18)*                                         %                       11.83%                        (0.33%)                             12.98%                       (18.73%)                            (8.32%)
+*not annualized for the period ended June 30, 2026 and June 30, 2025
+Notes for our Company:
+
+ 1.      Revenue from operations includes revenue from (i) sale of services of Healthcare (i.e. income from in-patient department and out-patient department), (ii) sale of products through pharmacy and (iii) other
+         operating revenue.
+ 2.      Revenue from operations growth rate is calculated as Revenue from operations of the relevant period/fiscal less Revenue from operations of the corresponding previous period/fiscal as a percentage of Revenue
+         from operations of the corresponding previous period/fiscal.
+ 3.      In-patient revenue refers to the income generated during relevant period/fiscal from patients who are admitted to the hospital for at least one overnight stay.
+ 4.      Out-patient revenue includes revenue earned during relevant period/fiscal from services provided to patients who visit the hospital or clinic for treatment but do not require an overnight stay.
+ 5.      Total income includes aggregate of revenue from operations and other income as presented in Restated Consolidated Financial Information.
+ 6.      EBITDA is calculated as profit/ (loss) before tax for the period/year plus finance costs and depreciation and amortization expense
+ 7.      EBITDA Margin is calculated as EBITDA as a percentage of Total Income.
+ 8.      EBITDA growth rate (%) is calculated as EBITDA of relevant period/fiscal minus EBITDA of the corresponding previous period/fiscal as a percentage of EBITDA of the corresponding previous period/fiscal.
+
+
+
+
+                                                                                                        152
+
