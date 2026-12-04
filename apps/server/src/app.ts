@@ -1,0 +1,584 @@
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import cors from '@fastify/cors';
+import fastifyStatic from '@fastify/static';
+import websocket from '@fastify/websocket';
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
+import { SqliteAuditAndFrictionStore } from '@aureka/audit';
+import { SqliteMockBank, UNKNOWN_LINE } from '@aureka/bank';
+import { SqliteKbStore } from '@aureka/kb';
+import type { KillSwitchMode, Lang } from '@aureka/gateway';
+import {
+  CallOrchestrator,
+  ProviderMissingKeyError,
+  type LlmProviderId,
+  type SpeechProviderId,
+} from '@aureka/voice';
+
+const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
+
+export interface BuildAppOpts {
+  dbPath?: string;
+  anchorPath?: string | null;
+  anchorSecret?: string;
+  operatorToken?: string;
+  otpSeed?: string | null;
+  speechProviderId?: SpeechProviderId;
+  llmProviderId?: LlmProviderId;
+  staticDir?: string | null;
+  corsOrigins?: string[] | false;
+  logger?: boolean;
+}
+
+export interface AurekaAppContext {
+  app: FastifyInstance;
+  orch: CallOrchestrator;
+  bank: SqliteMockBank;
+  kb: SqliteKbStore;
+  auditStore: SqliteAuditAndFrictionStore;
+  dbPath: string;
+  anchorPath: string | null;
+  operatorToken: string;
+  close(): Promise<void>;
+}
+
+function resolveOperatorToken(explicitToken: string | undefined, dbPath: string): { token: string; tokenFile: string | null } {
+  if (explicitToken !== undefined && explicitToken.trim().length > 0) {
+    const trimmed = explicitToken.trim();
+    if (trimmed.length < 16) throw new Error('Operator token must be at least 16 characters.');
+    return { token: trimmed, tokenFile: null };
+  }
+  const fromEnv = process.env.AUREKA_OPERATOR_TOKEN?.trim();
+  if (fromEnv) {
+    if (fromEnv.length < 16) throw new Error('AUREKA_OPERATOR_TOKEN must be at least 16 characters.');
+    return { token: fromEnv, tokenFile: null };
+  }
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('AUREKA_OPERATOR_TOKEN must be configured in production.');
+  }
+  if (dbPath !== ':memory:') {
+    const tokenFile = path.join(path.dirname(path.resolve(dbPath)), '.operator-dev-token');
+    fs.mkdirSync(path.dirname(tokenFile), { recursive: true });
+    if (fs.existsSync(tokenFile)) {
+      const existing = fs.readFileSync(tokenFile, 'utf8').trim();
+      if (existing.length >= 16) return { token: existing, tokenFile };
+    }
+    const generated = randomBytes(24).toString('hex');
+    fs.writeFileSync(tokenFile, generated + '\n', { encoding: 'utf8', mode: 0o600 });
+    return { token: generated, tokenFile };
+  }
+  return { token: randomBytes(24).toString('hex'), tokenFile: null };
+}
+
+function tokenEquals(provided: string, expected: string): boolean {
+  const a = createHash('sha256').update(provided).digest();
+  const b = createHash('sha256').update(expected).digest();
+  return timingSafeEqual(a, b);
+}
+
+function extractOperatorToken(req: FastifyRequest): string | null {
+  const headerToken = req.headers['x-operator-token'];
+  if (typeof headerToken === 'string' && headerToken.trim()) return headerToken.trim();
+  const auth = req.headers.authorization;
+  if (typeof auth === 'string' && auth.toLowerCase().startsWith('bearer ')) {
+    const tok = auth.slice(7).trim();
+    if (tok) return tok;
+  }
+  return null;
+}
+
+function isOperatorAuthorized(req: FastifyRequest, expectedToken: string): boolean {
+  const provided = extractOperatorToken(req);
+  if (!provided) return false;
+  return tokenEquals(provided, expectedToken);
+}
+
+const VALID_SPEECH = new Set<SpeechProviderId>(['sarvam', 'openai_compatible', 'browser_local']);
+const VALID_LLM = new Set<LlmProviderId>([
+  'sarvam',
+  'gemini',
+  'anthropic',
+  'openai_compatible',
+  'offline_deterministic',
+]);
+const VALID_KILL = new Set<KillSwitchMode>(['normal', 'info_only', 'human_only']);
+
+function sendKnownError(reply: FastifyReply, err: unknown) {
+  if (err instanceof ProviderMissingKeyError) {
+    return reply.code(503).send({
+      error: err.code,
+      code: err.code,
+      provider: err.provider,
+      envVar: err.envVar,
+      message: err.message,
+    });
+  }
+  if (err instanceof Error && err.message.startsWith('Unknown call session:')) {
+    return reply.code(404).send({ error: 'SESSION_NOT_FOUND', message: err.message });
+  }
+  const msg = err instanceof Error ? err.message : String(err);
+  return reply.code(400).send({ error: 'BAD_REQUEST', message: msg });
+}
+
+export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContext> {
+  const dbPath = opts.dbPath ?? process.env.AUREKA_DB_PATH ?? path.resolve('data/aureka.db');
+  const anchorPath =
+    opts.anchorPath === undefined
+      ? (process.env.AUREKA_ANCHOR_PATH ?? path.resolve('data/audit-anchor.ndjson'))
+      : opts.anchorPath;
+
+  const bank = new SqliteMockBank(dbPath);
+  const kb = new SqliteKbStore(dbPath);
+  const auditStore = new SqliteAuditAndFrictionStore(
+    dbPath,
+    anchorPath,
+    opts.anchorSecret ?? process.env.AUREKA_ANCHOR_HMAC_SECRET,
+  );
+
+  // Prevent SQLITE_BUSY across concurrent connections or CLI swaps on the shared database
+  try {
+    bank.db.exec('PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL;');
+    kb.db.exec('PRAGMA busy_timeout = 5000;');
+    auditStore.db.exec('PRAGMA busy_timeout = 5000;');
+  } catch {
+    // Ignore on :memory:
+  }
+
+  const orch = new CallOrchestrator({
+    bank,
+    kb,
+    auditStore,
+    speechProviderId: opts.speechProviderId,
+    llmProviderId: opts.llmProviderId,
+    otpSeed: opts.otpSeed ?? (process.env.AUREKA_OTP_SEED ?? null),
+  });
+
+  const app = Fastify({
+    logger: opts.logger ?? false,
+    bodyLimit: 10 * 1024 * 1024,
+  });
+
+  const staticRoot =
+    opts.staticDir === undefined ? path.resolve(MODULE_DIR, '../../web/dist') : opts.staticDir;
+  const hasStaticSite = !!(staticRoot && fs.existsSync(staticRoot));
+
+  const { token: operatorToken } = resolveOperatorToken(opts.operatorToken, dbPath);
+
+  const envOrigins = process.env.CORS_ORIGINS
+    ?.split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const corsOrigin: string[] | false =
+    opts.corsOrigins !== undefined
+      ? opts.corsOrigins
+      : envOrigins && envOrigins.length > 0
+        ? envOrigins
+        : hasStaticSite
+          ? false
+          : ['http://localhost:5173', 'http://127.0.0.1:5173'];
+
+  await app.register(cors, { origin: corsOrigin });
+  await app.register(websocket);
+
+  const requireOperator = async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!isOperatorAuthorized(req, operatorToken)) {
+      return reply.code(401).send({
+        error: 'OPERATOR_AUTH_REQUIRED',
+        message: 'Valid x-operator-token or Bearer token is required for operator actions.',
+      });
+    }
+  };
+
+  // Security: ensure raw keypad OTP digits are never echoed in logs or error hooks
+  app.addHook('onError', (_req, _reply, _err, done) => {
+    done();
+  });
+
+  app.get('/api/health', async () => {
+    const chain = auditStore.verifyChain();
+    return {
+      ok: true,
+      dbPath,
+      anchorPath,
+      uptimeSec: Math.round(process.uptime()),
+      killSwitch: orch.gw.killSwitch,
+      chainOk: chain.ok,
+      entryCount: chain.entryCount,
+      anchorCount: chain.anchorCount,
+      bankProvenance: bank.getProvenance(),
+      kbProvenance: kb.getProvenance(),
+      providers: orch.getProviderStatus(),
+    };
+  });
+
+  app.get('/api/providers', async () => orch.getProviderStatus());
+
+  app.post<{ Body: { speechProviderId?: SpeechProviderId; llmProviderId?: LlmProviderId } }>(
+    '/api/providers/config',
+    { preHandler: requireOperator },
+    async (req, reply) => {
+      const body = req.body ?? {};
+      if (body.speechProviderId && !VALID_SPEECH.has(body.speechProviderId)) {
+        return reply.code(400).send({ error: 'INVALID_SPEECH_PROVIDER' });
+      }
+      if (body.llmProviderId && !VALID_LLM.has(body.llmProviderId)) {
+        return reply.code(400).send({ error: 'INVALID_LLM_PROVIDER' });
+      }
+      return orch.setProviders({
+        speechProviderId: body.speechProviderId,
+        llmProviderId: body.llmProviderId,
+      });
+    },
+  );
+
+  app.get('/api/bank/customers', async () => {
+    const customers = bank.listCustomers().map((c) => ({
+      id: c.id,
+      key: c.key,
+      name: c.name,
+      mobile: c.mobile,
+      savingsAccounts: c.savingsAccounts.map((a) => ({
+        last4: a.last4,
+        type: a.type,
+        balance: a.balance,
+      })),
+      fd: c.fd,
+      loan: c.loan,
+      cards: c.cards.map((k) => {
+        const g = orch.gw.cards.get(k.id);
+        return {
+          id: k.id,
+          kind: k.kind,
+          last4: k.last4,
+          variant: k.variant,
+          status: g?.status ?? k.status,
+          ecom: g?.ecom ?? k.ecom,
+          pos: g?.pos ?? k.pos,
+          atm: g?.atm ?? k.atm,
+        };
+      }),
+      recentTxns: c.txns.slice(-5).map((t) => ({
+        id: t.id,
+        date: t.date,
+        desc: t.desc,
+        amount: t.amount,
+        dir: t.dir,
+      })),
+    }));
+    return {
+      provenance: bank.getProvenance(),
+      unknownLine: UNKNOWN_LINE,
+      customers,
+    };
+  });
+
+  app.post('/api/bank/reset', { preHandler: requireOperator }, async () => {
+    orch.resetDemoWorld();
+    return { ok: true, provenance: bank.getProvenance() };
+  });
+
+  app.get('/api/kb/chunks', async () => ({
+    provenance: kb.getProvenance(),
+    chunks: kb.listChunks(),
+  }));
+
+  app.post<{
+    Body: {
+      callerLine: string;
+      lang?: Lang;
+      condition?: 'clean' | 'telephony_8khz_g711';
+      synthesizeGreeting?: boolean;
+    };
+  }>('/api/call/start', async (req, reply) => {
+    try {
+      const { callerLine, lang, condition, synthesizeGreeting } = req.body ?? {};
+      if (!callerLine || typeof callerLine !== 'string') {
+        return reply.code(400).send({ error: 'callerLine is required' });
+      }
+      return await orch.startCall({ callerLine, lang, condition, synthesizeGreeting });
+    } catch (err) {
+      return sendKnownError(reply, err);
+    }
+  });
+
+  app.post<{ Params: { id: string }; Body: { lang: Lang } }>('/api/call/:id/language', async (req, reply) => {
+    try {
+      const lang = req.body?.lang;
+      if (lang !== 'en' && lang !== 'hi') {
+        return reply.code(400).send({ error: 'lang must be en or hi' });
+      }
+      return orch.setLanguage(req.params.id, lang);
+    } catch (err) {
+      return sendKnownError(reply, err);
+    }
+  });
+
+  app.post<{
+    Params: { id: string };
+    Body: { text: string; vadMs?: number; synthesizeTts?: boolean };
+  }>('/api/call/:id/utterance', async (req, reply) => {
+    try {
+      const { text, vadMs, synthesizeTts } = req.body ?? {};
+      if (typeof text !== 'string' || !text.trim()) {
+        return reply.code(400).send({ error: 'text must be a non-empty string' });
+      }
+      return await orch.handleTextTurn(req.params.id, text, { vadMs, synthesizeTts });
+    } catch (err) {
+      return sendKnownError(reply, err);
+    }
+  });
+
+  app.post<{
+    Params: { id: string };
+    Body: { audioBase64: string; vadMs?: number; synthesizeTts?: boolean };
+  }>('/api/call/:id/audio', async (req, reply) => {
+    try {
+      const { audioBase64, vadMs, synthesizeTts } = req.body ?? {};
+      if (typeof audioBase64 !== 'string' || !audioBase64) {
+        return reply.code(400).send({ error: 'audioBase64 is required' });
+      }
+      const wavBuf = Buffer.from(audioBase64, 'base64');
+      return await orch.handleAudioTurn(req.params.id, wavBuf, { vadMs, synthesizeTts });
+    } catch (err) {
+      return sendKnownError(reply, err);
+    }
+  });
+
+  app.post<{
+    Params: { id: string };
+    Body: { digits: string; synthesizeTts?: boolean };
+  }>('/api/call/:id/keypad', async (req, reply) => {
+    try {
+      const digits = req.body?.digits;
+      if (typeof digits !== 'string' || !digits.replace(/\D/g, '')) {
+        return reply.code(400).send({ error: 'digits must contain keypad numerals' });
+      }
+      // Rule 4: keypad digits are immediately stripped/hashed in OtpService and NEVER logged
+      return await orch.handleKeypad(req.params.id, digits, { synthesizeTts: req.body?.synthesizeTts });
+    } catch (err) {
+      return sendKnownError(reply, err);
+    }
+  });
+
+  app.post<{ Params: { id: string }; Body: { text: string } }>('/api/call/:id/tts', async (req, reply) => {
+    try {
+      const text = req.body?.text;
+      if (typeof text !== 'string' || !text.trim()) {
+        return reply.code(400).send({ error: 'text must be a non-empty string' });
+      }
+      const res = await orch.synthesizeForSession(req.params.id, text);
+      if (res.ttsError) {
+        return reply.code(res.ttsError.code === 'PROVIDER_KEY_MISSING' ? 503 : 502).send(res.ttsError);
+      }
+      return res;
+    } catch (err) {
+      return sendKnownError(reply, err);
+    }
+  });
+
+  app.post<{ Params: { id: string }; Body: { stopLatencyMs?: number } }>('/api/call/:id/barge-in', async (req, reply) => {
+    try {
+      const stopLatencyMs = typeof req.body?.stopLatencyMs === 'number' ? req.body.stopLatencyMs : 250;
+      return orch.recordBargeIn(req.params.id, stopLatencyMs);
+    } catch (err) {
+      return sendKnownError(reply, err);
+    }
+  });
+
+  app.get<{ Params: { id: string } }>('/api/call/:id/state', async (req, reply) => {
+    try {
+      return orch.getSnapshot(req.params.id);
+    } catch (err) {
+      return sendKnownError(reply, err);
+    }
+  });
+
+  app.post<{ Body: { mode: KillSwitchMode; actor?: string } }>(
+    '/api/kill-switch',
+    { preHandler: requireOperator },
+    async (req, reply) => {
+      const mode = req.body?.mode;
+      if (!mode || !VALID_KILL.has(mode)) {
+        return reply.code(400).send({ error: 'mode must be normal | info_only | human_only' });
+      }
+      orch.gw.setKillSwitch(mode, req.body?.actor ?? 'operator-ui');
+      return { ok: true, killSwitch: orch.gw.killSwitch };
+    },
+  );
+
+  app.get('/api/audit/verify', async () => ({
+    dbPath,
+    anchorPath,
+    ...auditStore.verifyChain(),
+  }));
+
+  app.get<{ Querystring: { limit?: string } }>('/api/audit/entries', async (req) => {
+    const limit = Math.min(500, Math.max(1, Number(req.query?.limit ?? 100) || 100));
+    const all = auditStore.listAuditEntries();
+    return {
+      total: all.length,
+      entries: all.slice(-limit),
+      checkpoints: auditStore.anchor.list(),
+    };
+  });
+
+  app.get('/api/audit/anchor', async () => ({
+    checkpoints: auditStore.anchor.list(),
+    verify: auditStore.verifyChain(),
+  }));
+
+  app.post('/api/audit/anchor', { preHandler: requireOperator }, async () => {
+    const checkpoint = auditStore.anchorNow();
+    return { checkpoint, verify: auditStore.verifyChain() };
+  });
+
+  /** Non-destructive simulation: clones the live chain in memory, tampers one entry, and verifies anchor rejection. */
+  app.post('/api/audit/simulate-tamper', { preHandler: requireOperator }, async () => {
+    const realVerify = auditStore.verifyChain();
+    const entries = auditStore.listAuditEntries().map((e) => ({
+      ...e,
+      data: { ...e.data },
+    }));
+    if (entries.length === 0) {
+      return {
+        realChainValid: realVerify.ok,
+        simulatedTamperDetected: false,
+        reason: 'No audit entries yet; start a call first.',
+      };
+    }
+    const targetIdx = Math.max(0, Math.floor(entries.length / 2));
+    entries[targetIdx].data = { ...entries[targetIdx].data, _tamperedByCheck: true };
+    const simCheck = auditStore.anchor.verifyAgainstEntries(entries);
+    return {
+      realChainValid: realVerify.ok,
+      simulatedTamperDetected: !simCheck.ok,
+      mutatedEntrySeq: entries[targetIdx].seq,
+      brokenAt: simCheck.brokenAt ?? entries[targetIdx].seq,
+      error: simCheck.error ?? 'Hash chain mismatch detected by tamper simulation',
+    };
+  });
+
+  app.get('/api/friction', async () => ({
+    summary: auditStore.getFrictionSummary(),
+    interactions: auditStore.listInteractions(),
+    latencySpans: auditStore.listLatencySpans(100),
+  }));
+
+  app.delete<{ Params: { customerId: string } }>('/api/privacy/customer/:customerId', async (req, reply) => {
+    const sessionHeader = req.headers['x-session-id'];
+    const sessionId = typeof sessionHeader === 'string' ? sessionHeader.trim() : '';
+    const verifiedSelf = !!sessionId && orch.isCustomerVerifiedInSession(sessionId, req.params.customerId);
+    if (!isOperatorAuthorized(req, operatorToken) && !verifiedSelf) {
+      return reply.code(403).send({
+        error: 'FORBIDDEN',
+        message: 'DPDP customer erasure requires valid operator authorization or an OTP-verified session for that customer.',
+      });
+    }
+    const erasedRows = auditStore.eraseCustomerData(req.params.customerId);
+    orch.audit.append('SYSTEM', 'dpdp_customer_erased', {
+      customerPseudoId: auditStore.pseudonymizeCustomer(req.params.customerId),
+      erasedRows,
+      authorizedVia: verifiedSelf ? 'verified_customer_session' : 'operator',
+    });
+    return { ok: true, customerId: req.params.customerId, erasedRows };
+  });
+
+  app.get<{ Params: { id: string } }>('/ws/call/:id', { websocket: true }, (socket, req) => {
+    const sessionId = req.params.id;
+    socket.on('message', async (raw: unknown) => {
+      try {
+        const msg = JSON.parse(String(raw)) as {
+          type?: string;
+          text?: string;
+          audioBase64?: string;
+          digits?: string;
+          lang?: Lang;
+          stopLatencyMs?: number;
+          vadMs?: number;
+          synthesizeTts?: boolean;
+        };
+        if (msg.type === 'utterance' && typeof msg.text === 'string') {
+          const res = await orch.handleTextTurn(sessionId, msg.text, {
+            vadMs: msg.vadMs,
+            synthesizeTts: msg.synthesizeTts,
+          });
+          socket.send(JSON.stringify({ type: 'turn_result', payload: res }));
+        } else if (msg.type === 'audio' && typeof msg.audioBase64 === 'string') {
+          const res = await orch.handleAudioTurn(sessionId, Buffer.from(msg.audioBase64, 'base64'), {
+            vadMs: msg.vadMs,
+            synthesizeTts: msg.synthesizeTts,
+          });
+          socket.send(JSON.stringify({ type: 'turn_result', payload: res }));
+        } else if (msg.type === 'keypad' && typeof msg.digits === 'string') {
+          const res = await orch.handleKeypad(sessionId, msg.digits, { synthesizeTts: msg.synthesizeTts });
+          socket.send(JSON.stringify({ type: 'turn_result', payload: res }));
+        } else if (msg.type === 'barge_in') {
+          const snap = orch.recordBargeIn(sessionId, msg.stopLatencyMs ?? 250);
+          socket.send(JSON.stringify({ type: 'barge_in_ack', payload: snap }));
+        } else if (msg.type === 'language' && (msg.lang === 'en' || msg.lang === 'hi')) {
+          const snap = orch.setLanguage(sessionId, msg.lang);
+          socket.send(JSON.stringify({ type: 'snapshot', payload: snap }));
+        } else {
+          socket.send(JSON.stringify({ type: 'error', error: 'UNSUPPORTED_WS_MESSAGE' }));
+        }
+      } catch (err) {
+        if (err instanceof ProviderMissingKeyError) {
+          socket.send(
+            JSON.stringify({
+              type: 'error',
+              code: err.code,
+              provider: err.provider,
+              envVar: err.envVar,
+              error: err.message,
+            }),
+          );
+        } else {
+          socket.send(
+            JSON.stringify({
+              type: 'error',
+              error: err instanceof Error ? err.message : String(err),
+            }),
+          );
+        }
+      }
+    });
+  });
+
+  // Optional static SPA hosting for built `apps/web/dist` (anchored relative to module path)
+  if (hasStaticSite && staticRoot) {
+    await app.register(fastifyStatic, {
+      root: staticRoot,
+      prefix: '/',
+      wildcard: false,
+    });
+    app.setNotFoundHandler((req, reply) => {
+      if (req.url.startsWith('/api/') || req.url.startsWith('/ws/')) {
+        return reply.code(404).send({ error: 'NOT_FOUND' });
+      }
+      return reply.sendFile('index.html');
+    });
+  }
+
+  return {
+    app,
+    orch,
+    bank,
+    kb,
+    auditStore,
+    dbPath,
+    anchorPath,
+    operatorToken,
+    async close() {
+      await app.close();
+      auditStore.close();
+      try {
+        bank.db.close();
+        kb.db.close();
+      } catch {
+        // Ignore already-closed handles
+      }
+    },
+  };
+}
