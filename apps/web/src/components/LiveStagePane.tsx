@@ -406,47 +406,63 @@ export function LiveStagePane({
                   </span>
                   {primaryOutcome && <span className={decisionPillClass(primaryOutcome.decision)}>{primaryOutcome.decision}</span>}
                 </div>
-                {!primaryOutcome ? (
+                {!latestTurn?.outcomes.length ? (
                   <div style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>
                     Waiting for caller turn or OTP verification.
                   </div>
                 ) : (
-                  <div style={{ fontSize: '0.77rem', display: 'flex', flexDirection: 'column', gap: 5 }}>
-                    <div>
-                      Rule: <span className="mono">{primaryOutcome.ruleId}</span>
-                    </div>
-                    <div>
-                      Bank Confirmed:{' '}
-                      <strong style={{ color: primaryOutcome.bankConfirmed ? '#6ee7b7' : '#fcd34d' }}>
-                        {primaryOutcome.bankConfirmed ? 'YES (COMMITTED)' : 'NO'}
-                      </strong>
-                      {primaryOutcome.idemKey ? ` • idem=${primaryOutcome.idemKey}` : ''}
-                    </div>
-                    {primaryOutcome.citation && (
-                      <div>
-                        KB Citation: <span className="mono">{primaryOutcome.citation}</span> (as of{' '}
-                        {primaryOutcome.asOf ?? 'N/A'})
-                      </div>
-                    )}
-                    {primaryOutcome.draftDropped && (
-                      <div className="pill danger" style={{ alignSelf: 'flex-start' }}>
-                        <AlertTriangle size={11} /> Untrusted LLM draft discarded before TTS
-                      </div>
-                    )}
-                    {primaryOutcome.auditHash && (
+                  <div style={{ fontSize: '0.77rem', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {latestTurn.outcomes.map((out, idx) => (
                       <div
-                        className="mono"
+                        key={idx}
                         style={{
-                          fontSize: '0.71rem',
-                          background: 'var(--bg)',
-                          padding: 6,
-                          borderRadius: 6,
-                          border: '1px solid var(--border)',
+                          borderTop: idx > 0 ? '1px solid var(--border)' : 'none',
+                          paddingTop: idx > 0 ? 5 : 0,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 3,
                         }}
                       >
-                        Signed Receipt: seq #{primaryOutcome.auditSeq} • sha256:{primaryOutcome.auditHash.slice(0, 18)}&hellip;
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                          <span>
+                            Rule: <span className="mono">{out.ruleId}</span>
+                          </span>
+                          <span className={decisionPillClass(out.decision)}>{out.decision}</span>
+                        </div>
+                        <div>
+                          Bank Confirmed:{' '}
+                          <strong style={{ color: out.bankConfirmed ? '#6ee7b7' : '#fcd34d' }}>
+                            {out.bankConfirmed ? 'YES (COMMITTED)' : 'NO'}
+                          </strong>
+                          {out.idemKey ? ` • idem=${out.idemKey}` : ''}
+                        </div>
+                        {out.citation && (
+                          <div>
+                            KB Citation: <span className="mono">{out.citation}</span> (as of{' '}
+                            {out.asOf ?? 'N/A'})
+                          </div>
+                        )}
+                        {out.draftDropped && (
+                          <div className="pill danger" style={{ alignSelf: 'flex-start' }}>
+                            <AlertTriangle size={11} /> Untrusted LLM draft discarded before TTS
+                          </div>
+                        )}
+                        {out.auditHash && (
+                          <div
+                            className="mono"
+                            style={{
+                              fontSize: '0.71rem',
+                              background: 'var(--bg)',
+                              padding: 6,
+                              borderRadius: 6,
+                              border: '1px solid var(--border)',
+                            }}
+                          >
+                            Signed Receipt: seq #{out.auditSeq} • sha256:{out.auditHash.slice(0, 18)}&hellip;
+                          </div>
+                        )}
                       </div>
-                    )}
+                    ))}
                   </div>
                 )}
               </div>
