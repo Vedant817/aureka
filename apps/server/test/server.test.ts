@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Writable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
-import { buildApp, type AurekaAppContext } from '../src/app.ts';
+import { buildApp, formatStartupBanner, type AurekaAppContext } from '../src/app.ts';
 
 const dirs: string[] = [];
 const ctxs: AurekaAppContext[] = [];
@@ -39,7 +39,7 @@ afterEach(async () => {
 
 describe('@aureka/server API & WebSocket integration', () => {
   it('Exposes health, masked bank customers, KB provenance, and honest provider status', async () => {
-    const { app } = await makeServer();
+    const { app, getHealth } = await makeServer();
     const health = await app.inject({ method: 'GET', url: '/api/health' });
     assert.equal(health.statusCode, 200);
     const hj = health.json();
@@ -48,6 +48,19 @@ describe('@aureka/server API & WebSocket integration', () => {
     assert.equal(hj.kbProvenance.sourceKind, 'SYNTHETIC_KB_SEED');
     assert.equal(hj.providers.speech.modeLabel, 'OFFLINE_DEV');
     assert.equal(hj.providers.llm.modeLabel, 'OFFLINE_DEV');
+    assert.equal(hj.providerSummary.asr.state, 'OFFLINE_DEV');
+    assert.equal(hj.providerSummary.tts.state, 'OFFLINE_DEV');
+    assert.equal(hj.providerSummary.llm.state, 'OFFLINE_DEV');
+    assert.equal(hj.providerSummary.offlineCount, 3);
+    assert.match(hj.providerSummary.summaryText, /ASR=browser_local\(OFFLINE_DEV\).*TTS=browser_local\(OFFLINE_DEV\).*LLM=offline_deterministic\(OFFLINE_DEV\)/);
+
+    const rootHealth = await app.inject({ method: 'GET', url: '/health' });
+    assert.equal(rootHealth.statusCode, 200);
+    assert.deepEqual(rootHealth.json().providerSummary, hj.providerSummary);
+
+    const banner = formatStartupBanner('http://127.0.0.1:3001', getHealth(), false);
+    assert.match(banner, /STRICT_SECRET_MODE/);
+    assert.match(banner, /0 LIVE \/ 3 OFFLINE_DEV/);
 
     const customersRes = await app.inject({ method: 'GET', url: '/api/bank/customers' });
     assert.equal(customersRes.statusCode, 200);

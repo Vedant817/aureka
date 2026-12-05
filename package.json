@@ -26,7 +26,8 @@
     "kb:load": "node packages/kb/src/cli.ts",
     "verify-chain": "node packages/audit/src/verifyCli.ts",
     "benchmark:eval": "node --no-warnings eval/benchmark/run-eval.ts",
-    "benchmark:latency": "node --no-warnings eval/benchmark/run-latency.ts"
+    "benchmark:latency": "node --no-warnings eval/benchmark/run-latency.ts",
+    "eval:llm": "node --no-warnings eval/benchmark/run-eval-llm.ts"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",

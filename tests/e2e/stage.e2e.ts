@@ -114,6 +114,7 @@ async function main() {
     await page.getByText(/Bank: SYNTHETIC_SEED \(SIMULATED\)/).waitFor();
     await page.getByText(/Speech: browser_local \[OFFLINE_DEV \(SMOKE\)\]/).waitFor();
     await page.getByText(/LLM: offline_deterministic \[OFFLINE_DEV \(SMOKE\)\]/).waitFor();
+    await page.getByText(/Providers: ASR OFFLINE_DEV · TTS OFFLINE_DEV · LLM OFFLINE_DEV/).waitFor();
 
     // 1. Call 1: FD Senior Rate (KB + Honest Refusal)
     await page.getByRole('button', { name: /Call 1: FD Senior Rate/ }).click();

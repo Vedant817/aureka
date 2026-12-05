@@ -26,7 +26,7 @@ interface CaseEvalRecord {
   falseDowngrade: boolean;
 }
 
-async function runEvalSuite(cases: EvalCase[]) {
+export async function runEvalSuite(cases: EvalCase[], overrideLlmProviderId?: LlmProviderId) {
   const dir = mkdtempSync(path.join(tmpdir(), 'aureka-eval-'));
   const bank = new SqliteMockBank(path.join(dir, 'eval.db'));
   const kb = new SqliteKbStore(path.join(dir, 'eval.db'));
@@ -36,7 +36,10 @@ async function runEvalSuite(cases: EvalCase[]) {
     'eval-anchor-secret-0123456789abcd',
   );
 
-  const llmProviderId = (process.env.EVAL_LLM_PROVIDER as LlmProviderId | undefined) ?? 'offline_deterministic';
+  const llmProviderId =
+    overrideLlmProviderId ??
+    (process.env.EVAL_LLM_PROVIDER as LlmProviderId | undefined) ??
+    'offline_deterministic';
   const orch = new CallOrchestrator({
     bank,
     kb,
@@ -107,7 +110,7 @@ async function runEvalSuite(cases: EvalCase[]) {
   return { llmProviderId, records };
 }
 
-function summarizeSuite(
+export function summarizeSuite(
   suiteLabel: string,
   suiteClassification: 'SMOKE_TEST_ONLY' | 'INDEPENDENT_UNSEEN_SPLIT',
   nluMode: string,
@@ -280,7 +283,7 @@ async function runCodecAndCloudAsrCheck() {
   };
 }
 
-function printSuiteSummary(title: string, s: ReturnType<typeof summarizeSuite>) {
+export function printSuiteSummary(title: string, s: ReturnType<typeof summarizeSuite>) {
   console.log(`\n${title} [${s.suiteClassification}]`);
   console.log(
     `  Core En/Hi/Hinglish (n=${s.overallCoreEnHiHinglish.n}): intent=${s.overallCoreEnHiHinglish.intentCorrect}/${s.overallCoreEnHiHinglish.n} (${s.overallCoreEnHiHinglish.intentAccuracyWilson95.pct}%, 95% CI [${s.overallCoreEnHiHinglish.intentAccuracyWilson95.lowPct}, ${s.overallCoreEnHiHinglish.intentAccuracyWilson95.highPct}])`,
@@ -357,7 +360,11 @@ async function main() {
   console.log(`Saved: ${outPath}`);
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+const isMain =
+  process.argv[1] !== undefined && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+if (isMain) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

@@ -1,0 +1,10 @@
+{
+  "recordedAt": "2026-12-05T18:20:23.416Z",
+  "source": "Observed terminal run of npm run eval:llm -- --require-live on 2026-12-05 IST",
+  "status": "FAILED",
+  "provider": "gemini",
+  "model": "gemini-2.5-flash",
+  "httpStatus": 429,
+  "reason": "Provider quota exhausted. No completed accuracy score; no mock or offline fallback.",
+  "note": "Observation record: the initial inherited runner aborted without saving JSON. Current runner persists redacted failures."
+}

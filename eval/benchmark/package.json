@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "eval": "node --no-warnings run-eval.ts",
+    "eval:llm": "node --no-warnings run-eval-llm.ts",
     "latency": "node --no-warnings run-latency.ts",
     "typecheck": "tsc -p tsconfig.json"
   },

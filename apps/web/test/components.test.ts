@@ -233,4 +233,28 @@ describe('@aureka/web component rendering', () => {
     assert.match(html, /npm run bank:load/);
     assert.match(html, /npm run kb:load/);
   });
+
+  it('ProviderSummaryPill surfaces ASR, TTS, and LLM live vs offline header states cleanly', async () => {
+    const { ProviderSummaryPill } = await loadWebModule<{ ProviderSummaryPill: React.ComponentType<Record<string, unknown>> }>(
+      '/src/components/ProviderSummaryPill.tsx',
+    );
+    const offlineHtml = renderToStaticMarkup(
+      React.createElement(ProviderSummaryPill, {
+        providers: SAMPLE_PROVIDERS,
+      }),
+    );
+    assert.match(offlineHtml, /Providers: ASR OFFLINE_DEV · TTS OFFLINE_DEV · LLM OFFLINE_DEV/);
+    assert.match(offlineHtml, /pill info/);
+
+    const liveHtml = renderToStaticMarkup(
+      React.createElement(ProviderSummaryPill, {
+        providers: {
+          speech: { ...SAMPLE_PROVIDERS.speech, id: 'sarvam', modeLabel: 'CLOUD_SARVAM', available: true },
+          llm: { ...SAMPLE_PROVIDERS.llm, id: 'gemini', modeLabel: 'CLOUD_GEMINI', available: true },
+        },
+      }),
+    );
+    assert.match(liveHtml, /Providers: ASR LIVE · TTS LIVE · LLM LIVE/);
+    assert.match(liveHtml, /pill ok/);
+  });
 });

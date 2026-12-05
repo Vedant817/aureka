@@ -14,6 +14,7 @@ import {
   CallOrchestrator,
   ProviderMissingKeyError,
   type LlmProviderId,
+  type ProviderStatusSnapshot,
   type SpeechProviderId,
 } from '@aureka/voice';
 
@@ -33,6 +34,118 @@ export interface BuildAppOpts {
   logger?: boolean | Record<string, unknown>;
 }
 
+export type RoleProviderState = 'LIVE' | 'OFFLINE_DEV' | 'MISSING_KEY';
+
+export interface RoleProviderSummary {
+  role: 'asr' | 'tts' | 'llm';
+  id: string;
+  state: RoleProviderState;
+  modeLabel: string;
+  model?: string;
+  missingKey?: string;
+}
+
+export interface ProviderSummary {
+  asr: RoleProviderSummary;
+  tts: RoleProviderSummary;
+  llm: RoleProviderSummary;
+  liveCount: number;
+  offlineCount: number;
+  missingKeyCount: number;
+  summaryText: string;
+  configuredKeys: {
+    sarvam: boolean;
+    gemini: boolean;
+    anthropic: boolean;
+    openai_compatible: boolean;
+  };
+}
+
+function classifyProviderState(available: boolean, modeLabel: string): RoleProviderState {
+  if (!available) return 'MISSING_KEY';
+  return modeLabel === 'OFFLINE_DEV' ? 'OFFLINE_DEV' : 'LIVE';
+}
+
+export function buildProviderSummary(status: ProviderStatusSnapshot): ProviderSummary {
+  const speechState = classifyProviderState(status.speech.available, status.speech.modeLabel);
+  const llmState = classifyProviderState(status.llm.available, status.llm.modeLabel);
+
+  const asr: RoleProviderSummary = {
+    role: 'asr',
+    id: status.speech.id,
+    state: speechState,
+    modeLabel: status.speech.modeLabel,
+    ...(status.speech.missingKey ? { missingKey: status.speech.missingKey } : {}),
+  };
+  const tts: RoleProviderSummary = {
+    role: 'tts',
+    id: status.speech.id,
+    state: speechState,
+    modeLabel: status.speech.modeLabel,
+    ...(status.speech.missingKey ? { missingKey: status.speech.missingKey } : {}),
+  };
+  const llm: RoleProviderSummary = {
+    role: 'llm',
+    id: status.llm.id,
+    model: status.llm.model,
+    state: llmState,
+    modeLabel: status.llm.modeLabel,
+    ...(status.llm.missingKey ? { missingKey: status.llm.missingKey } : {}),
+  };
+
+  const roles = [asr, tts, llm];
+  const liveCount = roles.filter((r) => r.state === 'LIVE').length;
+  const offlineCount = roles.filter((r) => r.state === 'OFFLINE_DEV').length;
+  const missingKeyCount = roles.filter((r) => r.state === 'MISSING_KEY').length;
+  const fmt = (r: RoleProviderSummary) =>
+    `${r.role.toUpperCase()}=${r.id}(${r.state === 'MISSING_KEY' ? `MISSING:${r.missingKey ?? 'KEY'}` : r.state})`;
+
+  return {
+    asr,
+    tts,
+    llm,
+    liveCount,
+    offlineCount,
+    missingKeyCount,
+    summaryText: roles.map(fmt).join(' | '),
+    configuredKeys: {
+      sarvam: Boolean(process.env.SARVAM_API_KEY?.trim()),
+      gemini: Boolean(process.env.GEMINI_API_KEY?.trim()),
+      anthropic: Boolean(process.env.ANTHROPIC_API_KEY?.trim()),
+      openai_compatible: Boolean(process.env.OPENAI_API_KEY?.trim()),
+    },
+  };
+}
+
+export interface AurekaHealthPayload {
+  ok: true;
+  dbPath: string;
+  anchorPath: string | null;
+  uptimeSec: number;
+  killSwitch: KillSwitchMode;
+  chainOk: boolean;
+  entryCount: number;
+  anchorCount: number;
+  bankProvenance: ReturnType<SqliteMockBank['getProvenance']>;
+  kbProvenance: ReturnType<SqliteKbStore['getProvenance']>;
+  providers: ProviderStatusSnapshot;
+  providerSummary: ProviderSummary;
+}
+
+export function formatStartupBanner(url: string, health: AurekaHealthPayload, devMode: boolean): string {
+  const s = health.providerSummary;
+  const lines = [
+    '================================================================================',
+    `AUreka Server listening on ${url} (${devMode ? 'DEV_MODE' : 'STRICT_SECRET_MODE'})`,
+    `Providers  : ${s.summaryText}`,
+    'LIVE means configured cloud adapters; provider connectivity and accuracy are unverified.',
+    `Live vs Dev: ${s.liveCount} LIVE / ${s.offlineCount} OFFLINE_DEV / ${s.missingKeyCount} MISSING_KEY`,
+    `Data Seed  : Bank=${health.bankProvenance.sourceKind} | KB=${health.kbProvenance.sourceKind}`,
+    '================================================================================',
+  ];
+  return lines.join('\n');
+}
+
 export interface AurekaAppContext {
   app: FastifyInstance;
   orch: CallOrchestrator;
@@ -42,6 +155,7 @@ export interface AurekaAppContext {
   dbPath: string;
   anchorPath: string | null;
   operatorToken: string;
+  getHealth(): AurekaHealthPayload;
   close(): Promise<void>;
 }
 
@@ -293,8 +407,9 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     done();
   });
 
-  app.get('/api/health', async () => {
+  const getHealth = (): AurekaHealthPayload => {
     const chain = auditStore.verifyChain();
+    const providers = orch.getProviderStatus();
     return {
       ok: true,
       dbPath,
@@ -306,9 +421,13 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
       anchorCount: chain.anchorCount,
       bankProvenance: bank.getProvenance(),
       kbProvenance: kb.getProvenance(),
-      providers: orch.getProviderStatus(),
+      providers,
+      providerSummary: buildProviderSummary(providers),
     };
-  });
+  };
+
+  app.get('/api/health', async () => getHealth());
+  app.get('/health', async () => getHealth());
 
   app.get('/api/providers', async () => orch.getProviderStatus());
 
@@ -671,6 +790,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     dbPath,
     anchorPath,
     operatorToken,
+    getHealth,
     async close() {
       await app.close();
       auditStore.close();

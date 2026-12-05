@@ -15,12 +15,14 @@ import { api } from './api/client.ts';
 import { BrowserMicVadController, SpeechPlayer } from './audio/voicePipeline.ts';
 import { AuditTab, FrictionTab, KbAndSwapTab } from './components/InspectorTabs.tsx';
 import { LiveStagePane } from './components/LiveStagePane.tsx';
+import { ProviderSummaryPill } from './components/ProviderSummaryPill.tsx';
 import type {
   CustomerSummary,
   KillSwitchMode,
   Lang,
   LlmProviderId,
   ProviderStatus,
+  ProviderSummary,
   SessionSnapshot,
   SpeechProviderId,
   TurnResult,
@@ -36,6 +38,7 @@ export function App() {
   const [kbChunks, setKbChunks] = useState<Record<string, unknown>[]>([]);
   const [kbProvenance, setKbProvenance] = useState<Record<string, unknown> | null>(null);
   const [providers, setProviders] = useState<ProviderStatus | null>(null);
+  const [providerSummary, setProviderSummary] = useState<ProviderSummary | null>(null);
   const [killSwitch, setKillSwitch] = useState<KillSwitchMode>('normal');
   const [chainOk, setChainOk] = useState<boolean>(true);
 
@@ -68,6 +71,7 @@ export function App() {
       setKillSwitch((h.killSwitch as KillSwitchMode) ?? 'normal');
       setChainOk(Boolean(h.chainOk ?? true));
       setProviders((h.providers as ProviderStatus) ?? null);
+      setProviderSummary((h.providerSummary as ProviderSummary) ?? null);
       const custs = c.customers as CustomerSummary[];
       setCustomers(custs);
       setUnknownLine(c.unknownLine);
@@ -384,6 +388,7 @@ export function App() {
             ]
             {!providers?.llm.available ? ` (Missing ${providers?.llm.missingKey})` : ''}
           </span>
+          <ProviderSummaryPill providers={providers} providerSummary={providerSummary} />
           <span className={chainOk ? 'pill ok' : 'pill danger'}>
             <ShieldCheck size={12} /> Audit Chain: {chainOk ? 'VERIFIED' : 'CHECK'}
           </span>
@@ -473,6 +478,7 @@ export function App() {
                 try {
                   const p = await api.setProviders({ speechProviderId: e.target.value as SpeechProviderId }, operatorToken);
                   setProviders(p);
+                  setProviderSummary(null);
                   setErrorBanner(null);
                   setNoticeBanner(`Speech provider switched to ${p.speech.id} (${p.speech.modeLabel}).`);
                 } catch (err) {
@@ -494,6 +500,7 @@ export function App() {
                 try {
                   const p = await api.setProviders({ llmProviderId: e.target.value as LlmProviderId }, operatorToken);
                   setProviders(p);
+                  setProviderSummary(null);
                   setErrorBanner(null);
                   setNoticeBanner(`LLM proposer switched to ${p.llm.id} (${p.llm.modeLabel}).`);
                 } catch (err) {

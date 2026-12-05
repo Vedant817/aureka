@@ -3,6 +3,27 @@ export type KillSwitchMode = 'normal' | 'info_only' | 'human_only';
 export type SpeechProviderId = 'sarvam' | 'openai_compatible' | 'browser_local';
 export type LlmProviderId = 'sarvam' | 'gemini' | 'anthropic' | 'openai_compatible' | 'offline_deterministic';
 
+export type RoleProviderState = 'LIVE' | 'OFFLINE_DEV' | 'MISSING_KEY';
+
+export interface RoleProviderSummary {
+  role: 'asr' | 'tts' | 'llm';
+  id: string;
+  state: RoleProviderState;
+  modeLabel: string;
+  model?: string;
+  missingKey?: string;
+}
+
+export interface ProviderSummary {
+  asr: RoleProviderSummary;
+  tts: RoleProviderSummary;
+  llm: RoleProviderSummary;
+  liveCount: number;
+  offlineCount: number;
+  missingKeyCount: number;
+  summaryText: string;
+}
+
 export interface ProviderStatus {
   speech: {
     id: SpeechProviderId;

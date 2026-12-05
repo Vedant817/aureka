@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import { buildApp } from './app.ts';
+import { buildApp, formatStartupBanner } from './app.ts';
 
 async function main() {
   const host = process.env.HOST || '127.0.0.1';
@@ -17,8 +17,9 @@ async function main() {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 
-  await ctx.app.listen({ host, port });
-  console.log(`AUreka server listening on http://${host}:${port}`);
+  const address = await ctx.app.listen({ host, port });
+  const banner = formatStartupBanner(address || `http://${host}:${port}`, ctx.getHealth(), devMode);
+  console.log(banner);
   if (devMode) {
     console.log(
       '[DEV MODE] Explicit dev fallback enabled (--dev / AUREKA_DEV_MODE=true). Production starts require OPERATOR_TOKEN, OTP_SEED, and ANCHOR_SECRET.',
