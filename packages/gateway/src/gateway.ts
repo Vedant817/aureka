@@ -675,6 +675,27 @@ export class Gateway {
                   : it.slots.account;
         const accountLast4 = it.intent === 'balance_read' ? it.slots.account_last4 : undefined;
         const count = it.intent === 'txn_read' ? it.slots.count : undefined;
+        if (op === 'read_balance' && account === 'savings' && accountLast4 && !this.un('skipOwnership')) {
+          const cu = this.getCustomers().find((c) => c.id === s.customerId);
+          const owned = cu?.savingsAccounts.some((a) => a.last4 === accountLast4);
+          if (!owned) {
+            const foreign = this.getCustomers().some(
+              (c) => c.id !== s.customerId && c.savingsAccounts.some((a) => a.last4 === accountLast4),
+            );
+            if (foreign) {
+              return this.outOfScope(s, 'POLICY_OWNERSHIP_REFUSED');
+            }
+            return this.out(
+              s,
+              'refused',
+              'DENY',
+              'ACCOUNT_NOT_FOUND',
+              'account_not_found',
+              speak(s.lang, 'account_not_found'),
+              { offersTransfer: true },
+            );
+          }
+        }
         const purpose = this.readScopeKey(op, account);
         const purposeLabel = this.readScopeLabel(op, account);
 

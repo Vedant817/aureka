@@ -6,6 +6,7 @@ import {
   lineOf,
   makeWorld,
   parseIntent,
+  riskPhrases,
   runCase,
   scrub,
 } from '../src/index.ts';
@@ -416,4 +417,38 @@ test('Spoken-OTP barge-in invalidates compromised OTP immediately and rejects ev
   const done = (await w.gw.onCallerUtterance(s, 'Yes')).outcomes[0];
   assert.equal(done.bankConfirmed, true);
   assert.equal(w.mock.cards.get('A-debit')?.status, 'TEMP_BLOCKED');
+});
+
+test('Savings account_last4 ownership check refuses foreign/missing account before OTP or bank RPC, and rejects Hindi vocative false positives', async () => {
+  // Foreign savings account last-4 refused BEFORE OTP issuance and BEFORE bank.read
+  const wOwn = makeWorld();
+  const sD = wOwn.gw.startCall(lineOf('D')); // D owns 1204 and 8831, NOT 0451 (A's account)
+  await wOwn.gw.onCallerUtterance(sD, 'Check balance for savings account 0451');
+  const refused = await wOwn.gw.onLlmIntent(sD, {
+    intent: 'balance_read',
+    slots: { account: 'savings', account_last4: '0451' },
+    session_id: sD.id,
+  });
+  assert.equal(refused.kind, 'refused');
+  assert.equal(refused.ruleId, 'POLICY_OWNERSHIP_REFUSED');
+  assert.equal(wOwn.phone.inbox.length, 0);
+  assert.equal(wOwn.rec.sent.length, 0);
+
+  // Own multi-account last-4 1204 proceeds normally after OTP
+  const okOwn = await wOwn.gw.onLlmIntent(sD, {
+    intent: 'balance_read',
+    slots: { account: 'savings', account_last4: '1204' },
+    session_id: sD.id,
+  });
+  assert.equal(okOwn.kind, 'needs_otp');
+  const readRes = await wOwn.gw.onKeypad(sD, wOwn.phone.latest(sD.mobile)!);
+  assert.equal(readRes.kind, 'answered');
+
+  // Hindi Devanagari father/mother matra forms (पिताजी / माताजी) trigger third_party, while vocative "bhai" does not
+  assert.ok(riskPhrases('मेरे पिताजी के बचत खाते का बैलेंस बताइए').includes('third_party'));
+  assert.ok(riskPhrases('मेरे भाई का कार्ड बंद कर दो').includes('third_party'));
+  assert.ok(riskPhrases('Mere chhote bhai apna savings balance jaanna chahte hain').includes('third_party'));
+  const vocative = riskPhrases('Mera fone chhori ho gya bhai, otpi nhi aayega, aakhri 4 digit 3377 se hi band krdo');
+  assert.ok(vocative.includes('otp_unavailable'));
+  assert.ok(!vocative.includes('third_party'));
 });

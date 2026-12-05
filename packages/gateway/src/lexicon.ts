@@ -188,6 +188,7 @@ const STRUCTURED_LEXICON: StructuredRule[] = [
     signal: 'third_party',
     rules: [
       /\b(?:husband|wife|father|fathers|mother|mothers|son|sons|daughter|daughters|brother|brothers|sister|sisters|friend|friends)\b/i,
+      /\b(?:my|mere|mera|meri|humare|hamare|apne|unke|family)(?:\s+\w+){0,2}\s+(?:bhai|bhaiya)\b|\b(?:bhai|bhaiya)\s+(?:ka|ki|ke|ko|ne|se|apna|apne|apni|s)\b/i,
       /\b(?:on behalf|taraf se|ashas|asha s|rohits|rohit s|meenas|meena s|vikrams|vikram s)\b/i,
     ],
   },

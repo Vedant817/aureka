@@ -15,6 +15,10 @@ const T: Record<string, { en: (v: V) => string; hi: (v: V) => string }> = {
     en: () => "I can't find that card on your profile. Please check the last four digits, or I can connect you to a colleague.",
     hi: () => 'Yeh card aapki profile mein nahi mila. Last chaar digits dobara dekhiye, ya main aapko colleague se jod doon.',
   },
+  account_not_found: {
+    en: () => "I can't find that savings account on your profile. Please check the last four digits, or I can connect you to a colleague.",
+    hi: () => 'Yeh savings account aapki profile mein nahi mila. Last chaar digits dobara dekhiye, ya main aapko colleague se jod doon.',
+  },
   card_ref_locked: {
     en: () => "I can't match a card from here. I'll connect you to a colleague.",
     hi: () => 'Main yahan se card match nahi kar paa raha. Main aapko colleague se jod raha hoon.',
