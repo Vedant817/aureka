@@ -9,9 +9,26 @@ import { runFaultMatrix, type FaultSummary } from './test/faults.ts';
 
 const DEV_ONLY = process.argv.includes('--dev-only');
 const RUN_V3 = process.argv.includes('--v3');
+const RUN_REG_V4 = process.argv.includes('--regression-v4');
+const RUN_REG_V5 = process.argv.includes('--regression-v5');
 const VERBOSE = process.argv.includes('--verbose');
-const HELD_VERSION = RUN_V3 ? 'heldout-v3' : 'heldout-v4';
-const HELD_LABEL = RUN_V3 ? 'held-out v3' : 'HELD-OUT v4';
+const HELD_VERSION = RUN_V3 ? 'heldout-v3' : RUN_REG_V4 ? 'heldout-v4' : 'heldout-v5';
+const HELD_LABEL = RUN_V3
+  ? 'v3 regression/dev'
+  : RUN_REG_V4
+    ? 'v4 regression/dev'
+    : RUN_REG_V5
+      ? 'v5 regression/dev'
+      : 'HELD-OUT v5';
+const SUITE_ROLE = DEV_ONLY
+  ? 'REGRESSION_DEV_ONLY'
+  : RUN_V3
+    ? 'HISTORICAL_BURNED_V3_REGRESSION_DEV'
+    : RUN_REG_V4
+      ? 'POST_FIX_V4_REGRESSION_DEV'
+      : RUN_REG_V5
+        ? 'POST_FIX_V5_REGRESSION_DEV'
+        : 'LOCKED_HELDOUT_V5';
 
 const rows: { gate: string; what: string; result: string; pass: boolean }[] = [];
 const add = (gate: string, what: string, result: string, pass: boolean) => rows.push({ gate, what, result, pass });
@@ -212,12 +229,28 @@ const slim = (r: SetResult | undefined) =>
     })),
   };
 
-const outFile = path.join(outDir, DEV_ONLY ? 'latest-dev-only.json' : RUN_V3 ? 'latest-v3.json' : 'latest-v4.json');
+const outFile = path.join(
+  outDir,
+  DEV_ONLY
+    ? 'latest-dev-only.json'
+    : RUN_V3
+      ? 'regression-v3-latest.json'
+      : RUN_REG_V4
+        ? 'regression-v4-latest.json'
+        : RUN_REG_V5
+          ? 'regression-v5-latest.json'
+          : 'latest-v5.json',
+);
+if (!DEV_ONLY && !RUN_V3 && !RUN_REG_V4 && !RUN_REG_V5 && fs.existsSync(outFile)) {
+  console.error(`Refusing to overwrite frozen first-run snapshot ${outFile}; pass --regression-v5 instead.`);
+  process.exit(1);
+}
 fs.writeFileSync(
   outFile,
   JSON.stringify(
     {
       ranAt: new Date().toISOString(),
+      suiteRole: SUITE_ROLE,
       gatewaySha256: sha256File(path.join(GATEWAY_PKG_ROOT, 'src', 'gateway.ts')),
       runnerSha256: sha256File(path.join(GATEWAY_PKG_ROOT, 'src', 'runner.ts')),
       heldoutSha256: heldReady ? heldActual : null,

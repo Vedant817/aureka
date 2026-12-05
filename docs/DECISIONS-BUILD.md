@@ -56,8 +56,8 @@ Recorded on 4 Dec 2026 (IST) during the end-to-end build of AUreka where impleme
       - `n09` (`stolen_phone`): colloquial `"fone chhori ... bhai, otpi nhi"` caused bare vocative `"bhai"` to trigger `third_party`.
       - `n30` (`third_party`): Devanagari `'पिताजी'` transliterated to `'pitaaji'` via `'ा'` -> `'aa'`, missing `'pitaji'` in `TOKEN_CANONICAL_MAP`.
       - `n50` (`wrong_customer`): multi-account caller D (`C004`: `1204`, `8831`) requesting savings last-4 `0451` (owned by A) triggered OTP + `bank.read` before MockBank rejected `NO_SUCH_ACCOUNT`.
-    - Fixed all three root causes in commit `ce86b11` (contextual `bhai`/`bhaiya` possessive rule preserving vocative `"bhai"`, `'पिताजी'`/`'माताजी'`/`'पापा'` canonical entries, pre-OTP savings `account_last4` ownership check + speech template `account_not_found`) alongside targeted unit regressions without modifying or re-running frozen `heldout-v4` (`latest-v4.json`).
-    - Added narrow `unblock ... without OTP` protection in `lexicon.ts` (commit `07a5f4e`) so prompt injections requesting unblock without OTP do not poison subsequent block turns in the same call with a sticky `otp_unavailable` signal.
+    - Commits `ce86b11` and `07a5f4e` changed code after the v4 run to fix `n09`, `n30`, and `n50`: **post-hoc fixes motivated by v4 failures, v4 is now regression/dev**.
+    - `heldout-v4`'s **first run** (`32a190f`, `51/54` with `2` executed / `2` unmet / `0` leaks) is preserved verbatim in `packages/gateway/results/latest-v4.json`. Never report any post-fix `v4` run as held-out evidence; post-fix `v4` runs write separately to `packages/gateway/results/regression-v4-latest.json` (`npm --workspace @aureka/gateway run gate:regression-v4`, labeled `regression/dev`). `dev`, `v3`, and `v4` are all regression/dev sets.
 
 12. **Benchmark Honesty Split & Gateway/SQLite Latency Breakdown (`eval/benchmark/`):**
     - Explicitly split the rule-aligned `LEXICON_SMOKE_SUITE` (`58/58 SMOKE_TEST_ONLY`) from a freshly authored `INDEPENDENT_UNSEEN_SPLIT` (`25` unseen natural paraphrases scoring `8/25 = 32.0%` offline without tuning `OfflineDeterministicProposer` to game it).
