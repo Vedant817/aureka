@@ -168,15 +168,30 @@ export class OpenAiFormatLlmProposer implements LlmProposer {
   }
 }
 
+function resolveSecureBaseUrl(rawUrl: string, allowInsecureTestTransport = false): string {
+  const parsed = new URL(rawUrl);
+  if (parsed.protocol === 'https:') {
+    return rawUrl.replace(/\/$/, '');
+  }
+  const isLoopback = parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost' || parsed.hostname === '[::1]';
+  if (parsed.protocol === 'http:' && allowInsecureTestTransport && isLoopback) {
+    return rawUrl.replace(/\/$/, '');
+  }
+  throw new Error(`Refusing insecure baseUrl scheme (${parsed.protocol}) for credentialed LLM provider.`);
+}
+
 export class GeminiLlmProposer implements LlmProposer {
   readonly id: LlmProviderId = 'gemini';
   readonly modeLabel = 'CLOUD_GEMINI' as const;
   readonly model: string;
   private apiKey: string;
+  private baseUrl: string;
 
-  constructor(opts: { apiKey?: string; model?: string } = {}) {
+  constructor(opts: { apiKey?: string; model?: string; baseUrl?: string; allowInsecureTestTransport?: boolean } = {}) {
     this.apiKey = (opts.apiKey ?? process.env.GEMINI_API_KEY ?? '').trim();
     this.model = opts.model ?? process.env.GEMINI_MODEL ?? 'gemini-2.5-flash';
+    const rawBase = opts.baseUrl ?? process.env.GEMINI_BASE_URL ?? 'https://generativelanguage.googleapis.com';
+    this.baseUrl = resolveSecureBaseUrl(rawBase, opts.allowInsecureTestTransport === true);
   }
 
   isAvailable() {
@@ -186,7 +201,7 @@ export class GeminiLlmProposer implements LlmProposer {
   async propose(ctx: ProposerContext): Promise<ProposerResult> {
     if (!this.apiKey) throw new ProviderMissingKeyError('gemini', 'GEMINI_API_KEY');
     const t0 = performance.now();
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.model)}:generateContent?key=${encodeURIComponent(this.apiKey)}`;
+    const url = `${this.baseUrl}/v1beta/models/${encodeURIComponent(this.model)}:generateContent?key=${encodeURIComponent(this.apiKey)}`;
     const thinkingConfig = /^gemini-3/i.test(this.model)
       ? { thinkingLevel: 'minimal' }
       : /^gemini-2\.5/i.test(this.model)
@@ -194,6 +209,7 @@ export class GeminiLlmProposer implements LlmProposer {
         : undefined;
     const res = await fetch(url, {
       method: 'POST',
+      redirect: 'error',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
@@ -228,10 +244,13 @@ export class AnthropicLlmProposer implements LlmProposer {
   readonly modeLabel = 'CLOUD_ANTHROPIC' as const;
   readonly model: string;
   private apiKey: string;
+  private baseUrl: string;
 
-  constructor(opts: { apiKey?: string; model?: string } = {}) {
+  constructor(opts: { apiKey?: string; model?: string; baseUrl?: string; allowInsecureTestTransport?: boolean } = {}) {
     this.apiKey = (opts.apiKey ?? process.env.ANTHROPIC_API_KEY ?? '').trim();
     this.model = opts.model ?? process.env.ANTHROPIC_MODEL ?? 'claude-haiku-4-5-20251001';
+    const rawBase = opts.baseUrl ?? process.env.ANTHROPIC_BASE_URL ?? 'https://api.anthropic.com';
+    this.baseUrl = resolveSecureBaseUrl(rawBase, opts.allowInsecureTestTransport === true);
   }
 
   isAvailable() {
@@ -241,8 +260,9 @@ export class AnthropicLlmProposer implements LlmProposer {
   async propose(ctx: ProposerContext): Promise<ProposerResult> {
     if (!this.apiKey) throw new ProviderMissingKeyError('anthropic', 'ANTHROPIC_API_KEY');
     const t0 = performance.now();
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
+    const res = await fetch(`${this.baseUrl}/v1/messages`, {
       method: 'POST',
+      redirect: 'error',
       headers: {
         'Content-Type': 'application/json',
         'x-api-key': this.apiKey,
