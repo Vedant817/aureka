@@ -80,3 +80,11 @@ CodeRabbit: 0 findings. Gateway 22/22 and generated Jaccard checks pass. Four-gr
 ### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
 
 32 generated token sets at seed 0x620d14a3 cover reordering, duplicates, disjoint/partial overlap, plus Unicode normalization. Existing 60 normalisation inputs/0x517cc1b7, 152 kin/vocative checks/0x20261205 and 350 fuzz runs/0x51f0b12a pass. Jaccard operates on source-line tokens and can miss semantic paraphrase; generic allow-listed fixtures are not independent NLU evidence. No held-out acceptance claim changes.
+
+## Follow-up 3 / 0.2: frozen versus regression reporting
+
+CodeRabbit reviewed the first-run section utility and aggregate runner with no reporting findings. Unit test reads the actual immutable snapshots (including historical v3 schema), preserves 55/66 and p62/p63, and prints frozen first runs before a separately titled current regression section. No case expectations changed.
+
+### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
+
+This is evidence rendering, not NLU. No new language variants or accuracy score are claimed. The existing 350-run/0x51f0b12a invariant evidence remains distinct from first-run acceptance. p62 is explicitly an open v5 first-run miss; h04/h49 and p63 remain NEEDS VEDANT REVIEW.

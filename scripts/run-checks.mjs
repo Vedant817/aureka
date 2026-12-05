@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { printFirstRuns } from './first-run-summary.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const mode = process.argv[2] ?? 'verify';
@@ -16,6 +17,7 @@ if (!npmCli) throw new Error('Run through npm run verify or npm run test:gateway
 const npm = (name) => ({ name, args: [npmCli, 'run', name] });
 const checks = mode === 'gateway' ? gates : [npm('check:leakage'), npm('scan:secrets'), npm('typecheck'), npm('test'), npm('test:tooling'), ...gates, npm('build'), npm('test:e2e')];
 const results = [];
+printFirstRuns();
 for (const check of checks) {
   console.log(`\n>>> ${check.name}`);
   const run = spawnSync(process.execPath, check.args, { cwd: root, stdio: 'inherit' });
