@@ -64,3 +64,11 @@ CodeRabbit reviewed scripts/demo.mjs and its configuration test with no launcher
 ### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
 
 The launcher accepts configuration, not caller language, so generated linguistic examples are not applicable. No NLU code changed. Existing seeded gateway fuzz evidence remains 350 runs at seed=0x51f0b12a with zero invariant breaches; the documented 8/12 adversarial probe limitations remain. Windows launch and Edge browser acceptance were exercised; Linux notes describe supported commands, not a claimed Linux test run.
+
+## Continuation: architecture/claims audit and judge documentation
+
+CodeRabbit reviewed README, STATUS, DECISIONS-BUILD, ARCHITECTURE, DEMO-RUNBOOK, SUBMISSION-CHECKLIST and local audio-input schema documentation: 0 findings. Four continuation review runs totalled 3 valid findings (1 major, 2 minor), all fixed and locally checked; this total is separate from inherited historical review counts. The claims table explicitly marks turn-based cloud speech, BM25, local-file anchors, mocked transfers, missing encryption/OTel deployment and post-ASR spoken-secret detection limits. No policy or expected-output edits were made.
+
+### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
+
+Documentation does not establish model generalisation. It preserves the 55/66 v5 first run, labels all reused sets regression/dev, records the failed Gemini HTTP 429 attempt, and retains the earlier 4/12 adversarial misses. Existing generated counts/seeds remain 350/0x51f0b12a, 60/0x517cc1b7, 152/0x20261205 and 53/0x7a9b3c1d (the last explicitly post-hoc). It makes no new unseen pass or human speech claim.

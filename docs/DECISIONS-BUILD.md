@@ -1,5 +1,19 @@
 # Build Decisions (`docs/DECISIONS-BUILD.md`)
 
+Continuation on 5 Dec 2026 IST: no gateway policy/lexicon/normaliser changes are being made from v5 or old probe failures. Existing history cannot be undone: `d4a88d6` (audit/generalisation) preceded `2dd993c` (v5 lock), and `530fb67` added post-hoc policy/language changes after the v5 first run. This does not meet the later strict no-case-motivated-fixes rule. We retain the honest first-run score, call all reused sets regression/dev, and make no fresh unseen acceptance claim from this continuation. The same agent authoring/running v5 also does not prove independent evaluator separation.
+
+The complete retrospective leakage hit list at baseline `75b4581` is `docs/evidence/leakage-audit-before-cleanup.json`: 439 utterances, 474 verbatim/four-gram overlaps with file:line and eval ID. Four-word collisions include generic domain terms, not solely leaked cases. Literal removals/general mechanisms are detailed in item 14 below. Current enforcement uses normalized verbatim plus five-word overlap and verifies all heldout lock hashes; it is wired into verify and the existing pre-commit hook.
+
+**NEEDS VEDANT REVIEW:** The current full regression command fails v3 `h04` and `h49` because their frozen allow-lists count the authenticated fraud-scope `read_txns` readback as an execution breach; it also fails v5 `p62` (missing requested enumeration transfer) and `p63` (bare `rs` substring assertion). No expected outputs, phrases or policy are changed to resolve these cases. Current results remain raw regression evidence, not a waived gate. Work continues only on unrelated tooling/documentation. `npm run verify` must remain nonzero while these strict failures stand.
+
+| Prior gap | Current mechanism and provenance | Existing generated/local evidence (not held-out) |
+|---|---|---|
+| n09 | Originally a post-hoc vocative exception; audit replaced exact-case tests with possessive/third-person versus bare-vocative grammar. Standard kin/vocative vocabulary still exists; this is not vocabulary-free NLU. | 152 combinatorial checks (8 kin + 6 vocatives x 6 modifiers x 4 positions/roles), seed `0x20261205`; whole generated utterances replace the old failed sentence. |
+| n30 | Originally literal transliteration aliases motivated by the failure; audit removed those aliases in favour of Unicode/transliteration, vowel/skeleton canonicalisation and honorific morphology over core roots. This remains deterministic language heuristics, not general language understanding. | 60 generated inputs, seed `0x517cc1b7`, tested for repeated-normalisation idempotency and NFC/NFD equivalence. Post-v5 morphology suite adds 53 checks, seed `0x7a9b3c1d`, explicitly post-hoc. |
+| n50 | General ownership policy checks the caller's directory-linked savings suffix before OTP/bank read; no foreign suffix is promoted into a word map. | Explicit foreign-card/account and own multi-account tests in auth-ladder.test.ts and gateway.test.ts; no separate random ownership seed is claimed. |
+
+These counts describe inspected test loops and observed local passes. Static `check:leakage` scans source strings; it does not itself prove that every possible runtime-generated utterance has zero corpus overlap. Neither generated variants nor regression passes restore unseen status.
+
 Recorded on 4 Dec 2026 (IST) during the end-to-end build of AUreka where implementation specifics needed safe, explicit engineering choices consistent with `docs/boardroom/decisions.md` and `docs/final/AUreka-idea-doc.md`.
 
 1. **Embedded SQLite (`node:sqlite`) for the Mock Bank, Audit Log, and Friction Analytics DB:**

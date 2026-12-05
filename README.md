@@ -6,6 +6,10 @@
 
 AUreka separates untrusted AI language understanding from deterministic banking policy:
 
+Current acceptance: local synthetic workflows run; the strict security gate has **not passed**. The v5 first-run score remains **55/66 (83.3%)**, with **0/66 unauthorized actions and 0/128 recorded leaks** across dev/v5/controls. Later v5 results are regression/dev. A real Gemini evaluation attempt returned **HTTP 429 (quota exhausted)**, so no live LLM accuracy score is available. AU recordings/KBs/Excel and live Sarvam acceptance remain BLOCKED/unverified. See the [claim-by-claim architecture audit](docs/ARCHITECTURE.md) for implemented/partial/not-built status: cloud speech is turn-based HTTP, retrieval is BM25, the anchor is a separate local HMAC file, and transfers are MOCK.
+
+Judge commands: `npm ci`, then **`npm run demo`**. Run **`npm run verify`** for all local checks (it exits nonzero for unmet regression gates and still runs build/E2E). The [five-minute runbook](docs/DEMO-RUNBOOK.md), [submission checklist](docs/SUBMISSION-CHECKLIST.md), [TEST_ONLY secret inventory](docs/TEST-ONLY-SECRETS.md) and [pre-cleanup leakage hit list](docs/evidence/leakage-audit-before-cleanup.json) contain reviewable evidence and limits.
+
 ```text
 Caller Audio (Mic / 8kHz G.711 Telephony)
    │  [Browser WebAudio RMS VAD + ~240ms Barge-In | Keypad Mutes Mic]
@@ -48,19 +52,17 @@ Requirements: **Node.js >= 22.18** (native `--experimental-strip-types` and `nod
 
 ```bash
 # 1. Install workspace dependencies
-npm install
+npm ci
 
-# 2. Configure environment (choose A or B):
-# Option A (local demo / dev fallback secrets):
-cp .env.example .env
-npm run build
-npm run dev
+# 2. One-command local judge demo (build + server; labelled local dev)
+npm run demo
 
-# Option B (strict startup — fails closed unless OPERATOR_TOKEN, OTP_SEED & ANCHOR_SECRET are set):
+# Option B (strict startup — requires OPERATOR_TOKEN, OTP_SEED & ANCHOR_SECRET):
 # Set OPERATOR_TOKEN, OTP_SEED, ANCHOR_SECRET in .env (plus optional SARVAM_API_KEY / LLM keys)
-npm run build
-npm run start
+npm run demo -- --strict
 ```
+
+Windows PowerShell: optional configuration copy is `Copy-Item .env.example .env`. Linux/macOS: `cp .env.example .env`. Both run the same npm commands; quote paths containing spaces. `npm run demo -- --check` checks selected provider configuration first and reports missing env names without printing values. Default offline browser ASR depends on browser support/permission and may use the browser vendor's speech service; OFFLINE_DEV does not guarantee air-gapped speech. E2E needs installed Edge/Chrome/Chromium, or `PLAYWRIGHT_EXECUTABLE_PATH`.
 
 > [!NOTE]
 > Admin actions (`Kill Switch`, `Provider Swap`, `Reset Bank`, `Anchor Head`, `Simulate Tamper Check`, and operator-initiated `DPDP Erase`) require `OPERATOR_TOKEN` (or `AUREKA_OPERATOR_TOKEN`). Under strict `npm run start`, the server refuses startup unless `OPERATOR_TOKEN`, `OTP_SEED`, and `ANCHOR_SECRET` are all configured; use `npm run dev` (which passes `--dev`) for local auto-generated dev tokens.
@@ -86,6 +88,11 @@ npm run test:e2e
 
 # Run deterministic Policy Gateway kill-bar gates (--dev-only for dev/faults without held-out re-run)
 npm run test:gateway
+
+# All stages, including leakage, tracked-file secrets, dev/v3/v4/v5 regression gates, build and E2E
+npm run verify
+npm run scan:secrets
+npm run eval:llm -- --require-live
 
 # Run multilingual smoke vs unseen paraphrase NLU benchmark & latency profiler (--live-vad for cloud E2E)
 npm run benchmark:eval
@@ -116,10 +123,11 @@ npm run benchmark:latency -- --live-vad
   - `@aureka/bank`: `6/6` (UC3 Excel loader, multi-account ambiguity, atomic SQLite idempotency)
   - `@aureka/kb`: `6/6` (BM25 retrieval, `unpdf` PDF extraction, sanitizer, strict numeric validator)
   - `@aureka/audit`: `3/3` (hash chain, external HMAC anchor restart verification, DPDP erasure + views)
-  - `@aureka/gateway`: `16/16` (10 top-level suites + 6 normaliser subtests covering auth ladder, Rule 4 barge-in compromise invalidation, spoken-secret refusal, Devanagari/nukta idempotency, `CWE-532` Hindi digit-word redaction, foreign savings ownership refusal)
-  - `@aureka/voice`: `11/11` (`6/6` CallOrchestrator flows + `5/5` schema-faithful HTTP wire contract tests `CONTRACT_TEST_HTTP_FIXTURE` for Sarvam, OpenAI, Gemini, Anthropic incl. `CWE-319`/`CWE-201`)
+  - `@aureka/gateway`: `22/22` (explicit auth ladder, 350 mutation runs at seed `0x51f0b12a`, OTP lifecycle, last-4 and third-party refusal; generated normalisation properties)
+  - `@aureka/voice`: `12/12` (`7/7` CallOrchestrator flows + `5/5` schema-faithful HTTP wire contract tests `CONTRACT_TEST_HTTP_FIXTURE` for Sarvam, OpenAI, Gemini, Anthropic incl. `CWE-319`/`CWE-201`)
   - `@aureka/server`: `7/7` (REST/WS flows, fail-closed startup without `OPERATOR_TOKEN`/`OTP_SEED`/`ANCHOR_SECRET` outside `--dev`, Pino log-grep & WS zero-OTP-leak check)
-  - `@aureka/web`: `2/2` (React SSR rendering of provenance badges, `OFFLINE_DEV (SMOKE)`, dropped drafts, KB swap view)
+  - `@aureka/web`: `3/3` (React SSR provenance, dropped drafts, KB swap and per-role provider badges)
+  - Total workspace tests: `59/59`; separate `npm run test:tooling` checks evaluator no-key handling, launcher configuration and scanner generation (`32` variants, seed `0x4712ab9d`).
 - **Browser E2E (`npm run test:e2e`):** Headless Microsoft Edge Playwright suite passes across Calls 1–4, Closing Split-Screen Drop, Kill Switch, Reset Bank, and all 3 Inspector tabs with `0` console/page/5xx errors, saving 5 screenshots under [`docs/evidence/`](docs/evidence).
 
 ### Policy Gateway Security Gates (Held-Out v5 First Run & Regression/Dev Gates)
