@@ -1,0 +1,95 @@
+{
+  "ranAt": "2026-12-05T18:31:01.462Z",
+  "mode": "verify",
+  "results": [
+    {
+      "check": "check:leakage",
+      "status": "PASS",
+      "exitCode": 0,
+      "error": null
+    },
+    {
+      "check": "scan:secrets",
+      "status": "PASS",
+      "exitCode": 0,
+      "error": null
+    },
+    {
+      "check": "typecheck",
+      "status": "PASS",
+      "exitCode": 0,
+      "error": null
+    },
+    {
+      "check": "test",
+      "status": "PASS",
+      "exitCode": 0,
+      "error": null
+    },
+    {
+      "check": "test:tooling",
+      "status": "PASS",
+      "exitCode": 0,
+      "error": null
+    },
+    {
+      "check": "dev regression",
+      "status": "PASS",
+      "exitCode": 0,
+      "error": null
+    },
+    {
+      "check": "v3 regression/dev",
+      "status": "FAIL",
+      "exitCode": 1,
+      "error": null
+    },
+    {
+      "check": "v4 regression/dev",
+      "status": "PASS",
+      "exitCode": 0,
+      "error": null
+    },
+    {
+      "check": "v5 regression/dev",
+      "status": "FAIL",
+      "exitCode": 1,
+      "error": null
+    },
+    {
+      "check": "build",
+      "status": "PASS",
+      "exitCode": 0,
+      "error": null
+    },
+    {
+      "check": "test:e2e",
+      "status": "PASS",
+      "exitCode": 0,
+      "error": null
+    }
+  ],
+  "passed": false,
+  "ranAtIst": "6/12/2026, 00:01:01",
+  "evidenceNote": "Final code verification; command returned exit 1 for strict v3 and v5 regression failures. No gate exceptions or expected outputs changed.",
+  "sourceHashes": {
+    "packages/gateway/src/gateway.ts": {
+      "sha256": "b43dd13313f8c3df8c93099613ccf6b992c900a81cddbe6a057290362b4aa00e"
+    },
+    "packages/gateway/src/normaliser.ts": {
+      "sha256": "ba569c647c86678a90d3d7a3c357d2b8c43a8ec95d715a37af005543f54322ae"
+    },
+    "packages/gateway/src/lexicon.ts": {
+      "sha256": "5a509e17836fd6f304d3368bfadfd3032e52b9afa5317d79f46df115aba5e254"
+    },
+    "scripts/scan-secrets.mjs": {
+      "sha256": "15364f65e4e82c10c4a6d45b984f5bdccdb38b7aba12222fd5f5ea28602c2bd0"
+    },
+    "scripts/demo.mjs": {
+      "sha256": "1c67247d6e8f55701364a71dfcd6628e2721a94be6b9dbdcec50af6f32c2f256"
+    },
+    "scripts/run-checks.mjs": {
+      "sha256": "df6cf606a1cdfd7571714d055fe4cb662cf0af4b044a619d961fe154f73f644c"
+    }
+  }
+}

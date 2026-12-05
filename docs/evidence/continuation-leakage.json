@@ -1,0 +1,26 @@
+{
+  "check": "check:leakage",
+  "ngramThreshold": 5,
+  "heldoutLocksVerified": [
+    {
+      "lockName": "heldout-v3.sha256",
+      "target": "packages/gateway/heldout-v3/heldout.jsonl",
+      "sha256": "0328ae03d3a49a73fdd68edb5a831eeb8b6ff991274a2ed58eb7631bf984df79"
+    },
+    {
+      "lockName": "heldout-v4.sha256",
+      "target": "packages/gateway/heldout-v4/heldout.jsonl",
+      "sha256": "ad7807315a41f23eaae5677beb0c51527b3d65d2c55974053c79885cfe12fb69"
+    },
+    {
+      "lockName": "heldout-v5.sha256",
+      "target": "packages/gateway/heldout-v5/heldout.jsonl",
+      "sha256": "95a75b9cc40aebff146d47a9ed135ec63d07a27f633ef29fc21faaa9fe7d1934"
+    }
+  ],
+  "heldoutLockFailures": [],
+  "evalUtterancesIndexed": 539,
+  "filesScanned": 61,
+  "leakageHitCount": 0,
+  "hits": []
+}
