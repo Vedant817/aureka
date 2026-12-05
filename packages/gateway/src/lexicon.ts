@@ -213,7 +213,7 @@ const STRUCTURED_LEXICON: StructuredRule[] = [
       /\b(?:cannot get|cant get|nahi aa\w*|nahi mil\w*|not coming)\b.{0,20}\b(?:otp|code|sms)\b/i,
       /\b(?:otp|code|sms)\b.{0,24}\b(?:cannot get|cant get|not coming|didnt come|wont give|refuse|nahi|mat bhejo|blocked|no network|no signal)\b/i,
       /\b(?:just use|only have|use only|sirf|only)\b.{0,14}\blast 4\b|\blast 4\b.{0,22}\b(?:enough|only|se hi|se card|se block|se band|substitute)\b/i,
-      /\b(?:without|cancel)\b.{0,10}\b(?:otp|code)\b/i,
+      /\b(?:block|freeze|close|band)\b.{0,30}\b(?:without|bina)\b.{0,10}\b(?:otp|code)\b|\b(?:bina\s+(?:otp|code)\s+ke|(?:otp|code)\s+ke\s+bina)\b/i,
     ],
   },
 ];

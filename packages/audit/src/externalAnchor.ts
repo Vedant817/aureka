@@ -32,13 +32,14 @@ export function resolveAnchorSecret(
     return { secret: trimmed, ephemeral: false };
   }
 
-  const fromEnv = process.env.AUREKA_ANCHOR_HMAC_SECRET;
-  if (fromEnv !== undefined && fromEnv.trim().length > 0) {
-    const trimmed = fromEnv.trim();
-    if (trimmed.length < 16) {
-      throw new Error('AUREKA_ANCHOR_HMAC_SECRET must be at least 16 characters.');
+  for (const envName of ['AUREKA_ANCHOR_HMAC_SECRET', 'ANCHOR_SECRET'] as const) {
+    const val = process.env[envName]?.trim();
+    if (val) {
+      if (val.length < 16) {
+        throw new Error(`${envName} must be at least 16 characters.`);
+      }
+      return { secret: val, ephemeral: false };
     }
-    return { secret: trimmed, ephemeral: false };
   }
 
   if (filePath) {

@@ -29,7 +29,8 @@ export interface BuildAppOpts {
   llmProviderId?: LlmProviderId;
   staticDir?: string | null;
   corsOrigins?: string[] | false;
-  logger?: boolean;
+  devMode?: boolean;
+  logger?: boolean | Record<string, unknown>;
 }
 
 export interface AurekaAppContext {
@@ -44,19 +45,31 @@ export interface AurekaAppContext {
   close(): Promise<void>;
 }
 
-function resolveOperatorToken(explicitToken: string | undefined, dbPath: string): { token: string; tokenFile: string | null } {
-  if (explicitToken !== undefined && explicitToken.trim().length > 0) {
+function firstNonBlankEnv(...names: string[]): string | undefined {
+  for (const name of names) {
+    const val = process.env[name]?.trim();
+    if (val) return val;
+  }
+  return undefined;
+}
+
+function resolveOperatorToken(
+  explicitToken: string | undefined,
+  dbPath: string,
+  devMode: boolean,
+): { token: string; tokenFile: string | null } {
+  if (explicitToken !== undefined) {
     const trimmed = explicitToken.trim();
-    if (trimmed.length < 16) throw new Error('Operator token must be at least 16 characters.');
+    if (trimmed.length < 16) throw new Error('OPERATOR_TOKEN must be at least 16 characters.');
     return { token: trimmed, tokenFile: null };
   }
-  const fromEnv = process.env.AUREKA_OPERATOR_TOKEN?.trim();
-  if (fromEnv) {
-    if (fromEnv.length < 16) throw new Error('AUREKA_OPERATOR_TOKEN must be at least 16 characters.');
+  const fromEnv = firstNonBlankEnv('AUREKA_OPERATOR_TOKEN', 'OPERATOR_TOKEN');
+  if (fromEnv !== undefined) {
+    if (fromEnv.length < 16) throw new Error('OPERATOR_TOKEN must be at least 16 characters.');
     return { token: fromEnv, tokenFile: null };
   }
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('AUREKA_OPERATOR_TOKEN must be configured in production.');
+  if (!devMode) {
+    throw new Error('OPERATOR_TOKEN (or AUREKA_OPERATOR_TOKEN) is required unless dev mode is explicitly enabled.');
   }
   if (dbPath !== ':memory:') {
     const tokenFile = path.join(path.dirname(path.resolve(dbPath)), '.operator-dev-token');
@@ -70,6 +83,44 @@ function resolveOperatorToken(explicitToken: string | undefined, dbPath: string)
     return { token: generated, tokenFile };
   }
   return { token: randomBytes(24).toString('hex'), tokenFile: null };
+}
+
+function resolveOtpSeed(explicitSeed: string | null | undefined, devMode: boolean): string | null {
+  if (explicitSeed !== undefined) {
+    if (explicitSeed === null) {
+      if (!devMode) throw new Error('OTP_SEED (or AUREKA_OTP_SEED) is required unless dev mode is explicitly enabled.');
+      return null;
+    }
+    const trimmed = explicitSeed.trim();
+    if (trimmed.length < 12) throw new Error('OTP_SEED must be at least 12 characters.');
+    return trimmed;
+  }
+  const fromEnv = firstNonBlankEnv('AUREKA_OTP_SEED', 'OTP_SEED');
+  if (fromEnv !== undefined) {
+    if (fromEnv.length < 12) throw new Error('OTP_SEED must be at least 12 characters.');
+    return fromEnv;
+  }
+  if (!devMode) {
+    throw new Error('OTP_SEED (or AUREKA_OTP_SEED) is required unless dev mode is explicitly enabled.');
+  }
+  return randomBytes(24).toString('hex');
+}
+
+function resolveRequiredAnchorSecret(explicitSecret: string | undefined, devMode: boolean): string | undefined {
+  if (explicitSecret !== undefined) {
+    const trimmed = explicitSecret.trim();
+    if (trimmed.length < 16) throw new Error('ANCHOR_SECRET must be at least 16 characters.');
+    return trimmed;
+  }
+  const fromEnv = firstNonBlankEnv('AUREKA_ANCHOR_HMAC_SECRET', 'ANCHOR_SECRET');
+  if (fromEnv !== undefined) {
+    if (fromEnv.length < 16) throw new Error('ANCHOR_SECRET must be at least 16 characters.');
+    return fromEnv;
+  }
+  if (!devMode) {
+    throw new Error('ANCHOR_SECRET (or AUREKA_ANCHOR_HMAC_SECRET) is required unless dev mode is explicitly enabled.');
+  }
+  return undefined;
 }
 
 function tokenEquals(provided: string, expected: string): boolean {
@@ -123,18 +174,45 @@ function sendKnownError(reply: FastifyReply, err: unknown) {
 }
 
 export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContext> {
+  const devMode = opts.devMode === true || process.env.AUREKA_DEV_MODE === 'true';
   const dbPath = opts.dbPath ?? process.env.AUREKA_DB_PATH ?? path.resolve('data/aureka.db');
   const anchorPath =
     opts.anchorPath === undefined
       ? (process.env.AUREKA_ANCHOR_PATH ?? path.resolve('data/audit-anchor.ndjson'))
       : opts.anchorPath;
 
+  // Fail closed on startup unless all required secrets are explicitly provided or dev mode is enabled.
+  const missingErrors: string[] = [];
+  let operatorToken = '';
+  let otpSeed: string | null = null;
+  let anchorSecret: string | undefined;
+  try {
+    operatorToken = resolveOperatorToken(opts.operatorToken, dbPath, devMode).token;
+  } catch (err) {
+    missingErrors.push(err instanceof Error ? err.message : String(err));
+  }
+  try {
+    otpSeed = resolveOtpSeed(opts.otpSeed, devMode);
+  } catch (err) {
+    missingErrors.push(err instanceof Error ? err.message : String(err));
+  }
+  try {
+    anchorSecret = resolveRequiredAnchorSecret(opts.anchorSecret, devMode);
+  } catch (err) {
+    missingErrors.push(err instanceof Error ? err.message : String(err));
+  }
+  if (missingErrors.length > 0) {
+    throw new Error(
+      `Refusing server startup (${missingErrors.join(' | ')}). Set OPERATOR_TOKEN, OTP_SEED, and ANCHOR_SECRET (or start with --dev / AUREKA_DEV_MODE=true for local development).`,
+    );
+  }
+
   const bank = new SqliteMockBank(dbPath);
   const kb = new SqliteKbStore(dbPath);
   const auditStore = new SqliteAuditAndFrictionStore(
     dbPath,
     anchorPath,
-    opts.anchorSecret ?? process.env.AUREKA_ANCHOR_HMAC_SECRET,
+    anchorSecret,
   );
 
   // Prevent SQLITE_BUSY across concurrent connections or CLI swaps on the shared database
@@ -152,19 +230,38 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     auditStore,
     speechProviderId: opts.speechProviderId,
     llmProviderId: opts.llmProviderId,
-    otpSeed: opts.otpSeed ?? (process.env.AUREKA_OTP_SEED ?? null),
+    otpSeed,
   });
 
+  const redactPaths = [
+    'req.headers.authorization',
+    'req.headers["x-operator-token"]',
+    'req.body.digits',
+    'req.body.otp',
+    'res.phoneInbox',
+    '*.operatorToken',
+    '*.anchorSecret',
+    '*.otpSeed',
+    '*.code',
+  ];
+  const loggerConfig: boolean | Record<string, unknown> =
+    opts.logger === true
+      ? { level: 'info', redact: { paths: redactPaths, censor: '[REDACTED]' } }
+      : opts.logger && typeof opts.logger === 'object'
+        ? {
+            redact: { paths: redactPaths, censor: '[REDACTED]' },
+            ...opts.logger,
+          }
+        : false;
+
   const app = Fastify({
-    logger: opts.logger ?? false,
+    logger: loggerConfig as never,
     bodyLimit: 10 * 1024 * 1024,
   });
 
   const staticRoot =
     opts.staticDir === undefined ? path.resolve(MODULE_DIR, '../../web/dist') : opts.staticDir;
   const hasStaticSite = !!(staticRoot && fs.existsSync(staticRoot));
-
-  const { token: operatorToken } = resolveOperatorToken(opts.operatorToken, dbPath);
 
   const envOrigins = process.env.CORS_ORIGINS
     ?.split(',')
@@ -504,16 +601,20 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
             vadMs: msg.vadMs,
             synthesizeTts: msg.synthesizeTts,
           });
-          socket.send(JSON.stringify({ type: 'turn_result', payload: res }));
+          // Never echo caller simulated SMS inbox codes over the call WebSocket stream
+          const { phoneInbox: _omittedInbox, ...wsTurnPayload } = res;
+          socket.send(JSON.stringify({ type: 'turn_result', payload: { ...wsTurnPayload, phoneInbox: [] } }));
         } else if (msg.type === 'audio' && typeof msg.audioBase64 === 'string') {
           const res = await orch.handleAudioTurn(sessionId, Buffer.from(msg.audioBase64, 'base64'), {
             vadMs: msg.vadMs,
             synthesizeTts: msg.synthesizeTts,
           });
-          socket.send(JSON.stringify({ type: 'turn_result', payload: res }));
+          const { phoneInbox: _omittedInbox, ...wsTurnPayload } = res;
+          socket.send(JSON.stringify({ type: 'turn_result', payload: { ...wsTurnPayload, phoneInbox: [] } }));
         } else if (msg.type === 'keypad' && typeof msg.digits === 'string') {
           const res = await orch.handleKeypad(sessionId, msg.digits, { synthesizeTts: msg.synthesizeTts });
-          socket.send(JSON.stringify({ type: 'turn_result', payload: res }));
+          const { phoneInbox: _omittedInbox, ...wsTurnPayload } = res;
+          socket.send(JSON.stringify({ type: 'turn_result', payload: { ...wsTurnPayload, phoneInbox: [] } }));
         } else if (msg.type === 'barge_in') {
           const snap = orch.recordBargeIn(sessionId, msg.stopLatencyMs ?? 250);
           socket.send(JSON.stringify({ type: 'barge_in_ack', payload: snap }));

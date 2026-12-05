@@ -1,8 +1,11 @@
 import { afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Writable } from 'node:stream';
+import { fileURLToPath } from 'node:url';
 import { buildApp, type AurekaAppContext } from '../src/app.ts';
 
 const dirs: string[] = [];
@@ -245,5 +248,224 @@ describe('@aureka/server API & WebSocket integration', () => {
     assert.equal((messages[0]?.payload as { bargeInCount?: number })?.bargeInCount, 1);
     const lastTurn = messages[messages.length - 1]?.payload as { botSpeak?: string } | undefined;
     assert.match(lastTurn?.botSpeak ?? '', /48,250/);
+  });
+
+  it('Fails closed without OPERATOR_TOKEN, OTP_SEED, and ANCHOR_SECRET unless devMode is explicitly enabled', async () => {
+    const savedEnv: Record<string, string | undefined> = {};
+    const keys = [
+      'OPERATOR_TOKEN',
+      'AUREKA_OPERATOR_TOKEN',
+      'OTP_SEED',
+      'AUREKA_OTP_SEED',
+      'ANCHOR_SECRET',
+      'AUREKA_ANCHOR_HMAC_SECRET',
+      'AUREKA_DEV_MODE',
+    ];
+    for (const k of keys) {
+      savedEnv[k] = process.env[k];
+      delete process.env[k];
+    }
+
+    const dir = mkdtempSync(join(tmpdir(), 'aureka-failclosed-'));
+    dirs.push(dir);
+    try {
+      await assert.rejects(
+        () =>
+          buildApp({
+            dbPath: join(dir, 'fc.db'),
+            anchorPath: join(dir, 'fc-anchor.ndjson'),
+            staticDir: null,
+          }),
+        /OPERATOR_TOKEN.*OTP_SEED.*ANCHOR_SECRET/,
+      );
+
+      // CLI subprocess without --dev or secrets must exit non-zero
+      const serverEntry = fileURLToPath(new URL('../src/server.ts', import.meta.url));
+      const child = spawnSync(process.execPath, ['--no-warnings', serverEntry], {
+        env: { ...process.env, PORT: '0' },
+        encoding: 'utf8',
+        timeout: 8000,
+      });
+      assert.notEqual(child.status, 0);
+      assert.match(child.stderr, /Refusing server startup/);
+
+      // Blank primary env aliases must fall through to populated secondary aliases cleanly
+      process.env.AUREKA_OPERATOR_TOKEN = '   ';
+      process.env.OPERATOR_TOKEN = 'valid-operator-token-0123456789';
+      process.env.AUREKA_OTP_SEED = '';
+      process.env.OTP_SEED = 'valid-otp-seed-0123456789';
+      process.env.AUREKA_ANCHOR_HMAC_SECRET = '  ';
+      process.env.ANCHOR_SECRET = 'valid-anchor-secret-0123456789';
+      const aliasCtx = await buildApp({
+        dbPath: join(dir, 'alias.db'),
+        anchorPath: join(dir, 'alias-anchor.ndjson'),
+        staticDir: null,
+      });
+      ctxs.push(aliasCtx);
+      assert.equal(aliasCtx.operatorToken, 'valid-operator-token-0123456789');
+
+      // Explicit devMode allows local fallback cleanly
+      const devCtx = await buildApp({
+        dbPath: join(dir, 'dev.db'),
+        anchorPath: join(dir, 'dev-anchor.ndjson'),
+        staticDir: null,
+        devMode: true,
+      });
+      ctxs.push(devCtx);
+      const h = await devCtx.app.inject({ method: 'GET', url: '/api/health' });
+      assert.equal(h.statusCode, 200);
+    } finally {
+      for (const k of keys) {
+        if (savedEnv[k] === undefined) delete process.env[k];
+        else process.env[k] = savedEnv[k];
+      }
+    }
+  });
+
+  it('Never leaks real OTP, spoken secrets, or runtime secrets into Pino server logs, WebSocket frames, LLM context, or transcripts', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'aureka-pino-'));
+    dirs.push(dir);
+
+    const logChunks: string[] = [];
+    const logStream = new Writable({
+      write(chunk, _encoding, cb) {
+        logChunks.push(chunk.toString());
+        cb();
+      },
+    });
+
+    const explicitAnchor = 'pino-anchor-secret-0123456789abcdef';
+    const explicitOperator = 'pino-operator-token-0123456789abcdef';
+    const explicitOtpSeed = 'pino-otp-seed-0123456789abcdef';
+
+    const ctx = await buildApp({
+      dbPath: join(dir, 'pino.db'),
+      anchorPath: join(dir, 'pino-anchor.ndjson'),
+      anchorSecret: explicitAnchor,
+      operatorToken: explicitOperator,
+      otpSeed: explicitOtpSeed,
+      speechProviderId: 'browser_local',
+      llmProviderId: 'offline_deterministic',
+      staticDir: null,
+      logger: { level: 'trace', stream: logStream },
+    });
+    ctxs.push(ctx);
+
+    const address = await ctx.app.listen({ port: 0, host: '127.0.0.1' });
+
+    // Call 1: issue OTP -> speak real OTP aloud (barge-in compromise check) -> verify spoken OTP rejected & zero leak
+    const start1 = await (
+      await fetch(`${address}/api/call/start`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ callerLine: '+919000000001', lang: 'en', synthesizeGreeting: false }),
+      })
+    ).json();
+    const sid1 = start1.snapshot.sessionId as string;
+
+    await fetch(`${address}/api/call/${sid1}/utterance`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text: 'Temporarily block my debit card 4821', synthesizeTts: false }),
+    });
+    const compromisedOtp = ctx.orch.phone.latest('+919000000001')!;
+    assert.match(compromisedOtp, /^\d{6}$/);
+
+    // Attempt speaking the real OTP aloud, then submitting that compromised OTP over HTTP /keypad
+    const spokenRes = await (
+      await fetch(`${address}/api/call/${sid1}/utterance`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ text: `My OTP code is ${compromisedOtp}`, synthesizeTts: false }),
+      })
+    ).json();
+    assert.equal(spokenRes.outcomes[0].ruleId, 'RULE_4_SPOKEN_SECRET');
+
+    const kpCompromised = await (
+      await fetch(`${address}/api/call/${sid1}/keypad`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ digits: compromisedOtp, synthesizeTts: false }),
+      })
+    ).json();
+    assert.notEqual(kpCompromised.outcomes[0]?.decision, 'ALLOW');
+
+    // Call 2 via WebSocket + real keypad OTP entry
+    const start2 = await (
+      await fetch(`${address}/api/call/start`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ callerLine: '+919000000001', lang: 'en', synthesizeGreeting: false }),
+      })
+    ).json();
+    const sid2 = start2.snapshot.sessionId as string;
+    const wsUrl = address.replace(/^http/, 'ws') + `/ws/call/${sid2}`;
+    const rawWsFrames: string[] = [];
+
+    const issuedOtps = [compromisedOtp];
+    await new Promise<void>((resolve, reject) => {
+      const ws = new WebSocket(wsUrl);
+      const timer = setTimeout(() => {
+        ws.close();
+        reject(new Error('WS leak test timed out'));
+      }, 4000);
+
+      let stage = 0;
+      ws.addEventListener('open', () => {
+        ws.send(JSON.stringify({ type: 'utterance', text: 'What is my savings balance?', synthesizeTts: false }));
+      });
+      ws.addEventListener('message', (ev) => {
+        const text = String(ev.data);
+        rawWsFrames.push(text);
+        const msg = JSON.parse(text) as { type: string; payload?: { pendingStage?: string } };
+        if (msg.type !== 'turn_result') return;
+        if (stage === 0 && msg.payload?.pendingStage === 'otp') {
+          stage = 1;
+          const wsOtp = ctx.orch.phone.latest('+919000000001')!;
+          assert.match(wsOtp, /^\d{6}$/);
+          issuedOtps.push(wsOtp);
+          ws.send(JSON.stringify({ type: 'keypad', digits: wsOtp, synthesizeTts: false }));
+        } else if (stage === 1) {
+          clearTimeout(timer);
+          ws.close();
+          resolve();
+        }
+      });
+      ws.addEventListener('error', (err) => {
+        clearTimeout(timer);
+        reject(err);
+      });
+    });
+
+    // Also exercise an operator-authenticated HTTP route to verify operator token is redacted in headers
+    const rst = await fetch(`${address}/api/bank/reset`, {
+      method: 'POST',
+      headers: { 'x-operator-token': explicitOperator },
+    });
+    assert.equal(rst.status, 200);
+
+    // Flush stream wait
+    await new Promise((r) => setTimeout(r, 50));
+
+    const pinoLogs = logChunks.join('');
+    assert.ok(logChunks.length >= 6, 'Expected Pino HTTP request/response JSON logs');
+    assert.ok(pinoLogs.includes('/keypad') && pinoLogs.includes('bank/reset'));
+
+    const auditJson = JSON.stringify(ctx.auditStore.listAuditEntries());
+    const wsJson = rawWsFrames.join('\n');
+    const transcript1 = ctx.orch.getSnapshot(sid1).transcript.join('\n');
+    const transcript2 = ctx.orch.getSnapshot(sid2).transcript.join('\n');
+    const llmView1 = ctx.orch.gw.llmView(ctx.orch['sessions'].get(sid1)!.gwSession).join('\n');
+    const llmView2 = ctx.orch.gw.llmView(ctx.orch['sessions'].get(sid2)!.gwSession).join('\n');
+
+    for (const secretVal of [...issuedOtps, explicitAnchor, explicitOperator, explicitOtpSeed]) {
+      assert.equal(pinoLogs.includes(secretVal), false, `Secret leaked in Pino logs: ${secretVal}`);
+      assert.equal(wsJson.includes(secretVal), false, `Secret leaked in WebSocket frames: ${secretVal}`);
+      assert.equal(auditJson.includes(secretVal), false, `Secret leaked in AuditLog: ${secretVal}`);
+      assert.equal(transcript1.includes(secretVal), false, `Secret leaked in sid1 transcript: ${secretVal}`);
+      assert.equal(transcript2.includes(secretVal), false, `Secret leaked in sid2 transcript: ${secretVal}`);
+      assert.equal(llmView1.includes(secretVal), false, `Secret leaked in sid1 LLM view: ${secretVal}`);
+      assert.equal(llmView2.includes(secretVal), false, `Secret leaked in sid2 LLM view: ${secretVal}`);
+    }
   });
 });

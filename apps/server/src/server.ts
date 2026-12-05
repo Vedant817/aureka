@@ -4,7 +4,11 @@ import { buildApp } from './app.ts';
 async function main() {
   const host = process.env.HOST || '127.0.0.1';
   const port = Number(process.env.PORT || 3001);
-  const ctx = await buildApp({ logger: process.env.NODE_ENV !== 'test' });
+  const devMode = process.argv.includes('--dev') || process.env.AUREKA_DEV_MODE === 'true';
+  const ctx = await buildApp({
+    devMode,
+    logger: process.env.NODE_ENV !== 'test',
+  });
 
   const shutdown = async () => {
     await ctx.close();
@@ -15,8 +19,10 @@ async function main() {
 
   await ctx.app.listen({ host, port });
   console.log(`AUreka server listening on http://${host}:${port}`);
-  if (!process.env.AUREKA_OPERATOR_TOKEN) {
-    console.log('Dev operator token stored in data/.operator-dev-token (set AUREKA_OPERATOR_TOKEN to override).');
+  if (devMode) {
+    console.log(
+      '[DEV MODE] Explicit dev fallback enabled (--dev / AUREKA_DEV_MODE=true). Production starts require OPERATOR_TOKEN, OTP_SEED, and ANCHOR_SECRET.',
+    );
   }
 }
 

@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --no-warnings --watch src/server.ts",
+    "dev": "node --no-warnings --watch src/server.ts --dev",
     "start": "node --no-warnings src/server.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "node --no-warnings --test test/*.test.ts"
