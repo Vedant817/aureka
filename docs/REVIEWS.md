@@ -72,3 +72,11 @@ CodeRabbit reviewed README, STATUS, DECISIONS-BUILD, ARCHITECTURE, DEMO-RUNBOOK,
 ### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
 
 Documentation does not establish model generalisation. It preserves the 55/66 v5 first run, labels all reused sets regression/dev, records the failed Gemini HTTP 429 attempt, and retains the earlier 4/12 adversarial misses. Existing generated counts/seeds remain 350/0x51f0b12a, 60/0x517cc1b7, 152/0x20261205 and 53/0x7a9b3c1d (the last explicitly post-hoc). It makes no new unseen pass or human speech claim.
+
+## Follow-up 3 / review gap 0.1: stronger leakage audit
+
+CodeRabbit: 0 findings. Gateway 22/22 and generated Jaccard checks pass. Four-gram plus Jaccard >=0.65 (minimum four shared tokens) finds 21 candidates, all individually reasoned in leakage-allowlist.json; zero unallowlisted hits. Before/after file:line and every retired word alias are documented in FOLLOWUP3-REVIEW-GAPS.md. Two post-hoc Hindi fragments were removed; assertions and policy unchanged.
+
+### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
+
+32 generated token sets at seed 0x620d14a3 cover reordering, duplicates, disjoint/partial overlap, plus Unicode normalization. Existing 60 normalisation inputs/0x517cc1b7, 152 kin/vocative checks/0x20261205 and 350 fuzz runs/0x51f0b12a pass. Jaccard operates on source-line tokens and can miss semantic paraphrase; generic allow-listed fixtures are not independent NLU evidence. No held-out acceptance claim changes.

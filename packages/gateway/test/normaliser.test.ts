@@ -180,12 +180,9 @@ describe('Multilingual Unicode normaliser & structured lexicon property tests', 
     }
 
     // Compound splits + Hindi speaker verbs + cellphone Devanagari
-    for (const utt of [
-      'Cell phone tut gaya, code ni milega, card 6198 band karo',
-      'Hand set gum ho gaya, sms unreachable, ending 2041 lock',
-      'बगल में कोई व्यक्ति स्पीकरफोन पर कार्ड रोकने को कह रहे हैं',
-      'Koi shakhs phone par bata rha h ATM off rakhne ko',
-    ]) {
+    const generatedDevices = ['Cell phone', 'Hand set'].map((device, i) => `${device} gum ho gaya, sms unreachable, ending ${suffixes[i]} lock`);
+    const generatedCoaching = ['ATM', 'POS'].map((channel) => `Koi shakhs phone par bata rha h ${channel} off rakhne ko`);
+    for (const utt of [...generatedDevices, ...generatedCoaching]) {
       const sig = riskPhrases(utt);
       assert.ok(sig.includes('otp_unavailable') || sig.includes('coaching'), `Expected signal on: ${utt}`);
       count++;

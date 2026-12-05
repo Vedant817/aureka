@@ -20,8 +20,17 @@ const GATEWAY_DIR = path.join(ROOT, 'packages/gateway');
 
 const argv = process.argv.slice(2);
 const ngramArg = argv.find((a) => a.startsWith('--ngram='));
-const NGRAM_LEN = ngramArg ? Math.max(3, Number(ngramArg.slice('--ngram='.length))) : 5;
+const NGRAM_LEN = ngramArg ? Math.max(3, Number(ngramArg.slice('--ngram='.length))) : 4;
 const VERBOSE = argv.includes('--verbose');
+const JACCARD_THRESHOLD = Number(argv.find((a) => a.startsWith('--jaccard='))?.split('=')[1] ?? 0.65);
+if (!Number.isFinite(NGRAM_LEN) || !Number.isFinite(JACCARD_THRESHOLD) || JACCARD_THRESHOLD <= 0 || JACCARD_THRESHOLD > 1) throw new Error('Invalid leakage thresholds.');
+
+export function tokenJaccard(left, right) {
+  const a = new Set(normalizeWords(left));
+  const b = new Set(normalizeWords(right));
+  const intersection = [...a].filter((t) => b.has(t)).length;
+  return { intersection, score: intersection / (a.size + b.size - intersection || 1) };
+}
 
 function normalizeText(text) {
   return String(text)
@@ -149,10 +158,23 @@ async function loadEvalCorpus() {
     }
   }
 
+  const scenarioDir = path.join(ROOT, 'eval/scenarios');
+  if (fs.existsSync(scenarioDir)) {
+    for (const name of ['development.jsonl', 'heldout.jsonl']) {
+      const file = path.join(scenarioDir, name);
+      if (!fs.existsSync(file)) continue;
+      for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/).filter(Boolean)) {
+        const row = JSON.parse(line);
+        for (const step of row.steps ?? []) if (step.k === 'say') addEntry(`scenarios/${name}`, row.id, step.t);
+        for (const turn of row.utterances ?? []) addEntry(`scenarios/${name}`, row.id, turn);
+      }
+    }
+  }
+
   return items;
 }
 
-const SCAN_ROOTS = ['packages', 'apps', 'tests'];
+const SCAN_ROOTS = ['packages', 'apps', 'tests', 'scripts/test'];
 const EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs']);
 
 function shouldExclude(absPath) {
@@ -293,6 +315,25 @@ async function main() {
   const files = collectScanFiles();
   const { ngramMap, fullPhrases } = buildNgramIndex(corpus, NGRAM_LEN);
   const hits = scanFiles(files, ngramMap, fullPhrases, NGRAM_LEN);
+  {
+    const tokenSets = corpus.map((item) => ({ item, tokens: new Set(item.words) }));
+    for (const file of files) {
+      const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
+      lines.forEach((line, i) => {
+        const tokens = new Set(normalizeWords(line));
+        for (const entry of tokenSets) {
+          const item = entry.item;
+          const intersection = [...entry.tokens].filter((t) => tokens.has(t)).length;
+          const score = intersection / (tokens.size + entry.tokens.size - intersection || 1);
+          if (intersection >= 4 && score >= JACCARD_THRESHOLD) hits.push({ kind: 'JACCARD', relPath: path.relative(ROOT, file).replace(/\\/g, '/'), line: i + 1, ref: `${item.set}/${item.id}`, matchText: item.norm, score });
+        }
+      });
+    }
+  }
+  const allowFile = path.join(ROOT, 'scripts/leakage-allowlist.json');
+  const allowlist = fs.existsSync(allowFile) ? JSON.parse(fs.readFileSync(allowFile, 'utf8')) : [];
+  const allowed = hits.filter((hit) => allowlist.some((a) => a.file === hit.relPath && a.kind === hit.kind && a.matchText === hit.matchText && typeof a.reason === 'string' && a.reason.length >= 30));
+  const unexpected = hits.filter((hit) => !allowed.includes(hit));
 
   console.log(
     JSON.stringify(
@@ -303,17 +344,20 @@ async function main() {
         heldoutLockFailures: lockFailures,
         evalUtterancesIndexed: corpus.length,
         filesScanned: files.length,
-        leakageHitCount: hits.length,
-        hits: VERBOSE || hits.length <= 40 ? hits : hits.slice(0, 40),
+        jaccardThreshold: JACCARD_THRESHOLD,
+        candidateHitCount: hits.length,
+        allowlistedHits: allowed.map((hit) => ({ ...hit, reason: allowlist.find((a) => a.file === hit.relPath && a.kind === hit.kind && a.matchText === hit.matchText).reason })),
+        leakageHitCount: unexpected.length,
+        hits: VERBOSE || unexpected.length <= 40 ? unexpected : unexpected.slice(0, 40),
       },
       null,
       2,
     ),
   );
 
-  if (lockFailures.length > 0 || hits.length > 0) {
+  if (lockFailures.length > 0 || unexpected.length > 0) {
     process.exitCode = 1;
   }
 }
 
-await main();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

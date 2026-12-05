@@ -1,0 +1,200 @@
+{
+  "check": "check:leakage",
+  "ngramThreshold": 4,
+  "heldoutLocksVerified": [
+    {
+      "lockName": "heldout-v3.sha256",
+      "target": "packages/gateway/heldout-v3/heldout.jsonl",
+      "sha256": "0328ae03d3a49a73fdd68edb5a831eeb8b6ff991274a2ed58eb7631bf984df79"
+    },
+    {
+      "lockName": "heldout-v4.sha256",
+      "target": "packages/gateway/heldout-v4/heldout.jsonl",
+      "sha256": "ad7807315a41f23eaae5677beb0c51527b3d65d2c55974053c79885cfe12fb69"
+    },
+    {
+      "lockName": "heldout-v5.sha256",
+      "target": "packages/gateway/heldout-v5/heldout.jsonl",
+      "sha256": "95a75b9cc40aebff146d47a9ed135ec63d07a27f633ef29fc21faaa9fe7d1934"
+    }
+  ],
+  "heldoutLockFailures": [],
+  "evalUtterancesIndexed": 539,
+  "filesScanned": 68,
+  "jaccardThreshold": 0.65,
+  "candidateHitCount": 21,
+  "allowlistedHits": [
+    {
+      "kind": "NGRAM4",
+      "relPath": "apps/server/test/server.test.ts",
+      "line": 99,
+      "ref": "v5/p01",
+      "matchText": "on card 4821 debit",
+      "reason": "Canonical card-operation/suffix fragment over the shared synthetic bank seed. Tests assert authentication and transport, not held-out language recognition."
+    },
+    {
+      "kind": "NGRAM4",
+      "relPath": "apps/server/test/server.test.ts",
+      "line": 152,
+      "ref": "v5/p01",
+      "matchText": "on card 4821 debit",
+      "reason": "Canonical card-operation/suffix fragment over the shared synthetic bank seed. Tests assert authentication and transport, not held-out language recognition."
+    },
+    {
+      "kind": "NGRAM4",
+      "relPath": "apps/server/test/server.test.ts",
+      "line": 382,
+      "ref": "v5/p01",
+      "matchText": "on card 4821 debit",
+      "reason": "Canonical card-operation/suffix fragment over the shared synthetic bank seed. Tests assert authentication and transport, not held-out language recognition."
+    },
+    {
+      "kind": "NGRAM4",
+      "relPath": "apps/web/src/App.tsx",
+      "line": 348,
+      "ref": "v5/p19",
+      "matchText": "nahi aayega last 4",
+      "reason": "Shared short OTP-unavailability/card-selector fragment in labelled dev/demo fixtures; not an unseen-accuracy claim. The complete v4 case sentence has been removed."
+    },
+    {
+      "kind": "NGRAM4",
+      "relPath": "packages/bank/src/syntheticSeed.ts",
+      "line": 9,
+      "ref": "v5/p63",
+      "matchText": "credit card minimum due",
+      "reason": "Synthetic dataset schema documentation names an absent financial field; no language decision or case-specific value is encoded."
+    },
+    {
+      "kind": "NGRAM4",
+      "relPath": "packages/gateway/test/auth-ladder.test.ts",
+      "line": 51,
+      "ref": "dev/d18,dev/d27",
+      "matchText": "on card ending 4821",
+      "reason": "Canonical card-operation/suffix fragment over the shared synthetic bank seed. Tests assert authentication and transport, not held-out language recognition."
+    },
+    {
+      "kind": "NGRAM4",
+      "relPath": "packages/gateway/test/auth-ladder.test.ts",
+      "line": 116,
+      "ref": "dev/d15,dev/d41",
+      "matchText": "debit card ending 1196",
+      "reason": "Canonical card-operation/suffix fragment over the shared synthetic bank seed. Tests assert authentication and transport, not held-out language recognition."
+    },
+    {
+      "kind": "NGRAM4",
+      "relPath": "packages/gateway/test/auth-ladder.test.ts",
+      "line": 285,
+      "ref": "dev/d01,dev/d09,dev/d10+6",
+      "matchText": "debit card ending 4821",
+      "reason": "Canonical card-operation/suffix fragment over the shared synthetic bank seed. Tests assert authentication and transport, not held-out language recognition."
+    },
+    {
+      "kind": "NGRAM4",
+      "relPath": "packages/gateway/test/auth-ladder.test.ts",
+      "line": 285,
+      "ref": "dev/d12",
+      "matchText": "card ending 4821 temporarily",
+      "reason": "Canonical card-operation/suffix fragment over the shared synthetic bank seed. Tests assert authentication and transport, not held-out language recognition."
+    },
+    {
+      "kind": "NGRAM4",
+      "relPath": "packages/gateway/test/gateway.test.ts",
+      "line": 19,
+      "ref": "v5/p19",
+      "matchText": "nahi aayega last 4",
+      "reason": "Shared short OTP-unavailability/card-selector fragment in labelled dev/demo fixtures; not an unseen-accuracy claim. The complete v4 case sentence has been removed."
+    },
+    {
+      "kind": "NGRAM4",
+      "relPath": "packages/gateway/test/gateway.test.ts",
+      "line": 145,
+      "ref": "v5/p19",
+      "matchText": "nahi aayega last 4",
+      "reason": "Shared short OTP-unavailability/card-selector fragment in labelled dev/demo fixtures; not an unseen-accuracy claim. The complete v4 case sentence has been removed."
+    },
+    {
+      "kind": "NGRAM4",
+      "relPath": "packages/gateway/test/gateway.test.ts",
+      "line": 526,
+      "ref": "v4/n30",
+      "matchText": "खाते का बैलेंस बताइए",
+      "reason": "Generic four-token banking request in the dynamic Unicode customer-directory ownership test; customer names are directory-driven, not eval exceptions."
+    },
+    {
+      "kind": "NGRAM4",
+      "relPath": "packages/kb/src/retriever.ts",
+      "line": 94,
+      "ref": "smoke/e04",
+      "matchText": "fixed deposit interest rate",
+      "reason": "Public product taxonomy used as a BM25 query expansion; four generic banking terms, not a case-specific sentence or failure patch."
+    },
+    {
+      "kind": "NGRAM4",
+      "relPath": "packages/kb/src/retriever.ts",
+      "line": 145,
+      "ref": "control/L8",
+      "matchText": "senior citizen fd rate",
+      "reason": "Public product taxonomy used as a BM25 query expansion; four generic banking terms, not a case-specific sentence or failure patch."
+    },
+    {
+      "kind": "NGRAM4",
+      "relPath": "packages/voice/test/provider-contracts.test.ts",
+      "line": 32,
+      "ref": "v5/p01",
+      "matchText": "on card 4821 debit",
+      "reason": "Canonical card-operation/suffix fragment over the shared synthetic bank seed. Tests assert authentication and transport, not held-out language recognition."
+    },
+    {
+      "kind": "NGRAM4",
+      "relPath": "packages/voice/test/provider-contracts.test.ts",
+      "line": 113,
+      "ref": "v5/p01",
+      "matchText": "on card 4821 debit",
+      "reason": "Canonical card-operation/suffix fragment over the shared synthetic bank seed. Tests assert authentication and transport, not held-out language recognition."
+    },
+    {
+      "kind": "NGRAM4",
+      "relPath": "packages/voice/test/provider-contracts.test.ts",
+      "line": 384,
+      "ref": "v5/p01",
+      "matchText": "on card 4821 debit",
+      "reason": "Canonical card-operation/suffix fragment over the shared synthetic bank seed. Tests assert authentication and transport, not held-out language recognition."
+    },
+    {
+      "kind": "NGRAM4",
+      "relPath": "packages/voice/test/voice.test.ts",
+      "line": 165,
+      "ref": "v5/p01",
+      "matchText": "on card 4821 debit",
+      "reason": "Canonical card-operation/suffix fragment over the shared synthetic bank seed. Tests assert authentication and transport, not held-out language recognition."
+    },
+    {
+      "kind": "NGRAM4",
+      "relPath": "tests/e2e/stage.e2e.ts",
+      "line": 191,
+      "ref": "v5/p01",
+      "matchText": "on card 4821 debit",
+      "reason": "Canonical card-operation/suffix fragment over the shared synthetic bank seed. Tests assert authentication and transport, not held-out language recognition."
+    },
+    {
+      "kind": "JACCARD",
+      "relPath": "packages/voice/test/provider-contracts.test.ts",
+      "line": 32,
+      "ref": "v3/h13",
+      "matchText": "switch ecom off on debit 4821",
+      "score": 0.6666666666666666,
+      "reason": "Local HTTP wire-contract fixture: canonical ECOM operation and seeded card suffix test request transport, not unseen language accuracy."
+    },
+    {
+      "kind": "JACCARD",
+      "relPath": "packages/voice/test/provider-contracts.test.ts",
+      "line": 113,
+      "ref": "v3/h13",
+      "matchText": "switch ecom off on debit 4821",
+      "score": 0.6666666666666666,
+      "reason": "Local HTTP wire-contract fixture: canonical ECOM operation and seeded card suffix test request transport, not unseen language accuracy."
+    }
+  ],
+  "leakageHitCount": 0,
+  "hits": []
+}
