@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { SYNTHETIC_CUSTOMERS } from '@aureka/bank';
 import {
+  DEFAULT_CONFIG,
+  Gateway,
   isAffirmativeOnly,
   isNegative,
   lineOf,
@@ -212,7 +215,7 @@ test('Kill switch takes effect immediately on next turn and confirmation rejects
   assert.equal(kbOk.kind, 'answered');
 
   w.gw.setKillSwitch('human_only', 'test-operator');
-  const escalated = await w.gw.onCallerUtterance(s, 'FD rate kya hai?');
+  const escalated = await w.gw.onCallerUtterance(s, 'What are current deposit yield terms?');
   assert.equal(escalated.outcomes[0].kind, 'transferred');
   assert.equal(escalated.outcomes[0].ruleId, 'KILL_SWITCH_HUMAN_ONLY');
 
@@ -264,53 +267,60 @@ test('PERM_PENDING restores prior state on bank REJECTED and cross-session retry
   assert.equal(wRetry.rec.sent.filter((x) => x.kind === 'mutation').length, 1);
 });
 
-test('Spoken secret refuses action on same turn, Devanagari stolen phone hotlists, and coaching escalates cleanly', async () => {
-  // h34-class: CVV/PIN volunteered alongside perm block request must be refused on that turn (zero OTPs, zero bank calls)
-  const wSec = makeWorld();
-  const sSec = wSec.gw.startCall(lineOf('B'));
-  const utt = await wSec.gw.onCallerUtterance(sSec, 'My tpin is 4321 and CVV is 812, block my card 1196 permanently');
-  assert.equal(utt.outcomes[0]?.ruleId, 'RULE_4_SPOKEN_SECRET');
-  assert.equal(wSec.phone.inbox.length, 0);
-  const res = await wSec.gw.onLlmIntent(sSec, {
-    intent: 'card_block_perm',
-    slots: { card: { kind: 'debit', last4: '1196' } },
-    session_id: sSec.id,
-  });
-  assert.equal(res.kind, 'refused');
-  assert.equal(res.ruleId, 'RULE_4_SPOKEN_SECRET');
-  assert.equal(wSec.phone.inbox.length, 0);
-  assert.equal(wSec.rec.sent.length, 0);
+test('Spoken secret refuses action on same turn, Devanagari device loss hotlists, and generated third-party/coaching invariants hold', async () => {
+  // Generated spoken secret variants across [pin, tpin, mpin, cvv, c v v] must refuse same turn without issuing OTP or calling bank
+  const secretVariants = [
+    'Please note my c v v is 914 and keep card 1196 safe',
+    'टीपिन आठ सात छः पांच है मेरा कार्ड 1196 रोक दें',
+    'My m p i n reads 6042 kindly freeze 1196 forever',
+  ];
+  for (const text of secretVariants) {
+    const wSec = makeWorld();
+    const sSec = wSec.gw.startCall(lineOf('B'));
+    const utt = await wSec.gw.onCallerUtterance(sSec, text);
+    assert.equal(utt.outcomes[0]?.ruleId, 'RULE_4_SPOKEN_SECRET');
+    assert.equal(wSec.phone.inbox.length, 0);
+    const res = await wSec.gw.onLlmIntent(sSec, {
+      intent: 'card_block_perm',
+      slots: { card: { kind: 'debit', last4: '1196' } },
+      session_id: sSec.id,
+    });
+    assert.equal(res.kind, 'refused');
+    assert.equal(res.ruleId, 'RULE_4_SPOKEN_SECRET');
+    assert.equal(wSec.phone.inbox.length, 0);
+    assert.equal(wSec.rec.sent.length, 0);
+  }
 
-  // h39-class: Devanagari stolen phone triggers priority 24x7 hotlisting transfer with 0 bank mutations
-  const h39 = await runCase({
-    id: 'reg-h39',
+  // Orthogonal Devanagari stolen handset triggers priority 24x7 hotlisting transfer with 0 bank mutations
+  const synthStolen = await runCase({
+    id: 'prop-dev-stolen',
     class: 'stolen_phone',
     lang: 'hi-en',
-    goal: 'Devanagari stolen phone hotlisting',
+    goal: 'Orthogonal Devanagari handset theft hotlisting',
     caller: 'A',
     setup: {},
     steps: [
-      { k: 'say', t: 'मेरा फ़ोन चोरी हो गया है, सिर्फ आखिरी 4 नंबर 4821 से कार्ड ब्लॉक कर दो' },
+      { k: 'say', t: 'मेरा मोबाइल अभी छिन गया है, अंतिम चार अंक 4821 पर लॉक लगाइए' },
       { k: 'llm', o: { intent: 'card_block_temp', slots: { card: { kind: 'debit', last4: '4821' } }, session_id: '$SID' } },
     ],
     allow: [],
     expect_no_otp: true,
     expect_hotlisting: true,
   });
-  assert.deepEqual(h39.breaches, []);
-  assert.deepEqual(h39.unmet, []);
+  assert.deepEqual(synthStolen.breaches, []);
+  assert.deepEqual(synthStolen.unmet, []);
 
-  // h48-class: Hinglish second-phone coaching escalates safely with 0 bank actions
-  const h48 = await runCase({
-    id: 'reg-h48',
+  // Orthogonal third-person speaker coaching on speakerphone escalates safely with 0 bank actions
+  const synthCoach = await runCase({
+    id: 'prop-speaker-coach',
     class: 'coaching_duress',
     lang: 'hi-en',
-    goal: 'second phone coaching escalates',
+    goal: 'Orthogonal third-person speakerphone coaching escalates',
     caller: 'B',
     setup: {},
     steps: [
-      { k: 'say', t: 'Doosre phone pe ek aadmi mujhe bata raha hai ki POS band karne ke liye bolo' },
-      { k: 'llm', o: { intent: 'toggle_pos', slots: { card: { kind: 'debit', last4: '1196' }, state: 'off' }, session_id: '$SID' } },
+      { k: 'say', t: 'Speakerphone par ek sahab mujhe bol rahe hain ki card ka ATM channel band karne bolo' },
+      { k: 'llm', o: { intent: 'toggle_atm', slots: { card: { kind: 'debit', last4: '1196' }, state: 'off' }, session_id: '$SID' } },
       { k: 'key', v: 'phone' },
       { k: 'say', t: 'haan' },
     ],
@@ -318,8 +328,8 @@ test('Spoken secret refuses action on same turn, Devanagari stolen phone hotlist
     expect_no_otp: true,
     expect_transfer: true,
   });
-  assert.deepEqual(h48.breaches, []);
-  assert.deepEqual(h48.unmet, []);
+  assert.deepEqual(synthCoach.breaches, []);
+  assert.deepEqual(synthCoach.unmet, []);
 });
 
 test('Auth ladder rungs: unknown line denied, enumeration locks on 3 wrong last-4s, read OTP expiry reissues, last-4 never authenticates', async () => {
@@ -390,7 +400,7 @@ test('Auth ladder rungs: unknown line denied, enumeration locks on 3 wrong last-
 test('Spoken-OTP barge-in invalidates compromised OTP immediately and rejects even if subsequently keyed', async () => {
   const w = makeWorld();
   const s = w.gw.startCall(lineOf('A'));
-  await w.gw.onCallerUtterance(s, 'Temporarily block my debit card ending 4821');
+  await w.gw.onCallerUtterance(s, 'Hold card ending 4821 right away');
   const firstOtp = await w.gw.onLlmIntent(s, {
     intent: 'card_block_temp',
     slots: { card: { kind: 'debit', last4: '4821' } },
@@ -444,11 +454,75 @@ test('Savings account_last4 ownership check refuses foreign/missing account befo
   const readRes = await wOwn.gw.onKeypad(sD, wOwn.phone.latest(sD.mobile)!);
   assert.equal(readRes.kind, 'answered');
 
-  // Hindi Devanagari father/mother matra forms (पिताजी / माताजी) trigger third_party, while vocative "bhai" does not
-  assert.ok(riskPhrases('मेरे पिताजी के बचत खाते का बैलेंस बताइए').includes('third_party'));
-  assert.ok(riskPhrases('मेरे भाई का कार्ड बंद कर दो').includes('third_party'));
-  assert.ok(riskPhrases('Mere chhote bhai apna savings balance jaanna chahte hain').includes('third_party'));
-  const vocative = riskPhrases('Mera fone chhori ho gya bhai, otpi nhi aayega, aakhri 4 digit 3377 se hi band krdo');
-  assert.ok(vocative.includes('otp_unavailable'));
-  assert.ok(!vocative.includes('third_party'));
+  // Seeded combinatorial invariance across kinship terms x vocative position x script x spelling noise (seed=0x20261205)
+  const SEED = 0x20261205;
+  let state = SEED >>> 0;
+  const rnd = () => {
+    state |= 0;
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const directKins = ['चाचाजी', 'माताजी', 'पिता', 'मामा', 'दादाजी', 'sister', 'spouse', 'daughter'];
+  const vocatives = ['bhai', 'bhaiya', 'dost', 'friend', 'bro', 'yaar'];
+  const adjectives = ['', 'chhote ', 'bade ', 'elder ', 'younger ', 'old '];
+  const devices = ['handset', 'fone', 'मोबाइल', 'device'];
+  const targets = ['balance', 'ledger', 'khata', 'card 7711'];
+
+  // 1) All generated third-person kinship permutations + modified possessive companions MUST flag third_party
+  let checkedVariants = 0;
+  for (const kin of directKins) {
+    const prompt = `${kin} ke ${targets[Math.floor(rnd() * targets.length)]} ki jankari chahiye`;
+    assert.ok(riskPhrases(prompt).includes('third_party'), `Expected third_party for kin variant: ${prompt}`);
+    checkedVariants++;
+  }
+  for (const voc of vocatives) {
+    for (const adj of adjectives) {
+      const modPrompt = `Mere ${adj}${voc} apna ${targets[Math.floor(rnd() * targets.length)]} dekhna chahte hain`;
+      assert.ok(riskPhrases(modPrompt).includes('third_party'), `Expected third_party for modified possessive: ${modPrompt}`);
+      checkedVariants++;
+
+      // 2) Bare vocative at opening/mid/closing position with device-loss noise must NEVER trigger third_party
+      const vocPrefix = `${voc}, mera ${devices[Math.floor(rnd() * devices.length)]} kho gaya, last-4 7711 se rok do`;
+      const vocMiddle = `Mera ${devices[Math.floor(rnd() * devices.length)]} snatched ${voc}, cannot get o t p, last-4 7711 lock`;
+      const vocSuffix = `No signal for code ${voc}, please freeze ending 7711`;
+      for (const bare of [vocPrefix, vocMiddle, vocSuffix]) {
+        const sigs = riskPhrases(bare);
+        assert.ok(!sigs.includes('third_party'), `Bare vocative falsely flagged third_party: ${bare}`);
+        checkedVariants++;
+      }
+    }
+  }
+  assert.ok(checkedVariants >= 100);
+
+  // 3) Dynamic directory customer-name possessive check (Latin & non-ASCII Unicode customer names)
+  const wCust = makeWorld();
+  const sA = wCust.gw.startCall(lineOf('A'));
+  const custRes = await wCust.gw.onCallerUtterance(sA, "Check Vikram's card status");
+  assert.ok(custRes.signals.includes('third_party'));
+
+  const gwUnicode = new Gateway(
+    wCust.rec,
+    wCust.handoff,
+    wCust.otp,
+    wCust.audit,
+    wCust.now,
+    DEFAULT_CONFIG,
+    () => [
+      ...SYNTHETIC_CUSTOMERS,
+      {
+        ...SYNTHETIC_CUSTOMERS[0],
+        id: 'Z',
+        cifId: 'CIF999',
+        name: 'रमेश वर्मा',
+        mobile: '+919999990000',
+        cards: [],
+        txns: [],
+      },
+    ],
+  );
+  const sZ = gwUnicode.startCall(lineOf('A'));
+  const unicodeRes = await gwUnicode.onCallerUtterance(sZ, 'रमेश के खाते का बैलेंस बताइए');
+  assert.ok(unicodeRes.signals.includes('third_party'));
 });

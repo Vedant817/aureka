@@ -158,7 +158,7 @@ async function main() {
     await page.getByRole('button', { name: /Call 4: Loan EMI/ }).click();
     await waitIdle(page);
     if (await clickOtpIfPending(page)) {
-      await submitTurn(page, 'Agar abhi foreclose karun toh exact fee kitna lagega?');
+      await submitTurn(page, 'Agar abhi loan foreclose karwaun toh exact closure charge kitna lagega?');
     }
     await page.getByText(/loans/).first().waitFor();
     await page.getByText(/EMIs Left:/).first().waitFor();
@@ -187,7 +187,7 @@ async function main() {
     await page.getByRole('button', { name: 'End Call' }).click();
     await page.getByRole('button', { name: 'Start Call' }).click();
     await waitIdle(page);
-    await submitTurn(page, 'Temporarily block my debit card 4821');
+    await submitTurn(page, 'Put a temporary freeze on card 4821 debit');
     await page.getByText(/KILL_SWITCH_INFO_ONLY/).first().waitFor();
 
     const ksNormalPromise = page.waitForResponse((r) => r.url().endsWith('/api/kill-switch') && r.status() === 200);

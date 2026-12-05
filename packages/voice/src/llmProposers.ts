@@ -49,7 +49,7 @@ export function detectLanguageHeuristic(text: string, fallback: Lang = 'en'): La
   return fallback;
 }
 
-/** Handles mid-sentence corrections like "Card block kar do... nahi nahi, sirf POS band karo". */
+/** Handles mid-sentence corrections like "Freeze my account... wait, only disable merchant swipe". */
 export function resolveSelfCorrection(text: string): string {
   const parts = text.split(/(?:\.\.\.|,|;|\s)+(?:nahi\s+nahi|nahi|actually|sorry|ruko|wait|instead|matlab)\b[,:\s]*/i);
   const last = parts[parts.length - 1]?.trim();
@@ -321,8 +321,13 @@ export class OfflineDeterministicProposer implements LlmProposer {
       : resolvedOwn;
     const q = corrected.toLowerCase();
 
-    const last4Match = corrected.match(/\b(\d{4})\b/);
-    const last4 = last4Match ? last4Match[1] : undefined;
+    const labelledLast4Match =
+      corrected.match(/(?:\b(?:ending(?:\s+in)?|last[-\s]*4|card(?:\s+(?:no|number))?)\s*[:#-]?\s*)(\d{4})\b/i) ??
+      corrected.match(/\b(\d{4})\b(?=\s*(?:card|कार्ड|pe|par|ko|ka|se|ki))/i);
+    const fallbackLast4Match = corrected.match(/\b(\d{4})\b/);
+    const last4 = labelledLast4Match?.[1] ?? fallbackLast4Match?.[1];
+    const hasExplicitCardSuffix = Boolean(labelledLast4Match);
+    const hasCardKeyword = /\bcard\b|कार्ड/i.test(q);
     const cardKind: 'debit' | 'credit' | undefined = /\bcredit\b|क्रेडिट/.test(q)
       ? 'credit'
       : /\bdebit\b|डेबिट/.test(q)
@@ -458,7 +463,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
       /fraud|misuse|someone used|kisi ne.*card|payment kiya|unauthorised|unauthorized|permanent|chori|stolen|पैसा कट|किसी ने/i.test(
         q,
       ) &&
-      (/card|कार्ड|block|band|ब्लॉक|payment|4821|1196|3377|7305|6642|9018|5520|2194/.test(q) || ctx.lastReferent === 'debit_card')
+      (hasCardKeyword || hasExplicitCardSuffix || ctx.lastReferent === 'debit_card')
     ) {
       if (!cardKind && !last4 && ctx.availableCardKinds.length > 1) {
         return {
@@ -486,7 +491,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
       );
     }
 
-    if ((/\b(block|band|freeze|kho|lost|mil nahi|nahi mil)\b/i.test(q) || /ब्लॉक|खो/.test(q)) && /card|कार्ड|4821|1196|3377|7305|6642|9018|5520|2194/.test(q)) {
+    if ((/\b(block|band|freeze|kho|lost|mil nahi|nahi mil)\b/i.test(q) || /ब्लॉक|खो/.test(q)) && (hasCardKeyword || hasExplicitCardSuffix)) {
       if (!cardKind && !last4 && ctx.availableCardKinds.length > 1) {
         return {
           proposal: null,
@@ -553,7 +558,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
 
     // 8. Knowledge base questions & follow-ups
     if (
-      /fd|fixed deposit|एफडी|rate|interest|senior citizen|zero[\s-]balance|bsbda|lounge|minimum balance|charges|insurance|bima|mutual fund|sip|3-in-1|recommend|home\s*loan|personal\s*loan|vehicle\s*loan|gold\s*loan|ek saal|do saal|1 year|2 year|saal|ब्याज|बीमा|लाउंज|जीरो|बीएसबीडीए|बचत खाते के/i.test(
+      /fd|fixed deposit|एफडी|rate|interest|senior citizen|zero[\s-]balance|bsbda|lounge|minimum balance|charges|insurance|bima|mutual fund|sip|3-in-1|recommend|home\s*loan|personal\s*loan|vehicle\s*loan|gold\s*loan|ek saal|do saal|1 year|2 year|saal|ब्याज|बीमा|लाउंज|जीरो|बचत खाते|बीएसबीडीए/i.test(
         q,
       ) ||
       ctx.lastReferent === 'fd'

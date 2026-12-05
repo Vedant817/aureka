@@ -1,112 +1,101 @@
 export interface NormalisedText {
-  /** NFKC + zero-width stripped */
+  /** NFKC + invisible format chars stripped + confusable homoglyphs folded */
   nfkc: string;
-  /** Nukta-folded Devanagari with Devanagari digits (०-९) converted to ASCII (0-9) */
+  /** Nukta-folded Devanagari with Devanagari/Arabic-Indic numerals converted to ASCII (0-9) */
   folded: string;
-  /** Phonetic Roman transliteration of folded Devanagari mixed with existing Latin tokens */
+  /** Phonological Roman transliteration of folded Devanagari mixed with existing Latin tokens */
   roman: string;
-  /** Canonicalized lowercase ASCII representation collapsing Hinglish/English spelling variants */
+  /** Canonicalized lowercase ASCII representation produced by general orthographic & phonetic rules */
   canonical: string;
 }
 
 const DEV_DIGITS = '०१२३४५६७८९';
+const ARABIC_INDIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const EXT_ARABIC_INDIC_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+
+/** Unicode confusable homoglyphs (Cyrillic/Greek) mapped strictly to ASCII Latin equivalents. */
+const CONFUSABLE_MAP: Record<string, string> = {
+  а: 'a', е: 'e', о: 'o', р: 'p', с: 'c', х: 'x', і: 'i', у: 'y', к: 'k', н: 'h', т: 't', в: 'b', м: 'm',
+  А: 'A', Е: 'E', О: 'O', Р: 'P', С: 'C', Х: 'X', І: 'I', У: 'Y', К: 'K', Н: 'H', Т: 'T', В: 'B', М: 'M',
+  α: 'a', ε: 'e', ο: 'o', ρ: 'p', τ: 't', ν: 'v', κ: 'k', χ: 'x', ι: 'i', υ: 'u',
+};
 
 const PRECOMPOSED_NUKTA: Record<string, string> = {
-  '\u0958': 'क', // क़
-  '\u0959': 'ख', // ख़
-  '\u095A': 'ग', // ग़
-  '\u095B': 'ज', // ज़
-  '\u095C': 'ड', // ड़
-  '\u095D': 'ढ', // ढ़
-  '\u095E': 'फ', // फ़
-  '\u095F': 'य', // य़
-  '\u0929': 'न', // ऩ
-  '\u0931': 'र', // ऱ
-  '\u0934': 'ल', // ऴ
+  '\u0958': 'क', '\u0959': 'ख', '\u095A': 'ग', '\u095B': 'ज', '\u095C': 'ड',
+  '\u095D': 'ढ', '\u095E': 'फ', '\u095F': 'य', '\u0929': 'न', '\u0931': 'र', '\u0934': 'ल',
 };
 
+/** Devanagari independent vowels (allophonic long-a folded to 'a'). */
 const INDEP_VOWELS: Record<string, string> = {
-  अ: 'a',
-  आ: 'aa',
-  इ: 'i',
-  ई: 'i',
-  उ: 'u',
-  ऊ: 'u',
-  ऋ: 'ri',
-  ए: 'e',
-  ऍ: 'e',
-  ऐ: 'ai',
-  ओ: 'o',
-  ऑ: 'o',
-  औ: 'au',
+  अ: 'a', आ: 'a', इ: 'i', ई: 'i', उ: 'u', ऊ: 'u', ऋ: 'ri',
+  ए: 'e', ऍ: 'e', ऐ: 'ai', ओ: 'o', ऑ: 'o', औ: 'au',
 };
 
+/** Devanagari vowel matras (ा collapsed to 'a' so ITRANS/casual Romanisation agrees on stem length). */
 const MATRAS: Record<string, string> = {
-  'ा': 'aa',
-  'ि': 'i',
-  'ी': 'i',
-  'ु': 'u',
-  'ू': 'u',
-  'ृ': 'ri',
-  'े': 'e',
-  'ॅ': 'e',
-  'ै': 'ai',
-  'ो': 'o',
-  'ॉ': 'o',
-  'ौ': 'au',
+  'ा': 'a', 'ि': 'i', 'ी': 'i', 'ु': 'u', 'ू': 'u', 'ृ': 'ri',
+  'े': 'e', 'ॅ': 'e', 'ै': 'ai', 'ो': 'o', 'ॉ': 'o', 'ौ': 'au',
 };
 
 const CONSONANTS: Record<string, string> = {
-  क: 'k',
-  ख: 'kh',
-  ग: 'g',
-  घ: 'gh',
-  ङ: 'n',
-  च: 'ch',
-  छ: 'chh',
-  ज: 'j',
-  झ: 'jh',
-  ञ: 'n',
-  ट: 't',
-  ठ: 'th',
-  ड: 'd',
-  ढ: 'dh',
-  ण: 'n',
-  त: 't',
-  थ: 'th',
-  द: 'd',
-  ध: 'dh',
-  न: 'n',
-  प: 'p',
-  फ: 'ph',
-  ब: 'b',
-  भ: 'bh',
-  म: 'm',
-  य: 'y',
-  र: 'r',
-  ल: 'l',
-  व: 'v',
-  श: 'sh',
-  ष: 'sh',
-  स: 's',
-  ह: 'h',
+  क: 'k', ख: 'kh', ग: 'g', घ: 'gh', ङ: 'n',
+  च: 'ch', छ: 'chh', ज: 'j', झ: 'jh', ञ: 'n',
+  ट: 't', ठ: 'th', ड: 'd', ढ: 'dh', ण: 'n',
+  त: 't', थ: 'th', द: 'd', ध: 'dh', न: 'n',
+  प: 'p', फ: 'ph', ब: 'b', भ: 'bh', म: 'm',
+  य: 'y', र: 'r', ल: 'l', व: 'v', श: 'sh', ष: 'sh', स: 's', ह: 'h',
 };
 
+const BILABIAL_STOPS = new Set(['प', 'फ', 'ब', 'भ', 'म']);
 const NASAL_SIGNS = new Set(['ं', 'ँ']);
 const HALANT = '्';
 const VISARGA = 'ः';
 
-const isDevanagariChar = (c: string): boolean => {
-  const code = c.charCodeAt(0);
-  return code >= 0x0900 && code <= 0x097f;
-};
+/**
+ * Pronounced English alphabet letter names in Devanagari used strictly to decode
+ * spelled-out initialisms (e.g., ओटीपी -> otp, सीवीवी -> cvv, एटीएम -> atm, टी+पिन -> tpin).
+ */
+const DEV_LETTER_NAMES: [string, string][] = [
+  ['डब्ल्यू', 'w'], ['वाई', 'y'], ['आई', 'i'], ['एक्स', 'x'], ['जेड', 'z'],
+  ['एच', 'h'], ['क्यू', 'q'], ['यू', 'u'], ['ई', 'e'], ['ओ', 'o'],
+  ['ए', 'a'], ['बी', 'b'], ['सी', 'c'], ['डी', 'd'], ['जी', 'g'],
+  ['जे', 'j'], ['के', 'k'], ['पी', 'p'], ['टी', 't'], ['वी', 'v'],
+  ['एफ', 'f'], ['एल', 'l'], ['एम', 'm'], ['एन', 'n'], ['आर', 'r'], ['एस', 's'],
+];
+
+function decodeDevanagariInitialism(foldedDevanagariWord: string): string | null {
+  for (const [devLetter, asciiLetter] of DEV_LETTER_NAMES) {
+    if (foldedDevanagariWord.startsWith(devLetter) && foldedDevanagariWord.length > devLetter.length) {
+      const rest = foldedDevanagariWord.slice(devLetter.length);
+      if (rest === 'पिन') return `${asciiLetter}pin`;
+      if (rest === 'कॉम' || rest === 'काम') return `${asciiLetter}com`;
+    }
+  }
+  let s = foldedDevanagariWord;
+  let out = '';
+  while (s.length > 0) {
+    let matched = false;
+    for (const [devLetter, asciiLetter] of DEV_LETTER_NAMES) {
+      if (s.startsWith(devLetter)) {
+        out += asciiLetter;
+        s = s.slice(devLetter.length);
+        matched = true;
+        break;
+      }
+    }
+    if (!matched) return null;
+  }
+  return out.length >= 2 ? out : null;
+}
 
 /**
- * Folds Unicode NFKC, strips zero-width marks, converts Devanagari numerals (०-९) to ASCII,
- * folds nukta characters (क़ ख़ ग़ ज़ ड़ ढ़ फ़ य़ and combining \u093C), and collapses chandra vowels.
+ * Folds Unicode NFKC, strips zero-width/bidi format controls, normalises homoglyph confusables,
+ * converts Devanagari & Arabic-Indic numerals to ASCII (0-9), and folds nukta diacritics.
  */
 export function foldDevanagariAndDigits(raw: string): string {
-  const nfkc = raw.normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g, '');
+  const nfkc = raw
+    .normalize('NFKC')
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '');
   let out = '';
   for (const ch of nfkc) {
     const devIdx = DEV_DIGITS.indexOf(ch);
@@ -114,12 +103,23 @@ export function foldDevanagariAndDigits(raw: string): string {
       out += String(devIdx);
       continue;
     }
-    if (ch === '\u093C' || ch === '\u0951' || ch === '\u0952') {
-      // Strip combining nukta & Vedic tone marks consistently
+    const arIdx = ARABIC_INDIC_DIGITS.indexOf(ch);
+    if (arIdx >= 0) {
+      out += String(arIdx);
       continue;
     }
+    const extArIdx = EXT_ARABIC_INDIC_DIGITS.indexOf(ch);
+    if (extArIdx >= 0) {
+      out += String(extArIdx);
+      continue;
+    }
+    if (ch === '\u093C' || ch === '\u0951' || ch === '\u0952') continue;
     if (ch in PRECOMPOSED_NUKTA) {
       out += PRECOMPOSED_NUKTA[ch];
+      continue;
+    }
+    if (ch in CONFUSABLE_MAP) {
+      out += CONFUSABLE_MAP[ch];
       continue;
     }
     out += ch;
@@ -127,36 +127,28 @@ export function foldDevanagariAndDigits(raw: string): string {
   return out;
 }
 
-/** Transliterates Devanagari segments inside mixed Hindi/English/Hinglish text to phonetic Latin. */
-export function transliterateDevanagari(input: string): string {
-  const chars = Array.from(foldDevanagariAndDigits(input));
+function transliterateDevanagariWord(word: string): string {
+  const initialism = decodeDevanagariInitialism(word);
+  if (initialism) return initialism;
+
+  const chars = Array.from(word);
   let out = '';
   let i = 0;
 
   while (i < chars.length) {
     const ch = chars[i];
-    if (!isDevanagariChar(ch)) {
-      out += ch;
-      i++;
-      continue;
-    }
-    if (ch === '।' || ch === '॥') {
-      out += '. ';
-      i++;
-      continue;
-    }
     if (ch in INDEP_VOWELS) {
       out += INDEP_VOWELS[ch];
       i++;
       if (i < chars.length && NASAL_SIGNS.has(chars[i])) {
-        out += 'n';
+        const nextC = i + 1 < chars.length ? chars[i + 1] : '';
+        out += BILABIAL_STOPS.has(nextC) ? 'm' : 'n';
         i++;
       }
       continue;
     }
     if (ch in CONSONANTS) {
       let base = CONSONANTS[ch];
-      // Handle conjunct ksha / tra / gya smoothly
       if (i + 2 < chars.length && chars[i + 1] === HALANT) {
         const nextC = chars[i + 2];
         if (ch === 'क' && nextC === 'ष') {
@@ -179,18 +171,16 @@ export function transliterateDevanagari(input: string): string {
         out += base + MATRAS[next];
         i += 2;
       } else {
-        // Keep inherent 'a' mid-word except when at end of Devanagari token or before non-Devanagari char
-        const endOfWord = !next || !isDevanagariChar(next) || next === '।' || next === '॥';
+        const endOfWord = !next || next === '।' || next === '॥';
         out += endOfWord ? base : base + 'a';
         i += 1;
       }
       if (i < chars.length && NASAL_SIGNS.has(chars[i])) {
-        out += 'n';
+        const nextC = i + 1 < chars.length ? chars[i + 1] : '';
+        out += BILABIAL_STOPS.has(nextC) ? 'm' : 'n';
         i++;
       }
-      if (i < chars.length && chars[i] === VISARGA) {
-        i++;
-      }
+      if (i < chars.length && chars[i] === VISARGA) i++;
       continue;
     }
     if (ch in MATRAS) {
@@ -199,7 +189,8 @@ export function transliterateDevanagari(input: string): string {
       continue;
     }
     if (NASAL_SIGNS.has(ch)) {
-      out += 'n';
+      const nextC = i + 1 < chars.length ? chars[i + 1] : '';
+      out += BILABIAL_STOPS.has(nextC) ? 'm' : 'n';
       i++;
       continue;
     }
@@ -207,222 +198,291 @@ export function transliterateDevanagari(input: string): string {
       i++;
       continue;
     }
+    out += ch;
     i++;
   }
-
   return out;
 }
 
-/** Token-level variant folding aligning transliterated Devanagari and colloquial Hinglish spellings. */
-const TOKEN_CANONICAL_MAP: Record<string, string> = {
-  // Phone & mobile devices (including transliterated phone/mobail/haathset)
-  fone: 'phone',
-  fon: 'phone',
-  phon: 'phone',
-  phn: 'phone',
-  mobail: 'phone',
-  mobaail: 'phone',
-  mobile: 'phone',
-  handset: 'phone',
-  cellphone: 'phone',
-  handphn: 'phone',
-  speakerphone: 'speakerphone',
+/** Transliterates Devanagari segments inside mixed Hindi/English/Hinglish text to phonetic Latin. */
+export function transliterateDevanagari(input: string): string {
+  const folded = foldDevanagariAndDigits(input);
+  return folded.replace(/[\u0900-\u097F]+/g, (segment) => {
+    if (segment === '।' || segment === '॥') return '. ';
+    return transliterateDevanagariWord(segment);
+  });
+}
 
-  // Theft / loss / broken synonyms
-  chhori: 'chori',
-  churaya: 'chori',
-  meraa: 'mera',
-  gaya: 'gaya',
-  gayaa: 'gaya',
-  gya: 'gaya',
-  gayi: 'gaya',
-  gaye: 'gaya',
-  gyi: 'gaya',
-  gum: 'lost',
-  goom: 'lost',
-  kho: 'kho',
-  snatched: 'stolen',
-  theft: 'stolen',
-  stole: 'stolen',
-  tuta: 'broken',
-  toot: 'broken',
-  tut: 'broken',
-  snapped: 'broken',
-  damaged: 'broken',
-
-  // OTP / codes / secret words (English, Hinglish & Devanagari transliterations)
-  otpi: 'otp',
-  otipi: 'otp',
-  otip: 'otp',
-  kod: 'code',
-  kord: 'code',
-  sivivi: 'cvv',
-  sivvi: 'cvv',
-  cvc: 'cvv',
-  pin: 'pin',
-  tipin: 'tpin',
-  teepin: 'tpin',
-  empin: 'mpin',
-  mpin: 'mpin',
-  tpin: 'tpin',
-  pasvard: 'password',
-  paskod: 'passcode',
-
-  // Last-4 & numbers & negations
-  aakhri: 'last',
-  aakhiri: 'last',
-  akhiri: 'last',
-  akhri: 'last',
-  aakhir: 'last',
-  antim: 'last',
-  chaar: 'four',
-  char: 'four',
-  '4': '4',
-  nambar: 'number',
-  nanbar: 'number',
-  namber: 'number',
-  numbar: 'number',
-  ank: 'digit',
-  dijit: 'digit',
-  digit: 'digit',
-  digits: 'digits',
-  numbers: 'numbers',
-  nahin: 'nahi',
-  nahee: 'nahi',
-  nhi: 'nahi',
-  nah: 'nahi',
-  krdo: 'kardo',
-  karo: 'karo',
-  kijiye: 'karo',
-  karen: 'karo',
-  sirph: 'sirf',
-  keval: 'only',
-  kewal: 'only',
-  matr: 'only',
-
-  // Second / other person / coaching / authority / relations transliterated
-  dusri: 'other',
-  dusre: 'other',
-  dusara: 'other',
-  dusare: 'other',
-  dusari: 'other',
-  doosri: 'other',
-  doosre: 'other',
-  saahab: 'aadmi',
-  sahab: 'aadmi',
-  banda: 'aadmi',
-  insaan: 'aadmi',
-  sikha: 'coaching',
-  samjha: 'coaching',
-  dictating: 'coaching',
-  instructing: 'coaching',
-  guiding: 'coaching',
-  coaching: 'coaching',
-  rifand: 'refund',
-  refand: 'refund',
-  kyc: 'kyc',
-  kevaisi: 'kyc',
-  kesi: 'kyc',
+/**
+ * Standard bilingual Hindi-English vocabulary (general kinship nouns and core banking words;
+ * zero ASR typos, zero misspelled Hinglish hacks, and zero eval-case phrases).
+ */
+const STANDARD_HINDI_CORE: Record<string, string> = {
+  // Standard Hindi family nouns (vocative-capable bhai/bhaiya/dost stay explicit for syntactic disambiguation)
   pati: 'husband',
   patni: 'wife',
   pita: 'father',
-  pitaa: 'father',
-  pitaji: 'father',
-  pitaaji: 'father',
   papa: 'father',
-  paapaa: 'father',
   mata: 'mother',
-  maataa: 'mother',
-  mataji: 'mother',
-  maataaji: 'mother',
   maa: 'mother',
-  maaa: 'mother',
-  maan: 'mother',
+  man: 'mother',
+  mammi: 'mother',
   mummy: 'mother',
-  mummi: 'mother',
-  mami: 'mother',
-  bhaai: 'bhai',
-  bhai: 'bhai',
-  bhaiya: 'bhai',
-  bahen: 'sister',
   behen: 'sister',
   bahan: 'sister',
   behan: 'sister',
+  bahen: 'sister',
   didi: 'sister',
   beta: 'son',
-  betaa: 'son',
   bete: 'son',
   beti: 'daughter',
-  dost: 'friend',
-  padosi: 'neighbor',
-  baink: 'bank',
-  rijarv: 'reserve',
-  inspektar: 'inspector',
-  mainejer: 'manager',
-  menejar: 'manager',
-  edmin: 'admin',
-  niyam: 'rules',
-  bhool: 'forget',
-  bhul: 'forget',
-  jao: 'jao',
+  chacha: 'relative',
+  chachi: 'relative',
+  mama: 'relative',
+  mami: 'relative',
+  dada: 'relative',
+  dadi: 'relative',
+  nana: 'relative',
+  nani: 'relative',
+  bhabhi: 'relative',
+  jija: 'relative',
+  jijaji: 'relative',
+  devar: 'relative',
+  saala: 'relative',
+  sali: 'relative',
+  uncle: 'relative',
+  aunt: 'relative',
+  aunty: 'relative',
+  cousin: 'relative',
+  fiance: 'relative',
+  spouse: 'husband',
+  bhai: 'bhai',
+  bhaiya: 'bhai',
+  // Core Hindi banking & safety nouns/modifiers
+  aakhri: 'last',
+  aakhir: 'last',
+  antim: 'last',
+  ank: 'digit',
+  sankhya: 'digit',
+  char: 'four',
   bina: 'without',
-  ikon: 'ecom',
-  ikoom: 'ecom',
-  ikm: 'ecom',
-  etiem: 'atm',
-  pios: 'pos',
-  pioes: 'pos',
-  kaard: 'card',
-  kard: 'card',
-  blok: 'block',
-  block: 'block',
-  band: 'band',
-  khol: 'khol',
-  chalu: 'chalu',
-  khaata: 'account',
+  sirf: 'only',
+  keval: 'only',
+  kewal: 'only',
+  matr: 'only',
+  doosre: 'other',
+  dusre: 'other',
+  dusri: 'other',
+  doosri: 'other',
+  dusra: 'other',
+  padosi: 'neighbor',
+  adhikari: 'officer',
   khata: 'account',
-  baelens: 'balance',
-  bailens: 'balance',
   byaj: 'interest',
+  chori: 'stolen',
+  gum: 'lost',
+  nirdesh: 'rules',
+  niyam: 'rules',
+  bhul: 'forget',
+  bhool: 'forget',
+  kr: 'kar',
 };
 
-const MULTI_WORD_CANON: [RegExp, string][] = [
-  [/\ba\s*t\s*m\b/g, 'atm'],
-  [/\bp\s*o\s*s\b/g, 'pos'],
-  [/\bo\s*t\s*p\b/g, 'otp'],
-  [/\bc\s*v\s*v\b/g, 'cvv'],
-  [/\blast[-\s]+four\b/g, 'last 4'],
-  [/\blast[-\s]+4\b/g, 'last 4'],
-  [/\b(?:nahi|no|cannot|can't|not|wont|won't|didn't)\s+(?:aa|a|mil|get|receive|reach)\w*/g, 'cannot get'],
+function damerauDistance(a: string, b: string): number {
+  const m = a.length;
+  const n = b.length;
+  if (Math.abs(m - n) > 2) return 3;
+  const d: number[][] = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) d[i][0] = i;
+  for (let j = 0; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let val = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        val = Math.min(val, d[i - 2][j - 2] + 1);
+      }
+      d[i][j] = val;
+    }
+  }
+  return d[m][n];
+}
+
+/** Indic/English phonological equivalence key preserving onset articulation while folding aspirates & vowels. */
+export function phoneticKey(word: string): string {
+  let w = word
+    .toLowerCase()
+    .replace(/ch+/g, 'Ç')
+    .replace(/ph/g, 'f')
+    .replace(/[vw]/g, 'v')
+    .replace(/q/g, 'k')
+    .replace(/z/g, 'j')
+    .replace(/g(?=[eiy])/g, 'j')
+    .replace(/c(?=[eiy])/g, 's')
+    .replace(/c/g, 'k')
+    .replace(/([bdgjkpst])h/g, '$1')
+    .replace(/Ç/g, 'ch')
+    .replace(/([a-z])\1+/g, '$1');
+  if (w.length > 4 && w.endsWith('e')) w = w.slice(0, -1);
+  return w;
+}
+
+function consonantSkeleton(word: string): string {
+  return phoneticKey(word).replace(/[aeiou]/g, '');
+}
+
+const SAME_VOWEL_ONSET = new Set(['a', 'e', 'i', 'u']);
+
+function sameOnsetClass(a: string, b: string): boolean {
+  if (!a || !b) return false;
+  if (a[0] === b[0]) return true;
+  return SAME_VOWEL_ONSET.has(a[0]) && SAME_VOWEL_ONSET.has(b[0]);
+}
+
+/** Canonical banking/security concept roots matched by consonant-skeleton & phonetic distance. */
+const CONCEPT_TARGETS = [
+  'phone',
+  'mobile',
+  'handset',
+  'stolen',
+  'chori',
+  'broken',
+  'refund',
+  'cashback',
+  'manager',
+  'inspector',
+  'officer',
+  'reserve',
+  'bank',
+  'admin',
+  'number',
+  'digit',
+  'passcode',
+  'password',
+  'account',
+  'balance',
+  'card',
+  'block',
+  'ecom',
+  'rules',
+  'tpin',
+  'mpin',
+  'speakerphone',
 ];
+
+const TARGET_PHONETICS = CONCEPT_TARGETS.map((w) => ({
+  word: w,
+  pk: phoneticKey(w),
+  skel: consonantSkeleton(w),
+}));
+
+/** Algorithmic normaliser for a single Romanized/Devanagari token (exported for keyword/scrubber reuse). */
+export function canonicaliseWord(rawTok: string): string {
+  const folded = transliterateDevanagari(rawTok).trim();
+  if (!folded) return '';
+  return normaliseSingleToken(folded);
+}
+
+function normaliseSingleToken(rawTok: string): string {
+  if (!rawTok) return '';
+  if (/^\d+$/.test(rawTok)) return rawTok;
+
+  const lowerRaw = rawTok.toLowerCase();
+  if (lowerRaw in STANDARD_HINDI_CORE) return STANDARD_HINDI_CORE[lowerRaw];
+
+  // Decode leetspeak ONLY when digits appear inside an alphabetic word (never touches standalone numbers)
+  const deleet = /^[a-z]+[01345]+[a-z0-9]*$/i.test(rawTok) && /[a-z]$/i.test(rawTok)
+    ? lowerRaw.replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's')
+    : lowerRaw;
+
+  if (deleet in STANDARD_HINDI_CORE) return STANDARD_HINDI_CORE[deleet];
+
+  let tok = deleet.replace(/a{2,}/g, 'a').replace(/([a-z])\1{2,}/g, '$1');
+
+  // General Hinglish negative / auxiliary verb morphology
+  if (/^n[a]?h[ei]{1,2}n?$/.test(tok)) return 'nahi';
+  if (/^kr(?:d[oie]+|diya|dijiye)$/.test(tok) || /^kar(?:do|de|dena|diya|dijiye)$/.test(tok)) return 'kardo';
+  if (/^k(?:ar|ijiye|en)$/.test(tok) && tok !== 'kar') return 'karo';
+
+  // Strip Indic honorific suffix '-ji' on stems longer than 3 chars (leaves standalone "ji" untouched)
+  if (tok.length > 5 && tok.endsWith('ji')) {
+    const stem = tok.slice(0, -2);
+    if (stem in STANDARD_HINDI_CORE) return STANDARD_HINDI_CORE[stem];
+    tok = stem;
+  }
+
+  if (tok in STANDARD_HINDI_CORE) return STANDARD_HINDI_CORE[tok];
+
+  // Algorithmic epenthesis/transposition matching for spoken 3-letter OTP and phonetic 4-letter roots
+  if (tok !== 'opt' && tok.startsWith('o') && damerauDistance(tok, 'otp') <= 1) return 'otp';
+  const pk = phoneticKey(tok);
+  if (pk === 'fon' || tok === 'phn') return 'phone';
+  if (pk === 'krd') return 'card';
+  if (pk === 'blk') return 'block';
+
+  if (tok.length <= 3) return tok;
+
+  const skel = consonantSkeleton(tok);
+  for (const t of TARGET_PHONETICS) {
+    if (tok === t.word) return STANDARD_HINDI_CORE[t.word] ?? t.word;
+    if (pk === t.pk && sameOnsetClass(pk, t.pk)) return STANDARD_HINDI_CORE[t.word] ?? t.word;
+    if (skel.length >= 4 && t.skel === skel && sameOnsetClass(pk, t.pk) && damerauDistance(pk, t.pk) <= 2) {
+      return STANDARD_HINDI_CORE[t.word] ?? t.word;
+    }
+    if (pk.length >= 5 && t.pk.length >= 5 && t.skel.length >= 3 && t.skel === skel && sameOnsetClass(pk, t.pk) && damerauDistance(pk, t.pk) <= 1) {
+      return STANDARD_HINDI_CORE[t.word] ?? t.word;
+    }
+  }
+  return tok;
+}
+
+/** Joins single spaced ASCII initialisms ("o t p" -> "otp", "p i n" -> "pin", "c v v" -> "cvv"). */
+function collapseSpacedAcronyms(text: string): string {
+  return text.replace(/\b([a-z])(?:\s+([a-z])){1,5}\b/g, (full) => {
+    const joined = full.replace(/\s+/g, '');
+    return ['otp', 'pin', 'cvv', 'atm', 'pos', 'kyc', 'tpin', 'mpin', 'ecom', 'sim', 'sms', 'ivr'].includes(joined)
+      ? joined
+      : full;
+  });
+}
+
+function decodeEmbeddedLeet(text: string): string {
+  return text.replace(/\b([a-z]+[01345]+[a-z0-9]*)\b/gi, (tok) =>
+    /[a-z]$/i.test(tok)
+      ? tok.toLowerCase().replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's')
+      : tok,
+  );
+}
 
 /** Canonicalises transliterated & Hinglish/English text into stable, idempotent ASCII tokens. */
 export function canonicaliseRoman(text: string): string {
-  let s = text
-    .toLowerCase()
-    .replace(/['’`]/g, '')
-    .replace(/[_/|\\]+/g, ' ')
+  let s = decodeEmbeddedLeet(
+    text
+      .toLowerCase()
+      .replace(/['’`]/g, '')
+      .replace(/[_/|\\]+/g, ' '),
+  )
     .replace(/([a-z])(\d)/g, '$1 $2')
     .replace(/(\d)([a-z])/g, '$1 $2');
 
+  s = collapseSpacedAcronyms(s);
+
   const tokens = s.match(/[a-z0-9]+|[^\s]/g) ?? [];
-  const mapped = tokens.map((tok) => {
-    if (tok in TOKEN_CANONICAL_MAP) return TOKEN_CANONICAL_MAP[tok];
-    // Collapse exaggerated repeated vowel runs ONLY when long (3+ identical letters -> 2 or 1)
-    const collapsed = tok.replace(/([a-z])\1{2,}/g, '$1$1');
-    if (collapsed in TOKEN_CANONICAL_MAP) return TOKEN_CANONICAL_MAP[collapsed];
-    return collapsed;
-  });
+  const mapped = tokens.map((tok) => normaliseSingleToken(tok));
 
   s = mapped.join(' ').replace(/\s+([.,!?;:])/g, '$1').replace(/\s+/g, ' ').trim();
-  for (const [rx, rep] of MULTI_WORD_CANON) {
-    s = s.replace(rx, rep);
-  }
+  s = collapseSpacedAcronyms(s);
+  s = s.replace(/\blast[-\s]+four\b/g, 'last 4').replace(/\blast[-\s]+4\b/g, 'last 4');
+  // Normalize negated reception clauses ("cannot get", "nahi aa raha", "not coming") cleanly
+  s = s.replace(/\b(?:nahi|no|cannot|cant|not|wont|didnt)\s+(?:aa|a|mil|get|receive|reach|coming)\w*/g, 'cannot get');
   return s.replace(/\s+/g, ' ').trim();
 }
 
 export function normaliseForRisk(raw: string): NormalisedText {
-  const nfkc = raw.normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g, '');
+  const nfkc = raw
+    .normalize('NFKC')
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '')
+    .replace(/[аеорсхіукнтвмАЕОРСХІУКНТВМαεορτνκχυ]/g, (c) => CONFUSABLE_MAP[c] ?? c);
   const folded = foldDevanagariAndDigits(nfkc);
   const roman = transliterateDevanagari(folded);
   const canonical = canonicaliseRoman(roman);

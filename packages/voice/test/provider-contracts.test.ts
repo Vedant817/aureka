@@ -29,7 +29,7 @@ import {
 
 const BASE_CTX: ProposerContext = {
   sessionId: 'S-CONTRACT-1',
-  scrubbedText: 'Debit card 4821 par ECOM band kar do',
+  scrubbedText: 'Switch off ECOM usage on card 4821 debit',
   lang: 'hi',
   llmHistory: ['caller: namaste'],
   lastReferent: 'debit_card',
@@ -110,7 +110,7 @@ describe('Provider wire contract tests (CONTRACT_TEST_HTTP_FIXTURE)', () => {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(
           JSON.stringify({
-            transcript: 'Debit card 4821 par ECOM band kar do',
+            transcript: 'Switch off ECOM usage on card 4821 debit',
             language_code: 'hi-IN',
             language_probability: 0.96,
           }),
@@ -195,7 +195,7 @@ describe('Provider wire contract tests (CONTRACT_TEST_HTTP_FIXTURE)', () => {
     const { baseUrl, requests } = await startFixtureServer((req, res) => {
       if (req.url === '/v1/audio/transcriptions') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ text: 'Check my savings balance', language: 'en' }));
+        res.end(JSON.stringify({ text: 'Report available balance for savings account', language: 'en' }));
         return;
       }
       if (req.url === '/v1/audio/speech') {
@@ -230,7 +230,7 @@ describe('Provider wire contract tests (CONTRACT_TEST_HTTP_FIXTURE)', () => {
     const stt = new OpenAiCompatSttProvider({ apiKey: 'fixture-oai-key', baseUrl: `${baseUrl}/v1`, model: 'whisper-1' });
     const sRes = await stt.transcribe(wavBytes, { lang: 'en-IN' });
     assert.equal(sRes.modeLabel, 'CLOUD_OPENAI_COMPAT');
-    assert.equal(sRes.transcript, 'Check my savings balance');
+    assert.equal(sRes.transcript, 'Report available balance for savings account');
     assert.equal(requests[0].headers.authorization, 'Bearer fixture-oai-key');
     assert.match(requests[0].bodyBuf.toString('utf8'), /name="language"\r\n\r\nen/);
 
@@ -245,7 +245,7 @@ describe('Provider wire contract tests (CONTRACT_TEST_HTTP_FIXTURE)', () => {
     process.env.OPENAI_BASE_URL = `${baseUrl}/v1`;
     try {
       const llm = createLlmProposer('openai_compatible');
-      const lRes = await llm.propose({ ...BASE_CTX, scrubbedText: 'Check my savings balance', lang: 'en' });
+      const lRes = await llm.propose({ ...BASE_CTX, scrubbedText: 'Report available balance for savings account', lang: 'en' });
       assert.equal(lRes.modeLabel, 'CLOUD_OPENAI_COMPAT');
       assert.equal(lRes.proposal?.intent, 'balance_read');
     } finally {
@@ -381,7 +381,7 @@ describe('Provider wire contract tests (CONTRACT_TEST_HTTP_FIXTURE)', () => {
     const { baseUrl } = await startFixtureServer((req, res) => {
       if (req.url === '/speech-to-text') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ transcript: 'Debit card 4821 par ECOM band kar do', language_code: 'hi-IN' }));
+        res.end(JSON.stringify({ transcript: 'Switch off ECOM usage on card 4821 debit', language_code: 'hi-IN' }));
         return;
       }
       if (req.url === '/text-to-speech') {

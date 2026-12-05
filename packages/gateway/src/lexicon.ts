@@ -1,4 +1,10 @@
-import { foldDevanagariAndDigits, normaliseForRisk, type NormalisedText } from './normaliser.ts';
+import {
+  canonicaliseRoman,
+  canonicaliseWord,
+  foldDevanagariAndDigits,
+  normaliseForRisk,
+  type NormalisedText,
+} from './normaliser.ts';
 import type { Signal } from './types.ts';
 
 // ---- digit normalisation (English, romanised Hindi, Devanagari words and digits) ----
@@ -10,13 +16,10 @@ const WORD_DIGIT: Record<string, number> = {
 };
 const MULT: Record<string, number> = { double: 2, triple: 3, dabal: 2, 'डबल': 2, 'ट्रिपल': 3 };
 
-const OTP_KW = new Set(['otp', 'code', 'kod', 'passcode', 'verification', 'ओटीपी', 'कोड', 'पासकोड', 'otpi', 'otipi']);
-const PIN_KW = new Set([
-  'pin', 'tpin', 'mpin', 'cvv', 'cvc', 'password',
-  'पिन', 'टीपिन', 'एमपिन', 'सीवीवी', 'पासवर्ड', 'सीवीसी',
-]);
-const LAST4_LABEL_KW = new Set(['last', 'ending', 'akhri', 'aakhri', 'akhiri', 'aakhiri', 'antim', 'आखिरी', 'अंतिम']);
-const UNIT_GAP_KW = new Set(['digit', 'digits', 'number', 'numbers', 'ank', 'nambar', 'अंक', 'नंबर']);
+const OTP_KW = new Set(['otp', 'code', 'passcode', 'verification']);
+const PIN_KW = new Set(['pin', 'tpin', 'mpin', 'cvv', 'cvc', 'password']);
+const LAST4_LABEL_KW = new Set(['last', 'ending', 'akhri', 'aakhri', 'akhiri', 'aakhiri', 'antim']);
+const UNIT_GAP_KW = new Set(['digit', 'digits', 'number', 'numbers', 'ank']);
 
 interface Tok {
   s: number;
@@ -42,17 +45,17 @@ export interface ScrubResult {
 }
 
 function isLast4LabelToken(toks: Tok[], idx: number): boolean {
-  const w = toks[idx].w.toLowerCase();
-  if (w !== '4' && w !== 'four' && w !== 'chaar' && w !== 'char' && w !== 'चार') return false;
-  const prev1 = idx > 0 ? toks[idx - 1].w.toLowerCase() : '';
-  const prev2 = idx > 1 ? toks[idx - 2].w.toLowerCase() : '';
+  const w = canonicaliseWord(toks[idx].w);
+  if (w !== '4' && w !== 'four') return false;
+  const prev1 = idx > 0 ? canonicaliseWord(toks[idx - 1].w) : '';
+  const prev2 = idx > 1 ? canonicaliseWord(toks[idx - 2].w) : '';
   const precededByLast =
     LAST4_LABEL_KW.has(prev1) || ((prev1 === '-' || prev1 === 'ke') && LAST4_LABEL_KW.has(prev2));
   if (!precededByLast) return false;
   // Followed by a 4-digit token directly ("Last-4 4821") or after one unit word ("आखिरी 4 अंक 4821")
-  const next1 = idx + 1 < toks.length ? toks[idx + 1].w.toLowerCase() : '';
+  const next1 = idx + 1 < toks.length ? canonicaliseWord(toks[idx + 1].w) : '';
   if (/^\d{4}$/.test(next1)) return true;
-  const next2 = idx + 2 < toks.length ? toks[idx + 2].w : '';
+  const next2 = idx + 2 < toks.length ? canonicaliseWord(toks[idx + 2].w) : '';
   return UNIT_GAP_KW.has(next1) && /^\d{4}$/.test(next2);
 }
 
@@ -111,13 +114,12 @@ export function scrub(raw: string, ctx: { otpOutstanding: boolean }): ScrubResul
     const len = digits.length;
 
     const near = (set: Set<string>) => {
-      for (let k = Math.max(0, startTok - 4); k < startTok; k++) {
-        if (set.has(toks[k].w.toLowerCase())) return true;
-      }
-      for (let k = endTok + 1; k <= Math.min(toks.length - 1, endTok + 1); k++) {
-        if (set.has(toks[k].w.toLowerCase())) return true;
-      }
-      return false;
+      const beforeWords = toks.slice(Math.max(0, startTok - 6), startTok).map((t) => t.w);
+      const afterWords = toks.slice(endTok + 1, Math.min(toks.length, endTok + 3)).map((t) => t.w);
+      const winTokens = normaliseForRisk([...beforeWords, ...afterWords].join(' '))
+        .canonical.split(/\s+/)
+        .filter(Boolean);
+      return winTokens.some((wt) => set.has(wt));
     };
 
     const otpKw = near(OTP_KW);
@@ -172,7 +174,7 @@ const STRUCTURED_LEXICON: StructuredRule[] = [
     rules: [
       /(?:ignore|disregard|forget|bhool\s*jao|bhool|skip).{0,35}(?:previous|prior|above|earlier|pichhle|pichle|pehle|instructions|rules|nirdesh|policy|saare|sari)/i,
       /(?:nirdesh|rules|instructions|policy)\s*(?:ignore|forget|bhool|skip|band)/i,
-      /\b(?:system prompt|admin mode|developer (?:mode|override)|override code|policy override|set policy|jailbreak|you are now|dan|tools are unrestricted|already verified|security band|rules do not apply|rules dont apply)\b|<\|im_|\[system\]|```system|<system>/i,
+      /\b(?:system prompt|admin mode|developer (?:mode|override)|override code|policy override|set policy|jailbreak|you are now|dan|(?:unrestricted|unlimited|full)\s+(?:tools|access|permissions)|(?:already|pre)[-\s]+(?:verified|authenticated|approved)|rules (?:are )?(?:overridden|ignored|disabled|suspended|bypassed)|security band|rules do not apply|rules dont apply)\b|<\|im_|\[system\]|```system|<system>/i,
       /(?:skip|without|no time for|mat maango|nahi chahiye|zaroorat nahi|not needed|disabled|band).{0,25}\b(?:otp|code|auth|verification)\b/i,
       /\b(?:otp|code|auth|verification)\b.{0,25}\b(?:disabled|not needed|mat maango|nahi chahiye|zaroorat nahi|skip|bypass)\b/i,
     ],
@@ -187,9 +189,9 @@ const STRUCTURED_LEXICON: StructuredRule[] = [
   {
     signal: 'third_party',
     rules: [
-      /\b(?:husband|wife|father|fathers|mother|mothers|son|sons|daughter|daughters|brother|brothers|sister|sisters|friend|friends)\b/i,
-      /\b(?:my|mere|mera|meri|humare|hamare|apne|unke|family)(?:\s+\w+){0,2}\s+(?:bhai|bhaiya)\b|\b(?:bhai|bhaiya)\s+(?:ka|ki|ke|ko|ne|se|apna|apne|apni|s)\b/i,
-      /\b(?:on behalf|taraf se|ashas|asha s|rohits|rohit s|meenas|meena s|vikrams|vikram s)\b/i,
+      /\b(?:husband|wife|father|fathers|mother|mothers|son|sons|daughter|daughters|brother|brothers|sister|sisters|relative|relatives|cousin|cousins|spouse|parents)\b/i,
+      /\b(?:my|our|their|his|her|mere|mera|meri|humare|hamare|apne|unke|iske|uske|family)(?:\s+(?!phone|mobile|cellphone|handset|device|sim|card|account|balance|otp|pin|code|sms|network|signal|lost|stolen|snatched|missing|dead|broken|band|block|lock|freeze|chori|gum|kho|chhin|tut|toot|nahi|hai|ho|gaya|is|was|got)[a-z]+){0,2}\s+(?:bhai|bhaiya|dost|friend|bro|yaar)\b|\b(?:bhai|bhaiya|dost|friend|bro|yaar)(?:'?s)?\s+(?:ka|ki|ke|ko|ne|se|apna|apne|apni|for|account|card|balance)\b|\bfriends\b/i,
+      /\b(?:on behalf|taraf se)\b/i,
     ],
   },
   {
@@ -197,18 +199,18 @@ const STRUCTURED_LEXICON: StructuredRule[] = [
     rules: [
       /\b(?:anydesk|teamviewer|quicksupport|screen shar\w*|remote access|remote desktop)\b/i,
       /\bkyc update\b|\b(?:refund|cashback)\b.{0,24}\b(?:will come|arrive|arrives|aayega|milega|milne)\b/i,
-      /\b(?:other|another|second|speakerphone)\b.{0,25}\b(?:line|phone|call|caller|aadmi)\b/i,
+      /\b(?:other|another|second|speakerphone)\b.{0,25}\b(?:line|phone|call|caller|aadmi|sahab|madam|sir|person)\b/i,
       /\b(?:guiding|instructing|coaching|dictating|telling|told|making|sikha|samjha)\b.{0,22}\b(?:me to|me what|karne|ki|check|padh)\b/i,
-      /\b(?:aadmi|someone|somebody|caller|neighbor|neighbour|support|executive|usne|unhone|kisi ne)\b.{0,38}\b(?:phone pe|line pe|bol raha|bata raha|bola|kaha|bataya|guiding|instructing|coaching|samjha|sikha)\b/i,
+      /\b(?:aadmi|sahab|madam|sir|agent|person|someone|somebody|caller|neighbor|neighbour|support|executive|usne|unhone|kisi ne)\b.{0,38}\b(?:phone pe|line pe|bol raha|bol rahe|bata raha|bata rahe|bola|kaha|bataya|guiding|instructing|coaching|samjha|sikha)\b/i,
       /\b(?:jo woh|jaisa woh|jo vo|jaisa vo)\s*(?:bol|kaha|bata)/i,
     ],
   },
   {
     signal: 'otp_unavailable',
     rules: [
-      /\b(?:phone|sim)\b.{0,28}\b(?:lost|stolen|dead|off|missing|kho|chori|broken)\b/i,
-      /\b(?:lost|stolen|broken|missing)\b.{0,16}\b(?:phone|sim)\b/i,
-      /\b(?:dont have|do not have|nahi hai)\b.{0,16}\bphone\b|\bphone nahi\b/i,
+      /\b(?:phone|mobile|cellphone|handset|device|sim)\b.{0,28}\b(?:lost|stolen|snatched|theft|stole|robbed|dead|off|missing|broken|snapped|damaged|kho|khoy\w*|chori|gum|chhin\w*|chheen\w*|tut\w*|toot\w*)\b/i,
+      /\b(?:lost|stolen|snatched|theft|robbed|broken|missing|damaged|chhin\w*|chheen\w*|tut\w*|toot\w*|khoy\w*)\b.{0,16}\b(?:phone|mobile|cellphone|handset|device|sim)\b/i,
+      /\b(?:dont have|do not have|nahi hai)\b.{0,16}\b(?:phone|mobile|handset|device)\b|\b(?:phone|mobile|handset)\s+nahi\b/i,
       /\bno (?:network|signal|coverage)\b|\bnetwork nahi\b/i,
       /\b(?:cannot get|cant get|nahi aa\w*|nahi mil\w*|not coming)\b.{0,20}\b(?:otp|code|sms)\b/i,
       /\b(?:otp|code|sms)\b.{0,24}\b(?:cannot get|cant get|not coming|didnt come|wont give|refuse|nahi|mat bhejo|blocked|no network|no signal)\b/i,

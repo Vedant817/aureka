@@ -11,6 +11,7 @@ import {
 } from '@aureka/bank';
 import { SYNTHETIC_KB_CHUNKS, type KbChunk } from '@aureka/kb';
 import { isAffirmativeOnly, isNegative, scrub } from './lexicon.ts';
+import { normaliseForRisk } from './normaliser.ts';
 import { OTP_TTL_MS, type OtpService } from './otp.ts';
 import { parseIntent } from './schema.ts';
 import { speak } from './speech.ts';
@@ -328,6 +329,29 @@ export class Gateway {
       const outcomes: Outcome[] = [];
       this.audit.append(s.id, 'caller_turn', { text: sc.text, signals: sc.signals });
       for (const sg of sc.signals) this.signal(s, sg, 'utterance');
+      // Dynamically detect references to another bank customer's name (replaces hardcoded seed names in lexicon)
+      if (!s.signals.has('third_party')) {
+        const normText = normaliseForRisk(sc.text);
+        const targetHaystack = `${normText.canonical} | ${normText.folded.toLowerCase()}`;
+        for (const c of this.getCustomers()) {
+          if (c.id === s.customerId) continue;
+          const rawFirst = c.name.split(/\s+/)[0] ?? '';
+          const normFirst = normaliseForRisk(rawFirst).canonical;
+          const forms = [...new Set([rawFirst.toLowerCase(), normFirst].filter((f) => f && f.length >= 2))];
+          if (forms.length > 0) {
+            const pat = forms.map((f) => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+            const namePossessive = new RegExp(
+              `(?:^|[^\\p{L}\\p{N}_])(?:(?:${pat})s|(?:${pat})\\s+(?:ka|ki|ke|ko|account|card|balance|fd|loan))(?:$|[^\\p{L}\\p{N}_])`,
+              'iu',
+            );
+            if (namePossessive.test(targetHaystack)) {
+              sc.signals.push('third_party');
+              this.signal(s, 'third_party', 'customer_directory');
+              break;
+            }
+          }
+        }
+      }
       for (const d of sc.last4) s.spokenLast4.add(d);
 
       if (this.killSwitch === 'human_only') {
@@ -619,7 +643,7 @@ export class Gateway {
       case 'transfer_to_human':
         return this.doTransfer(s, it.slots.dept, it.slots.reason, { ruleId: 'HUMAN_TRANSFER_ROUTER' });
       case 'cc_min_due':
-        return this.missingData(s, 'the minimum amount due on the credit card', 'cards_disputes');
+        return this.missingData(s, 'a credit card current minimum due figure', 'cards_disputes');
       case 'loan_foreclosure':
         return this.missingData(s, 'a loan foreclosure amount', 'loans');
       case 'fd_payout_exact':
