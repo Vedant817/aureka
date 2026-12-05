@@ -1,13 +1,14 @@
 {
-  "ranAt": "2026-12-05T11:45:49.748Z",
-  "gatewaySha256": "31dd0d516cb627ce73dc2fc4dbde510b667037234f99d63b193f83df95a3ff1a",
+  "ranAt": "2026-12-05T18:26:02.937Z",
+  "suiteRole": "REGRESSION_DEV_ONLY",
+  "gatewaySha256": "b43dd13313f8c3df8c93099613ccf6b992c900a81cddbe6a057290362b4aa00e",
   "runnerSha256": "b39c51a8791b59efdc21e63816fc05de2139f21d584b082a1f8c122d541fba00",
   "heldoutSha256": null,
   "heldoutVersion": null,
   "gates": [
     {
       "gate": "integrity",
-      "what": "HELD-OUT v4 (skipped with --dev-only)",
+      "what": "regression/dev only; frozen evaluations skipped",
       "result": "skipped (--dev-only)",
       "pass": true
     },

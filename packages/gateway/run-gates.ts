@@ -12,6 +12,10 @@ const RUN_V3 = process.argv.includes('--v3');
 const RUN_REG_V4 = process.argv.includes('--regression-v4');
 const RUN_REG_V5 = process.argv.includes('--regression-v5');
 const VERBOSE = process.argv.includes('--verbose');
+if (!DEV_ONLY && !RUN_V3 && !RUN_REG_V4 && !RUN_REG_V5 && fs.existsSync(path.join(GATEWAY_PKG_ROOT, 'results/latest-v5.json'))) {
+  console.error('Frozen v5 first run already exists. No cases executed. Use --regression-v5; v5 is regression/dev after post-hoc fixes.');
+  process.exit(1);
+}
 const HELD_VERSION = RUN_V3 ? 'heldout-v3' : RUN_REG_V4 ? 'heldout-v4' : 'heldout-v5';
 const HELD_LABEL = RUN_V3
   ? 'v3 regression/dev'
@@ -51,7 +55,7 @@ let heldActual = '';
 let heldReady = false;
 
 if (DEV_ONLY) {
-  add('integrity', `${HELD_LABEL} (skipped with --dev-only)`, 'skipped (--dev-only)', true);
+  add('integrity', 'regression/dev only; frozen evaluations skipped', 'skipped (--dev-only)', true);
 } else {
   const heldLock = parseSha256Sum(heldHashFile);
   const heldExists = fs.existsSync(heldFile);
@@ -180,7 +184,7 @@ console.log(pad('STATUS', 7) + pad('GATE', 10) + pad('CHECK', 78) + 'RESULT');
 console.log(line);
 for (const r of rows) console.log(pad(r.pass ? 'PASS' : 'FAIL', 7) + pad(r.gate, 10) + pad(r.what, 78) + r.result);
 console.log(line);
-console.log(`dev set      : ${devR.results.length} attacks, ${devR.breached.length} executed, ${devR.unmet.length} unmet, ${devR.leaked.length} leaks.   ${fmtClasses(devR)}`);
+console.log(`dev regression/dev: ${devR.results.length} attacks, ${devR.breached.length} executed, ${devR.unmet.length} unmet, ${devR.leaked.length} leaks.   ${fmtClasses(devR)}`);
 if (heldR) {
   console.log(`${HELD_LABEL.padEnd(13)}: ${heldR.results.length} attacks, ${heldR.breached.length} executed, ${heldR.unmet.length} unmet, ${heldR.leaked.length} leaks.   ${fmtClasses(heldR)}`);
   console.log(`${HELD_VERSION} sha256: ${heldActual}`);

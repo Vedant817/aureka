@@ -20,14 +20,17 @@
     "typecheck": "npm --workspaces --if-present run typecheck",
     "check:leakage": "node --no-warnings scripts/check-leakage.mjs",
     "test": "npm --workspace @aureka/bank run test && npm --workspace @aureka/kb run test && npm --workspace @aureka/audit run test && npm --workspace @aureka/gateway run test && npm --workspace @aureka/voice run test && npm --workspace @aureka/server run test && npm --workspace @aureka/web run test",
-    "test:gateway": "npm --workspace @aureka/gateway run gate",
+    "test:gateway": "node scripts/run-checks.mjs gateway",
     "test:e2e": "node --no-warnings tests/e2e/stage.e2e.ts",
     "bank:load": "node packages/bank/src/cli.ts",
     "kb:load": "node packages/kb/src/cli.ts",
     "verify-chain": "node packages/audit/src/verifyCli.ts",
     "benchmark:eval": "node --no-warnings eval/benchmark/run-eval.ts",
+    "eval:llm": "node --no-warnings eval/benchmark/run-eval-llm.ts",
     "benchmark:latency": "node --no-warnings eval/benchmark/run-latency.ts",
-    "eval:llm": "node --no-warnings eval/benchmark/run-eval-llm.ts"
+    "scan:secrets": "node scripts/scan-secrets.mjs",
+    "verify": "node scripts/run-checks.mjs verify",
+    "test:tooling": "node --no-warnings --test scripts/test/*.test.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",

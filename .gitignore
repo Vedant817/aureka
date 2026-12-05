@@ -28,6 +28,9 @@ test-results/
 
 # Runtime data & logs
 data/
+.anchor-dev-secret
+eval/benchmark/clips/provided/*
+!eval/benchmark/clips/provided/README.md
 *.log
 npm-debug.log*
 pnpm-debug.log*
