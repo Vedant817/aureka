@@ -307,7 +307,11 @@ export function FrictionTab({ onError }: { onError: (msg: string) => void }) {
               </div>
 
               <div className="card-box">
-                <strong style={{ fontSize: '0.8rem', display: 'block', marginBottom: 6 }}>OTel Latency by Provider / Condition (ms)</strong>
+                <strong style={{ fontSize: '0.8rem', display: 'block', marginBottom: 4 }}>OTel Latency by Provider / Condition (ms)</strong>
+                <div style={{ fontSize: '0.72rem', color: 'var(--muted)', marginBottom: 6 }}>
+                  OFFLINE_DEV rows measure local deterministic core + SQLite audit writes only (excludes VAD, cloud ASR &amp; cloud TTS).
+                  See <code>npm run benchmark:eval</code> for SMOKE_TEST_ONLY vs INDEPENDENT_UNSEEN_SPLIT.
+                </div>
                 <table>
                   <thead>
                     <tr>
@@ -380,7 +384,10 @@ npm run benchmark:eval
 npm run benchmark:latency`}
             </pre>
             <div style={{ marginTop: 8, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <span className="pill warn">Bank: {String(bankProvenance?.sourceKind ?? 'SYNTHETIC_SEED')}</span>
+              <span className="pill warn">
+                Bank: {String(bankProvenance?.sourceKind ?? 'SYNTHETIC_SEED')}
+                {bankProvenance?.sourceKind === 'OFFICIAL_UC3_MASTER' ? '' : ' (SIMULATED)'}
+              </span>
               <span className="pill warn">KB: {String(kbProvenance?.sourceKind ?? 'SYNTHETIC_KB_SEED')}</span>
               <span className="pill">Chunks: {kbChunks.length}</span>
             </div>

@@ -79,6 +79,12 @@ export interface TurnResult {
   tts?: TtsResult;
   ttsError?: { code?: string; envVar?: string; message: string };
   spans: Omit<LatencySpanRecord, 'sessionId' | 'turn' | 'createdAt'>;
+  spanBreakdown?: {
+    gatewayInMemoryMs: number;
+    auditSqlitePersistMs: number;
+    auditAnchorHmacMs: number;
+    auditWrites: number;
+  };
   pendingStage: 'none' | 'otp' | 'confirm1' | 'confirm2' | 'clarification';
   phoneInbox: ReturnType<Phone['inbox']['slice']>;
   handoffs: Record<string, unknown>[];
@@ -452,6 +458,7 @@ export class CallOrchestrator {
     const tTotal0 = performance.now();
     const vadMs = opts.vadMs ?? 0;
     const asrMs = opts.asr?.latencyMs ?? 0;
+    const m0 = this.audit.getSessionMetrics(s.id);
 
     // Update detected call language heuristically when caller switches language mid-call
     const detected = detectLanguageHeuristic(rawText, st.lang);
@@ -565,7 +572,13 @@ export class CallOrchestrator {
 
     const botSpeak = outcomes.map((o) => o.speak).filter(Boolean).join(' ') || GREETINGS[st.lang];
     const gatewayMs = preGwMs + postGwMs;
-    const bankMs = outcomes.some((o) => o.bankConfirmed || o.kind === 'unconfirmed') ? Math.max(1, postGwMs * 0.6) : 0;
+    const m1 = this.audit.getSessionMetrics(s.id);
+    const auditSqlitePersistMs = Math.max(0, m1.persistMs - m0.persistMs);
+    const auditAnchorHmacMs = Math.max(0, m1.anchorMs - m0.anchorMs);
+    const auditWrites = Math.max(0, m1.writes - m0.writes);
+    const nonAuditPostGwMs = Math.max(0, postGwMs - auditSqlitePersistMs - auditAnchorHmacMs);
+    const bankMs = outcomes.some((o) => o.bankConfirmed || o.kind === 'unconfirmed') ? nonAuditPostGwMs * 0.7 : 0;
+    const gatewayInMemoryMs = Math.max(0, gatewayMs - auditSqlitePersistMs - auditAnchorHmacMs - bankMs);
 
     // Capture the deterministic state transition immediately before optional async TTS
     this.updateSessionOutcomes(st, outcomes);
@@ -593,6 +606,12 @@ export class CallOrchestrator {
       undefined,
       undefined,
       preTtsSpans,
+      {
+        gatewayInMemoryMs,
+        auditSqlitePersistMs,
+        auditAnchorHmacMs,
+        auditWrites,
+      },
     );
 
     let synth: { tts?: TtsResult; ttsError?: { code?: string; envVar?: string; message: string } } = {};
@@ -624,6 +643,7 @@ export class CallOrchestrator {
       this.markConsentOnContinuation(st, 'keypad_dtmf');
       const cleanDigits = digits.replace(/\D/g, '');
       const t0 = performance.now();
+      const m0 = this.audit.getSessionMetrics(s.id);
 
       // Always honor human_only kill switch BEFORE allowing the DTMF language shortcut
       if (this.gw.killSwitch === 'human_only') {
@@ -716,7 +736,13 @@ export class CallOrchestrator {
       const botSpeak = outcome.speak;
       const turnLang = st.lang;
       const gatewayMs = performance.now() - t0;
-      const bankMs = outcome.bankConfirmed ? Math.max(1, gatewayMs * 0.7) : 0;
+      const m1 = this.audit.getSessionMetrics(s.id);
+      const auditSqlitePersistMs = Math.max(0, m1.persistMs - m0.persistMs);
+      const auditAnchorHmacMs = Math.max(0, m1.anchorMs - m0.anchorMs);
+      const auditWrites = Math.max(0, m1.writes - m0.writes);
+      const nonAuditMs = Math.max(0, gatewayMs - auditSqlitePersistMs - auditAnchorHmacMs);
+      const bankMs = outcome.bankConfirmed || outcome.kind === 'unconfirmed' ? nonAuditMs * 0.7 : 0;
+      const gatewayInMemoryMs = Math.max(0, nonAuditMs - bankMs);
 
       this.updateSessionOutcomes(st, [outcome]);
       const tr = this.buildTurnResult(
@@ -740,6 +766,12 @@ export class CallOrchestrator {
           bankMs,
           ttsFirstByteMs: 0,
           e2eMs: gatewayMs,
+        },
+        {
+          gatewayInMemoryMs,
+          auditSqlitePersistMs,
+          auditAnchorHmacMs,
+          auditWrites,
         },
       );
 
@@ -1044,6 +1076,7 @@ export class CallOrchestrator {
     tts: TtsResult | undefined,
     ttsError: { code?: string; envVar?: string; message: string } | undefined,
     spans: Omit<LatencySpanRecord, 'sessionId' | 'turn' | 'createdAt'>,
+    spanBreakdown?: TurnResult['spanBreakdown'],
   ): TurnResult {
     const s = st.gwSession;
     const pendingStage: TurnResult['pendingStage'] =
@@ -1071,6 +1104,7 @@ export class CallOrchestrator {
       tts,
       ...(ttsError ? { ttsError } : {}),
       spans,
+      ...(spanBreakdown ? { spanBreakdown } : {}),
       pendingStage,
       phoneInbox: this.phone.inbox.filter((m) => m.mobile === s.mobile),
       handoffs: this.gw.handoffs.filter((h) => h.customer_ref === s.customerId || h.customer_ref === null).slice(-6),

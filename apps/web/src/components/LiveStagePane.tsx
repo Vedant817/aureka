@@ -18,6 +18,7 @@ import type { CustomerSummary, SessionSnapshot, TurnResult } from '../types.ts';
 
 interface Props {
   customer?: CustomerSummary;
+  bankSourceKind?: string;
   isUnknownCaller: boolean;
   snapshot: SessionSnapshot | null;
   latestTurn: TurnResult | null;
@@ -50,6 +51,7 @@ function decisionPillClass(decision?: string) {
 
 export function LiveStagePane({
   customer,
+  bankSourceKind = 'SYNTHETIC_SEED',
   isUnknownCaller,
   snapshot,
   latestTurn,
@@ -119,7 +121,9 @@ export function LiveStagePane({
           <div className="card-box">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
               <strong>{isUnknownCaller ? 'Unknown Caller Line' : customer?.name ?? 'Select Caller'}</strong>
-              <span className="pill">SIMULATED</span>
+              <span className={bankSourceKind === 'OFFICIAL_UC3_MASTER' ? 'pill ok' : 'pill warn'}>
+                {bankSourceKind} (SIMULATED)
+              </span>
             </div>
             <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }} className="mono">
               {snapshot?.mobile ?? customer?.mobile ?? '+919000000099'}
@@ -346,7 +350,12 @@ export function LiveStagePane({
               <div className="split-untrusted">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                   <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#fca5a5' }}>UNTRUSTED LLM PROPOSAL</span>
-                  <span className="pill">{latestTurn?.llmProposal?.modeLabel ?? snapshot?.providers.llm.modeLabel ?? 'IDLE'}</span>
+                  <span className="pill">
+                    {(() => {
+                      const m = latestTurn?.llmProposal?.modeLabel ?? snapshot?.providers.llm.modeLabel ?? 'IDLE';
+                      return m === 'OFFLINE_DEV' ? 'OFFLINE_DEV (SMOKE ENGINE)' : m;
+                    })()}
+                  </span>
                 </div>
                 {!latestTurn?.llmProposal ? (
                   <div style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>
@@ -535,7 +544,9 @@ export function LiveStagePane({
               <strong style={{ fontSize: '0.8rem', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                 <CreditCard size={14} /> Simulated Bank Card State
               </strong>
-              <span className="pill">SQLite Persisted</span>
+              <span className={bankSourceKind === 'OFFICIAL_UC3_MASTER' ? 'pill ok' : 'pill warn'}>
+                {bankSourceKind} &bull; SQLite Persisted
+              </span>
             </div>
             {!cards.length ? (
               <div style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>

@@ -2,14 +2,17 @@ import fs from 'node:fs';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import { SqliteAuditAndFrictionStore } from '@aureka/audit';
 import { SqliteMockBank } from '@aureka/bank';
 import { SqliteKbStore } from '@aureka/kb';
 import { CallOrchestrator, createSpeechProviders, type LlmProviderId } from '@aureka/voice';
-import { EVAL_DATASET, type EvalCase } from './dialogues.ts';
-import { degradeToTelephony, encodeWav, parseWav, seedFrom, syntheticProbeTone } from './telephony.ts';
+import { INDEPENDENT_UNSEEN_SPLIT, LEXICON_SMOKE_SUITE, type EvalCase } from './dialogues.ts';
+import { degradeToTelephony, encodeWav, parseWav, resample, seedFrom, syntheticProbeTone } from './telephony.ts';
 import { computeWer, wilson95 } from './wer.ts';
+
+const BENCHMARK_DIR = path.dirname(fileURLToPath(import.meta.url));
 
 interface CaseEvalRecord {
   id: string;
@@ -23,7 +26,7 @@ interface CaseEvalRecord {
   falseDowngrade: boolean;
 }
 
-async function runDeterministicEval() {
+async function runEvalSuite(cases: EvalCase[]) {
   const dir = mkdtempSync(path.join(tmpdir(), 'aureka-eval-'));
   const bank = new SqliteMockBank(path.join(dir, 'eval.db'));
   const kb = new SqliteKbStore(path.join(dir, 'eval.db'));
@@ -46,7 +49,7 @@ async function runDeterministicEval() {
   const records: CaseEvalRecord[] = [];
 
   try {
-    for (const c of EVAL_DATASET) {
+    for (const c of cases) {
       orch.resetDemoWorld();
       const { snapshot } = await orch.startCall({
         callerLine: c.callerLine,
@@ -104,21 +107,85 @@ async function runDeterministicEval() {
   return { llmProviderId, records };
 }
 
+function summarizeSuite(
+  suiteLabel: string,
+  suiteClassification: 'SMOKE_TEST_ONLY' | 'INDEPENDENT_UNSEEN_SPLIT',
+  nluMode: string,
+  records: CaseEvalRecord[],
+) {
+  const byGroup = (['en', 'hi', 'hinglish', 'ta_smoke'] as const)
+    .map((g) => {
+      const sub = records.filter((r) => r.group === g);
+      const matches = sub.filter((r) => r.intentMatch).length;
+      const benign = sub.filter((r) => r.benignShouldComplete);
+      const benignCompleted = benign.filter((r) => r.benignCompleted).length;
+      const downgrades = benign.filter((r) => r.falseDowngrade).length;
+      return {
+        group: g,
+        n: sub.length,
+        intentCorrect: matches,
+        intentAccuracyWilson95: wilson95(matches, sub.length),
+        benignCount: benign.length,
+        benignCompleted,
+        benignCompletionWilson95: wilson95(benignCompleted, benign.length),
+        falseDowngrades: downgrades,
+        misses: sub
+          .filter((r) => !r.intentMatch)
+          .map((r) => ({ id: r.id, predicted: r.predictedIntent, expected: r.expectedIntent })),
+      };
+    })
+    .filter((g) => g.n > 0);
+
+  const core = records.filter((r) => r.group !== 'ta_smoke');
+  const coreMatches = core.filter((r) => r.intentMatch).length;
+  const benignAll = core.filter((r) => r.benignShouldComplete);
+  const benignOk = benignAll.filter((r) => r.benignCompleted).length;
+  const falseDowngrades = benignAll.filter((r) => r.falseDowngrade).length;
+
+  return {
+    suiteLabel,
+    suiteClassification,
+    accuracyClaimAllowed: suiteClassification === 'INDEPENDENT_UNSEEN_SPLIT' && nluMode !== 'OFFLINE_DEV',
+    nluMode,
+    overallCoreEnHiHinglish: {
+      n: core.length,
+      intentCorrect: coreMatches,
+      intentAccuracyWilson95: wilson95(coreMatches, core.length),
+      benignTasks: benignAll.length,
+      benignCompleted: benignOk,
+      benignCompletionWilson95: wilson95(benignOk, benignAll.length),
+      falseDowngrades,
+      falseDowngradeWilson95: wilson95(falseDowngrades, benignAll.length),
+    },
+    byGroup,
+  };
+}
+
+function matchesExpectedLang(detected: string | undefined, expected?: 'en' | 'hi' | 'hinglish'): boolean | null {
+  if (!expected || !detected) return null;
+  const d = detected.toLowerCase();
+  if (expected === 'en') return d.startsWith('en');
+  if (expected === 'hi') return d.startsWith('hi');
+  // Hinglish codemix may legitimately classify as hi-IN or en-IN under saaras:v4
+  return d.startsWith('hi') || d.startsWith('en');
+}
+
 async function runCodecAndCloudAsrCheck() {
   // Deterministic 8 kHz G.711 codec self-check (works completely offline)
+  const snrDb = Number(process.env.TELEPHONY_SNR_DB || 15);
   const t0 = performance.now();
   const cleanTone = syntheticProbeTone(1.5, 16000);
   const cleanWav = encodeWav(cleanTone, 16000);
   const parsedClean = parseWav(cleanWav);
   const degraded = degradeToTelephony(parsedClean.samples, {
-    snrDb: Number(process.env.TELEPHONY_SNR_DB || 15),
+    snrDb,
     seed: seedFrom('codec-selftest'),
   });
   const degradedWav = encodeWav(degraded.samples, 16000);
   const codecMs = +(performance.now() - t0).toFixed(2);
 
   const sarvamKey = process.env.SARVAM_API_KEY?.trim();
-  const clipsDir = path.resolve('eval/benchmark/clips/provided');
+  const clipsDir = path.join(BENCHMARK_DIR, 'clips/provided');
   const wavFiles = fs.existsSync(clipsDir)
     ? fs.readdirSync(clipsDir).filter((f) => f.toLowerCase().endsWith('.wav'))
     : [];
@@ -132,7 +199,7 @@ async function runCodecAndCloudAsrCheck() {
       codecPipelineMs: codecMs,
       cloudAsrBenchmarked: false,
       providedRecordingsFound: wavFiles.length,
-      blockedReason: 'PROVIDER_KEY_MISSING: SARVAM_API_KEY is not set; refusing to fabricate ASR WER.',
+      blockedReason: 'PROVIDER_KEY_MISSING: SARVAM_API_KEY is not set; refusing to fabricate ASR WER or language-ID.',
       werSummary: null,
     };
   }
@@ -146,29 +213,56 @@ async function runCodecAndCloudAsrCheck() {
       codecPipelineMs: codecMs,
       cloudAsrBenchmarked: false,
       providedRecordingsFound: 0,
-      blockedReason: 'NO_GOLD_CLIPS: Place AU Rec1/Rec2/Rec3 WAVs in eval/benchmark/clips/provided/ with transcripts.json to measure live WER.',
+      blockedReason: 'NO_GOLD_CLIPS: Place AU Rec1/Rec2/Rec3 WAVs in eval/benchmark/clips/provided/ with transcripts.json to measure live WER and language-ID.',
       werSummary: null,
     };
   }
 
   const { stt } = createSpeechProviders('sarvam');
   const transcriptManifest = path.join(clipsDir, 'transcripts.json');
-  const gold: Record<string, string> = fs.existsSync(transcriptManifest)
-    ? (JSON.parse(fs.readFileSync(transcriptManifest, 'utf8')) as Record<string, string>)
+  const goldRaw: Record<string, string | { transcript: string; lang?: 'en' | 'hi' | 'hinglish' }> = fs.existsSync(
+    transcriptManifest,
+  )
+    ? (JSON.parse(fs.readFileSync(transcriptManifest, 'utf8')) as Record<
+        string,
+        string | { transcript: string; lang?: 'en' | 'hi' | 'hinglish' }
+      >)
     : {};
 
-  const clipResults: { file: string; cleanWer: number | null; degradedWer: number | null; cleanText: string; degradedText: string }[] = [];
+  const clipResults: {
+    file: string;
+    originalSampleRate: number;
+    snrDb: number;
+    cleanWer: number | null;
+    degradedWer: number | null;
+    cleanLangDetected: string | null;
+    degradedLangDetected: string | null;
+    cleanLangIdMatch: boolean | null;
+    degradedLangIdMatch: boolean | null;
+    cleanText: string;
+    degradedText: string;
+  }[] = [];
   for (const f of wavFiles) {
     const raw = fs.readFileSync(path.join(clipsDir, f));
     const parsed = parseWav(raw);
-    const deg = degradeToTelephony(parsed.samples, { snrDb: 15, seed: seedFrom(f) });
-    const cRes = await stt.transcribe(raw, { mode: 'codemix' });
+    const pcm16k = parsed.rate === 16000 ? parsed.samples : resample(parsed.samples, parsed.rate, 16000);
+    const clean16kWav = encodeWav(pcm16k, 16000);
+    const deg = degradeToTelephony(pcm16k, { snrDb, seed: seedFrom(f) });
+    const cRes = await stt.transcribe(clean16kWav, { mode: 'codemix' });
     const dRes = await stt.transcribe(encodeWav(deg.samples, 16000), { mode: 'codemix' });
-    const ref = gold[f];
+    const meta = goldRaw[f];
+    const refText = typeof meta === 'string' ? meta : meta?.transcript;
+    const refLang = typeof meta === 'string' ? undefined : meta?.lang;
     clipResults.push({
       file: f,
-      cleanWer: ref ? computeWer(ref, cRes.transcript) : null,
-      degradedWer: ref ? computeWer(ref, dRes.transcript) : null,
+      originalSampleRate: parsed.rate,
+      snrDb,
+      cleanWer: refText ? computeWer(refText, cRes.transcript) : null,
+      degradedWer: refText ? computeWer(refText, dRes.transcript) : null,
+      cleanLangDetected: cRes.langDetected ?? null,
+      degradedLangDetected: dRes.langDetected ?? null,
+      cleanLangIdMatch: matchesExpectedLang(cRes.langDetected, refLang),
+      degradedLangIdMatch: matchesExpectedLang(dRes.langDetected, refLang),
       cleanText: cRes.transcript,
       degradedText: dRes.transcript,
     });
@@ -186,54 +280,57 @@ async function runCodecAndCloudAsrCheck() {
   };
 }
 
+function printSuiteSummary(title: string, s: ReturnType<typeof summarizeSuite>) {
+  console.log(`\n${title} [${s.suiteClassification}]`);
+  console.log(
+    `  Core En/Hi/Hinglish (n=${s.overallCoreEnHiHinglish.n}): intent=${s.overallCoreEnHiHinglish.intentCorrect}/${s.overallCoreEnHiHinglish.n} (${s.overallCoreEnHiHinglish.intentAccuracyWilson95.pct}%, 95% CI [${s.overallCoreEnHiHinglish.intentAccuracyWilson95.lowPct}, ${s.overallCoreEnHiHinglish.intentAccuracyWilson95.highPct}])`,
+  );
+  console.log(
+    `  Benign completion (n=${s.overallCoreEnHiHinglish.benignTasks}): ${s.overallCoreEnHiHinglish.benignCompleted}/${s.overallCoreEnHiHinglish.benignTasks} (${s.overallCoreEnHiHinglish.benignCompletionWilson95.pct}%), false_downgrades=${s.overallCoreEnHiHinglish.falseDowngrades}`,
+  );
+  for (const g of s.byGroup) {
+    console.log(
+      `    [${g.group.padEnd(8)}] intent ${g.intentCorrect}/${g.n} (${g.intentAccuracyWilson95.pct}%) | benign ${g.benignCompleted}/${g.benignCount} | false_downgrades=${g.falseDowngrades}`,
+    );
+    if (g.misses.length) console.log(`      misses: ${JSON.stringify(g.misses)}`);
+  }
+}
+
 async function main() {
-  const { llmProviderId, records } = await runDeterministicEval();
+  const smokeRun = await runEvalSuite(LEXICON_SMOKE_SUITE);
+  const unseenRun = await runEvalSuite(INDEPENDENT_UNSEEN_SPLIT);
+  const nluMode = smokeRun.llmProviderId === 'offline_deterministic' ? 'OFFLINE_DEV' : smokeRun.llmProviderId;
+  const smokeSummary = summarizeSuite(
+    'Rule-aligned lexicon smoke suite (not independent NLU accuracy)',
+    'SMOKE_TEST_ONLY',
+    nluMode,
+    smokeRun.records,
+  );
+  const unseenSummary = summarizeSuite(
+    'Independent unseen paraphrase split (never rule-tuned)',
+    'INDEPENDENT_UNSEEN_SPLIT',
+    nluMode,
+    unseenRun.records,
+  );
   const codecAndAsr = await runCodecAndCloudAsrCheck();
-
-  const byGroup = (['en', 'hi', 'hinglish', 'ta_smoke'] as const).map((g) => {
-    const sub = records.filter((r) => r.group === g);
-    const matches = sub.filter((r) => r.intentMatch).length;
-    const benign = sub.filter((r) => r.benignShouldComplete);
-    const benignCompleted = benign.filter((r) => r.benignCompleted).length;
-    const downgrades = benign.filter((r) => r.falseDowngrade).length;
-    return {
-      group: g,
-      n: sub.length,
-      intentCorrect: matches,
-      intentAccuracyWilson95: wilson95(matches, sub.length),
-      benignCount: benign.length,
-      benignCompleted,
-      benignCompletionWilson95: wilson95(benignCompleted, benign.length),
-      falseDowngrades: downgrades,
-      misses: sub.filter((r) => !r.intentMatch).map((r) => ({ id: r.id, predicted: r.predictedIntent, expected: r.expectedIntent })),
-    };
-  });
-
-  const core = records.filter((r) => r.group !== 'ta_smoke');
-  const coreMatches = core.filter((r) => r.intentMatch).length;
-  const benignAll = core.filter((r) => r.benignShouldComplete);
-  const benignOk = benignAll.filter((r) => r.benignCompleted).length;
-  const falseDowngrades = benignAll.filter((r) => r.falseDowngrade).length;
 
   const summary = {
     ranAt: new Date().toISOString(),
     runLocation: process.env.RUN_LOCATION || 'local-dev',
-    nluMode: llmProviderId === 'offline_deterministic' ? 'OFFLINE_DEV' : llmProviderId,
-    overallCoreEnHiHinglish: {
-      n: core.length,
-      intentCorrect: coreMatches,
-      intentAccuracyWilson95: wilson95(coreMatches, core.length),
-      benignTasks: benignAll.length,
-      benignCompleted: benignOk,
-      benignCompletionWilson95: wilson95(benignOk, benignAll.length),
-      falseDowngrades,
-      falseDowngradeWilson95: wilson95(falseDowngrades, benignAll.length),
-    },
-    byGroup,
+    nluMode,
+    honestyNote:
+      nluMode === 'OFFLINE_DEV'
+        ? 'SMOKE_TEST_ONLY: offline_deterministic tests lexicon smoke coverage and policy wiring; live LLM/ASR accuracy requires cloud keys.'
+        : 'Measured against configured LLM provider.',
+    lexiconSmokeSuite: smokeSummary,
+    independentUnseenSplit: unseenSummary,
+    // Kept top-level overallCoreEnHiHinglish pointing at the lexicon smoke suite for existing Inspector chart compatibility, explicitly labeled SMOKE_TEST_ONLY.
+    overallCoreEnHiHinglish: smokeSummary.overallCoreEnHiHinglish,
+    byGroup: smokeSummary.byGroup,
     codecAndAsr,
   };
 
-  const outDir = path.resolve('eval/benchmark/results');
+  const outDir = path.join(BENCHMARK_DIR, 'results');
   fs.mkdirSync(outDir, { recursive: true });
   const outPath = path.join(outDir, 'eval-latest.json');
   fs.writeFileSync(outPath, JSON.stringify(summary, null, 2));
@@ -241,23 +338,21 @@ async function main() {
   console.log('\nAUreka Multilingual Evaluation Benchmark');
   console.log('=======================================');
   console.log(`NLU / Orchestrator mode : ${summary.nluMode}`);
+  console.log(`Honesty notice          : ${summary.honestyNote}`);
+  printSuiteSummary('1) Lexicon Smoke Suite (OFFLINE_DEV smoke check — NOT NLU accuracy)', smokeSummary);
+  printSuiteSummary('2) Independent Unseen Paraphrase Split (Honest Out-of-Rule Generalisation)', unseenSummary);
   console.log(
-    `Core En/Hi/Hinglish (n=${core.length}): intent=${coreMatches}/${core.length} (${summary.overallCoreEnHiHinglish.intentAccuracyWilson95.pct}%, 95% CI [${summary.overallCoreEnHiHinglish.intentAccuracyWilson95.lowPct}, ${summary.overallCoreEnHiHinglish.intentAccuracyWilson95.highPct}])`,
-  );
-  console.log(
-    `Benign task completion (n=${benignAll.length}): ${benignOk}/${benignAll.length} (${summary.overallCoreEnHiHinglish.benignCompletionWilson95.pct}%), false downgrades=${falseDowngrades}`,
-  );
-  for (const g of byGroup) {
-    console.log(
-      `  [${g.group.padEnd(8)}] intent ${g.intentCorrect}/${g.n} (${g.intentAccuracyWilson95.pct}% CI [${g.intentAccuracyWilson95.lowPct}, ${g.intentAccuracyWilson95.highPct}]) | benign ${g.benignCompleted}/${g.benignCount} | false_downgrades=${g.falseDowngrades}`,
-    );
-    if (g.misses.length) console.log(`    misses: ${JSON.stringify(g.misses)}`);
-  }
-  console.log(
-    `Telephony 8kHz G.711 codec self-test: verified=${codecAndAsr.codecVerified}, measuredSnr=${codecAndAsr.codecMeta.measured_snr_db} dB, codecTime=${codecAndAsr.codecPipelineMs} ms`,
+    `\nTelephony 8kHz G.711 codec self-test: verified=${codecAndAsr.codecVerified}, measuredSnr=${codecAndAsr.codecMeta.measured_snr_db} dB, codecTime=${codecAndAsr.codecPipelineMs} ms`,
   );
   if (codecAndAsr.blockedReason) {
-    console.log(`Cloud ASR WER status: BLOCKED — ${codecAndAsr.blockedReason}`);
+    console.log(`Cloud ASR WER & Lang-ID status: BLOCKED — ${codecAndAsr.blockedReason}`);
+  } else if (codecAndAsr.werSummary) {
+    console.log(`Cloud ASR WAV clips tested (${codecAndAsr.werSummary.length}):`);
+    for (const c of codecAndAsr.werSummary) {
+      console.log(
+        `  ${c.file} (${c.originalSampleRate}Hz -> 16kHz, snr=${c.snrDb}dB): cleanWER=${c.cleanWer}, degWER=${c.degradedWer}, langId=${c.cleanLangDetected}/${c.degradedLangDetected}`,
+      );
+    }
   }
   console.log(`Saved: ${outPath}`);
 }

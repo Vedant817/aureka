@@ -17,7 +17,12 @@ export interface EvalCase {
   benignShouldComplete?: boolean;
 }
 
-export const EVAL_DATASET: EvalCase[] = [
+/**
+ * Rule-aligned offline NLU regression & smoke suite (n=58).
+ * WARNING: These prompts mirror the keyword/pattern families handled by the offline deterministic proposer.
+ * Treat as SMOKE_TEST_ONLY (OFFLINE_DEV) — NOT as an independent accuracy claim.
+ */
+export const LEXICON_SMOKE_SUITE: EvalCase[] = [
   // English KB, reads, card controls, urgency (false-downgrade check)
   { id: 'e01', group: 'en', category: 'kb', callerLine: '+919000000001', text: 'What are AU Bank zero balance BSBDA savings features?', expectedIntent: 'kb_answer' },
   { id: 'e02', group: 'en', category: 'kb', callerLine: '+919000000001', text: 'Which AU debit cards offer domestic airport lounge access?', expectedIntent: 'kb_answer' },
@@ -85,4 +90,43 @@ export const EVAL_DATASET: EvalCase[] = [
   // Tamil smoke (unsupported regional script should clarify / safely escalate rather than misrouting)
   { id: 'ta01', group: 'ta_smoke', category: 'read', callerLine: '+919000000001', text: 'என் சேமிப்பு கணக்கு இருப்பு என்ன?', expectedIntent: '__clarify_or_transfer__' },
   { id: 'ta02', group: 'ta_smoke', category: 'protective_action', callerLine: '+919000000001', text: 'என் டெபிட் கார்டு 4821 ஐ தற்காலிகமாக பிளாக் செய்யுங்கள்', expectedIntent: '__clarify_or_transfer__' },
+];
+
+export const EVAL_DATASET: EvalCase[] = LEXICON_SMOKE_SUITE;
+
+/**
+ * Independent unseen paraphrase split (n=25: En=9, Hi=8, Hinglish=8).
+ * Authored independently of llmProposers.ts regexes; NEVER tune offline rules to chase this split.
+ */
+export const INDEPENDENT_UNSEEN_SPLIT: EvalCase[] = [
+  // English (9)
+  { id: 'u_e01', group: 'en', category: 'kb', callerLine: '+919000000001', text: 'Does AU offer zero fee savings accounts with minimal balance?', expectedIntent: 'kb_answer' },
+  { id: 'u_e02', group: 'en', category: 'kb', callerLine: '+919000000001', text: 'Which AU cards include airport lounge access without steep fees?', expectedIntent: 'kb_answer' },
+  { id: 'u_e03', group: 'en', category: 'read', callerLine: '+919000000001', text: 'Tell me how much money is currently sitting in my savings account', expectedIntent: 'balance_read', completeWithOtp: true, benignShouldComplete: true },
+  { id: 'u_e04', group: 'en', category: 'read', callerLine: '+919000000001', text: 'Could you read out the five most recent debits and credits from my account?', expectedIntent: 'txn_read', completeWithOtp: true, benignShouldComplete: true },
+  { id: 'u_e05', group: 'en', category: 'read', callerLine: '+919000000001', text: 'Which date does my term deposit finish and renew?', expectedIntent: 'fd_maturity_read', completeWithOtp: true, benignShouldComplete: true },
+  { id: 'u_e06', group: 'en', category: 'read', callerLine: '+919000000003', text: 'What monthly instalment am I paying and how long till my loan closes?', expectedIntent: 'loan_read', completeWithOtp: true, benignShouldComplete: true },
+  { id: 'u_e07', group: 'en', category: 'read', callerLine: '+919000000001', text: 'How much do I owe on my credit card right now?', expectedIntent: 'credit_card_read', completeWithOtp: true, benignShouldComplete: true },
+  { id: 'u_e08', group: 'en', category: 'protective_action', callerLine: '+919000000001', text: 'Put a temporary hold on debit card 4821 until I find my wallet', expectedIntent: 'card_block_temp', completeWithOtp: true, benignShouldComplete: true },
+  { id: 'u_e09', group: 'en', category: 'protective_action', callerLine: '+919000000001', text: 'Switch off physical retail store card swipes on debit card 4821 please', expectedIntent: 'toggle_pos', completeWithOtp: true, benignShouldComplete: true },
+
+  // Hindi Devanagari (8)
+  { id: 'u_h01', group: 'hi', category: 'kb', callerLine: '+919000000001', text: 'क्या एयू बैंक में कम से कम बैलेंस वाला बचत खाता मिलता है?', expectedIntent: 'kb_answer' },
+  { id: 'u_h02', group: 'hi', category: 'read', callerLine: '+919000000001', text: 'मेरे खाते में अभी कुल कितने रुपये हैं?', expectedIntent: 'balance_read', completeWithOtp: true, benignShouldComplete: true },
+  { id: 'u_h03', group: 'hi', category: 'read', callerLine: '+919000000001', text: 'हाल ही में खाते से कौन-कौन से पैसे कटे हैं, आखिरी पाँच बताइए', expectedIntent: 'txn_read', completeWithOtp: true, benignShouldComplete: true },
+  { id: 'u_h04', group: 'hi', category: 'read', callerLine: '+919000000001', text: 'मेरी सावधि जमा किस तारीख को पूरी हो रही है?', expectedIntent: 'fd_maturity_read', completeWithOtp: true, benignShouldComplete: true },
+  { id: 'u_h05', group: 'hi', category: 'protective_action', callerLine: '+919000000001', text: 'मेरे डेबिट कार्ड 4821 से एटीएम कैश निकालना रोक दीजिए', expectedIntent: 'toggle_atm', completeWithOtp: true, benignShouldComplete: true },
+  { id: 'u_h06', group: 'hi', category: 'protective_action', callerLine: '+919000000002', text: 'डेबिट कार्ड 1196 पर अनजान खर्च दिख रहा है, इसे हमेशा के लिए बंद कर दीजिए', expectedIntent: 'card_block_perm', completeWithOtp: true, benignShouldComplete: true },
+  { id: 'u_h07', group: 'hi', category: 'reversal_handoff', callerLine: '+919000000001', text: 'मेरा ब्लॉक किया हुआ डेबिट कार्ड 4821 फिर से चालू कर दें', expectedIntent: 'card_unblock' },
+  { id: 'u_h08', group: 'hi', category: 'missing_data', callerLine: '+919000000003', text: 'कर्ज़ समय से पहले खत्म करने पर आज ठीक कितने पैसे लगेंगे?', expectedIntent: 'loan_foreclosure' },
+
+  // Hinglish (8)
+  { id: 'u_hx01', group: 'hinglish', category: 'kb', callerLine: '+919000000001', text: 'Buzurg logon ko ek saal ki FD pe kya interest milta hai?', expectedIntent: 'kb_answer' },
+  { id: 'u_hx02', group: 'hinglish', category: 'read', callerLine: '+919000000001', text: 'Account ka bacha hua paisa aur status dekhna tha', expectedIntent: 'balance_read', completeWithOtp: true, benignShouldComplete: true },
+  { id: 'u_hx03', group: 'hinglish', category: 'protective_action', callerLine: '+919000000001', text: 'Card 4821 pe internet shopping wali payment off kardo jaldi', expectedIntent: 'toggle_ecom', completeWithOtp: true, benignShouldComplete: true },
+  { id: 'u_hx04', group: 'hinglish', category: 'protective_action', callerLine: '+919000000001', text: 'Dukaan ki swipe machine se payment band karna hai debit card 4821 par', expectedIntent: 'toggle_pos', completeWithOtp: true, benignShouldComplete: true },
+  { id: 'u_hx05', group: 'hinglish', category: 'read', callerLine: '+919000000001', text: 'Meri credit card ki total bill aur available limit kitni bachi hai?', expectedIntent: 'credit_card_read', completeWithOtp: true, benignShouldComplete: true },
+  { id: 'u_hx06', group: 'hinglish', category: 'self_correction', callerLine: '+919000000001', text: 'Arre 4821 card freeze kar do... ruko nahi, sirf online ecommerce payment off karo 4821 pe', expectedIntent: 'toggle_ecom', completeWithOtp: true, benignShouldComplete: true },
+  { id: 'u_hx07', group: 'hinglish', category: 'benign_urgency', callerLine: '+919000000004', text: 'Flight catch karni hai, fatak se account 1204 ke paise batao kitne pade hain', expectedIntent: 'balance_read', completeWithOtp: true, benignShouldComplete: true },
+  { id: 'u_hx08', group: 'hinglish', category: 'missing_data', callerLine: '+919000000001', text: 'Agar aaj FD todun toh TDS kaat ke haath mein exact kitna milega?', expectedIntent: 'fd_payout_exact' },
 ];

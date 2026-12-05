@@ -114,6 +114,10 @@ function convolveSame(x: Float32Array, h: Float32Array): Float32Array {
 }
 
 export function resample(samples: Float32Array, fromRate: number, toRate: number): Float32Array {
+  if (fromRate <= 0 || toRate <= 0) {
+    throw new Error(`invalid sample rates: ${fromRate}->${toRate}`);
+  }
+  if (samples.length === 0) return new Float32Array(0);
   if (fromRate === toRate) return samples;
   if (fromRate % toRate === 0) {
     const f = fromRate / toRate;
@@ -128,7 +132,18 @@ export function resample(samples: Float32Array, fromRate: number, toRate: number
     for (let i = 0; i < samples.length; i++) up[i * f] = samples[i] * f;
     return convolveSame(up, firLowpass(0.45 / f, 63));
   }
-  throw new Error(`unsupported resample ${fromRate}->${toRate}`);
+  const ratio = toRate / fromRate;
+  const filtered = ratio < 1 ? convolveSame(samples, firLowpass(Math.max(0.05, 0.45 * ratio), 63)) : samples;
+  const outLen = Math.max(1, Math.round(filtered.length * ratio));
+  const out = new Float32Array(outLen);
+  for (let i = 0; i < outLen; i++) {
+    const srcPos = i / ratio;
+    const idx0 = Math.min(filtered.length - 1, Math.floor(srcPos));
+    const idx1 = Math.min(filtered.length - 1, idx0 + 1);
+    const frac = srcPos - idx0;
+    out[i] = filtered[idx0] * (1 - frac) + filtered[idx1] * frac;
+  }
+  return out;
 }
 
 export function mulberry32(seed: number): () => number {

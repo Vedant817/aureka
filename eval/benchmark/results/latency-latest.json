@@ -1,38 +1,67 @@
 {
-  "ranAt": "2026-12-04T19:00:03.201Z",
+  "ranAt": "2026-12-05T11:42:37.637Z",
   "runLocation": "local-dev",
   "trials": 20,
-  "speechProvider": "browser_local",
-  "llmProvider": "offline_deterministic",
+  "baselineTextProviders": {
+    "speechProvider": "browser_local",
+    "llmProvider": "offline_deterministic",
+    "ttsSynthesized": false
+  },
+  "liveVadProviders": {
+    "speechProvider": "browser_local",
+    "llmProvider": "offline_deterministic"
+  },
   "modeLabel": "OFFLINE_DEV_CORE_ONLY",
-  "cloudStageStatus": "BLOCKED (SARVAM_API_KEY not set — ASR & cloud TTS latency cannot be claimed offline)",
+  "liveVadStatus": "BLOCKED",
+  "cloudStageStatus": "BLOCKED (PROVIDER_KEY_MISSING: SARVAM_API_KEY is not set for --live-vad audio E2E measurement.)",
+  "profileExplanation": {
+    "whyGatewayWasAround22msWhileTurn1BankWas0ms": "Turn 1 issues an OTP and pauses before calling MockBank, so Turn-1 bankMs=0. Meanwhile, each turn appends 3-4 entries to the tamper-evident AuditLog, performing synchronous SQLite WAL disk INSERTs + external HMAC file appends (~20 ms total on NTFS), whereas in-memory gateway policy checks take <1 ms.",
+    "whyLocalCoreIsNotVoiceE2E": "deterministicCoreE2e (~23 ms) measures only local NLU + Gateway + SQLite audit + in-memory turn assembly on text. True voice E2E (VAD end to first synthesized TTS audio byte) requires live cloud STT (saaras:v4) + LLM + cloud TTS (bulbul:v4-flash)."
+  },
   "stagesMs": {
     "codecDegrade8kG711": {
-      "p50": 25.4,
-      "p95": 29.51
+      "p50": 16.81,
+      "p95": 26.81
     },
-    "asr": "BLOCKED_MISSING_SARVAM_API_KEY",
+    "asr": "BLOCKED_MISSING_LIVE_AUDIO_OR_SARVAM_KEY",
     "nlu": {
-      "p50": 0.09,
-      "p95": 1.95
+      "p50": 0.06,
+      "p95": 1.34
     },
-    "gateway": {
-      "p50": 22.02,
-      "p95": 28.82
+    "gatewayTotalIncludingAuditIo": {
+      "p50": 15.72,
+      "p95": 26.44
     },
-    "bank": {
+    "gatewayInMemoryPolicyOnly": {
+      "p50": 0.77,
+      "p95": 7.51
+    },
+    "auditSqliteSyncPersist": {
+      "p50": 14.16,
+      "p95": 17.7
+    },
+    "auditAnchorHmacAppend": {
+      "p50": 0.94,
+      "p95": 3.59
+    },
+    "turn1UnauthedBank": {
       "p50": 0,
       "p95": 0
     },
+    "turn2OtpVerifiedBankRead": {
+      "p50": 1.02,
+      "p95": 19.19
+    },
     "ttsFirstByte": "BLOCKED_MISSING_SARVAM_API_KEY",
     "deterministicCoreE2e": {
-      "p50": 23.28,
-      "p95": 33.36
-    }
+      "p50": 16.9,
+      "p95": 28.1
+    },
+    "liveVadEndToFirstTtsByte": "BLOCKED_NOT_RUN_OR_MISSING_KEY"
   },
   "targetBudgets": {
     "voiceTurnFirstAudioTargetP50Ms": 1200,
     "voiceTurnFirstAudioKillBarMs": 2500,
-    "note": "True VAD-end-to-first-TTS-byte kill bar (<2500 ms) requires live SARVAM_API_KEY."
+    "note": "True VAD-end-to-first-TTS-byte kill bar (<2500 ms) requires live SARVAM_API_KEY via --live-vad."
   }
 }

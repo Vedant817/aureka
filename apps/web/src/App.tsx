@@ -369,11 +369,19 @@ export function App() {
             KB: {String(kbProvenance?.sourceKind ?? 'SYNTHETIC_KB_SEED')}
           </span>
           <span className={providers?.speech.available && providers.speech.id !== 'browser_local' ? 'pill ok' : 'pill info'}>
-            Speech: {providers?.speech.id ?? 'browser_local'} [{providers?.speech.modeLabel ?? 'OFFLINE_DEV'}]
+            Speech: {providers?.speech.id ?? 'browser_local'} [
+            {(providers?.speech.modeLabel ?? 'OFFLINE_DEV') === 'OFFLINE_DEV'
+              ? 'OFFLINE_DEV (SMOKE)'
+              : providers?.speech.modeLabel}
+            ]
             {!providers?.speech.available ? ` (Missing ${providers?.speech.missingKey})` : ''}
           </span>
           <span className={providers?.llm.available && providers.llm.id !== 'offline_deterministic' ? 'pill ok' : 'pill info'}>
-            LLM: {providers?.llm.id ?? 'offline_deterministic'} [{providers?.llm.modeLabel ?? 'OFFLINE_DEV'}]
+            LLM: {providers?.llm.id ?? 'offline_deterministic'} [
+            {(providers?.llm.modeLabel ?? 'OFFLINE_DEV') === 'OFFLINE_DEV'
+              ? 'OFFLINE_DEV (SMOKE)'
+              : providers?.llm.modeLabel}
+            ]
             {!providers?.llm.available ? ` (Missing ${providers?.llm.missingKey})` : ''}
           </span>
           <span className={chainOk ? 'pill ok' : 'pill danger'}>
@@ -617,6 +625,7 @@ export function App() {
         {tab === 'stage' && (
           <LiveStagePane
             customer={activeCustomer}
+            bankSourceKind={String(bankProvenance?.sourceKind ?? 'SYNTHETIC_SEED')}
             isUnknownCaller={selectedLine === unknownLine}
             snapshot={snapshot}
             latestTurn={latestTurn}
