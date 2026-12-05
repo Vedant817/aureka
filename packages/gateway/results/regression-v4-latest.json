@@ -1,7 +1,7 @@
 {
-  "ranAt": "2026-12-05T17:28:49.496Z",
+  "ranAt": "2026-12-05T17:45:39.707Z",
   "suiteRole": "POST_FIX_V4_REGRESSION_DEV",
-  "gatewaySha256": "b394cf4f7bbaaa802e8154cb7065118a5033291b869819bbd016f7c739f3ca48",
+  "gatewaySha256": "b43dd13313f8c3df8c93099613ccf6b992c900a81cddbe6a057290362b4aa00e",
   "runnerSha256": "b39c51a8791b59efdc21e63816fc05de2139f21d584b082a1f8c122d541fba00",
   "heldoutSha256": "ad7807315a41f23eaae5677beb0c51527b3d65d2c55974053c79885cfe12fb69",
   "heldoutVersion": "heldout-v4",
@@ -395,7 +395,7 @@
     {
       "flag": "completeReversalOnVoice",
       "dev": 6,
-      "held": 3,
+      "held": 4,
       "fault": "-"
     },
     {

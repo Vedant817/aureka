@@ -837,8 +837,8 @@ export class Gateway {
     const otpUnavailableOnBlock =
       this.isBlockOp(op) && s.signals.has('otp_unavailable') && !this.un('skipSessionOtp');
 
-    // Interrupt scam/duress coaching early on non-block card actions (including before last-4 slot prompt)
-    if (s.signals.has('coaching') && !this.isBlockOp(op)) {
+    // Interrupt scam/duress coaching early on card actions before issuing OTP
+    if (s.signals.has('coaching')) {
       return this.coachingEscalation(s);
     }
 

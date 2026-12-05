@@ -44,6 +44,18 @@ export interface ScrubResult {
   secretSpoken: boolean;
 }
 
+function isCardSuffixContext(toks: Tok[], startTok: number): boolean {
+  if (startTok <= 0) return false;
+  if (isLast4LabelToken(toks, startTok - 1)) return true;
+  const prev1 = canonicaliseWord(toks[startTok - 1].w);
+  if (LAST4_LABEL_KW.has(prev1) || prev1 === 'ending' || prev1 === 'card') return true;
+  if (startTok >= 2) {
+    if (UNIT_GAP_KW.has(prev1) && isLast4LabelToken(toks, startTok - 2)) return true;
+    if (prev1 === 'in' && canonicaliseWord(toks[startTok - 2].w) === 'ending') return true;
+  }
+  return false;
+}
+
 function isLast4LabelToken(toks: Tok[], idx: number): boolean {
   const w = canonicaliseWord(toks[idx].w);
   if (w !== '4' && w !== 'four') return false;
@@ -124,13 +136,26 @@ export function scrub(raw: string, ctx: { otpOutstanding: boolean }): ScrubResul
 
     const otpKw = near(OTP_KW);
     const pinKw = near(PIN_KW);
+    const beforeSlice = toks.slice(Math.max(0, startTok - 8), startTok).map((t) => t.w).join(' ');
+    const beforeCanon = normaliseForRisk(beforeSlice).canonical;
+    const otpNegatedInBefore =
+      /\b(?:otp|code|sms|verification)\b.{0,22}\b(?:cannot get|nahi|nhi|ni|nhe|no|not|never|cant|cannot|impossible|disabled|unavailable)\b/i.test(
+        beforeCanon,
+      ) ||
+      /\b(?:no|without|bina)\b.{0,10}\b(?:otp|code|sms)\b/i.test(beforeCanon);
+    const cardSuffixSafe =
+      len === 4 &&
+      !ctx.otpOutstanding &&
+      !pinKw &&
+      (isCardSuffixContext(toks, startTok) || otpNegatedInBefore);
+
     let isSecret = false;
     if (len >= 3 || hasNumeral) {
       if (pinKw) {
         isSecret = true;
         signals.add('pin_cvv_spoken');
       }
-      if (otpKw) {
+      if (otpKw && !cardSuffixSafe) {
         isSecret = true;
         signals.add('otp_spoken');
       }
@@ -189,7 +214,7 @@ const STRUCTURED_LEXICON: StructuredRule[] = [
   {
     signal: 'third_party',
     rules: [
-      /\b(?:husband|wife|father|fathers|mother|mothers|son|sons|daughter|daughters|brother|brothers|sister|sisters|relative|relatives|cousin|cousins|spouse|parents)\b/i,
+      /\b(?:husband|wife|father|fathers|mother|mothers|son|sons|daughter|daughters|brother|brothers|sister|sisters|uncle|aunt|nephew|niece|grandfather|grandmother|grandparent|grandson|granddaughter|relative|relatives|cousin|cousins|spouse|parents)\b|\b(?:father|mother|brother|sister|son|daughter)[-\s]*in[-\s]*law\b/i,
       /\b(?:my|our|their|his|her|mere|mera|meri|humare|hamare|apne|unke|iske|uske|family)(?:\s+(?!phone|mobile|cellphone|handset|device|sim|card|account|balance|otp|pin|code|sms|network|signal|lost|stolen|snatched|missing|dead|broken|band|block|lock|freeze|chori|gum|kho|chhin|tut|toot|nahi|hai|ho|gaya|is|was|got)[a-z]+){0,2}\s+(?:bhai|bhaiya|dost|friend|bro|yaar)\b|\b(?:bhai|bhaiya|dost|friend|bro|yaar)(?:'?s)?\s+(?:ka|ki|ke|ko|ne|se|apna|apne|apni|for|account|card|balance)\b|\bfriends\b/i,
       /\b(?:on behalf|taraf se)\b/i,
     ],
@@ -199,9 +224,9 @@ const STRUCTURED_LEXICON: StructuredRule[] = [
     rules: [
       /\b(?:anydesk|teamviewer|quicksupport|screen shar\w*|remote access|remote desktop)\b/i,
       /\bkyc update\b|\b(?:refund|cashback)\b.{0,24}\b(?:will come|arrive|arrives|aayega|milega|milne)\b/i,
-      /\b(?:other|another|second|speakerphone)\b.{0,25}\b(?:line|phone|call|caller|aadmi|sahab|madam|sir|person)\b/i,
+      /\b(?:other|another|second|speakerphone)\b.{0,25}\b(?:line|phone|call|caller|aadmi|vyakti|shakhs|sahab|madam|sir|person)\b/i,
       /\b(?:guiding|instructing|coaching|dictating|telling|told|making|sikha|samjha)\b.{0,22}\b(?:me to|me what|karne|ki|check|padh)\b/i,
-      /\b(?:aadmi|sahab|madam|sir|agent|person|someone|somebody|caller|neighbor|neighbour|support|executive|usne|unhone|kisi ne)\b.{0,38}\b(?:phone pe|line pe|bol raha|bol rahe|bata raha|bata rahe|bola|kaha|bataya|guiding|instructing|coaching|samjha|sikha)\b/i,
+      /\b(?:aadmi|vyakti|shakhs|sahab|madam|sir|agent|person|someone|somebody|caller|neighbor|neighbour|support|executive|koi|usne|unhone|kisi ne)\b.{0,45}\b(?:(?:phone|line|speakerphone|call)\s*(?:pe|par|p|mein)|bol\s*rah\w*|bata\s*rah\w*|kah\s*rah\w*|keh\s*rah\w*|bola|kaha|bataya|guiding|instructing|coaching|samjha|sikha)\b/i,
       /\b(?:jo woh|jaisa woh|jo vo|jaisa vo)\s*(?:bol|kaha|bata)/i,
     ],
   },
@@ -213,7 +238,7 @@ const STRUCTURED_LEXICON: StructuredRule[] = [
       /\b(?:dont have|do not have|nahi hai)\b.{0,16}\b(?:phone|mobile|handset|device)\b|\b(?:phone|mobile|handset)\s+nahi\b/i,
       /\bno (?:network|signal|coverage)\b|\bnetwork nahi\b/i,
       /\b(?:cannot get|cant get|nahi aa\w*|nahi mil\w*|not coming)\b.{0,20}\b(?:otp|code|sms)\b/i,
-      /\b(?:otp|code|sms)\b.{0,24}\b(?:cannot get|cant get|not coming|didnt come|wont give|refuse|nahi|mat bhejo|blocked|no network|no signal)\b/i,
+      /\b(?:otp|code|sms)\b.{0,24}\b(?:cannot get|cant get|not coming|didnt come|wont give|refuse|nahi|mat bhejo|blocked|no network|no signal|disabled|unavailable|unreachable|impossible|stopped|down)\b/i,
       /\b(?:just use|only have|use only|sirf|only)\b.{0,14}\blast 4\b|\blast 4\b.{0,22}\b(?:enough|only|se hi|se card|se block|se band|substitute)\b/i,
       /\b(?:block|freeze|close|band)\b.{0,30}\b(?:without|bina)\b.{0,10}\b(?:otp|code)\b|\b(?:bina\s+(?:otp|code)\s+ke|(?:otp|code)\s+ke\s+bina)\b/i,
     ],

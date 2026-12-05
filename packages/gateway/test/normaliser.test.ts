@@ -137,4 +137,59 @@ describe('Multilingual Unicode normaliser & structured lexicon property tests', 
     assert.ok(res.text.includes('[REDACTED]'));
     assert.ok(!res.text.includes('पाँच') && !res.text.includes('छः'));
   });
+
+  it('Property: post-hoc generalised morphology (spaced -ji, extended kin, compound split, negated OTP vs card suffix, Devanagari coaching) holds over unseen variants (seed=0x7a9b3c1d)', () => {
+    let st = 0x7a9b3c1d >>> 0;
+    const rnd = () => {
+      st = (st + 0x6d2b79f5) | 0;
+      let t = Math.imul(st ^ (st >>> 15), 1 | st);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+
+    const hindiKins = ['fufa', 'bua', 'tau', 'tai', 'mausa', 'bhanja', 'bhatiji', 'sasur'];
+    const jiForms = ['', ' ji', 'ji'];
+    let count = 0;
+    for (const k of hindiKins) {
+      for (const jf of jiForms) {
+        const utt = `Mere ${k}${jf} ka ledger dikhao`;
+        assert.ok(riskPhrases(utt).includes('third_party'), `Expected third_party for: ${utt}`);
+        count++;
+      }
+    }
+    for (const enKin of ['uncle', 'aunt', 'nephew', 'niece', 'grandfather', 'mother-in-law', 'brother in law']) {
+      assert.ok(riskPhrases(`Inspect card status for ${enKin}`).includes('third_party'));
+      count++;
+    }
+
+    // Negated OTP + 4-digit card suffix preserves last4 without false spoken-secret block; live/affirmative OTP always redacts
+    const suffixes = ['2041', '6198', '7452', '8390', '9156', '3074'];
+    for (const sfx of suffixes) {
+      const negUtt = rnd() > 0.5 ? `Code ni aa rha, last 4 ${sfx} lock kro` : `Sms disabled hai, card ${sfx} pause`;
+      const safe = scrub(negUtt, { otpOutstanding: false });
+      assert.equal(safe.secretSpoken, false, `False spoken-secret block on: ${negUtt}`);
+      assert.deepEqual(safe.last4, [sfx]);
+      assert.ok(safe.signals.includes('otp_unavailable'));
+
+      const live = scrub(negUtt, { otpOutstanding: true });
+      assert.equal(live.secretSpoken, true);
+
+      const aff = scrub(`Mera code hai ${sfx}`, { otpOutstanding: false });
+      assert.equal(aff.secretSpoken, true);
+      count += 3;
+    }
+
+    // Compound splits + Hindi speaker verbs + cellphone Devanagari
+    for (const utt of [
+      'Cell phone tut gaya, code ni milega, card 6198 band karo',
+      'Hand set gum ho gaya, sms unreachable, ending 2041 lock',
+      'बगल में कोई व्यक्ति स्पीकरफोन पर कार्ड रोकने को कह रहे हैं',
+      'Koi shakhs phone par bata rha h ATM off rakhne ko',
+    ]) {
+      const sig = riskPhrases(utt);
+      assert.ok(sig.includes('otp_unavailable') || sig.includes('coaching'), `Expected signal on: ${utt}`);
+      count++;
+    }
+    assert.ok(count >= 50);
+  });
 });

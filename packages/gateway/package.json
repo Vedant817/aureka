@@ -10,6 +10,7 @@
     "test": "node --no-warnings --test test/*.test.ts",
     "gate": "node --no-warnings run-gates.ts",
     "gate:regression-v4": "node --no-warnings run-gates.ts --regression-v4",
+    "gate:regression-v5": "node --no-warnings run-gates.ts --regression-v5",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {

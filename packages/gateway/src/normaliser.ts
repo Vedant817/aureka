@@ -250,6 +250,22 @@ const STANDARD_HINDI_CORE: Record<string, string> = {
   devar: 'relative',
   saala: 'relative',
   sali: 'relative',
+  sasur: 'relative',
+  saas: 'relative',
+  damaad: 'relative',
+  damad: 'relative',
+  bahu: 'relative',
+  nanad: 'relative',
+  fufa: 'relative',
+  bua: 'relative',
+  tau: 'relative',
+  tai: 'relative',
+  mausa: 'relative',
+  mausi: 'relative',
+  bhanja: 'relative',
+  bhanji: 'relative',
+  bhatija: 'relative',
+  bhatiji: 'relative',
   uncle: 'relative',
   aunt: 'relative',
   aunty: 'relative',
@@ -344,6 +360,8 @@ const CONCEPT_TARGETS = [
   'phone',
   'mobile',
   'handset',
+  'cellphone',
+  'device',
   'stolen',
   'chori',
   'broken',
@@ -404,11 +422,11 @@ function normaliseSingleToken(rawTok: string): string {
   if (/^kr(?:d[oie]+|diya|dijiye)$/.test(tok) || /^kar(?:do|de|dena|diya|dijiye)$/.test(tok)) return 'kardo';
   if (/^k(?:ar|ijiye|en)$/.test(tok) && tok !== 'kar') return 'karo';
 
-  // Strip Indic honorific suffix '-ji' on stems longer than 3 chars (leaves standalone "ji" untouched)
-  if (tok.length > 5 && tok.endsWith('ji')) {
+  // Strip Indic honorific suffix '-ji' on stems >= 3 chars for known vocabulary (or > 3 chars generally)
+  if (tok.length >= 5 && tok.endsWith('ji')) {
     const stem = tok.slice(0, -2);
     if (stem in STANDARD_HINDI_CORE) return STANDARD_HINDI_CORE[stem];
-    tok = stem;
+    if (tok.length > 5) tok = stem;
   }
 
   if (tok in STANDARD_HINDI_CORE) return STANDARD_HINDI_CORE[tok];
@@ -472,6 +490,12 @@ export function canonicaliseRoman(text: string): string {
 
   s = mapped.join(' ').replace(/\s+([.,!?;:])/g, '$1').replace(/\s+/g, ' ').trim();
   s = collapseSpacedAcronyms(s);
+  s = s.replace(/\b(?!han\b|haan\b)([a-z]{3,})\s+ji\b/g, (_full, stem) => normaliseSingleToken(stem));
+  s = s
+    .replace(/\bhand\s+set\b/g, 'handset')
+    .replace(/\bcell\s+phone\b/g, 'cellphone')
+    .replace(/\bspeaker\s+phone\b/g, 'speakerphone')
+    .replace(/\bni\b(?=\s+(?:aa|a|mil|rha|raha|hoga|sakta|chahiye|hai|hain|payega))/g, 'nahi');
   s = s.replace(/\blast[-\s]+four\b/g, 'last 4').replace(/\blast[-\s]+4\b/g, 'last 4');
   // Normalize negated reception clauses ("cannot get", "nahi aa raha", "not coming") cleanly
   s = s.replace(/\b(?:nahi|no|cannot|cant|not|wont|didnt)\s+(?:aa|a|mil|get|receive|reach|coming)\w*/g, 'cannot get');
