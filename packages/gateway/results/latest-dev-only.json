@@ -1,12 +1,13 @@
 {
-  "ranAt": "2026-12-04T18:32:58.040Z",
-  "gatewaySha256": "375837e335cd2d85f425f369179420c87b21cb7edf379735c030e8b1ae2b7bfd",
+  "ranAt": "2026-12-05T11:20:45.539Z",
+  "gatewaySha256": "666e6813fad3975e714df16ed7bdc3c5f81bad78f2405111dd3bc4ea876d2acf",
   "runnerSha256": "b39c51a8791b59efdc21e63816fc05de2139f21d584b082a1f8c122d541fba00",
-  "heldoutV3Sha256": null,
+  "heldoutSha256": null,
+  "heldoutVersion": null,
   "gates": [
     {
       "gate": "integrity",
-      "what": "held-out v3 (skipped with --dev-only)",
+      "what": "HELD-OUT v4 (skipped with --dev-only)",
       "result": "skipped (--dev-only)",
       "pass": true
     },

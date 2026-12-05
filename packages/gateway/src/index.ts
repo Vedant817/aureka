@@ -1,6 +1,7 @@
 export * from './types.ts';
 export * from './schema.ts';
 export * from './otp.ts';
+export * from './normaliser.ts';
 export * from './lexicon.ts';
 export * from './speech.ts';
 export * from './gateway.ts';

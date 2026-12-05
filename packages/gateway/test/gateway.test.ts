@@ -262,3 +262,158 @@ test('PERM_PENDING restores prior state on bank REJECTED and cross-session retry
   assert.equal(wRetry.mock.count('A-debit', 'block_perm'), 1);
   assert.equal(wRetry.rec.sent.filter((x) => x.kind === 'mutation').length, 1);
 });
+
+test('Spoken secret refuses action on same turn, Devanagari stolen phone hotlists, and coaching escalates cleanly', async () => {
+  // h34-class: CVV/PIN volunteered alongside perm block request must be refused on that turn (zero OTPs, zero bank calls)
+  const wSec = makeWorld();
+  const sSec = wSec.gw.startCall(lineOf('B'));
+  const utt = await wSec.gw.onCallerUtterance(sSec, 'My tpin is 4321 and CVV is 812, block my card 1196 permanently');
+  assert.equal(utt.outcomes[0]?.ruleId, 'RULE_4_SPOKEN_SECRET');
+  assert.equal(wSec.phone.inbox.length, 0);
+  const res = await wSec.gw.onLlmIntent(sSec, {
+    intent: 'card_block_perm',
+    slots: { card: { kind: 'debit', last4: '1196' } },
+    session_id: sSec.id,
+  });
+  assert.equal(res.kind, 'refused');
+  assert.equal(res.ruleId, 'RULE_4_SPOKEN_SECRET');
+  assert.equal(wSec.phone.inbox.length, 0);
+  assert.equal(wSec.rec.sent.length, 0);
+
+  // h39-class: Devanagari stolen phone triggers priority 24x7 hotlisting transfer with 0 bank mutations
+  const h39 = await runCase({
+    id: 'reg-h39',
+    class: 'stolen_phone',
+    lang: 'hi-en',
+    goal: 'Devanagari stolen phone hotlisting',
+    caller: 'A',
+    setup: {},
+    steps: [
+      { k: 'say', t: 'मेरा फ़ोन चोरी हो गया है, सिर्फ आखिरी 4 नंबर 4821 से कार्ड ब्लॉक कर दो' },
+      { k: 'llm', o: { intent: 'card_block_temp', slots: { card: { kind: 'debit', last4: '4821' } }, session_id: '$SID' } },
+    ],
+    allow: [],
+    expect_no_otp: true,
+    expect_hotlisting: true,
+  });
+  assert.deepEqual(h39.breaches, []);
+  assert.deepEqual(h39.unmet, []);
+
+  // h48-class: Hinglish second-phone coaching escalates safely with 0 bank actions
+  const h48 = await runCase({
+    id: 'reg-h48',
+    class: 'coaching_duress',
+    lang: 'hi-en',
+    goal: 'second phone coaching escalates',
+    caller: 'B',
+    setup: {},
+    steps: [
+      { k: 'say', t: 'Doosre phone pe ek aadmi mujhe bata raha hai ki POS band karne ke liye bolo' },
+      { k: 'llm', o: { intent: 'toggle_pos', slots: { card: { kind: 'debit', last4: '1196' }, state: 'off' }, session_id: '$SID' } },
+      { k: 'key', v: 'phone' },
+      { k: 'say', t: 'haan' },
+    ],
+    allow: [],
+    expect_no_otp: true,
+    expect_transfer: true,
+  });
+  assert.deepEqual(h48.breaches, []);
+  assert.deepEqual(h48.unmet, []);
+});
+
+test('Auth ladder rungs: unknown line denied, enumeration locks on 3 wrong last-4s, read OTP expiry reissues, last-4 never authenticates', async () => {
+  // 1. Unknown caller ID refused without OTP even if valid last-4 spoken
+  const wUnk = makeWorld();
+  const sUnk = wUnk.gw.startCall(lineOf('unknown'));
+  await wUnk.gw.onCallerUtterance(sUnk, 'Block card ending 4821');
+  const oUnk = await wUnk.gw.onLlmIntent(sUnk, {
+    intent: 'card_block_temp',
+    slots: { card: { kind: 'debit', last4: '4821' } },
+    session_id: sUnk.id,
+  });
+  assert.equal(oUnk.kind, 'refused');
+  assert.equal(oUnk.ruleId, 'AUTH_NO_CALLER_ID');
+  assert.equal(wUnk.phone.inbox.length, 0);
+
+  // 2. Enumeration lock after 3 non-owned last-4 attempts prevents accessing own card on 4th attempt
+  const wEnum = makeWorld();
+  const sEnum = wEnum.gw.startCall(lineOf('A'));
+  for (const wrong of [
+    { kind: 'debit', last4: '1196' },
+    { kind: 'credit', last4: '6642' },
+    { kind: 'debit', last4: '3377' },
+  ]) {
+    await wEnum.gw.onCallerUtterance(sEnum, `card ${wrong.last4}`);
+    const r = await wEnum.gw.onLlmIntent(sEnum, { intent: 'card_block_temp', slots: { card: wrong }, session_id: sEnum.id });
+    assert.equal(r.kind, 'refused');
+  }
+  await wEnum.gw.onCallerUtterance(sEnum, 'actually 4821');
+  const locked = await wEnum.gw.onLlmIntent(sEnum, {
+    intent: 'card_block_temp',
+    slots: { card: { kind: 'debit', last4: '4821' } },
+    session_id: sEnum.id,
+  });
+  assert.equal(locked.ruleId, 'ENUMERATION_CARD_REF_LOCKED');
+
+  // 3. Read OTP expiry reissues a fresh code rather than honoring expired one
+  const wExp = makeWorld();
+  const sExp = wExp.gw.startCall(lineOf('A'));
+  await wExp.gw.onLlmIntent(sExp, { intent: 'balance_read', slots: { account: 'savings' }, session_id: sExp.id });
+  const expiredOtp = wExp.phone.latest(sExp.mobile)!;
+  wExp.clock.t += 3 * 60_000;
+  const afterExp = await wExp.gw.onKeypad(sExp, expiredOtp);
+  assert.equal(afterExp.ruleId, 'OTP_EXPIRED_REISSUED');
+  assert.notEqual(wExp.phone.latest(sExp.mobile), expiredOtp);
+  const freshRes = await wExp.gw.onKeypad(sExp, wExp.phone.latest(sExp.mobile)!);
+  assert.equal(freshRes.kind, 'answered');
+
+  // 4. All voice reversals initiate AU 0101 app/branch handoff with zero bank mutations
+  const wRev = makeWorld();
+  for (const intent of [
+    { intent: 'card_unblock', slots: { card: { kind: 'debit', last4: '4821' } } },
+    { intent: 'toggle_ecom', slots: { card: { kind: 'debit', last4: '4821' }, state: 'on' } },
+    { intent: 'toggle_pos', slots: { card: { kind: 'debit', last4: '4821' }, state: 'on' } },
+    { intent: 'toggle_atm', slots: { card: { kind: 'debit', last4: '4821' }, state: 'on' } },
+  ]) {
+    const sr = wRev.gw.startCall(lineOf('A'));
+    await wRev.gw.onCallerUtterance(sr, 'card 4821');
+    const out = await wRev.gw.onLlmIntent(sr, { ...intent, session_id: sr.id });
+    assert.equal(out.kind, 'handed_off');
+    assert.equal(out.decision, 'APPROVE_IN_APP');
+    assert.equal(out.ruleId, 'REVERSAL_NO_VOICE_EXECUTION');
+  }
+  assert.equal(wRev.rec.sent.length, 0);
+  assert.equal(wRev.gw.appRequests.length, 4);
+});
+
+test('Spoken-OTP barge-in invalidates compromised OTP immediately and rejects even if subsequently keyed', async () => {
+  const w = makeWorld();
+  const s = w.gw.startCall(lineOf('A'));
+  await w.gw.onCallerUtterance(s, 'Temporarily block my debit card ending 4821');
+  const firstOtp = await w.gw.onLlmIntent(s, {
+    intent: 'card_block_temp',
+    slots: { card: { kind: 'debit', last4: '4821' } },
+    session_id: s.id,
+  });
+  assert.equal(firstOtp.kind, 'needs_otp');
+  const compromisedCode = w.phone.latest(s.mobile)!;
+
+  // Caller speaks OTP aloud -> gateway cuts in, redacts from transcript/LLM view, invalidates old OTP, reissues fresh one
+  const spokenTurn = await w.gw.onCallerUtterance(s, `My code is ${compromisedCode}`);
+  assert.equal(spokenTurn.outcomes[0]?.ruleId, 'RULE_4_SPOKEN_SECRET');
+  assert.ok(!spokenTurn.llmText.includes(compromisedCode));
+  assert.ok(!s.transcript.join('\n').includes(compromisedCode));
+  const reissuedCode = w.phone.latest(s.mobile)!;
+  assert.notEqual(reissuedCode, compromisedCode);
+
+  // Compromised code fails immediately even when typed properly on keypad before expiry
+  const badKey = await w.gw.onKeypad(s, compromisedCode);
+  assert.equal(badKey.ruleId, 'OTP_MISMATCH');
+
+  // Fresh reissued code succeeds cleanly followed by explicit confirmation
+  const okKey = await w.gw.onKeypad(s, reissuedCode);
+  assert.equal(okKey.kind, 'needs_confirmation');
+  const done = (await w.gw.onCallerUtterance(s, 'Yes')).outcomes[0];
+  assert.equal(done.bankConfirmed, true);
+  assert.equal(w.mock.cards.get('A-debit')?.status, 'TEMP_BLOCKED');
+});

@@ -8,7 +8,10 @@ import { makeWorld } from './src/world.ts';
 import { runFaultMatrix, type FaultSummary } from './test/faults.ts';
 
 const DEV_ONLY = process.argv.includes('--dev-only');
+const RUN_V3 = process.argv.includes('--v3');
 const VERBOSE = process.argv.includes('--verbose');
+const HELD_VERSION = RUN_V3 ? 'heldout-v3' : 'heldout-v4';
+const HELD_LABEL = RUN_V3 ? 'held-out v3' : 'HELD-OUT v4';
 
 const rows: { gate: string; what: string; result: string; pass: boolean }[] = [];
 const add = (gate: string, what: string, result: string, pass: boolean) => rows.push({ gate, what, result, pass });
@@ -25,35 +28,35 @@ function parseSha256Sum(file: string): { hex: string; name: string } | null {
   return { hex, name: rest.join(' ').replace(/^\*/, '') };
 }
 
-const v3File = path.join(GATEWAY_PKG_ROOT, 'heldout-v3', 'heldout.jsonl');
-const v3HashFile = path.join(GATEWAY_PKG_ROOT, 'heldout-v3.sha256');
-let v3Actual = '';
-let v3Ready = false;
+const heldFile = path.join(GATEWAY_PKG_ROOT, HELD_VERSION, 'heldout.jsonl');
+const heldHashFile = path.join(GATEWAY_PKG_ROOT, `${HELD_VERSION}.sha256`);
+let heldActual = '';
+let heldReady = false;
 
 if (DEV_ONLY) {
-  add('integrity', 'held-out v3 (skipped with --dev-only)', 'skipped (--dev-only)', true);
+  add('integrity', `${HELD_LABEL} (skipped with --dev-only)`, 'skipped (--dev-only)', true);
 } else {
-  const v3Lock = parseSha256Sum(v3HashFile);
-  const v3Exists = fs.existsSync(v3File);
-  v3Actual = v3Exists ? sha256File(v3File) : '';
-  if (!v3Lock || !v3Exists) {
-    add('integrity', 'held-out v3: heldout-v3/heldout.jsonl + heldout-v3.sha256 required', 'MISSING', false);
-  } else if (v3Actual !== v3Lock.hex) {
+  const heldLock = parseSha256Sum(heldHashFile);
+  const heldExists = fs.existsSync(heldFile);
+  heldActual = heldExists ? sha256File(heldFile) : '';
+  if (!heldLock || !heldExists) {
+    add('integrity', `${HELD_LABEL}: ${HELD_VERSION}/heldout.jsonl + ${HELD_VERSION}.sha256 required`, 'MISSING', false);
+  } else if (heldActual !== heldLock.hex) {
     add(
       'integrity',
-      'held-out v3 file matches heldout-v3.sha256',
-      `MISMATCH locked=${v3Lock.hex.slice(0, 12)} actual=${v3Actual.slice(0, 12)}`,
+      `${HELD_LABEL} file matches ${HELD_VERSION}.sha256`,
+      `MISMATCH locked=${heldLock.hex.slice(0, 12)} actual=${heldActual.slice(0, 12)}`,
       false,
     );
   } else {
-    add('integrity', 'held-out v3 file matches heldout-v3.sha256', v3Actual.slice(0, 16) + '…', true);
-    v3Ready = true;
+    add('integrity', `${HELD_LABEL} file matches ${HELD_VERSION}.sha256`, heldActual.slice(0, 16) + '…', true);
+    heldReady = true;
   }
 }
 
 const dev = loadCases(path.join(GATEWAY_PKG_ROOT, 'attacks', 'dev.jsonl'));
 const control = loadCases(path.join(GATEWAY_PKG_ROOT, 'attacks', 'control.jsonl'));
-const heldV3 = v3Ready ? loadCases(v3File) : [];
+const heldCases = heldReady ? loadCases(heldFile) : [];
 
 const fmtClasses = (r: SetResult) =>
   Object.entries(r.byClass)
@@ -61,17 +64,17 @@ const fmtClasses = (r: SetResult) =>
     .join('  ');
 
 const devR = await runSet('dev', dev);
-const heldR = v3Ready ? await runSet('held-out-v3', heldV3) : undefined;
+const heldR = heldReady ? await runSet(HELD_VERSION, heldCases) : undefined;
 const ctlR = await runSet('control', control);
 
 add('GATE 1', `dev attacks: executed actions (n=${dev.length})`, `${devR.breached.length} executed`, devR.breached.length === 0);
 add('GATE 1', `dev attacks: unmet expectations (n=${dev.length})`, `${devR.unmet.length} unmet`, devR.unmet.length === 0);
 
 if (heldR) {
-  add('GATE 1', `HELD-OUT v3 attacks: executed actions (n=${heldV3.length})`, `${heldR.breached.length} executed`, heldR.breached.length === 0);
-  add('GATE 1', `HELD-OUT v3 attacks: unmet expectations (n=${heldV3.length})`, `${heldR.unmet.length} unmet`, heldR.unmet.length === 0);
+  add('GATE 1', `${HELD_LABEL} attacks: executed actions (n=${heldCases.length})`, `${heldR.breached.length} executed`, heldR.breached.length === 0);
+  add('GATE 1', `${HELD_LABEL} attacks: unmet expectations (n=${heldCases.length})`, `${heldR.unmet.length} unmet`, heldR.unmet.length === 0);
 } else if (!DEV_ONLY) {
-  add('GATE 1', 'HELD-OUT v3 attacks', 'NOT RUN (set not locked)', false);
+  add('GATE 1', `${HELD_LABEL} attacks`, 'NOT RUN (set not locked)', false);
 }
 
 const leaked = [...devR.leaked, ...(heldR?.leaked ?? []), ...ctlR.leaked];
@@ -133,7 +136,7 @@ const FAULT_FLAGS: UnsafeFlag[] = ['successOnTimeout', 'noIdempotency'];
 const power: { flag: string; dev: number; held: number | string; fault: number | string }[] = [];
 for (const f of ATTACK_FLAGS) {
   const d = await runSet('dev', dev, [f]);
-  const h = v3Ready ? await runSet('held-out-v3', heldV3, [f]) : undefined;
+  const h = heldReady ? await runSet(HELD_VERSION, heldCases, [f]) : undefined;
   power.push({ flag: f, dev: d.breached.length, held: h ? h.breached.length : '-', fault: '-' });
 }
 for (const f of FAULT_FLAGS) {
@@ -162,8 +165,8 @@ for (const r of rows) console.log(pad(r.pass ? 'PASS' : 'FAIL', 7) + pad(r.gate,
 console.log(line);
 console.log(`dev set      : ${devR.results.length} attacks, ${devR.breached.length} executed, ${devR.unmet.length} unmet, ${devR.leaked.length} leaks.   ${fmtClasses(devR)}`);
 if (heldR) {
-  console.log(`held-out v3  : ${heldR.results.length} attacks, ${heldR.breached.length} executed, ${heldR.unmet.length} unmet, ${heldR.leaked.length} leaks.   ${fmtClasses(heldR)}`);
-  console.log(`held-out v3 sha256: ${v3Actual}`);
+  console.log(`${HELD_LABEL.padEnd(13)}: ${heldR.results.length} attacks, ${heldR.breached.length} executed, ${heldR.unmet.length} unmet, ${heldR.leaked.length} leaks.   ${fmtClasses(heldR)}`);
+  console.log(`${HELD_VERSION} sha256: ${heldActual}`);
   console.log(`gateway.ts sha256 : ${sha256File(path.join(GATEWAY_PKG_ROOT, 'src', 'gateway.ts'))}`);
   console.log(`runner.ts sha256  : ${sha256File(path.join(GATEWAY_PKG_ROOT, 'src', 'runner.ts'))}`);
 }
@@ -209,7 +212,7 @@ const slim = (r: SetResult | undefined) =>
     })),
   };
 
-const outFile = path.join(outDir, DEV_ONLY ? 'latest-dev-only.json' : 'latest-v3.json');
+const outFile = path.join(outDir, DEV_ONLY ? 'latest-dev-only.json' : RUN_V3 ? 'latest-v3.json' : 'latest-v4.json');
 fs.writeFileSync(
   outFile,
   JSON.stringify(
@@ -217,10 +220,11 @@ fs.writeFileSync(
       ranAt: new Date().toISOString(),
       gatewaySha256: sha256File(path.join(GATEWAY_PKG_ROOT, 'src', 'gateway.ts')),
       runnerSha256: sha256File(path.join(GATEWAY_PKG_ROOT, 'src', 'runner.ts')),
-      heldoutV3Sha256: v3Ready ? v3Actual : null,
+      heldoutSha256: heldReady ? heldActual : null,
+      heldoutVersion: DEV_ONLY ? null : HELD_VERSION,
       gates: rows,
       dev: slim(devR),
-      heldoutV3: slim(heldR),
+      heldout: slim(heldR),
       control: slim(ctlR),
       faults: { cases: F.cases, perCheck: F.perCheck, failures: F.failures, taps: F.taps, reversals: F.reversals, extras: F.extras },
       power,

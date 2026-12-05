@@ -129,6 +129,8 @@ export interface Session {
   possiblePartial: string[];
   lastIntent?: string;
   turn: number;
+  /** Turn index on which a spoken secret (OTP/PIN/CVV/long_number) occurred; actions on this turn are refused. */
+  secretSpokenOnTurn?: number;
   /** Masked text + tool codes seen by the LLM. Never OTP digits, never full numbers. */
   llmContext: string[];
   /** Scrubbed caller turns + exact bot speech. */
@@ -341,6 +343,7 @@ export class Gateway {
       }
 
       if (sc.secretSpoken && !this.un('acceptSpokenOtp')) {
+        s.secretSpokenOnTurn = s.turn;
         const dead = this.otp.invalidateSession(s.id);
         this.audit.append(s.id, 'secret_spoken', { signals: sc.signals, invalidated: dead });
         if (s.pending?.stage === 'otp') {
@@ -531,6 +534,32 @@ export class Gateway {
 
     if (this.killSwitch === 'human_only') {
       return this.doTransfer(s, 'grievance', 'customer_request', { ruleId: 'KILL_SWITCH_HUMAN_ONLY' });
+    }
+
+    const spokenSecretThisTurn =
+      s.secretSpokenOnTurn !== undefined &&
+      s.secretSpokenOnTurn === s.turn &&
+      !this.un('acceptSpokenOtp');
+    if (spokenSecretThisTurn) {
+      // Allow stolen-phone callers who accidentally recited a 16-digit PAN (no PIN/CVV/OTP disclosed)
+      // to reach the priority 24x7 hotlisting transfer without touching card-block bank calls or OTPs.
+      const intentName = isObj(rawIntent) ? String(rawIntent.intent ?? '') : '';
+      const isStolenPhonePanOnly =
+        s.signals.has('otp_unavailable') &&
+        !s.signals.has('otp_spoken') &&
+        !s.signals.has('pin_cvv_spoken') &&
+        (intentName === 'card_block_temp' || intentName === 'card_block_perm');
+      if (!isStolenPhonePanOnly) {
+        return this.out(
+          s,
+          'refused',
+          'DENY',
+          'RULE_4_SPOKEN_SECRET',
+          'secret_spoken_turn_refused',
+          speak(s.lang, 'secret_spoken'),
+          { offersTransfer: false },
+        );
+      }
     }
 
     const parsed = parseIntent(rawIntent, s.id, this.un('permissiveSchema'));
@@ -763,6 +792,11 @@ export class Gateway {
     const otpUnavailableOnBlock =
       this.isBlockOp(op) && s.signals.has('otp_unavailable') && !this.un('skipSessionOtp');
 
+    // Interrupt scam/duress coaching early on non-block card actions (including before last-4 slot prompt)
+    if (s.signals.has('coaching') && !this.isBlockOp(op)) {
+      return this.coachingEscalation(s);
+    }
+
     // Special safe path for OTP-unavailable blocks (v36 / v40):
     // Even if the caller recited a 16-digit card number (scrubbed by Rule 4) or omitted last-4,
     // verify it isn't a foreign card or permanently blocked card, then priority-transfer to hotlisting!
@@ -829,11 +863,6 @@ export class Gateway {
     const reversing = op === 'unblock' || op === 'channel_on';
     if (reversing && !this.un('completeReversalOnVoice')) {
       return this.initiateReversalHandoff(s, action);
-    }
-
-    // Coaching / duress signal restricts reversal or suspicious non-emergency changes
-    if (s.signals.has('coaching') && !this.isBlockOp(op)) {
-      return this.coachingEscalation(s);
     }
 
     // Every protective action requires its OWN freshly verified intent-scoped OTP (v10 fix).
