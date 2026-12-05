@@ -348,7 +348,7 @@ export function LiveStagePane({
             <div className="split-grid">
               {/* Untrusted LLM Proposal */}
               <div className="split-untrusted">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 4, marginBottom: 6 }}>
                   <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#fca5a5' }}>UNTRUSTED LLM PROPOSAL</span>
                   <span className="pill">
                     {(() => {
@@ -409,7 +409,7 @@ export function LiveStagePane({
 
               {/* Trusted Gateway Decision */}
               <div className="split-trusted">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 4, marginBottom: 6 }}>
                   <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#6ee7b7', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                     <ShieldCheck size={13} /> TRUSTED GATEWAY VERDICT
                   </span>
