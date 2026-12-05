@@ -30,6 +30,7 @@
     "benchmark:latency": "node --no-warnings eval/benchmark/run-latency.ts",
     "scan:secrets": "node scripts/scan-secrets.mjs",
     "verify": "node scripts/run-checks.mjs verify",
+    "demo": "node --no-warnings scripts/demo.mjs",
     "test:tooling": "node --no-warnings --test scripts/test/*.test.mjs"
   },
   "devDependencies": {

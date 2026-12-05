@@ -56,3 +56,11 @@ CodeRabbit identified three valid scanner issues across two reviews: inventory f
 ### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
 
 Scanner generation: 32 distinct hexadecimal values at seed=0x4712ab9d, each checked as a secret assignment, a provider-format token and five split-line uppercase/alias assignments (224 positive checks). Plain checksum/fingerprint evidence is permitted, while provider tokens in fingerprint fields are still caught. Credential spellings outside the heuristic patterns and binary assets remain coverage limits; no universal detection claim. Existing gateway generation remains 350 invariant runs at seed=0x51f0b12a, 60 normalisation inputs at seed=0x517cc1b7, and 152 kin/vocative checks at seed=0x20261205. No language policy was changed. Unseen NLU and the four previously documented adversarial misses remain unresolved. The retrospective audit saves all 474 baseline four-gram/verbatim matches, including generic domain collisions; current five-word enforcement has zero hits.
+
+## Continuation: one-command judge launcher
+
+CodeRabbit reviewed scripts/demo.mjs and its configuration test with no launcher findings. npm run demo built the real frontend and started the server; T3 shared-browser checks observed OFFLINE_DEV role badges and the closing proposal/gateway split screen with dropped draft, APPROVE_IN_APP and Bank Confirmed: NO. The check tab was closed afterwards. No microphone/human-speech acceptance is claimed. The launcher validates cloud keys/strict secret lengths before building, honours provider aliases, and passes its effective selections explicitly to the server. Tests cover missing Sarvam configuration, strict missing secrets and explicit offline startup; these are configuration checks, not mock live success.
+
+### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
+
+The launcher accepts configuration, not caller language, so generated linguistic examples are not applicable. No NLU code changed. Existing seeded gateway fuzz evidence remains 350 runs at seed=0x51f0b12a with zero invariant breaches; the documented 8/12 adversarial probe limitations remain. Windows launch and Edge browser acceptance were exercised; Linux notes describe supported commands, not a claimed Linux test run.
