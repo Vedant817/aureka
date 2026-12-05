@@ -181,6 +181,7 @@ export class BrowserMicVadController {
   setKeypadMuted(muted: boolean) {
     if (this.mutedForKeypad === muted) return;
     this.mutedForKeypad = muted;
+    this.stream?.getAudioTracks().forEach((track) => { track.enabled = !muted; });
     this.resetUtteranceBuffer();
     if (!this.active) return;
 
@@ -212,6 +213,7 @@ export class BrowserMicVadController {
 
       try {
         acquiredStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        acquiredStream.getAudioTracks().forEach((track) => { track.enabled = !this.mutedForKeypad; });
         if (myGen !== this.captureGen) {
           acquiredStream.getTracks().forEach((t) => t.stop());
           return;

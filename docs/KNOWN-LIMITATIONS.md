@@ -24,3 +24,9 @@
 
 6. **Browser E2E Binary Requirement:**
    - `npm run test:e2e` drives installed Chromium/Edge via `playwright-core` (avoiding large binary downloads in git/npm) and requires `PLAYWRIGHT_EXECUTABLE_PATH` / system Edge or Chrome to run. Core headless server/API/component tests (`npm test`) run anywhere with Node >= 22.18 alone.
+# Third-party audio and the secure keypad (6 Dec 2026)
+
+The server now rejects audio before STT whenever the gateway has a pending OTP, and the browser disables microphone tracks, stops recognition and clears buffers while that state is active. The audio path holds the session lock through transcription to prevent another turn issuing an OTP during an in-flight STT request. Caller text and untrusted drafts cannot be replayed to TTS as arbitrary speech; approved templates/results are scrubbed again before synthesis.
+
+A caller who speaks an OTP **before the mute takes effect** can still send that raw audio to the selected third-party ASR/browser speech service. Post-ASR scrubbing cannot undo provider receipt. Mitigation: instruct keypad-only entry, mute as soon as pending state is known, reject further server audio, scrub before LLM/transcript/audit, invalidate compromised OTPs and redirect to secure keypad or hotlisting. This is not a proof that spontaneous spoken secrets never reach ASR. Human microphone/race acceptance remains separate from fixture tests. ElevenLabs free-tier TTS retains ordinary request logs; enterprise-only zero-retention was not enabled or purchased. Only synthetic, non-secret notices were used in the live smoke.
+

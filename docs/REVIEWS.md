@@ -106,3 +106,11 @@ CodeRabbit: one minor documentation finding; corrected dead-PID recovery wording
 ### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
 
 Limits apply before provider transport, independently of caller language. Fixtures cover cap/invalid budgets, concurrency during response bodies, dead-owner recovery, rate refusal and one 429 attempt across three calls. No multilingual accuracy claim. Unknown account balance, billing boundary or model entitlement remains blocked; no service is assumed free from key presence alone.
+
+## Follow-up 3 / 2: ElevenLabs TTS and pending-OTP privacy
+
+CodeRabbit found two valid minor issues: fixture/cloud cache-origin collisions and cached audio being mislabelled as a fresh live smoke. Cache identities now include transport origin; smoke runs use a fresh temporary cache and refuse to overwrite their first evidence. Finite, fresh, key-bound free-account proof is required for uncached transport. Cache writes use an atomic temporary file. Voice 19/19, web 4/4 and workspace typecheck pass. The new body/track checks are FIXTURE, not live ASR evidence. Local .env exists after CLI onboarding, is ignored and absent from all reachable commits; the history audit uses filenames only.
+
+### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
+
+No gateway recognition policy changed. HTTP fixture checks use per-run random credentials/secret digits, verify zero OTP/PIN/CVV digits in the request, one request on same-origin cache reuse and a new request for a different origin. Pending-OTP browser/API fixtures assert disabled audio tracks and zero STT calls; arbitrary replay text is refused. Three LIVE EN/HI/Hinglish TTS requests returned real MP3s, with 106 conservative reserved credits of 2,000. Immediate provider usage delta was zero but unsettled; actual charged credits are unknown. These clips do not establish pronunciation, speech recognition or acoustic E2E acceptance. Audio spoken before the mute takes effect can reach STT; the documented mitigation cannot guarantee its elimination. Existing generated policy evidence remains 350/0x51f0b12a; no new held-out claim.

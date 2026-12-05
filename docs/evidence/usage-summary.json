@@ -1,7 +1,24 @@
 {
-  "recordedAt": "2026-12-05T19:01:22.565Z",
+  "recordedAt": "2026-12-05T19:27:31.055Z",
   "classification": "LOCAL_RESERVATIONS_NOT_PROVIDER_BILLING",
-  "services": [],
+  "services": [
+    {
+      "service": "elevenlabs",
+      "calls": 3,
+      "units": 106,
+      "active": 0,
+      "blocked": 0,
+      "retry_after": 0
+    },
+    {
+      "service": "elevenlabs_metadata",
+      "calls": 4,
+      "units": 0,
+      "active": 0,
+      "blocked": 0,
+      "retry_after": 0
+    }
+  ],
   "actualCredits": null,
   "actualCloudMinutes": null,
   "note": "No customer text, audio, keys or service session identifiers are included. An absent service row means zero requests through this project guard; external account usage is unknown."

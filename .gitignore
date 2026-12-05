@@ -30,6 +30,9 @@ test-results/
 data/
 .elevenlabs*
 elevenlabs/
+!docs/evidence/elevenlabs/
+docs/evidence/elevenlabs/*
+!docs/evidence/elevenlabs/*.mp3
 elevenlabs.json
 elevenlabs.config.*
 browserbase.json

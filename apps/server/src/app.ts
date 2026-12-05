@@ -13,6 +13,8 @@ import type { KillSwitchMode, Lang } from '@aureka/gateway';
 import {
   CallOrchestrator,
   ProviderMissingKeyError,
+  UsageLedger,
+  serviceLimits,
   type LlmProviderId,
   type ProviderStatusSnapshot,
   type SpeechProviderId,
@@ -79,10 +81,10 @@ export function buildProviderSummary(status: ProviderStatusSnapshot): ProviderSu
   };
   const tts: RoleProviderSummary = {
     role: 'tts',
-    id: status.speech.id,
-    state: speechState,
-    modeLabel: status.speech.modeLabel,
-    ...(status.speech.missingKey ? { missingKey: status.speech.missingKey } : {}),
+    id: status.tts?.id ?? status.speech.id,
+    state: status.tts ? classifyProviderState(status.tts.available, status.tts.modeLabel) : speechState,
+    modeLabel: status.tts?.modeLabel ?? status.speech.modeLabel,
+    ...((status.tts?.missingKey ?? status.speech.missingKey) ? { missingKey: status.tts?.missingKey ?? status.speech.missingKey } : {}),
   };
   const llm: RoleProviderSummary = {
     role: 'llm',
@@ -118,6 +120,7 @@ export function buildProviderSummary(status: ProviderStatusSnapshot): ProviderSu
 }
 
 export interface AurekaHealthPayload {
+  elevenLabsBudget: { cap: number; reservedCredits: number; remaining: number; classification: string };
   ok: true;
   dbPath: string;
   anchorPath: string | null;
@@ -410,8 +413,13 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
   const getHealth = (): AurekaHealthPayload => {
     const chain = auditStore.verifyChain();
     const providers = orch.getProviderStatus();
+    const usage = new UsageLedger();
+    const row = usage.summary().find((entry) => entry.service === 'elevenlabs');
+    usage.close();
+    const cap = serviceLimits('elevenlabs').cap;
     return {
       ok: true,
+      elevenLabsBudget: { cap, reservedCredits: Number(row?.units ?? 0), remaining: Math.max(0, cap - Number(row?.units ?? 0)), classification: 'LOCAL_CONSERVATIVE_RESERVATION' },
       dbPath,
       anchorPath,
       uptimeSec: Math.round(process.uptime()),

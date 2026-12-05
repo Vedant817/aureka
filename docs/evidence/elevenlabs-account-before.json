@@ -1,0 +1,9 @@
+{
+  "recordedAt": "2026-12-05T19:21:21.927Z",
+  "status": "VERIFIED_FREE",
+  "tier": "free",
+  "characterCount": 0,
+  "characterLimit": 10000,
+  "remaining": 10000,
+  "noOverage": true
+}

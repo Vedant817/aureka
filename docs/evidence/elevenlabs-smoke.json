@@ -1,0 +1,31 @@
+{
+  "recordedAt": "2026-12-05T19:21:24.188Z",
+  "classification": "LIVE_ATTEMPT",
+  "results": [
+    {
+      "language": "en",
+      "status": "LIVE",
+      "characters": 31,
+      "reservedCredits": 31,
+      "bytes": 42674,
+      "latencyMs": 1869.7462000000003
+    },
+    {
+      "language": "hi",
+      "status": "LIVE",
+      "characters": 37,
+      "reservedCredits": 37,
+      "bytes": 47272,
+      "latencyMs": 350.3787000000002
+    },
+    {
+      "language": "hinglish",
+      "status": "LIVE",
+      "characters": 38,
+      "reservedCredits": 38,
+      "bytes": 51452,
+      "latencyMs": 425.89550000000054
+    }
+  ],
+  "status": "COMPLETED"
+}

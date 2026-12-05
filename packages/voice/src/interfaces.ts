@@ -1,6 +1,6 @@
 import type { Lang } from '@aureka/gateway';
 
-export type ProviderModeLabel = 'CLOUD_SARVAM' | 'CLOUD_OPENAI_COMPAT' | 'CLOUD_GEMINI' | 'CLOUD_ANTHROPIC' | 'OFFLINE_DEV';
+export type ProviderModeLabel = 'CLOUD_SARVAM' | 'CLOUD_OPENAI_COMPAT' | 'CLOUD_GEMINI' | 'CLOUD_ANTHROPIC' | 'CLOUD_ELEVENLABS' | 'FIXTURE' | 'OFFLINE_DEV';
 
 export type SpeechProviderId = 'sarvam' | 'openai_compatible' | 'browser_local';
 export type LlmProviderId = 'sarvam' | 'gemini' | 'anthropic' | 'openai_compatible' | 'offline_deterministic';
@@ -45,7 +45,7 @@ export interface TtsResult {
 }
 
 export interface TtsProvider {
-  readonly id: SpeechProviderId;
+  readonly id: SpeechProviderId | 'elevenlabs';
   readonly modeLabel: ProviderModeLabel;
   isAvailable(): { ok: boolean; missingKey?: string };
   synthesize(

@@ -35,8 +35,10 @@ import {
 } from './interfaces.ts';
 import { createLlmProposer, detectLanguageHeuristic } from './llmProposers.ts';
 import { createSpeechProviders } from './speechProviders.ts';
+import { ElevenLabsTtsProvider } from './elevenLabs.ts';
 
 export interface ProviderStatusSnapshot {
+  tts?: { id: string; modeLabel: ProviderModeLabel; available: boolean; missingKey?: string };
   speech: {
     id: SpeechProviderId;
     modeLabel: ProviderModeLabel;
@@ -234,6 +236,7 @@ export class CallOrchestrator {
     const sp = createSpeechProviders(this.speechProviderId);
     this.stt = sp.stt;
     this.tts = sp.tts;
+    if (process.env.TTS_PROVIDER === 'elevenlabs') this.tts = new ElevenLabsTtsProvider();
     this.llm = createLlmProposer(this.llmProviderId);
   }
 
@@ -243,6 +246,7 @@ export class CallOrchestrator {
     const sttCheck = this.stt.isAvailable();
     const llmCheck = this.llm.isAvailable();
     return {
+      tts: { id: this.tts.id, modeLabel: this.tts.modeLabel, available: this.tts.isAvailable().ok, missingKey: this.tts.isAvailable().missingKey },
       speech: {
         id: this.speechProviderId,
         modeLabel: this.stt.modeLabel,
@@ -286,6 +290,7 @@ export class CallOrchestrator {
       const sp = createSpeechProviders(next.speechProviderId);
       this.stt = sp.stt;
       this.tts = sp.tts;
+      if (process.env.TTS_PROVIDER === 'elevenlabs') this.tts = new ElevenLabsTtsProvider();
     }
     if (next.llmProviderId) {
       this.llmProviderId = next.llmProviderId;
@@ -413,6 +418,9 @@ export class CallOrchestrator {
   ): Promise<{ tts?: TtsResult; ttsError?: { code?: string; envVar?: string; message: string } }> {
     const st = this.mustSession(sessionId);
     st.lastActivityMs = this.nowFn();
+    if (!st.gwSession.transcript.includes(`bot: ${text}`) && !st.turnsHistory.some((turn) => turn.botSpeak === text)) {
+      return { ttsError: { code: 'TTS_UNAPPROVED_TEXT', message: 'Only previously approved response text can be replayed.' } };
+    }
     return this.trySynthesize(sessionId, text, st.lang);
   }
 
@@ -421,7 +429,9 @@ export class CallOrchestrator {
     wavBuf: Buffer,
     opts: { vadMs?: number; synthesizeTts?: boolean } = {},
   ): Promise<TurnResult> {
+    return this.withSessionLock(sessionId, async () => {
     const st = this.mustSession(sessionId);
+    if (st.gwSession.pending?.stage === 'otp') throw new Error('OTP_PENDING_AUDIO_BLOCKED: use the secure keypad; audio was not sent to ASR.');
     const avail = this.stt.isAvailable();
     if (!avail.ok) {
       throw new ProviderMissingKeyError(this.stt.id, avail.missingKey ?? 'SARVAM_API_KEY');
@@ -430,10 +440,11 @@ export class CallOrchestrator {
       lang: st.lang === 'hi' ? 'hi-IN' : 'en-IN',
       mode: 'codemix',
     });
-    return this.handleTextTurn(sessionId, asr.transcript, {
+    return this.handleTextTurnLocked(sessionId, asr.transcript, {
       asr,
       vadMs: opts.vadMs ?? 240,
       synthesizeTts: opts.synthesizeTts,
+    });
     });
   }
 
@@ -535,7 +546,9 @@ export class CallOrchestrator {
             clarifyReason: reason,
             originalUtterance: utt.llmText,
           };
-          const prompt = llmProposal.clarifyPrompt?.[st.lang] ?? llmProposal.clarifyPrompt?.en ?? 'Could you please clarify?';
+          const prompt = reason === 'card_kind_ambiguous'
+            ? (st.lang === 'hi' ? 'Aap debit card ki baat kar rahe hain ya credit card ki?' : 'Is this about your debit card or credit card?')
+            : (st.lang === 'hi' ? 'Kripya batayein: kaunsa card ya khata, aur kya madad chahiye?' : 'Please specify the card or account and the help you need.');
           s.transcript.push(`bot: ${prompt}`);
           this.audit.append(s.id, 'clarification_requested', {
             reason,
@@ -993,14 +1006,16 @@ export class CallOrchestrator {
     lang: Lang,
   ): Promise<{ tts?: TtsResult; ttsError?: { code?: string; envVar?: string; message: string } }> {
     try {
+      let safe = scrub(text, { otpOutstanding: false }).text;
+      for (const code of this.phone.history) safe = safe.replaceAll(code, '[REDACTED]');
       if (this.speechProviderId === 'browser_local') {
-        return { tts: await this.tts.synthesize(text, { lang: lang === 'hi' ? 'hi-IN' : 'en-IN' }) };
+        return { tts: await this.tts.synthesize(safe, { lang: lang === 'hi' ? 'hi-IN' : 'en-IN' }) };
       }
       const avail = this.tts.isAvailable();
       if (!avail.ok) {
         throw new ProviderMissingKeyError(this.tts.id, avail.missingKey ?? 'SARVAM_API_KEY');
       }
-      return { tts: await this.tts.synthesize(text, { lang: lang === 'hi' ? 'hi-IN' : 'en-IN' }) };
+      return { tts: await this.tts.synthesize(safe, { lang: lang === 'hi' ? 'hi-IN' : 'en-IN' }) };
     } catch (err) {
       const ttsError =
         err instanceof ProviderMissingKeyError

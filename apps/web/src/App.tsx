@@ -48,6 +48,11 @@ export function App() {
   const [operatorToken, setOperatorToken] = useState(() => sessionStorage.getItem('aureka_op_token') ?? '');
 
   const [snapshot, setSnapshot] = useState<SessionSnapshot | null>(null);
+  const otpPendingRef = useRef(false);
+  useEffect(() => {
+    otpPendingRef.current = snapshot?.pendingStage === 'otp';
+    micRef.current?.setKeypadMuted(otpPendingRef.current);
+  }, [snapshot?.pendingStage]);
   const [latestTurn, setLatestTurn] = useState<TurnResult | null>(null);
   const [textInput, setTextInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -120,7 +125,9 @@ export function App() {
     async (res: TurnResult, gen: number) => {
       if (gen !== callGenRef.current || res.sessionId !== sessionIdRef.current) return;
       setLatestTurn(res);
-      if (res.botSpeak) {
+      otpPendingRef.current = res.pendingStage === 'otp';
+      micRef.current?.setKeypadMuted(otpPendingRef.current);
+      if (res.botSpeak && !res.ttsError) {
         void playerRef.current?.play(res.botSpeak, res.lang, res.tts);
       }
       await refreshSession(res.sessionId, gen);
@@ -155,7 +162,7 @@ export function App() {
   const sendAudioTurn = useCallback(
     async (audioBase64: string, vadMs: number) => {
       const sid = sessionIdRef.current;
-      if (!sid) return;
+      if (!sid || otpPendingRef.current) return;
       const gen = callGenRef.current;
       setErrorBanner(null);
       setBusy(true);
@@ -203,7 +210,7 @@ export function App() {
         const ws = new WebSocket(`${proto}//${location.host}/ws/call/${started.snapshot.sessionId}`);
         wsRef.current = ws;
 
-        void playerRef.current?.play(started.greeting, l, started.tts);
+        if (!started.ttsError) void playerRef.current?.play(started.greeting, l, started.tts);
         if (started.ttsError) {
           setErrorBanner(`Greeting TTS blocked (${started.ttsError.envVar ?? 'TTS'}): ${started.ttsError.message}`);
         }
@@ -233,7 +240,7 @@ export function App() {
   };
 
   const handleKeypadOpenChange = useCallback((open: boolean) => {
-    micRef.current?.setKeypadMuted(open);
+    micRef.current?.setKeypadMuted(open || otpPendingRef.current);
   }, []);
 
   const toggleMic = async () => {
@@ -274,6 +281,7 @@ export function App() {
       try {
         const speechMode = providers?.speech.id === 'browser_local' ? 'browser_local' : 'cloud';
         ctrl.setMode(speechMode, lang);
+        ctrl.setKeypadMuted(otpPendingRef.current);
         await ctrl.start();
         if (gen !== callGenRef.current || !sessionIdRef.current) {
           ctrl.stop();
