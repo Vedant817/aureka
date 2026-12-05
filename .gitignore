@@ -28,6 +28,13 @@ test-results/
 
 # Runtime data & logs
 data/
+.elevenlabs*
+elevenlabs/
+elevenlabs.json
+elevenlabs.config.*
+browserbase.json
+.browserbase/
+.kernel/
 .anchor-dev-secret
 eval/benchmark/clips/provided/*
 !eval/benchmark/clips/provided/README.md

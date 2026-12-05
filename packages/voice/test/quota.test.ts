@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { UsageLedger } from '../src/quotaClient.ts';
-import { quotaFetch } from '../src/quotaClient.ts';
+import { quotaFetch, serviceLimits } from '../src/quotaClient.ts';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -23,6 +23,15 @@ test('Persistent reservations enforce cap, concurrency and a terminal quota circ
     ledger.reserve('cap', 5, 5, 1); ledger.finish('cap');
     assert.throws(() => ledger.reserve('cap', 1, 5, 2), /BLOCKED_CAP/);
   } finally { ledger.close(); }
+});
+
+test('Service ceilings reject paid-only adapters and invalid budgets; rate guard never sleeps or retries', () => {
+  assert.throws(() => serviceLimits('anthropic'), /BLOCKED_BILLING/);
+  assert.throws(() => serviceLimits('openai_compatible'), /BLOCKED_BILLING/);
+  const previous = process.env.ELEVENLABS_CREDIT_BUDGET;
+  try { process.env.ELEVENLABS_CREDIT_BUDGET = '2001'; assert.throws(() => serviceLimits('elevenlabs'), /BLOCKED_CONFIG/); } finally { if (previous === undefined) delete process.env.ELEVENLABS_CREDIT_BUDGET; else process.env.ELEVENLABS_CREDIT_BUDGET = previous; }
+  const ledger = new UsageLedger(':memory:');
+  try { ledger.reserve('rate', 1, 3, 3); ledger.finish('rate'); assert.throws(() => ledger.reserve('rate', 1, 3, 3, 0, 1000), /BLOCKED_RATE/); } finally { ledger.close(); }
 });
 
 test('A completed response retains its concurrency reservation until body completion (FIXTURE)', async () => {

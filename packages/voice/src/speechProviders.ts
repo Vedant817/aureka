@@ -1,4 +1,5 @@
 import { performance } from 'node:perf_hooks';
+import { quotaFetch } from './quotaClient.ts';
 import {
   ProviderMissingKeyError,
   type SpeechProviderId,
@@ -51,11 +52,11 @@ export class SarvamSttProvider implements SttProvider {
     fd.append('keyterms', JSON.stringify(opts.keyterms ?? DEFAULT_KEYTERMS));
 
     const t0 = performance.now();
-    const res = await fetch(`${this.baseUrl}/speech-to-text`, {
+    const res = await quotaFetch(this.id, `${this.baseUrl}/speech-to-text`, {
       method: 'POST',
       headers: { 'api-subscription-key': this.apiKey },
       body: fd,
-    });
+    }, Math.max(1, wavBuf.length / 8000) * 0.59 / 60);
     const latencyMs = performance.now() - t0;
     if (!res.ok) {
       throw new Error(`Sarvam STT HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
@@ -106,11 +107,11 @@ export class SarvamTtsProvider implements TtsProvider {
     if (spk) body.speaker = spk;
 
     const t0 = performance.now();
-    const res = await fetch(`${this.baseUrl}/text-to-speech`, {
+    const res = await quotaFetch(this.id, `${this.baseUrl}/text-to-speech`, {
       method: 'POST',
       headers: { 'api-subscription-key': this.apiKey, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
-    });
+    }, undefined, text.length);
     const latencyMs = performance.now() - t0;
     if (!res.ok) {
       throw new Error(`Sarvam TTS HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
@@ -151,7 +152,7 @@ export class OpenAiCompatSttProvider implements SttProvider {
     if (opts.lang) fd.append('language', opts.lang.slice(0, 2));
 
     const t0 = performance.now();
-    const res = await fetch(`${this.baseUrl}/audio/transcriptions`, {
+    const res = await quotaFetch(this.id, `${this.baseUrl}/audio/transcriptions`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${this.apiKey}` },
       body: fd,
@@ -190,7 +191,7 @@ export class OpenAiCompatTtsProvider implements TtsProvider {
   async synthesize(text: string): Promise<TtsResult> {
     if (!this.apiKey) throw new ProviderMissingKeyError('openai_compatible', 'OPENAI_API_KEY');
     const t0 = performance.now();
-    const res = await fetch(`${this.baseUrl}/audio/speech`, {
+    const res = await quotaFetch(this.id, `${this.baseUrl}/audio/speech`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${this.apiKey}`,

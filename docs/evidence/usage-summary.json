@@ -1,0 +1,8 @@
+{
+  "recordedAt": "2026-12-05T19:01:22.565Z",
+  "classification": "LOCAL_RESERVATIONS_NOT_PROVIDER_BILLING",
+  "services": [],
+  "actualCredits": null,
+  "actualCloudMinutes": null,
+  "note": "No customer text, audio, keys or service session identifiers are included. An absent service row means zero requests through this project guard; external account usage is unknown."
+}

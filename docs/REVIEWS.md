@@ -96,3 +96,13 @@ CodeRabbit found four valid issues: historical filename quoting, shallow-history
 ### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
 
 No language policy changed. Deterministic fixture tests assert one HTTP 429 transport attempt across three calls, persistent quota state, hard call/unit caps, concurrent body blocking and recovery after a real child process exits. These are FIXTURE/local checks, not a live Gemini retry. Account free-tier verification is required before a real network call. Unsupported/ambiguous billing stays BLOCKED.
+
+## Follow-up 3 / 1: free-tier limits and service guards
+
+Official pricing/limit pages read on 6 Dec 2026 IST are linked in FREE-TIER-LIMITS.md. No plan upgrade, payment method or top-up performed. Every cloud LLM/STT/TTS request now passes a persistent account-wide reservation with conservative call/unit ceilings, concurrency 1, rate refusal, timeout and a terminal quota circuit. Unverified free entitlement is BLOCKED_BILLING. OpenAI-compatible/Anthropic live paths have no verified free policy and are blocked; HTTP loopback fixtures remain explicitly local. Root-relative ledger paths prevent different npm working directories from silently creating separate budgets.
+
+CodeRabbit: one minor documentation finding; corrected dead-PID recovery wording (only concurrency is released; consumed calls/units and quota blocks persist). Voice 17/17 and typecheck pass. Usage summary has zero project live request rows; external account usage is unknown.
+
+### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
+
+Limits apply before provider transport, independently of caller language. Fixtures cover cap/invalid budgets, concurrency during response bodies, dead-owner recovery, rate refusal and one 429 attempt across three calls. No multilingual accuracy claim. Unknown account balance, billing boundary or model entitlement remains blocked; no service is assumed free from key presence alone.
