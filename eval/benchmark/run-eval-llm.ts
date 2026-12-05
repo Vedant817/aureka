@@ -127,7 +127,7 @@ main().catch((err) => {
   // Provider response bodies may contain identifiers; persist only the error class and HTTP status.
   const httpStatus = String(err?.message ?? '').match(/HTTP\s+(\d{3})/)?.[1] ?? null;
   const failure = {
-    status: 'FAILED', ranAt: new Date().toISOString(),
+    status: err?.code === 'BLOCKED_QUOTA' ? 'BLOCKED_QUOTA' : err?.code === 'BLOCKED_BILLING' || err?.code === 'BLOCKED_CAP' ? err.code : 'FAILED', ranAt: new Date().toISOString(),
     configuredProvider: resolveConfiguredProvider().id,
     errorClass: err?.name ?? 'Error', httpStatus,
     reason: 'Real provider evaluation did not complete; no accuracy result is available. No offline fallback was used.',

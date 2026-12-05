@@ -1,0 +1,78 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { UsageLedger } from '../src/quotaClient.ts';
+import { quotaFetch } from '../src/quotaClient.ts';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+
+test('Persistent reservations enforce cap, concurrency and a terminal quota circuit without retry', () => {
+  const ledger = new UsageLedger(':memory:');
+  try {
+    ledger.reserve('fixture', 10, 20, 2);
+    assert.throws(() => ledger.reserve('fixture', 10, 20, 2), /BLOCKED_CONCURRENCY/);
+    ledger.finish('fixture');
+    ledger.reserve('fixture', 10, 20, 2);
+    ledger.finish('fixture', true, 120);
+    assert.throws(() => ledger.reserve('fixture', 0, 20, 3), /BLOCKED_QUOTA/);
+    const row = ledger.summary()[0];
+    assert.equal(row.calls, 2);
+    assert.equal(row.blocked, 1);
+    assert.ok(Number(row.retry_after) > Date.now());
+    ledger.reserve('cap', 5, 5, 1); ledger.finish('cap');
+    assert.throws(() => ledger.reserve('cap', 1, 5, 2), /BLOCKED_CAP/);
+  } finally { ledger.close(); }
+});
+
+test('A completed response retains its concurrency reservation until body completion (FIXTURE)', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-body-'));
+  const old = { db: process.env.AUREKA_USAGE_DB, verified: process.env.AUREKA_VERIFIED_FREE_SERVICES, fetch: globalThis.fetch };
+  process.env.AUREKA_USAGE_DB = path.join(dir, 'usage.db'); process.env.AUREKA_VERIFIED_FREE_SERVICES = 'fixture';
+  let finish!: () => void;
+  globalThis.fetch = async () => new Response(new ReadableStream({ start(controller) { finish = () => { controller.enqueue(new Uint8Array([1])); controller.close(); }; } }));
+  try {
+    const first = quotaFetch('fixture', 'https://fixture.invalid', {});
+    await new Promise((resolve) => setImmediate(resolve));
+    await assert.rejects(quotaFetch('fixture', 'https://fixture.invalid', {}), /BLOCKED_CONCURRENCY/);
+    finish(); await first;
+    const ledger = new UsageLedger(process.env.AUREKA_USAGE_DB);
+    try { assert.equal(ledger.summary()[0].active, 0); } finally { ledger.close(); }
+  } finally {
+    globalThis.fetch = old.fetch;
+    for (const [name, value] of [['AUREKA_USAGE_DB', old.db], ['AUREKA_VERIFIED_FREE_SERVICES', old.verified]]) { if (value === undefined) delete process.env[name!]; else process.env[name!] = value; }
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('Dead-owner recovery releases only concurrency and preserves consumed calls and units', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-owner-'));
+  const file = path.join(dir, 'usage.db');
+  try {
+    const moduleUrl = new URL('../src/quotaClient.ts', import.meta.url).href;
+    const child = spawnSync(process.execPath, ['--no-warnings', '--input-type=module', '-e', `import { UsageLedger } from ${JSON.stringify(moduleUrl)}; const ledger = new UsageLedger(${JSON.stringify(file)}); ledger.reserve('crash', 2, 6, 3); ledger.close();`]);
+    assert.equal(child.status, 0, child.stderr.toString());
+    const ledger = new UsageLedger(file);
+    try { ledger.reserve('crash', 2, 6, 3); assert.equal(ledger.summary()[0].calls, 2); assert.equal(ledger.summary()[0].units, 4); ledger.finish('crash'); } finally { ledger.close(); }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('HTTP 429 trips once, persists BLOCKED_QUOTA across calls and records backoff without a retry loop (FIXTURE)', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-quota-'));
+  const previous = { db: process.env.AUREKA_USAGE_DB, verified: process.env.AUREKA_VERIFIED_FREE_SERVICES, fetch: globalThis.fetch };
+  process.env.AUREKA_USAGE_DB = path.join(dir, 'usage.db');
+  process.env.AUREKA_VERIFIED_FREE_SERVICES = 'fixture';
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; return new Response('{}', { status: 429, headers: { 'retry-after': '120' } }); };
+  try {
+    for (let i = 0; i < 3; i++) await assert.rejects(quotaFetch('fixture', 'https://fixture.invalid', {}), /BLOCKED_QUOTA/);
+    assert.equal(calls, 1);
+    const ledger = new UsageLedger(process.env.AUREKA_USAGE_DB);
+    try { assert.equal(ledger.summary()[0].blocked, 1); } finally { ledger.close(); }
+  } finally {
+    globalThis.fetch = previous.fetch;
+    if (previous.db === undefined) delete process.env.AUREKA_USAGE_DB; else process.env.AUREKA_USAGE_DB = previous.db;
+    if (previous.verified === undefined) delete process.env.AUREKA_VERIFIED_FREE_SERVICES; else process.env.AUREKA_VERIFIED_FREE_SERVICES = previous.verified;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

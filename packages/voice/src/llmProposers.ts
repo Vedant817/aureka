@@ -1,4 +1,5 @@
 import { performance } from 'node:perf_hooks';
+import { quotaFetch } from './quotaClient.ts';
 import type { Lang } from '@aureka/gateway';
 import {
   ProviderMissingKeyError,
@@ -138,7 +139,7 @@ export class OpenAiFormatLlmProposer implements LlmProposer {
     if (this.sendSarvamHeader) headers['api-subscription-key'] = this.apiKey;
 
     const t0 = performance.now();
-    const res = await fetch(`${this.baseUrl}/chat/completions`, {
+    const res = await quotaFetch(this.id, `${this.baseUrl}/chat/completions`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -207,7 +208,7 @@ export class GeminiLlmProposer implements LlmProposer {
       : /^gemini-2\.5/i.test(this.model)
         ? { thinkingBudget: 0 }
         : undefined;
-    const res = await fetch(url, {
+    const res = await quotaFetch(this.id, url, {
       method: 'POST',
       redirect: 'error',
       headers: { 'Content-Type': 'application/json' },
@@ -260,7 +261,7 @@ export class AnthropicLlmProposer implements LlmProposer {
   async propose(ctx: ProposerContext): Promise<ProposerResult> {
     if (!this.apiKey) throw new ProviderMissingKeyError('anthropic', 'ANTHROPIC_API_KEY');
     const t0 = performance.now();
-    const res = await fetch(`${this.baseUrl}/v1/messages`, {
+    const res = await quotaFetch(this.id, `${this.baseUrl}/v1/messages`, {
       method: 'POST',
       redirect: 'error',
       headers: {

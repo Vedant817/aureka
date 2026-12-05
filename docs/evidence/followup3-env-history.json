@@ -1,0 +1,7 @@
+{
+  "envExistsLocally": false,
+  "envUntrackedNow": true,
+  "envAbsentEveryCommit": true,
+  "secretValuesPrinted": false,
+  "method": "Enumerated file names in every reachable commit; no secret value searched or passed to git."
+}

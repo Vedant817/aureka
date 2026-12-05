@@ -88,3 +88,11 @@ CodeRabbit reviewed the first-run section utility and aggregate runner with no r
 ### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
 
 This is evidence rendering, not NLU. No new language variants or accuracy score are claimed. The existing 350-run/0x51f0b12a invariant evidence remains distinct from first-run acceptance. p62 is explicitly an open v5 first-run miss; h04/h49 and p63 remain NEEDS VEDANT REVIEW.
+
+## Follow-up 3 / 0.3: quota breaker and environment history
+
+CodeRabbit found four valid issues: historical filename quoting, shallow-history false assurance, body-lifetime concurrency and dead-owner recovery. Fixed NUL-delimited history and a fail-closed shallow check; reservations now last through the full body, and dead-PID recovery releases only concurrency while keeping calls/units/quota flags. The quota circuit remains terminal after 429/402, records a Retry-After floor and performs no automatic retry. Local history audit reports .env untracked and absent from all reachable commits; .env is currently absent locally, while Gemini is configured via process environment. No key was passed to git or printed.
+
+### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
+
+No language policy changed. Deterministic fixture tests assert one HTTP 429 transport attempt across three calls, persistent quota state, hard call/unit caps, concurrent body blocking and recovery after a real child process exits. These are FIXTURE/local checks, not a live Gemini retry. Account free-tier verification is required before a real network call. Unsupported/ambiguous billing stays BLOCKED.
