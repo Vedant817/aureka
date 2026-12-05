@@ -525,4 +525,10 @@ test('Savings account_last4 ownership check refuses foreign/missing account befo
   const sZ = gwUnicode.startCall(lineOf('A'));
   const unicodeRes = await gwUnicode.onCallerUtterance(sZ, 'रमेश के खाते का बैलेंस बताइए');
   assert.ok(unicodeRes.signals.includes('third_party'));
+
+  // 4) Harness lineOf resolves case & whitespace variants deterministically without undefined crash
+  for (const key of ['a', ' A ', 'b', 'c', 'd', 'unknown', ' UNKNOWN ', 'UnKnOwN']) {
+    assert.ok(lineOf(key).startsWith('+91'));
+  }
+  assert.throws(() => lineOf('nonexistent_caller'), /Unknown caller key/);
 });

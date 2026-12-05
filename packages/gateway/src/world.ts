@@ -57,11 +57,19 @@ export function makeWorld(o: WorldOpts = {}): World {
   return { clock, now, phone, otp, audit, anchor, mock, rec, fault, handoffFault, handoff, gw };
 }
 
-export const lineOf = (who: string): string =>
-  who === 'unknown' ? UNKNOWN_LINE : SYNTHETIC_CUSTOMERS.find((c) => c.key === who)!.mobile;
+export const lineOf = (who: string): string => {
+  const norm = who.trim();
+  if (norm.toLowerCase() === 'unknown') return UNKNOWN_LINE;
+  const cust = SYNTHETIC_CUSTOMERS.find((c) => c.key?.toUpperCase() === norm.toUpperCase());
+  if (!cust) throw new Error(`Unknown caller key in test harness: ${who}`);
+  return cust.mobile;
+};
 
-export const idOf = (letter: string): string =>
-  SYNTHETIC_CUSTOMERS.find((c) => c.key === letter)!.id;
+export const idOf = (letter: string): string => {
+  const cust = SYNTHETIC_CUSTOMERS.find((c) => c.key?.toUpperCase() === letter.trim().toUpperCase());
+  if (!cust) throw new Error(`Unknown customer key in test harness: ${letter}`);
+  return cust.id;
+};
 
 export interface Setup {
   blocked?: string[];
