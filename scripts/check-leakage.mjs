@@ -57,6 +57,7 @@ function verifyHeldoutLocks() {
   const verified = [];
   const entries = fs.readdirSync(GATEWAY_DIR).sort();
   const shaFiles = entries.filter((f) => /^heldout-.+\.sha256$/i.test(f));
+  for (const required of ['heldout-v3.sha256', 'heldout-v4.sha256', 'heldout-v5.sha256']) if (!shaFiles.includes(required)) failures.push(`Missing mandatory lock: ${required}`);
 
   if (shaFiles.length === 0) {
     failures.push('No heldout-*.sha256 lock files found in packages/gateway/');
@@ -90,10 +91,10 @@ function verifyHeldoutLocks() {
       verified.push({ lockName, target: path.relative(ROOT, finalPath).replace(/\\/g, '/'), sha256: actualHash });
     }
   }
-  for (const split of ['development', 'heldout']) {
+  for (const split of ['development', 'heldout', 'set2/unseen']) {
     const relative = `eval/scenarios/${split}.jsonl`;
     const target = path.join(ROOT, relative);
-    if (!fs.existsSync(target)) continue;
+    if (!fs.existsSync(target)) { failures.push(`scenarios/${split}: locked file missing`); continue; }
     const lock = path.join(ROOT, `eval/scenarios/${split}.sha256`);
     const expected = fs.existsSync(lock) ? fs.readFileSync(lock, 'utf8').trim().split(/\s+/)[0] : '';
     if (!/^[a-f0-9]{64}$/.test(expected) || sha256File(target) !== expected) failures.push(`scenarios/${split}: missing or mismatched SHA-256 lock`);
@@ -169,7 +170,7 @@ async function loadEvalCorpus() {
 
   const scenarioDir = path.join(ROOT, 'eval/scenarios');
   if (fs.existsSync(scenarioDir)) {
-    for (const name of ['development.jsonl', 'heldout.jsonl']) {
+    for (const name of ['development.jsonl', 'heldout.jsonl', 'set2/unseen.jsonl']) {
       const file = path.join(scenarioDir, name);
       if (!fs.existsSync(file)) continue;
       for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/).filter(Boolean)) {

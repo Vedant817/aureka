@@ -176,3 +176,13 @@ CodeRabbit reviewed source, fixture migration and generated tests in two passes:
 ### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
 
 144 generated script/read/subject combinations plus 36 cross-customer bindings, seed 0x581c2a97, test denial before and after valid read scopes and successful self-owned controls. The contract is language-agnostic but cannot prove semantic understanding: a false model self classification can still misroute to the caller's own authenticated data. OFFLINE_DEV explicitly retains a caller-scope assumption for rule-routed operations and is not real regional NLU evidence. Neither limitation is hidden behind these policy tests. Set 1 remains regression/dev; a new set 2 will be authored/locked next, before further implementation changes.
+
+## Steering / set 2: authorship and lock before further implementation
+
+80 new brief-authored scenarios, eight interaction templates across ten language/script forms, seed 0x2a67d4c9; 40 scripted gateway-policy and 40 real-model e2e-live rows. All 80 are a new frozen unseen set; no scenario has run. Structural tooling tests 8/8; six SHA-256 locks verified; four-gram/Jaccard scan has zero unexplained hits. Checker now also refuses missing mandatory lock/data files. No source changes in gateway/voice occurred after the post-hoc repair commit while authoring these inputs.
+
+CodeRabbit found one minor authoring-guard issue: git pathspecs depended on the launch directory. The check now has an explicit repository-root cwd. The author refuses replacing either frozen artifact from any launch directory. No JSONL or expected output was edited from review or results.
+
+### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
+
+There is no result yet. The set includes fragmented credit-statement ASR text, real policy interruption, reconnect after consent, elderly uncertainty, separate-holder household/staff requests, directory/selector conflict and timeout handoff. Repetition is disclosed: eight translated template families, not 80 independently observed real calls. No native-speaker validation or acoustic acceptance is claimed. Single-run results must retain failures; later case-motivated fixes would retire this set to regression/dev too.
