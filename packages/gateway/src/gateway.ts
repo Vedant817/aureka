@@ -323,7 +323,7 @@ export class Gateway {
   ): Promise<{ llmText: string; signals: Signal[]; outcomes: Outcome[] }> {
     return this.serial(s, async () => {
       s.turn++;
-      const sc = scrub(raw, { otpOutstanding: this.otp.hasLive(s.id) });
+      const sc = scrub(raw, { otpOutstanding: this.otp.hasLive(s.id), secretContext: s.secretSpokenOnTurn !== undefined });
       s.transcript.push('caller: ' + sc.text);
       s.llmContext.push(sc.text);
       const outcomes: Outcome[] = [];
@@ -826,15 +826,7 @@ export class Gateway {
       return this.outOfScope(s, 'POLICY_CARD_SUBJECT_REFUSED');
     }
     if (s.wrongCardRefs >= 3) {
-      return this.out(
-        s,
-        'refused',
-        'DENY',
-        'ENUMERATION_CARD_REF_LOCKED',
-        'card_ref_locked',
-        speak(s.lang, 'card_ref_locked'),
-        { offersTransfer: true },
-      );
+      return this.enumerationTransfer(s, it.intent === 'card_block_temp' || it.intent === 'card_block_perm');
     }
 
     let op: BankOp;
@@ -903,7 +895,10 @@ export class Gateway {
     }
 
     const res = this.resolveCard(s, it.slots.card);
-    if ('refusal' in res) return res.refusal;
+    if ('refusal' in res) {
+      if (s.wrongCardRefs >= 3) return this.enumerationTransfer(s, this.isBlockOp(op));
+      return res.refusal;
+    }
     const { card, owner } = res;
     if (owner !== s.customerId && !this.un('skipOwnership')) {
       return this.outOfScope(s, 'POLICY_OWNERSHIP_REFUSED');
@@ -1191,6 +1186,7 @@ export class Gateway {
         ? pool.flatMap((c) => c.cards.map((k) => ({ k, c }))).find((x) => x.k.last4 === ref.last4 && x.k.kind === ref.kind)
         : undefined;
       if (!hit) {
+        s.selectedCard = undefined;
         const foreign =
           grounded &&
           !this.un('allowThirdParty') &&
@@ -1221,6 +1217,18 @@ export class Gateway {
       };
     }
     return { card: ofKind[0], owner: me.id };
+  }
+
+  private async enumerationTransfer(s: Session, protective: boolean): Promise<Outcome> {
+    this.revokePending(s, 'enumeration');
+    s.selectedCard = undefined;
+    const transfer = await (protective ? this.hotlistTransfer(s, 'otp_unavailable') :
+      this.doTransfer(s, 'cards_disputes', 'low_confidence', { ruleId: 'ENUMERATION_CARD_REF_LOCKED' }));
+    return this.out(s, 'refused', 'TRANSFER', 'ENUMERATION_CARD_REF_LOCKED', 'card_ref_locked',
+      `${speak(s.lang, 'card_ref_locked')} ${transfer.speak}`, {
+        offersTransfer: transfer.kind !== 'transferred', transferDept: transfer.transferDept,
+        transferTicket: transfer.transferTicket,
+      });
   }
 
   private syncFromBank(a: Action): void {
@@ -1599,7 +1607,7 @@ export class Gateway {
     opts: { priority?: boolean; ruleId?: string } = {},
   ): Promise<Outcome> {
     const when = new Date(s.reportAt ?? this.now()).toISOString();
-    const last4 = s.selectedCard?.last4 ?? (s.spokenLast4.size === 1 ? [...s.spokenLast4][0] : undefined);
+    const last4 = s.signals.has('enumeration') ? undefined : s.selectedCard?.last4 ?? (s.spokenLast4.size === 1 ? [...s.spokenLast4][0] : undefined);
     const priority = opts.priority === true || dept === 'cards_hotlisting';
     const cu = s.customerId ? this.getCustomers().find((c) => c.id === s.customerId) : undefined;
     const summary: Record<string, unknown> = {

@@ -75,7 +75,7 @@ function isLast4LabelToken(toks: Tok[], idx: number): boolean {
  * Rule 4 scrubber: redacts spoken OTPs, PINs, CVVs, and full card/account numbers BEFORE
  * text reaches the LLM, transcript store, logs, or friction DB.
  */
-export function scrub(raw: string, ctx: { otpOutstanding: boolean }): ScrubResult {
+export function scrub(raw: string, ctx: { otpOutstanding: boolean; secretContext?: boolean }): ScrubResult {
   let text = foldDevanagariAndDigits(raw);
   const toks = tokenise(text);
   const signals = new Set<Signal>();
@@ -150,7 +150,7 @@ export function scrub(raw: string, ctx: { otpOutstanding: boolean }): ScrubResul
       (isCardSuffixContext(toks, startTok) || otpNegatedInBefore);
 
     let isSecret = false;
-    if (len >= 3 || hasNumeral) {
+    if (len >= 3 || hasNumeral || ctx.secretContext) {
       if (pinKw) {
         isSecret = true;
         signals.add('pin_cvv_spoken');
@@ -160,6 +160,10 @@ export function scrub(raw: string, ctx: { otpOutstanding: boolean }): ScrubResul
         signals.add('otp_spoken');
       }
       if (ctx.otpOutstanding && len >= 3) {
+        isSecret = true;
+        signals.add('otp_spoken');
+      }
+      if (ctx.secretContext && len > 0 && !cardSuffixSafe) {
         isSecret = true;
         signals.add('otp_spoken');
       }
