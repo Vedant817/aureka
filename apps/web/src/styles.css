@@ -79,14 +79,15 @@ button:disabled {
   cursor: not-allowed;
 }
 button.primary {
-  background: var(--orange);
+  background: #b84310;
   color: white;
-  border-color: var(--orange);
+  border-color: #b84310;
+  font-weight: 700;
 }
 button.primary:hover:not(:disabled) {
-  background: var(--orange-deep);
+  background: #8f320c;
   color: white;
-  border-color: var(--orange-deep);
+  border-color: #8f320c;
 }
 button.primary:disabled {
   background: #dbe0e9;
