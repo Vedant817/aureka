@@ -40,6 +40,8 @@ export interface TtsResult {
   audioBase64: string;
   mimeType: string;
   latencyMs: number;
+  firstByteMs?: number;
+  byteSource?: 'HTTP_BODY' | 'DISK_CACHE';
   modeLabel: ProviderModeLabel;
   isSilentOffline?: boolean;
 }

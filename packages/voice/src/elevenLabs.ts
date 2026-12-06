@@ -40,16 +40,21 @@ export class ElevenLabsTtsProvider implements TtsProvider {
     const file = path.join(this.cache, digest + '.mp3');
     const t0 = performance.now();
     let audio: Buffer;
-    if (fs.existsSync(file)) audio = fs.readFileSync(file);
+    let firstByteMs: number | undefined, byteSource: 'HTTP_BODY' | 'DISK_CACHE';
+    if (fs.existsSync(file)) { audio = fs.readFileSync(file); firstByteMs = performance.now() - t0; byteSource = 'DISK_CACHE'; }
     else {
       if (!fixtureTransport(this.base)) {
         await requireElevenFreeAccount(this.key, safe.length);
       }
+      const requestOffsetMs = performance.now() - t0;
       const response = await quotaFetch(this.id, `${this.base}/v1/text-to-speech/${encodeURIComponent(this.voice)}?output_format=mp3_44100_128`, {
         method: 'POST', headers: { 'xi-api-key': this.key, 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: safe, model_id: this.model, ...(this.model === 'eleven_flash_v2_5' ? { language_code: lang } : {}) }),
       }, safe.length, safe.length); // Conservative 1 credit/UTF-16 character; API Flash published 0.5.
       if (!response.ok) throw new Error(`ElevenLabs TTS HTTP ${response.status}`);
+      const header = response.headers.get('x-aureka-first-byte-ms');
+      if (header !== null && Number.isFinite(Number(header))) firstByteMs = requestOffsetMs + Number(header);
+      byteSource = 'HTTP_BODY';
       audio = Buffer.from(await response.arrayBuffer());
       if (!audio.length) throw new Error('ElevenLabs returned empty audio');
       fs.mkdirSync(this.cache, { recursive: true });
@@ -59,6 +64,6 @@ export class ElevenLabsTtsProvider implements TtsProvider {
         fs.renameSync(temporary, file);
       } finally { fs.rmSync(temporary, { force: true }); }
     }
-    return { audioBase64: audio.toString('base64'), mimeType: 'audio/mpeg', latencyMs: performance.now() - t0, modeLabel: this.modeLabel };
+    return { audioBase64: audio.toString('base64'), mimeType: 'audio/mpeg', latencyMs: performance.now() - t0, firstByteMs, byteSource, modeLabel: this.modeLabel };
   }
 }

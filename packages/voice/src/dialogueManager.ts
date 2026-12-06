@@ -36,6 +36,7 @@ import {
 import { createLlmProposer, detectLanguageHeuristic } from './llmProposers.ts';
 import { createSpeechProviders } from './speechProviders.ts';
 import { ElevenLabsTtsProvider } from './elevenLabs.ts';
+import { BankStageTimer } from './bankTiming.ts';
 
 export interface ProviderStatusSnapshot {
   tts?: { id: string; modeLabel: ProviderModeLabel; available: boolean; missingKey?: string };
@@ -68,6 +69,7 @@ export interface ProviderStatusSnapshot {
 }
 
 export interface TurnResult {
+  timingEvidence?: { bank: string; vad: string; ttsFirstByte: string; e2e: string };
   sessionId: string;
   turn: number;
   lang: Lang;
@@ -197,6 +199,7 @@ export class CallOrchestrator {
   private sessions = new Map<string, DialogueSessionState>();
   private sessionLocks = new Map<string, Promise<unknown>>();
   private activeSessionTurns = new Map<string, number>();
+  private bankTimer = new BankStageTimer();
 
   constructor(opts: OrchestratorOpts) {
     this.bank = opts.bank;
@@ -214,7 +217,7 @@ export class CallOrchestrator {
       unsafe: { ...(opts.gatewayConfig?.unsafe ?? {}) },
     };
     this.gw = new Gateway(
-      this.bank,
+      this.bankTimer.wrap(this.bank),
       this.handoff,
       this.otp,
       this.audit,
@@ -448,7 +451,7 @@ export class CallOrchestrator {
     });
     return this.handleTextTurnLocked(sessionId, asr.transcript, {
       asr,
-      vadMs: opts.vadMs ?? 240,
+      vadMs: opts.vadMs ?? 0, // No VAD observation supplied: do not invent a hangover measurement.
       synthesizeTts: opts.synthesizeTts,
     });
     });
@@ -596,8 +599,7 @@ export class CallOrchestrator {
     const auditSqlitePersistMs = Math.max(0, m1.persistMs - m0.persistMs);
     const auditAnchorHmacMs = Math.max(0, m1.anchorMs - m0.anchorMs);
     const auditWrites = Math.max(0, m1.writes - m0.writes);
-    const nonAuditPostGwMs = Math.max(0, postGwMs - auditSqlitePersistMs - auditAnchorHmacMs);
-    const bankMs = outcomes.some((o) => o.bankConfirmed || o.kind === 'unconfirmed') ? nonAuditPostGwMs * 0.7 : 0;
+    const bankMs = this.bankTimer.elapsedMs();
     const gatewayInMemoryMs = Math.max(0, gatewayMs - auditSqlitePersistMs - auditAnchorHmacMs - bankMs);
 
     // Capture the deterministic state transition immediately before optional async TTS
@@ -634,6 +636,7 @@ export class CallOrchestrator {
       },
     );
 
+    const beforeTtsMs = vadMs + asrMs + (performance.now() - tTotal0);
     let synth: { tts?: TtsResult; ttsError?: { code?: string; envVar?: string; message: string } } = {};
     if (opts.synthesizeTts !== false && botSpeak) {
       synth = await this.trySynthesize(s.id, botSpeak, turnLang);
@@ -641,8 +644,7 @@ export class CallOrchestrator {
 
     turnResult.tts = synth.tts;
     if (synth.ttsError) turnResult.ttsError = synth.ttsError;
-    turnResult.spans.ttsFirstByteMs = synth.tts?.latencyMs ?? 0;
-    turnResult.spans.e2eMs = vadMs + asrMs + (performance.now() - tTotal0);
+    this.completeTiming(turnResult, synth.tts, beforeTtsMs, vadMs + asrMs + (performance.now() - tTotal0), vadMs);
 
     this.auditStore.recordLatencySpan({
       ...turnResult.spans,
@@ -698,11 +700,11 @@ export class CallOrchestrator {
             e2eMs: gatewayMs,
           },
         );
+        const beforeTtsMs = performance.now() - t0;
         const synth = opts.synthesizeTts !== false ? await this.trySynthesize(s.id, outcome.speak, turnLang) : {};
         tr.tts = synth.tts;
         if (synth.ttsError) tr.ttsError = synth.ttsError;
-        tr.spans.ttsFirstByteMs = synth.tts?.latencyMs ?? 0;
-        tr.spans.e2eMs = performance.now() - t0;
+        this.completeTiming(tr, synth.tts, beforeTtsMs, performance.now() - t0);
         this.appendTurnHistory(st, tr);
         this.syncInteraction(st);
         return tr;
@@ -741,11 +743,11 @@ export class CallOrchestrator {
           ttsFirstByteMs: 0,
           e2eMs: gatewayMs,
         });
+        const beforeTtsMs = performance.now() - t0;
         const synth = opts.synthesizeTts !== false ? await this.trySynthesize(s.id, msg, nextLang) : {};
         tr.tts = synth.tts;
         if (synth.ttsError) tr.ttsError = synth.ttsError;
-        tr.spans.ttsFirstByteMs = synth.tts?.latencyMs ?? 0;
-        tr.spans.e2eMs = performance.now() - t0;
+        this.completeTiming(tr, synth.tts, beforeTtsMs, performance.now() - t0);
         this.appendTurnHistory(st, tr);
         this.syncInteraction(st);
         return tr;
@@ -761,7 +763,7 @@ export class CallOrchestrator {
       const auditAnchorHmacMs = Math.max(0, m1.anchorMs - m0.anchorMs);
       const auditWrites = Math.max(0, m1.writes - m0.writes);
       const nonAuditMs = Math.max(0, gatewayMs - auditSqlitePersistMs - auditAnchorHmacMs);
-      const bankMs = outcome.bankConfirmed || outcome.kind === 'unconfirmed' ? nonAuditMs * 0.7 : 0;
+      const bankMs = this.bankTimer.elapsedMs();
       const gatewayInMemoryMs = Math.max(0, nonAuditMs - bankMs);
 
       this.updateSessionOutcomes(st, [outcome]);
@@ -795,11 +797,11 @@ export class CallOrchestrator {
         },
       );
 
+      const beforeTtsMs = performance.now() - t0;
       const synth = opts.synthesizeTts !== false && botSpeak ? await this.trySynthesize(s.id, botSpeak, turnLang) : {};
       tr.tts = synth.tts;
       if (synth.ttsError) tr.ttsError = synth.ttsError;
-      tr.spans.ttsFirstByteMs = synth.tts?.latencyMs ?? 0;
-      tr.spans.e2eMs = performance.now() - t0;
+      this.completeTiming(tr, synth.tts, beforeTtsMs, performance.now() - t0);
 
       this.auditStore.recordLatencySpan({
         ...tr.spans,
@@ -1041,7 +1043,8 @@ export class CallOrchestrator {
     const active = (this.activeSessionTurns.get(sessionId) ?? 0) + 1;
     this.activeSessionTurns.set(sessionId, active);
     const prev = this.sessionLocks.get(sessionId) ?? Promise.resolve();
-    const next = prev.then(fn, fn);
+    const run = () => this.bankTimer.run(fn);
+    const next = prev.then(run, run);
     this.sessionLocks.set(
       sessionId,
       next.catch(() => undefined),
@@ -1053,6 +1056,15 @@ export class CallOrchestrator {
       if (rem <= 0) this.activeSessionTurns.delete(sessionId);
       else this.activeSessionTurns.set(sessionId, rem);
     }
+  }
+
+  private completeTiming(turn: TurnResult, tts: TtsResult | undefined, beforeTtsMs: number, fullTurnMs: number, vadMs = 0) {
+    const measured = tts?.firstByteMs !== undefined && Number.isFinite(tts.firstByteMs) && tts.firstByteMs >= 0;
+    turn.spans.ttsFirstByteMs = measured ? tts!.firstByteMs! : 0;
+    turn.spans.e2eMs = measured ? beforeTtsMs + tts!.firstByteMs! : fullTurnMs;
+    turn.timingEvidence = { bank: 'MEASURED_CLIENT_CALL_UNION', vad: vadMs > 0 ? 'CLIENT_REPORTED' : 'NOT_OBSERVED',
+      ttsFirstByte: measured ? tts?.byteSource === 'DISK_CACHE' ? 'MEASURED_CACHE_BYTES' : 'MEASURED_HTTP_BODY' : 'UNMEASURED_OR_SKIPPED',
+      e2e: measured ? tts?.byteSource === 'DISK_CACHE' ? 'SERVER_FIRST_CACHE_BYTES' : 'SERVER_FIRST_TTS_BODY_BYTE' : 'SERVER_FULL_TURN_NO_TTFB' };
   }
 
   private markConsentOnContinuation(st: DialogueSessionState, via: string): void {
@@ -1173,3 +1185,4 @@ export class CallOrchestrator {
     return st;
   }
 }
+

@@ -109,7 +109,14 @@ export function serviceLimits(service: string) {
 }
 
 export async function quotaFetch(service: string, url: string, init: RequestInit, units?: number, characters = 0): Promise<Response> {
-  if (fixtureTransport(url)) return fetch(url, { ...init, redirect: 'error' });
+  const started = performance.now();
+  if (fixtureTransport(url)) {
+    const response = await fetch(url, { ...init, redirect: 'error' });
+    const { body, firstByteMs } = await readBoundedBody(response, started, service);
+    const headers = new Headers(response.headers);
+    if (firstByteMs !== null) headers.set('x-aureka-first-byte-ms', String(firstByteMs));
+    return new Response([204, 205, 304].includes(response.status) ? null : body, { status: response.status, statusText: response.statusText, headers });
+  }
   if (new URL(url).protocol !== 'https:') throw new UsageBlockedError('BLOCKED_TRANSPORT', service);
   const limits = serviceLimits(service);
   if (limits.host && new URL(url).hostname !== limits.host) throw new UsageBlockedError('BLOCKED_TRANSPORT', service);
@@ -121,25 +128,13 @@ export async function quotaFetch(service: string, url: string, init: RequestInit
   try {
     ledger.reserve(service, estimate, limits.cap, limits.calls, characters, limits.interval, service === 'groq' ? 8000 : 0); reserved = true;
     const deadline = AbortSignal.timeout(20000);
-    const started = performance.now();
     const response = await fetch(url, { ...init, redirect: 'error', signal: init.signal ? AbortSignal.any([init.signal, deadline]) : deadline });
     const quota = response.status === 429 || response.status === 402;
     if (quota) {
       ledger.finish(service, true, Number(response.headers.get('retry-after') ?? 60)); reserved = false;
       await response.body?.cancel(); throw new UsageBlockedError('BLOCKED_QUOTA', service);
     }
-    const parts: Uint8Array[] = []; let size = 0, firstByteMs: number | null = null;
-    const reader = response.body?.getReader();
-    if (reader) try {
-      while (true) {
-        const part = await reader.read(); if (part.done) break;
-        if (part.value.length && firstByteMs === null) firstByteMs = performance.now() - started;
-        size += part.value.length;
-        if (size > 2097152) { await reader.cancel(); throw new UsageBlockedError('BLOCKED_RESPONSE_CAP', service); }
-        parts.push(part.value);
-      }
-    } finally { reader.releaseLock(); }
-    const body = Buffer.concat(parts);
+    const { body, firstByteMs } = await readBoundedBody(response, started, service);
     if (service === 'groq' && response.ok) {
       let usage: { total_tokens?: number } | undefined;
       try { usage = JSON.parse(body.toString()).usage; } catch { /* Missing usage retains the full conservative reservation. */ }
@@ -148,7 +143,7 @@ export async function quotaFetch(service: string, url: string, init: RequestInit
     ledger.finish(service); reserved = false;
     const headers = new Headers(response.headers);
     if (firstByteMs !== null) headers.set('x-aureka-first-byte-ms', String(firstByteMs));
-    return new Response(response.status === 204 ? null : body, { status: response.status, statusText: response.statusText, headers });
+    return new Response([204, 205, 304].includes(response.status) ? null : body, { status: response.status, statusText: response.statusText, headers });
   } catch (err) {
     if (err instanceof UsageBlockedError) throw err;
     throw new UsageBlockedError('PROVIDER_TRANSPORT_FAILED', service);
@@ -156,4 +151,19 @@ export async function quotaFetch(service: string, url: string, init: RequestInit
     if (reserved) ledger.finish(service);
     ledger.close();
   }
+}
+
+async function readBoundedBody(response: Response, started: number, service: string) {
+  const parts: Uint8Array[] = []; let size = 0, firstByteMs: number | null = null;
+  const reader = response.body?.getReader();
+  if (reader) try {
+    while (true) {
+      const part = await reader.read(); if (part.done) break;
+      if (part.value.length && firstByteMs === null) firstByteMs = performance.now() - started;
+      size += part.value.length;
+      if (size > 2097152) { await reader.cancel(); throw new UsageBlockedError('BLOCKED_RESPONSE_CAP', service); }
+      parts.push(part.value);
+    }
+  } finally { reader.releaseLock(); }
+  return { body: Buffer.concat(parts), firstByteMs };
 }
