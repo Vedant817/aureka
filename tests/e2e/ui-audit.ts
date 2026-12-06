@@ -56,8 +56,61 @@ if (process.argv.includes('--serve')) {
       await page.getByText(/Scope: read:fd/).waitFor();
       const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
       report.screens.push({ width: 360, state: 'verified-keypad', otpDigitsInDom: false, violations: axe.violations });
-      await page.keyboard.press('Tab');
-      report.keyboard = await page.evaluate(() => ({ focusedElement: document.activeElement?.tagName, visibleFocusRule: getComputedStyle(document.activeElement!).outlineStyle }));
+      for (const name of [/Audit Hash Chain/, /Friction Analytics/, /KB Coverage/]) {
+        await page.getByRole('button', { name }).click();
+        if (name.source.includes('Audit')) await page.getByText(/CHAIN \+ ANCHOR VERIFIED OK/).waitFor();
+        if (name.source.includes('Friction')) await page.getByText(/OFFLINE_DEV rows measure/).waitFor();
+        if (name.source.includes('KB')) await page.getByText(/npm run bank:load/).first().waitFor();
+        const inspected = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+        report.screens.push({ width: 360, state: name.source, violations: inspected.violations });
+      }
+      // A separate fresh page completes this walkthrough solely with Tab, typing and Enter.
+      const keyboard = await context.newPage(); keyboard.setDefaultTimeout(15000);
+      await keyboard.setViewportSize({ width: 1280, height: 900 });
+      await keyboard.goto(baseUrl, { waitUntil: 'networkidle' });
+      const actions: string[] = []; let presses = 0;
+      const activate = async (name: string | RegExp) => {
+        const target = keyboard.getByRole('button', { name, exact: typeof name === 'string' });
+        for (let i = 0; i < 150; i++) {
+          await keyboard.keyboard.press('Tab'); presses++;
+          if (await target.evaluate((el) => el === document.activeElement)) {
+            assert.equal(await target.evaluate((el) => getComputedStyle(el).outlineStyle), 'solid');
+            await keyboard.keyboard.press('Enter'); actions.push(String(name)); return;
+          }
+        }
+        throw new Error('Keyboard target unreachable');
+      };
+      await activate('Start Call');
+      await keyboard.getByRole('button', { name: 'End Call' }).waitFor();
+      await activate(/Call 2: FD Maturity/);
+      await keyboard.getByText('OTP Pending', { exact: true }).waitFor();
+      await activate('Keypad 1');
+      await activate('Clear keypad');
+      await activate(/Tap to Key OTP/);
+      await keyboard.getByText(/Scope: read:fd/).waitFor();
+      await activate(/Audit Hash Chain/);
+      await keyboard.getByText(/CHAIN \+ ANCHOR VERIFIED OK/).waitFor();
+      await activate('Refresh Verification');
+      report.keyboard = { classification: 'KEYBOARD_ONLY_TAB_ENTER', actions, tabPresses: presses, visibleFocusAtEveryAction: true };
+      await keyboard.close();
+      const race = await context.newPage(); race.setDefaultTimeout(15000);
+      await race.goto(baseUrl, { waitUntil: 'networkidle' });
+      let requests = 0, releaseOld: (() => void) | undefined, sawOld: (() => void) | undefined;
+      const oldSeen = new Promise<void>((resolve) => { sawOld = resolve; });
+      const oldWait = new Promise<void>((resolve) => { releaseOld = resolve; });
+      const fixture = ctx.getHealth();
+      await race.route('**/api/health', async (route) => {
+        const order = ++requests;
+        if (order === 1) { sawOld!(); await oldWait; }
+        await route.fulfill({ json: { ...fixture, elevenLabsBudget: { cap: 2000, remaining: order === 1 ? 200 : 100, classification: 'HTTP_FIXTURE_NOT_ACTUAL_USAGE' } } });
+      });
+      const refresh = race.getByRole('button', { name: 'Refresh provider status', exact: true });
+      await refresh.click(); await oldSeen; await refresh.click();
+      await race.getByText('ElevenLabs budget: 100 / 2,000 credits remaining', { exact: true }).waitFor();
+      releaseOld!(); await race.waitForLoadState('networkidle');
+      assert.equal(await race.getByText('ElevenLabs budget: 100 / 2,000 credits remaining', { exact: true }).count(), 1);
+      report.healthRace = { classification: 'HTTP_FIXTURE_NOT_ACTUAL_USAGE', latestResponseKept: true };
+      await race.close();
     }
     report.pageErrors = errors;
     report.seriousCritical = report.screens.reduce((n: number, s: any) => n + s.violations.filter((v: any) => ['serious', 'critical'].includes(v.impact)).length, 0);

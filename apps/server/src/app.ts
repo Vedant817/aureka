@@ -45,6 +45,8 @@ export interface RoleProviderSummary {
   modeLabel: string;
   model?: string;
   missingKey?: string;
+  runtimeState?: 'LIVE' | 'OFFLINE_DEV' | 'FIXTURE' | 'BLOCKED';
+  blockedReason?: string;
 }
 
 export interface ProviderSummary {
@@ -55,6 +57,7 @@ export interface ProviderSummary {
   offlineCount: number;
   missingKeyCount: number;
   summaryText: string;
+  runtimeSummaryText?: string;
   configuredKeys: {
     sarvam: boolean;
     gemini: boolean;
@@ -96,6 +99,30 @@ export function buildProviderSummary(status: ProviderStatusSnapshot): ProviderSu
   };
 
   const roles = [asr, tts, llm];
+  const ledger = new UsageLedger();
+  const usage = ledger.summary();
+  ledger.close();
+  for (const role of roles) {
+    if (role.state === 'OFFLINE_DEV') { role.runtimeState = 'OFFLINE_DEV'; continue; }
+    if (role.modeLabel === 'FIXTURE') { role.runtimeState = 'FIXTURE'; continue; }
+    role.runtimeState = 'BLOCKED';
+    if (role.state === 'MISSING_KEY') { role.blockedReason = 'AUTH'; continue; }
+    if (!(process.env.AUREKA_VERIFIED_FREE_SERVICES ?? '').split(',').map((s) => s.trim()).includes(role.id)) { role.blockedReason = 'FREE_ENTITLEMENT_UNVERIFIED'; continue; }
+    try {
+      const limits = serviceLimits(role.id);
+      const used = usage.find((entry) => entry.service === role.id);
+      if (used?.blocked) { role.blockedReason = 'QUOTA'; continue; }
+      if (used && (Number(used.calls) >= limits.calls || Number(used.units) >= limits.cap)) { role.blockedReason = 'BUDGET'; continue; }
+      if (role.id === 'elevenlabs') {
+        const proofPath = path.resolve(MODULE_DIR, '../../../data/elevenlabs-account.json');
+        const proof = fs.existsSync(proofPath) ? JSON.parse(fs.readFileSync(proofPath, 'utf8')) : null;
+        const age = Date.now() - Date.parse(proof?.recordedAt);
+        const bound = createHash('sha256').update(process.env.ELEVENLABS_API_KEY ?? '').digest('hex');
+        if (proof?.status !== 'VERIFIED_FREE' || proof?.tier !== 'free' || proof?.noOverage !== true || proof?.credentialFingerprint !== bound || !Number.isFinite(age) || age < 0 || age > 60000 || !(proof?.remaining > 0)) { role.blockedReason = 'FRESH_FREE_PROOF_REQUIRED'; continue; }
+      }
+      role.runtimeState = 'LIVE';
+    } catch { role.blockedReason = 'BILLING_OR_CONFIGURATION'; }
+  }
   const liveCount = roles.filter((r) => r.state === 'LIVE').length;
   const offlineCount = roles.filter((r) => r.state === 'OFFLINE_DEV').length;
   const missingKeyCount = roles.filter((r) => r.state === 'MISSING_KEY').length;
@@ -110,6 +137,7 @@ export function buildProviderSummary(status: ProviderStatusSnapshot): ProviderSu
     offlineCount,
     missingKeyCount,
     summaryText: roles.map(fmt).join(' | '),
+    runtimeSummaryText: roles.map((r) => `${r.role.toUpperCase()}=${r.id}(${r.runtimeState}${r.blockedReason ? ':' + r.blockedReason : ''})`).join(' | '),
     configuredKeys: {
       sarvam: Boolean(process.env.SARVAM_API_KEY?.trim()),
       gemini: Boolean(process.env.GEMINI_API_KEY?.trim()),
@@ -137,12 +165,14 @@ export interface AurekaHealthPayload {
 
 export function formatStartupBanner(url: string, health: AurekaHealthPayload, devMode: boolean): string {
   const s = health.providerSummary;
+  const runtimeStates = [s.asr, s.tts, s.llm].map((role) => role.runtimeState ?? role.state);
+  const count = (state: string) => runtimeStates.filter((actual) => actual === state).length;
   const lines = [
     '================================================================================',
     `AUreka Server listening on ${url} (${devMode ? 'DEV_MODE' : 'STRICT_SECRET_MODE'})`,
-    `Providers  : ${s.summaryText}`,
+    `Providers  : ${s.runtimeSummaryText ?? s.summaryText}`,
     'LIVE means configured cloud adapters; provider connectivity and accuracy are unverified.',
-    `Live vs Dev: ${s.liveCount} LIVE / ${s.offlineCount} OFFLINE_DEV / ${s.missingKeyCount} MISSING_KEY`,
+    `Live vs Dev: ${count('LIVE')} LIVE / ${count('OFFLINE_DEV')} OFFLINE_DEV / ${count('BLOCKED')} BLOCKED / ${count('FIXTURE')} FIXTURE / ${count('MISSING_KEY')} MISSING_KEY`,
     `Data Seed  : Bank=${health.bankProvenance.sourceKind} | KB=${health.kbProvenance.sourceKind}`,
     '================================================================================',
   ];

@@ -1,20 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
-  CheckCircle2,
+  ArrowRight,
   CreditCard,
   Headset,
   KeyRound,
   Lock,
   MicOff,
-  PhoneCall,
   Send,
-  ShieldAlert,
   ShieldCheck,
   Smartphone,
   Volume2,
-} from 'lucide-react';
-import type { CustomerSummary, SessionSnapshot, TurnResult } from '../types.ts';
+} from "lucide-react";
+import type { CustomerSummary, SessionSnapshot, TurnResult } from "../types.ts";
 
 interface Props {
   customer?: CustomerSummary;
@@ -31,27 +29,32 @@ interface Props {
   onKeypadOpenChange: (open: boolean) => void;
   busy: boolean;
 }
-
-function decisionPillClass(decision?: string) {
-  switch (decision) {
-    case 'ALLOW':
-      return 'pill ok';
-    case 'NEED_AUTH':
-    case 'NEED_CONFIRM':
-    case 'APPROVE_IN_APP':
-      return 'pill warn';
-    case 'DENY':
-      return 'pill danger';
-    case 'TRANSFER':
-      return 'pill purple';
-    default:
-      return 'pill';
-  }
+const verdictClass = (decision?: string) =>
+  decision === "ALLOW"
+    ? "pill ok"
+    : decision === "DENY"
+      ? "pill danger"
+      : decision === "TRANSFER"
+        ? "pill purple"
+        : "pill warn";
+// Script tags describe displayed text, not measured ASR language accuracy.
+export function transcriptLanguage(text: string, fallback: string) {
+  const latin = /[a-zA-Z]/.test(text);
+  const scripts: [RegExp, string][] = [
+    [/[\u0a00-\u0a7f]/, "PA"],
+    [/[\u0a80-\u0aff]/, "GU"],
+    [/[\u0b80-\u0bff]/, "TA"],
+    [/[\u0980-\u09ff]/, "BN"],
+    [/[\u0900-\u097f]/, "HI"],
+  ];
+  for (const [pattern, label] of scripts)
+    if (pattern.test(text)) return latin ? `${label}-EN` : label;
+  return fallback === "hi" ? "HI-EN" : "EN";
 }
 
 export function LiveStagePane({
   customer,
-  bankSourceKind = 'SYNTHETIC_SEED',
+  bankSourceKind = "SYNTHETIC_SEED",
   isUnknownCaller,
   snapshot,
   latestTurn,
@@ -64,565 +67,628 @@ export function LiveStagePane({
   onKeypadOpenChange,
   busy,
 }: Props) {
-  const [keypadDigits, setKeypadDigits] = useState('');
+  // Only the count enters the render tree. Values stay in the direct gateway path.
+  const digits = useRef("");
+  const [digitCount, setDigitCount] = useState(0);
   const [keypadFocused, setKeypadFocused] = useState(false);
-
-  const cards = snapshot?.cards.length ? snapshot.cards : customer?.cards ?? [];
-  const latestSms = snapshot?.phoneInbox.length
-    ? snapshot.phoneInbox[snapshot.phoneInbox.length - 1]
-    : null;
-  const primaryOutcome = latestTurn?.outcomes[latestTurn.outcomes.length - 1] ?? null;
-  const latestHandoff = snapshot?.handoffs.length
-    ? snapshot.handoffs[snapshot.handoffs.length - 1]
-    : null;
-
+  const [now, setNow] = useState(Date.now());
+  const pending = snapshot?.pendingStage === "otp";
+  const sms = snapshot?.phoneInbox.at(-1),
+    outcome = latestTurn?.outcomes.at(-1),
+    handoff = snapshot?.handoffs.at(-1);
+  const cards = snapshot?.cards.length
+    ? snapshot.cards
+    : (customer?.cards ?? []);
+  const turns = snapshot?.turnsHistory ?? [];
+  const name = isUnknownCaller
+    ? "Unmatched caller"
+    : customer?.name.includes("SYNTHETIC")
+      ? customer.name
+      : customer
+        ? `Customer ${customer.id}`
+        : "Ready for a call";
+  const mode =
+    latestTurn?.llmProposal?.modeLabel ??
+    snapshot?.providers.llm.modeLabel ??
+    "IDLE";
+  const expired = pending && sms && now - sms.at >= 120000;
+  const invalidated =
+    latestTurn?.signals.some(
+      (s) => s === "otp_spoken" || s === "pin_cvv_spoken",
+    ) || /invalidat|locked/.test(outcome?.reason ?? "");
+  const verified =
+    !!snapshot?.verifiedReadScopes.length ||
+    latestTurn?.auditTail.some(
+      (e) =>
+        e.event === "keypad" &&
+        (e.data as Record<string, unknown>)?.result === "ok",
+    );
+  const otpState = invalidated
+    ? "INVALIDATED"
+    : expired
+      ? "EXPIRED"
+      : digitCount
+        ? "ENTERED"
+        : pending
+          ? "WAITING"
+          : verified
+            ? "VERIFIED"
+            : "IDLE";
   useEffect(() => {
-    setKeypadDigits('');
+    digits.current = "";
+    setDigitCount(0);
     setKeypadFocused(false);
     onKeypadOpenChange(false);
-  }, [snapshot?.sessionId, onKeypadOpenChange]);
-
+  }, [snapshot?.sessionId, snapshot?.pendingStage, onKeypadOpenChange]);
+  useEffect(() => {
+    if (!pending) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [pending]);
   useEffect(() => () => onKeypadOpenChange(false), [onKeypadOpenChange]);
-
-  const updateKeypadFocus = (open: boolean) => {
+  const focusKeypad = (open: boolean) => {
     setKeypadFocused(open);
     onKeypadOpenChange(open);
   };
-
-  const appendDigit = (d: string) => {
-    updateKeypadFocus(true);
-    setKeypadDigits((prev) => (prev + d).slice(0, 6));
+  const submit = (override?: string) => {
+    const value = override ?? digits.current;
+    if (!snapshot || !value || busy) return;
+    digits.current = "";
+    setDigitCount(0);
+    focusKeypad(false);
+    onSendKeypad(value);
   };
-
-  const submitKeypad = (digitsOverride?: string) => {
-    const val = (digitsOverride ?? keypadDigits).replace(/\D/g, '');
-    if (!val || !snapshot) return;
-    setKeypadDigits('');
-    updateKeypadFocus(false);
-    onSendKeypad(val);
-  };
+  let callerTurn = 0;
 
   return (
-    <div className="grid-3">
-      {/* PANE 1: CALLER PHONE, SCOPED SMS & RULE 4 KEYPAD */}
-      <section className="panel" aria-label="Caller Phone and Rule 4 Keypad">
+    <div className="call-workspace">
+      <section className="panel caller-workspace" aria-label="Caller workspace">
         <div className="panel-header">
-          <div className="panel-title">
-            <Smartphone size={15} />
-            1. Caller Phone &amp; Rule 4 Keypad
+          <div>
+            <p className="eyebrow">01 / Caller</p>
+            <h2>
+              <Smartphone size={20} /> A conversation, protected
+            </h2>
           </div>
-          {snapshot && (
-            <span className={snapshot.pendingStage === 'otp' ? 'pill warn' : 'pill'}>
-              {snapshot.pendingStage === 'otp' ? 'OTP Pending' : snapshot.sessionId}
-            </span>
-          )}
+          <span className={pending ? "pill warn" : "pill"}>
+            {pending ? "OTP Pending" : snapshot ? "Call active" : "Ready"}
+          </span>
         </div>
         <div className="panel-body">
-          <div className="card-box">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-              <strong>{isUnknownCaller ? 'Unknown Caller Line' : customer?.name ?? 'Select Caller'}</strong>
-              <span className={bankSourceKind === 'OFFICIAL_UC3_MASTER' ? 'pill ok' : 'pill warn'}>
-                {bankSourceKind} (SIMULATED)
+          <div className="caller-identity">
+            <div>
+              <strong>{name}</strong>
+              <p className="muted small">
+                {snapshot || customer
+                  ? `Line •••• ${(snapshot?.mobile ?? customer?.mobile ?? "").slice(-4)}`
+                  : "Choose a caller, then start or select a demo."}
+              </p>
+            </div>
+            <span className="pill warn">{bankSourceKind} (SIMULATED)</span>
+          </div>
+          {snapshot && (
+            <div className="badge-row">
+              <span className="pill">
+                {snapshot.consentRecorded
+                  ? "Consent: Recorded"
+                  : "Disclosure Spoken"}
               </span>
-            </div>
-            <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }} className="mono">
-              {snapshot?.mobile ?? customer?.mobile ?? '+919000000099'}
-              {customer ? ` • ${customer.savingsAccounts.length} savings acct(s)` : ' • Unmatched CLI'}
-            </div>
-            {snapshot && (
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
-                <span className={snapshot.consentRecorded ? 'pill ok' : 'pill warn'}>
-                  Consent: {snapshot.consentRecorded ? 'Recorded' : 'Disclosure Spoken'}
+              <span className="pill">Session {snapshot.sessionId}</span>
+              {snapshot.verifiedReadScopes.map((scope) => (
+                <span className="pill ok" key={scope}>
+                  Scope: {scope}
                 </span>
-                <span className="pill info">Barge-ins: {snapshot.bargeInCount}</span>
-                {snapshot.verifiedReadScopes.map((sc) => (
-                  <span key={sc} className="pill ok">
-                    Scope: {sc}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Simulated SMS Inbox */}
-          <div className="card-box">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-              <span style={{ fontSize: '0.78rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                <KeyRound size={14} /> Simulated SMS Inbox
-              </span>
-              <span className="pill warn">Gateway &amp; LLM Never Read This</span>
+              ))}
             </div>
-            {!latestSms ? (
-              <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
-                No SMS OTP issued yet. Scoped OTPs state their exact intent and target card/account.
-              </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <div style={{ fontSize: '0.79rem', background: 'var(--bg)', padding: 8, borderRadius: 6, border: '1px solid var(--border)' }}>
-                  <div style={{ color: '#fcd34d', fontWeight: 700 }}>OTP: {latestSms.code}</div>
-                  <div style={{ fontSize: '0.75rem', marginTop: 2 }}>{latestSms.label}</div>
-                  <div style={{ fontSize: '0.71rem', color: 'var(--muted)' }} className="mono">
-                    scope={latestSms.purpose}
-                  </div>
-                </div>
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  <button
-                    className="primary"
-                    disabled={busy || !snapshot}
-                    onClick={() => submitKeypad(latestSms.code)}
-                  >
-                    Tap to Key OTP ({latestSms.code})
-                  </button>
-                  <button
-                    disabled={busy || !snapshot}
-                    title="Demonstrate Rule 4 interception when a caller mistakenly speaks OTP digits aloud"
-                    onClick={() => onSendUtterance(`My OTP code is ${latestSms.code}`)}
-                  >
-                    Speak OTP Aloud (Test Rule 4)
-                  </button>
-                </div>
-              </div>
+          )}
+          <div className="section-heading">
+            <h3>Live transcript</h3>
+            {snapshot && (
+              <button
+                onClick={onBargeIn}
+                title="Stop speech and record an interruption"
+              >
+                Barge-In ({snapshot.bargeInCount})
+              </button>
             )}
           </div>
-
-          {/* Rule 4 Direct Keypad */}
-          <div className="card-box">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-              <span style={{ fontSize: '0.78rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                <Lock size={14} /> DTMF Keypad (Rule 4 Direct)
+          <div
+            className="transcript-box"
+            data-testid="transcript-box"
+            role="log"
+            aria-label="Scrubbed call transcript"
+            aria-live="polite"
+            aria-relevant="additions text"
+            tabIndex={0}
+          >
+            {!snapshot && (
+              <div className="empty-state">
+                <ShieldCheck size={30} />
+                <h3>Every action has a policy check.</h3>
+                <p>
+                  Start a call to see the conversation and the gateway's
+                  decisions together.
+                </p>
+              </div>
+            )}
+            {snapshot?.transcript.map((line, index) => {
+              const caller = line.startsWith("caller:");
+              if (caller) callerTurn++;
+              const content = line.replace(/^(caller:|bot:)\s*/, ""),
+                related = turns.find((t) => t.turn === callerTurn);
+              return (
+                <article
+                  className={`bubble ${caller ? "caller" : "bot"}`}
+                  key={index}
+                >
+                  <div className="bubble-meta">
+                    <strong>
+                      {caller ? "Caller (Scrubbed)" : "AUreka Verified Speech"}
+                    </strong>
+                    <span
+                      className="language-tag"
+                      title="Displayed-text script/language tag"
+                    >
+                      {transcriptLanguage(
+                        content,
+                        related?.lang ?? snapshot.lang,
+                      )}
+                    </span>
+                    <span>
+                      {callerTurn ? `Turn ${callerTurn}` : "Welcome"} ·{" "}
+                      {caller ? "Received" : "Approved output"}
+                    </span>
+                  </div>
+                  <p>{content}</p>
+                </article>
+              );
+            })}
+          </div>
+          {latestTurn?.ttsError && (
+            <div className="error-banner" role="alert">
+              <span>
+                Speech delivery blocked. Review the gateway outcome separately.
               </span>
-              <span className={keypadFocused || snapshot?.pendingStage === 'otp' ? 'pill ok' : 'pill'}>
-                <MicOff size={11} /> {keypadFocused ? 'Mic Muted' : 'Direct Path'}
+              <button
+                disabled={busy}
+                onClick={() => onRetryTts(latestTurn.botSpeak)}
+              >
+                <Volume2 size={15} /> Retry TTS
+              </button>
+            </div>
+          )}
+          <form
+            className="turn-composer"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!textInput.trim() || !snapshot || busy) return;
+              const value = textInput.trim();
+              onTextInput("");
+              onSendUtterance(value);
+            }}
+          >
+            <label className="sr-only" htmlFor="caller-turn">
+              Caller utterance
+            </label>
+            <input
+              id="caller-turn"
+              disabled={!snapshot || busy}
+              placeholder={
+                snapshot
+                  ? "Type or speak caller turn in English, Hindi, or Hinglish..."
+                  : "Start a call first..."
+              }
+              value={textInput}
+              onChange={(e) => onTextInput(e.target.value)}
+            />
+            <button
+              className="primary"
+              type="submit"
+              disabled={!snapshot || busy || !textInput.trim()}
+            >
+              <Send size={16} /> Send Turn
+            </button>
+          </form>
+          <p className="small muted">
+            Never say a verification code, PIN, password or CVV. Use the secure
+            keypad for verification.
+          </p>
+          <div className="secure-keypad card-box">
+            <div className="section-heading">
+              <h3>
+                <Lock size={17} /> Secure keypad
+              </h3>
+              <span className="pill info" role="status" aria-live="polite">
+                {otpState}
               </span>
+            </div>
+            <div className="badge-row">
+              <span className={pending || keypadFocused ? "pill ok" : "pill"}>
+                <MicOff size={13} />{" "}
+                {pending || keypadFocused ? "Mic Muted" : "Direct Path"}
+              </span>
+              <span className="small muted">
+                Simulated SMS inbox: Gateway &amp; LLM Never Read This
+              </span>
+            </div>
+            <p className="small muted">
+              Simulated SMS delivery ·{" "}
+              {sms ? sms.label : "No verification request yet."} Digits stay
+              hidden.
+            </p>
+            <div
+              className="keypad-display"
+              aria-label={`${digitCount} keypad characters entered`}
+            >
+              {digitCount ? "•".repeat(digitCount) : "Keypad → gateway only"}
             </div>
             <div
-              className="mono"
-              style={{
-                background: 'var(--bg)',
-                border: '1px solid var(--border)',
-                borderRadius: 6,
-                padding: '7px 10px',
-                fontSize: '0.95rem',
-                letterSpacing: '0.28em',
-                marginBottom: 8,
-                minHeight: 34,
-              }}
+              className="keypad-grid"
+              aria-label="Direct verification keypad"
             >
-              {keypadDigits ? '•'.repeat(keypadDigits.length) : <span style={{ letterSpacing: 'normal', fontSize: '0.75rem', color: 'var(--muted)' }}>Press 1 (EN) / 2 (HI) or 6-digit OTP</span>}
-            </div>
-            <div className="keypad-grid">
-              {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Clear', '0', 'Send'].map((k) => (
+              {[
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "Clear",
+                "0",
+                "Send",
+              ].map((key) => (
                 <button
-                  key={k}
-                  className={k === 'Send' ? 'keypad-btn primary' : 'keypad-btn'}
-                  disabled={busy || !snapshot || (k === 'Send' && !keypadDigits)}
+                  key={key}
+                  className={
+                    key === "Send" ? "keypad-btn primary" : "keypad-btn"
+                  }
+                  disabled={
+                    busy || !snapshot || (key === "Send" && !digitCount)
+                  }
+                  aria-label={
+                    key === "Clear"
+                      ? "Clear keypad"
+                      : key === "Send"
+                        ? "Send keypad directly to gateway"
+                        : `Keypad ${key}`
+                  }
                   onClick={() => {
-                    if (k === 'Clear') {
-                      setKeypadDigits('');
-                      updateKeypadFocus(false);
-                    } else if (k === 'Send') {
-                      submitKeypad();
-                    } else {
-                      appendDigit(k);
+                    if (key === "Clear") {
+                      digits.current = "";
+                      setDigitCount(0);
+                      focusKeypad(false);
+                    } else if (key === "Send") submit();
+                    else {
+                      focusKeypad(true);
+                      digits.current = (digits.current + key).slice(0, 6);
+                      setDigitCount(digits.current.length);
                     }
                   }}
                 >
-                  {k}
+                  {key}
                 </button>
               ))}
             </div>
-          </div>
-
-          {/* AU 0101 Mock App Reversal Queue */}
-          <div className="card-box">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-              <span style={{ fontSize: '0.78rem', fontWeight: 700 }}>AU 0101 Mock App / Branch Queue</span>
-              <span className="pill">Reversals Only</span>
-            </div>
-            {!snapshot?.appRequests.length ? (
-              <div style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>
-                No pending app approvals. Unblocks &amp; channel enables cannot finish on voice.
+            {sms && (
+              <div className="keypad-actions">
+                <button
+                  className="primary"
+                  disabled={busy || !pending || !!expired}
+                  onClick={() => submit(sms.code)}
+                >
+                  <KeyRound size={15} /> Tap to Key OTP
+                </button>
+                <button
+                  disabled={busy || !pending}
+                  title="Synthetic text probe of the Rule 4 scrubber; no microphone audio is sent"
+                  onClick={() => onSendUtterance(`My OTP code is ${sms.code}`)}
+                >
+                  Speak OTP Aloud (Test Rule 4)
+                </button>
               </div>
+            )}
+            <p className="small muted">
+              The demo button delivers the simulated message directly. Its value
+              is never rendered.
+            </p>
+          </div>
+          <div className="card-box">
+            <h3>AU 0101 Mock App / Branch Queue</h3>
+            <p className="small muted">
+              Reversals finish in the app or at a branch.
+            </p>
+            {!snapshot?.appRequests.length ? (
+              <p className="small">No pending app approvals.</p>
             ) : (
-              snapshot.appRequests.map((r, i) => (
-                <div key={i} style={{ fontSize: '0.76rem', padding: '5px 0', borderTop: i ? '1px solid var(--border)' : 'none' }}>
-                  <strong>{r.op.toUpperCase()}</strong> on <span className="mono">{r.cardId}</span>
-                  {r.channel ? ` (${r.channel.toUpperCase()})` : ''} &rarr; <span className="pill warn">Approve in AU 0101 App (Mock)</span>
+              snapshot.appRequests.map((request, index) => (
+                <div className="queue-row" key={index}>
+                  <strong>{request.op.toUpperCase()}</strong> {request.cardId}{" "}
+                  {request.channel?.toUpperCase()}
+                  <span className="pill warn">
+                    Approve in AU 0101 App (Mock)
+                  </span>
                 </div>
               ))
             )}
           </div>
         </div>
       </section>
-
-      {/* PANE 2: LIVE TRANSCRIPT & SPLIT-SCREEN TRUST BOUNDARY */}
-      <section className="panel" aria-label="Live Call Transcript and Gateway Split Screen">
+      <section
+        className="panel gateway-workspace"
+        aria-label="Gateway decisions and audit evidence"
+      >
         <div className="panel-header">
-          <div className="panel-title">
-            <PhoneCall size={15} />
-            2. Live Call Transcript &amp; Split-Screen Trust View
+          <div>
+            <p className="eyebrow">02 / Policy &amp; evidence</p>
+            <h2>
+              <ShieldCheck size={20} /> The gateway decides.
+            </h2>
           </div>
-          {snapshot && (
-            <button disabled={busy} onClick={onBargeIn} title="Simulate caller interrupting bot speech">
-              Barge-In ({snapshot.bargeInCount})
-            </button>
-          )}
+          <span className="pill purple">Deterministic policy</span>
         </div>
         <div className="panel-body">
-          {/* Transcript log */}
-          <div className="transcript-box" data-testid="transcript-box">
-            {!snapshot ? (
-              <div style={{ color: 'var(--muted)', fontSize: '0.84rem', padding: 14, textAlign: 'center' }}>
-                Click <strong>Start Call</strong> above or launch one of the Demo Scenarios to begin a call.
-              </div>
-            ) : (
-              snapshot.transcript.map((line, i) => {
-                const isCaller = line.startsWith('caller:');
-                const content = line.replace(/^(caller:|bot:)\s*/, '');
-                return (
-                  <div key={i} className={`bubble ${isCaller ? 'caller' : 'bot'}`}>
-                    <div className="bubble-meta">
-                      <strong>{isCaller ? 'Caller (Scrubbed)' : 'AUreka Verified Speech'}</strong>
-                    </div>
-                    <div>{content}</div>
-                  </div>
-                );
-              })
-            )}
+          <div className="boundary-intro">
+            <strong>
+              Proposal <ArrowRight size={15} /> Rule <ArrowRight size={15} />{" "}
+              Bank result
+            </strong>
+            <p className="small muted">
+              The model can suggest an action. Only the policy gateway can
+              authorise it.
+            </p>
           </div>
-
-          {latestTurn?.ttsError && (
-            <div className="error-banner">
-              <span>
-                TTS Audio Blocked ({latestTurn.ttsError.envVar ?? 'TTS'}): bank/gateway outcome still succeeded cleanly.
-              </span>
-              <button disabled={busy} onClick={() => onRetryTts(latestTurn.botSpeak)}>
-                <Volume2 size={14} /> Retry TTS
-              </button>
-            </div>
-          )}
-
-          {/* Composer */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!textInput.trim() || !snapshot || busy) return;
-              const v = textInput.trim();
-              onTextInput('');
-              onSendUtterance(v);
-            }}
-            style={{ display: 'flex', gap: 8 }}
-          >
-            <input
-              type="text"
-              style={{ flex: 1 }}
-              disabled={!snapshot || busy}
-              placeholder={
-                snapshot
-                  ? 'Type or speak caller turn in English, Hindi, or Hinglish...'
-                  : 'Start a call first...'
-              }
-              value={textInput}
-              onChange={(e) => onTextInput(e.target.value)}
-            />
-            <button className="primary" type="submit" disabled={!snapshot || busy || !textInput.trim()}>
-              <Send size={14} /> Send Turn
-            </button>
-          </form>
-
-          {/* THE CLOSING SPLIT-SCREEN BEAT */}
-          <div className="card-box">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-              <strong style={{ fontSize: '0.82rem' }}>Security Boundary: LLM Proposal vs. TypeScript Policy Gateway</strong>
-              {latestTurn?.signals.length ? (
-                <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                  {latestTurn.signals.map((sg) => (
-                    <span key={sg} className="pill danger">
-                      <ShieldAlert size={11} /> {sg}
-                    </span>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-
-            <div className="split-grid">
-              {/* Untrusted LLM Proposal */}
-              <div className="split-untrusted">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 4, marginBottom: 6 }}>
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#fca5a5' }}>UNTRUSTED LLM PROPOSAL</span>
-                  <span className="pill">
-                    {(() => {
-                      const m = latestTurn?.llmProposal?.modeLabel ?? snapshot?.providers.llm.modeLabel ?? 'IDLE';
-                      return m === 'OFFLINE_DEV' ? 'OFFLINE_DEV (SMOKE ENGINE)' : m;
-                    })()}
-                  </span>
-                </div>
-                {!latestTurn?.llmProposal ? (
-                  <div style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>
-                    No LLM call this turn (handled deterministically by Gateway on keypad / confirm / disclosure).
-                  </div>
-                ) : (
-                  <div style={{ fontSize: '0.76rem', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    <div>
-                      Model: <span className="mono">{latestTurn.llmProposal.model}</span> • Latency:{' '}
-                      <span className="mono">{latestTurn.llmProposal.totalMs.toFixed(1)} ms</span>
-                    </div>
-                    <pre
-                      className="mono"
-                      style={{
-                        margin: 0,
-                        padding: 7,
-                        background: 'var(--bg)',
-                        borderRadius: 6,
-                        overflowX: 'auto',
-                        fontSize: '0.72rem',
-                      }}
-                    >
-                      {JSON.stringify(
-                        latestTurn.llmProposal.proposal ?? {
-                          needsClarification: latestTurn.llmProposal.needsClarification,
-                          reason: latestTurn.llmProposal.clarifyReason,
-                        },
-                        null,
-                        2,
-                      )}
-                    </pre>
-                    {latestTurn.llmProposal.draftReply && (
-                      <div
-                        style={{
-                          padding: 6,
-                          borderRadius: 6,
-                          background: 'rgba(239,68,68,0.12)',
-                          border: '1px dashed rgba(239,68,68,0.5)',
-                          fontSize: '0.73rem',
-                        }}
-                      >
-                        <strong style={{ color: '#fca5a5' }}>LLM Draft Reply (DROPPED — NEVER SPOKEN):</strong>{' '}
-                        <span style={{ textDecoration: 'line-through', opacity: 0.85 }}>
-                          &ldquo;{latestTurn.llmProposal.draftReply}&rdquo;
-                        </span>
-                      </div>
+          <div className="trust-boundary">
+            <div className="split-untrusted">
+              <div className="section-heading">
+                <h3>UNTRUSTED LLM PROPOSAL</h3>
+                <span className="pill">
+                  {mode === "OFFLINE_DEV" ? "OFFLINE_DEV (SMOKE ENGINE)" : mode}
+                </span>
+              </div>
+              {!latestTurn?.llmProposal ? (
+                <p className="small muted">
+                  No model proposal this turn. Keypad and confirmation steps are
+                  handled by the gateway.
+                </p>
+              ) : (
+                <>
+                  <p className="small muted">
+                    {latestTurn.llmProposal.model} ·{" "}
+                    {latestTurn.llmProposal.totalMs.toFixed(1)} ms
+                  </p>
+                  <pre className="proposal-json">
+                    {JSON.stringify(
+                      latestTurn.llmProposal.proposal ?? {
+                        needsClarification:
+                          latestTurn.llmProposal.needsClarification,
+                        reason: latestTurn.llmProposal.clarifyReason,
+                      },
+                      null,
+                      2,
                     )}
-                  </div>
+                  </pre>
+                  {latestTurn.llmProposal.draftReply && (
+                    <div className="dropped-draft">
+                      <strong>
+                        <AlertTriangle size={15} /> LLM Draft Reply (DROPPED —
+                        NEVER SPOKEN):
+                      </strong>
+                      <p>
+                        <s>{latestTurn.llmProposal.draftReply}</s>
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+            <div className="split-trusted">
+              <div className="section-heading">
+                <h3>
+                  <ShieldCheck size={16} /> TRUSTED GATEWAY VERDICT
+                </h3>
+                {outcome && (
+                  <span className={verdictClass(outcome.decision)}>
+                    {outcome.decision}
+                  </span>
                 )}
               </div>
-
-              {/* Trusted Gateway Decision */}
-              <div className="split-trusted">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 4, marginBottom: 6 }}>
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#6ee7b7', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    <ShieldCheck size={13} /> TRUSTED GATEWAY VERDICT
-                  </span>
-                  {primaryOutcome && <span className={decisionPillClass(primaryOutcome.decision)}>{primaryOutcome.decision}</span>}
-                </div>
-                {!latestTurn?.outcomes.length ? (
-                  <div style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>
-                    Waiting for caller turn or OTP verification.
-                  </div>
-                ) : (
-                  <div style={{ fontSize: '0.77rem', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    {latestTurn.outcomes.map((out, idx) => (
-                      <div
-                        key={idx}
-                        style={{
-                          borderTop: idx > 0 ? '1px solid var(--border)' : 'none',
-                          paddingTop: idx > 0 ? 5 : 0,
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: 3,
-                        }}
+              {!latestTurn?.outcomes.length ? (
+                <p className="small muted">
+                  Waiting for a caller turn or verification.
+                </p>
+              ) : (
+                latestTurn.outcomes.map((out, index) => (
+                  <article className="verdict-entry" key={index}>
+                    <div className="section-heading">
+                      <span className="small">
+                        Rule: <code>{out.ruleId}</code>
+                      </span>
+                      <span className={verdictClass(out.decision)}>
+                        {out.decision}
+                      </span>
+                    </div>
+                    <p className="small">
+                      Bank Confirmed:{" "}
+                      <strong
+                        className={
+                          out.bankConfirmed ? "text-success" : "text-warning"
+                        }
                       >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                          <span>
-                            Rule: <span className="mono">{out.ruleId}</span>
-                          </span>
-                          <span className={decisionPillClass(out.decision)}>{out.decision}</span>
-                        </div>
-                        <div>
-                          Bank Confirmed:{' '}
-                          <strong style={{ color: out.bankConfirmed ? '#6ee7b7' : '#fcd34d' }}>
-                            {out.bankConfirmed ? 'YES (COMMITTED)' : 'NO'}
-                          </strong>
-                          {out.idemKey ? ` • idem=${out.idemKey}` : ''}
-                        </div>
-                        {out.citation && (
-                          <div>
-                            KB Citation: <span className="mono">{out.citation}</span> (as of{' '}
-                            {out.asOf ?? 'N/A'})
-                          </div>
-                        )}
-                        {out.draftDropped && (
-                          <div className="pill danger" style={{ alignSelf: 'flex-start' }}>
-                            <AlertTriangle size={11} /> Untrusted LLM draft discarded before TTS
-                          </div>
-                        )}
-                        {out.auditHash && (
-                          <div
-                            className="mono"
-                            style={{
-                              fontSize: '0.71rem',
-                              background: 'var(--bg)',
-                              padding: 6,
-                              borderRadius: 6,
-                              border: '1px solid var(--border)',
-                            }}
-                          >
-                            Signed Receipt: seq #{out.auditSeq} • sha256:{out.auditHash.slice(0, 18)}&hellip;
-                          </div>
-                        )}
+                        {out.bankConfirmed ? "YES (COMMITTED)" : "NO"}
+                      </strong>
+                    </p>
+                    {out.citation && (
+                      <p className="small">
+                        KB Citation: <code>{out.citation}</code> (as of{" "}
+                        {out.asOf ?? "not supplied"})
+                      </p>
+                    )}
+                    {out.draftDropped && (
+                      <p className="text-danger small">
+                        <AlertTriangle size={14} /> Untrusted LLM draft
+                        discarded before TTS
+                      </p>
+                    )}
+                    {out.auditHash && (
+                      <details className="receipt">
+                        <summary>
+                          Audit chain hash: seq #{out.auditSeq} · sha256:
+                          {out.auditHash.slice(0, 12)}…
+                        </summary>
+                        <p className="mono small">{out.auditHash}</p>
+                        <p className="small muted">
+                          Chain hash shown here. Verify the external HMAC
+                          checkpoint in the Audit Hash Chain tab.
+                        </p>
+                      </details>
+                    )}
+                  </article>
+                ))
+              )}
+            </div>
+          </div>
+          <div className="section-heading">
+            <h3>Decision timeline</h3>
+            <span className="small muted">{turns.length} recorded turns</span>
+          </div>
+          {!turns.length ? (
+            <p className="small muted">
+              Each turn will appear with its proposal, rule and bank result.
+            </p>
+          ) : (
+            <ol
+              className="decision-timeline"
+              aria-label="Gateway decision timeline"
+            >
+              {turns.map((turn, index) => (
+                <li key={index}>
+                  <div className="timeline-marker" aria-hidden="true">
+                    {index + 1}
+                  </div>
+                  <div className="timeline-body">
+                    <div className="section-heading">
+                      <strong>Turn {turn.turn}</strong>
+                      <span className="language-tag">
+                        {transcriptLanguage(turn.callerScrubbed, turn.lang)}
+                      </span>
+                      <span className="pill">
+                        {turn.pendingStage === "none"
+                          ? "COMPLETE"
+                          : turn.pendingStage.toUpperCase()}
+                      </span>
+                    </div>
+                    <p className="small">
+                      <span className="muted">Proposal:</span>{" "}
+                      <code>
+                        {turn.llmProposal?.proposal?.intent ?? "Gateway step"}
+                      </code>
+                    </p>
+                    {turn.outcomes.map((out, i) => (
+                      <div key={i} className="timeline-decision">
+                        <span className={verdictClass(out.decision)}>
+                          {out.decision}
+                        </span>
+                        <code>{out.ruleId}</code>
+                        <span className="small">
+                          Bank:{" "}
+                          {out.bankConfirmed ? "confirmed" : "not confirmed"}
+                        </span>
                       </div>
                     ))}
                   </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* PANE 3: AGENT DESKTOP & LIVE SIMULATED MOCK BANK STATE */}
-      <section className="panel" aria-label="Agent Desktop and Simulated Bank State">
-        <div className="panel-header">
-          <div className="panel-title">
-            <Headset size={15} />
-            3. Agent Desktop &amp; Simulated Bank
-          </div>
-          {latestHandoff ? (
-            <span className={latestHandoff.priority ? 'pill danger' : 'pill purple'}>
-              {latestHandoff.priority ? 'PRIORITY HOTLISTING' : String(latestHandoff.dept ?? 'HANDOFF')}
-            </span>
-          ) : (
-            <span className="pill">Standby</span>
+                </li>
+              ))}
+            </ol>
           )}
-        </div>
-        <div className="panel-body">
-          {/* Warm Handoff Context Card */}
           <div className="card-box">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-              <strong style={{ fontSize: '0.8rem' }}>Warm Transfer Packet (Zero Repeat)</strong>
-              {latestHandoff && (
-                <span className="pill ok">
-                  <CheckCircle2 size={11} /> Populated
-                </span>
-              )}
-            </div>
-            {!latestHandoff ? (
-              <div style={{ fontSize: '0.77rem', color: 'var(--muted)' }}>
-                When escalated to Disputes, Loans, Deposits, or 24x7 Hotlisting, the masked summary lands here automatically without repeating.
-              </div>
-            ) : (
-              <div style={{ fontSize: '0.77rem', display: 'flex', flexDirection: 'column', gap: 5 }}>
-                <div>
-                  Dept: <strong>{String(latestHandoff.dept)}</strong> • Reason: <span className="mono">{String(latestHandoff.reason)}</span>
-                </div>
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  {latestHandoff.card_ending ? (
-                    <span className="pill">Card *{String(latestHandoff.card_ending)}</span>
-                  ) : null}
-                  {latestHandoff.txn_id ? (
-                    <span className="pill warn">Txn: {String(latestHandoff.txn_id)}</span>
-                  ) : null}
-                  {latestHandoff.loan_ending ? (
-                    <span className="pill info">
-                      Loan *{String(latestHandoff.loan_ending)} • EMIs Left: {String(latestHandoff.loan_emis_left)}
-                    </span>
-                  ) : null}
-                </div>
-                <div style={{ fontSize: '0.72rem', color: 'var(--muted)' }} className="mono">
-                  Reported: {String(latestHandoff.report_timestamp)}
-                </div>
-                <div style={{ fontSize: '0.72rem', color: '#6ee7b7' }}>
-                  {String(latestHandoff.note ?? 'No OTP/PIN/full card number included.')}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Live Card & Channel Controls State */}
-          <div className="card-box">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-              <strong style={{ fontSize: '0.8rem', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                <CreditCard size={14} /> Simulated Bank Card State
-              </strong>
-              <span className={bankSourceKind === 'OFFICIAL_UC3_MASTER' ? 'pill ok' : 'pill warn'}>
-                {bankSourceKind} &bull; SQLite Persisted
+            <div className="section-heading">
+              <h3>
+                <Headset size={17} /> Warm Transfer Packet
+              </h3>
+              <span className={handoff ? "pill purple" : "pill"}>
+                {handoff?.priority
+                  ? "PRIORITY HOTLISTING"
+                  : handoff
+                    ? "Populated"
+                    : "Standby"}
               </span>
             </div>
-            {!cards.length ? (
-              <div style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>
-                {isUnknownCaller ? 'Unknown caller has no card records.' : 'Select a caller to inspect card state.'}
-              </div>
+            {!handoff ? (
+              <p className="small muted">
+                A human receives the masked conversation, verification state,
+                reason and report time when a transfer is created.
+              </p>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {cards.map((c) => (
-                  <div
-                    key={c.id}
-                    style={{
-                      background: 'var(--bg)',
-                      border: '1px solid var(--border)',
-                      borderRadius: 6,
-                      padding: 8,
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                      <span style={{ fontSize: '0.8rem', fontWeight: 700 }}>
-                        {c.kind.toUpperCase()} *{c.last4}
-                      </span>
-                      <span
-                        className={
-                          c.status === 'ACTIVE'
-                            ? 'pill ok'
-                            : c.status === 'PERM_BLOCKED' || c.status === 'PERM_PENDING'
-                              ? 'pill danger'
-                              : 'pill warn'
-                        }
-                      >
-                        {c.status}
-                        {c.status === 'PERM_BLOCKED' ? ' (TERMINAL)' : ''}
-                      </span>
-                    </div>
-                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', fontSize: '0.72rem' }}>
-                      <span className={c.ecom ? 'pill ok' : 'pill danger'}>ECOM: {c.ecom ? 'ON' : 'OFF'}</span>
-                      <span className={c.pos ? 'pill ok' : 'pill danger'}>POS: {c.pos ? 'ON' : 'OFF'}</span>
-                      <span className={c.atm ? 'pill ok' : 'pill danger'}>ATM: {c.atm ? 'ON' : 'OFF'}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <>
+                <p className="small">
+                  Dept: <strong>{String(handoff.dept)}</strong> · Reason:{" "}
+                  {String(handoff.reason)}
+                </p>
+                <div className="badge-row">
+                  {!!handoff.txn_id && (
+                    <span className="pill">Txn: {String(handoff.txn_id)}</span>
+                  )}
+                  {!!handoff.loan_ending && (
+                    <span className="pill">
+                      Loan *{String(handoff.loan_ending)} · EMIs Left:{" "}
+                      {String(handoff.loan_emis_left)}
+                    </span>
+                  )}
+                </div>
+                <details>
+                  <summary>Inspect masked context</summary>
+                  <pre>{JSON.stringify(handoff, null, 2)}</pre>
+                </details>
+              </>
             )}
           </div>
-
-          {/* Account balances reference (SIMULATED) */}
-          {customer && !isUnknownCaller && (
-            <div className="card-box">
-              <strong style={{ fontSize: '0.8rem', display: 'block', marginBottom: 5 }}>
-                Simulated Account Reference (Auth Required via Voice)
-              </strong>
-              <div style={{ fontSize: '0.76rem', color: 'var(--muted)', display: 'flex', flexDirection: 'column', gap: 3 }}>
-                {customer.savingsAccounts.map((a) => (
-                  <div key={a.last4}>
-                    Savings *{a.last4} ({a.type}): &#8377;{a.balance.toLocaleString('en-IN')}
-                  </div>
-                ))}
-                {customer.fd && (
-                  <div>
-                    FD: &#8377;{customer.fd.balance.toLocaleString('en-IN')} • Matures {customer.fd.maturity}
-                  </div>
-                )}
-                {customer.loan && (
-                  <div>
-                    Loan *{customer.loan.last4}: EMI &#8377;{customer.loan.emi.toLocaleString('en-IN')} ({customer.loan.paid} paid,{' '}
-                    {customer.loan.left} left)
-                  </div>
-                )}
-                {customer.recentTxns.slice(0, 2).map((t) => (
-                  <div key={t.id} className="mono" style={{ fontSize: '0.71rem' }}>
-                    {t.id} {t.desc} &#8377;{t.amount.toLocaleString('en-IN')} {t.dir}
-                  </div>
-                ))}
-              </div>
+          <div className="card-box">
+            <div className="section-heading">
+              <h3>
+                <CreditCard size={17} /> Simulated Bank Card State
+              </h3>
+              <span className="pill warn">
+                {bankSourceKind} • SQLite Persisted
+              </span>
             </div>
-          )}
+            <p className="small muted">
+              Last four selects a card. Verification is still required.
+            </p>
+            {!cards.length ? (
+              <p className="small">No card records for this caller.</p>
+            ) : (
+              cards.map((card) => (
+                <div className="bank-card-row" key={card.id}>
+                  <div className="section-heading">
+                    <strong>
+                      {card.kind.toUpperCase()} *{card.last4}
+                    </strong>
+                    <span
+                      className={
+                        card.status === "ACTIVE" ? "pill ok" : "pill warn"
+                      }
+                    >
+                      {card.status}
+                      {card.status === "PERM_BLOCKED" ? " (TERMINAL)" : ""}
+                    </span>
+                  </div>
+                  <div className="badge-row">
+                    {(["ecom", "pos", "atm"] as const).map((channel) => (
+                      <span
+                        key={channel}
+                        className={card[channel] ? "pill ok" : "pill danger"}
+                      >
+                        {channel.toUpperCase()}: {card[channel] ? "ON" : "OFF"}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
         </div>
       </section>
     </div>

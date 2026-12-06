@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Writable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
-import { buildApp, formatStartupBanner, type AurekaAppContext } from '../src/app.ts';
+import { buildApp, buildProviderSummary, formatStartupBanner, type AurekaAppContext } from '../src/app.ts';
 
 const dirs: string[] = [];
 const ctxs: AurekaAppContext[] = [];
@@ -38,6 +38,21 @@ afterEach(async () => {
 });
 
 describe('@aureka/server API & WebSocket integration', () => {
+  it('Configured cloud metadata stays BLOCKED without free entitlement, independently of key presence (FIXTURE)', () => {
+    const prior = process.env.AUREKA_VERIFIED_FREE_SERVICES;
+    process.env.AUREKA_VERIFIED_FREE_SERVICES = '';
+    try {
+      const summary = buildProviderSummary({
+        speech: { id: 'browser_local', modeLabel: 'OFFLINE_DEV', available: true, availableProviders: [] },
+        tts: { id: 'elevenlabs', modeLabel: 'CLOUD_ELEVENLABS', available: true },
+        llm: { id: 'gemini', model: 'FIXTURE_NO_REQUEST', modeLabel: 'CLOUD_GEMINI', available: true, availableProviders: [] },
+      });
+      assert.equal(summary.asr.runtimeState, 'OFFLINE_DEV');
+      assert.equal(summary.tts.runtimeState, 'BLOCKED');
+      assert.equal(summary.llm.runtimeState, 'BLOCKED');
+      assert.equal(summary.tts.blockedReason, 'FREE_ENTITLEMENT_UNVERIFIED');
+    } finally { if (prior === undefined) delete process.env.AUREKA_VERIFIED_FREE_SERVICES; else process.env.AUREKA_VERIFIED_FREE_SERVICES = prior; }
+  });
   it('Exposes health, masked bank customers, KB provenance, and honest provider status', async () => {
     const { app, getHealth } = await makeServer();
     const health = await app.inject({ method: 'GET', url: '/api/health' });

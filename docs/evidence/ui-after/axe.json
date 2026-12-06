@@ -1,0 +1,108 @@
+{
+  "phase": "after",
+  "classification": "LOCAL_EDGE_OFFLINE_DEV_SYNTHETIC_BANK",
+  "timestamp": "2026-12-06T04:30:20.708Z",
+  "screens": [
+    {
+      "width": 360,
+      "state": "proposal-versus-verdict",
+      "layout": {
+        "viewport": 360,
+        "document": 360
+      },
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious"
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "state": "proposal-versus-verdict",
+      "layout": {
+        "viewport": 768,
+        "document": 768
+      },
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious"
+        }
+      ]
+    },
+    {
+      "width": 1280,
+      "state": "proposal-versus-verdict",
+      "layout": {
+        "viewport": 1280,
+        "document": 1280
+      },
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious"
+        }
+      ]
+    },
+    {
+      "width": 1920,
+      "state": "proposal-versus-verdict",
+      "layout": {
+        "viewport": 1920,
+        "document": 1920
+      },
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious"
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "state": "verified-keypad",
+      "otpDigitsInDom": false,
+      "violations": []
+    },
+    {
+      "width": 360,
+      "state": "Audit Hash Chain",
+      "violations": []
+    },
+    {
+      "width": 360,
+      "state": "Friction Analytics",
+      "violations": []
+    },
+    {
+      "width": 360,
+      "state": "KB Coverage",
+      "violations": []
+    }
+  ],
+  "keyboard": {
+    "classification": "KEYBOARD_ONLY_TAB_ENTER",
+    "actions": [
+      "Start Call",
+      "/Call 2: FD Maturity/",
+      "Keypad 1",
+      "Clear keypad",
+      "/Tap to Key OTP/",
+      "/Audit Hash Chain/",
+      "Refresh Verification"
+    ],
+    "tabPresses": 63,
+    "visibleFocusAtEveryAction": true
+  },
+  "healthRace": {
+    "classification": "HTTP_FIXTURE_NOT_ACTUAL_USAGE",
+    "latestResponseKept": true
+  },
+  "pageErrors": [],
+  "seriousCritical": 0
+}

@@ -113,10 +113,10 @@ export function AuditTab({ operatorToken, customers, activeSessionId, onError, o
               </div>
             </div>
             <div className="control-group">
-              <select value={eraseCust} onChange={(e) => setEraseCust(e.target.value)}>
+              <select aria-label="Customer for transcript erasure" value={eraseCust} onChange={(e) => setEraseCust(e.target.value)}>
                 {customers.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.id} — {c.name}
+                    {c.id} — {c.name.includes('SYNTHETIC') ? c.name : 'Customer'}
                   </option>
                 ))}
               </select>
@@ -139,8 +139,8 @@ export function AuditTab({ operatorToken, customers, activeSessionId, onError, o
 
           <div className="split-grid">
             <div className="card-box">
-              <strong style={{ fontSize: '0.8rem', display: 'block', marginBottom: 6 }}>External Anchor Checkpoints (HMAC-SHA256 NDJSON)</strong>
-              <div className="table-scroll">
+              <strong id="checkpoint-heading" style={{ fontSize: '0.8rem', display: 'block', marginBottom: 6 }}>External Anchor Checkpoints (HMAC-SHA256 NDJSON)</strong>
+              <div className="table-scroll" tabIndex={0} role="region" aria-labelledby="checkpoint-heading">
                 <table>
                   <thead>
                     <tr>
@@ -165,8 +165,8 @@ export function AuditTab({ operatorToken, customers, activeSessionId, onError, o
             </div>
 
             <div className="card-box">
-              <strong style={{ fontSize: '0.8rem', display: 'block', marginBottom: 6 }}>Latest Hash-Chained Audit Entries (No OTP / PIN / PAN)</strong>
-              <div className="table-scroll" style={{ maxHeight: 340, overflowY: 'auto' }}>
+              <strong id="audit-entries-heading" style={{ fontSize: '0.8rem', display: 'block', marginBottom: 6 }}>Latest Hash-Chained Audit Entries (No OTP / PIN / PAN)</strong>
+              <div className="table-scroll" tabIndex={0} role="region" aria-labelledby="audit-entries-heading" style={{ maxHeight: 340, overflowY: 'auto' }}>
                 <table>
                   <thead>
                     <tr>
@@ -263,7 +263,7 @@ export function FrictionTab({ onError }: { onError: (msg: string) => void }) {
               </div>
               <div className="card-box" style={{ minWidth: 150 }}>
                 <div style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>Completion Rate</div>
-                <strong style={{ fontSize: '1.35rem', color: '#6ee7b7' }}>{summary.completionRatePct}%</strong>
+                <strong style={{ fontSize: '1.35rem', color: 'var(--green)' }}>{summary.completionRatePct}%</strong>
               </div>
               <div className="card-box" style={{ minWidth: 150 }}>
                 <div style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>Avg Clarifications / Call</div>
@@ -275,7 +275,7 @@ export function FrictionTab({ onError }: { onError: (msg: string) => void }) {
               </div>
               <div className="card-box" style={{ minWidth: 190 }}>
                 <div style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>Voice Latency Budget</div>
-                <strong style={{ fontSize: '0.92rem', color: '#fcd34d' }}>Target &le;1200ms • Kill &le;2500ms</strong>
+                <strong style={{ fontSize: '0.92rem', color: 'var(--amber)' }}>Target &le;1200ms • Kill &le;2500ms</strong>
               </div>
             </div>
 

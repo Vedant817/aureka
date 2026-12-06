@@ -138,3 +138,13 @@ Captured the existing built UI at 360/768/1280/1920 px in local Edge, with the r
 ### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
 
 This is layout/accessibility baseline evidence, not a language score. Screenshots exercise an existing labelled regression/demo flow and use no live speech service. Scenario inputs/results and policy remain frozen. Native speech acceptance and regional translations are still unverified; serious mobile focus/clipping defects remain to be corrected in the redesign.
+
+## Follow-up 3 / 5: redesigned caller/policy workspace
+
+CodeRabbit returned 11 minor findings. Corrected active-tab hover (also independently caught by axe), chain-hash label, audit-region names, interrupt availability during refresh, runtime-state counts and FIXTURE fallback, shared sequenced health reads, atomic summary/budget refresh and successful-mutation reporting when health fails. The SMS label now explicitly refers to the simulated inbox; keypad verification is separate from caller utterances. Legacy configuration-only component labels retain compatibility with unchanged assertions, with an explicit CONFIGURED_ONLY/runtime-unverified warning and data attribute. No guarded runtime path derives LIVE from that legacy fallback. This qualification remains documented rather than changing the old test expectation.
+
+Web 4/4 and server 8/8 tests pass; build/typecheck, original Edge E2E and the extended responsive audit pass. Before: one serious issue at 360 px and 34 px document overflow. After: zero serious/critical (indeed zero axe violations) at four widths and additional keypad/inspector states, no horizontal document overflow. Real browser keyboard-only traversal, secret-free DOM assertion and a separately labelled out-of-order HTTP health fixture are recorded in ui-after/axe.json. No gateway policy or frozen scenario expectation changed at this boundary.
+
+### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
+
+The UI renders actual gateway/model evidence and script tags, not an NLU score. Keyboard targets remain reachable without pointer input and reduced-motion mode is exercised. Native-screen-reader acceptance and regional language recognition remain unverified; script tags cannot identify every language. All 11 scenario first-run failures remain preserved, and P0 failure analysis/fixes are queued next. Existing generated policy evidence remains 350 variants/0x51f0b12a; no post-hoc safety pass is claimed here.

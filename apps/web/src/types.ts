@@ -3,7 +3,7 @@ export type KillSwitchMode = 'normal' | 'info_only' | 'human_only';
 export type SpeechProviderId = 'sarvam' | 'openai_compatible' | 'browser_local';
 export type LlmProviderId = 'sarvam' | 'gemini' | 'anthropic' | 'openai_compatible' | 'offline_deterministic';
 
-export type RoleProviderState = 'LIVE' | 'OFFLINE_DEV' | 'MISSING_KEY';
+export type RoleProviderState = 'LIVE' | 'OFFLINE_DEV' | 'MISSING_KEY' | 'FIXTURE' | 'BLOCKED';
 
 export interface RoleProviderSummary {
   role: 'asr' | 'tts' | 'llm';
@@ -12,6 +12,8 @@ export interface RoleProviderSummary {
   modeLabel: string;
   model?: string;
   missingKey?: string;
+  runtimeState?: 'LIVE' | 'OFFLINE_DEV' | 'FIXTURE' | 'BLOCKED';
+  blockedReason?: string;
 }
 
 export interface ProviderSummary {
@@ -25,6 +27,7 @@ export interface ProviderSummary {
 }
 
 export interface ProviderStatus {
+  tts?: { id: string; modeLabel: string; available: boolean; missingKey?: string };
   speech: {
     id: SpeechProviderId;
     modeLabel: string;
