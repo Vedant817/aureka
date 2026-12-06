@@ -122,3 +122,11 @@ The first CodeRabbit attempt timed out. A fresh review completed with one valid 
 ### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
 
 No score is claimed yet. Generated 60/0x517cc1b7 normalization and 350/0x51f0b12a invariant checks remain separate historical evidence. The new authored cases include noisy spacing, regional scripts, mixed numerals, intent changes and faults, but translated text has not been native-speaker validated. Scripted proposals cannot establish regional NLU accuracy. Simulated interruption markers are not measured audio stops; reconnect creates a new policy session, not a real network outage. The first-run file will show every failed or blocked case without altering these expectations.
+
+## Follow-up 3 / 4: recorded first scenario attempt
+
+CodeRabbit reviewed the raw first-run artifact with zero findings. Held-out gateway-policy: 33/35, failures sc078 (intent switch/read contrary to allow-list) and sc114 (missing channel action); 29/29 held-out live rows blocked. Development policy: 41/50, nine failures listed in SCENARIO-FIRST-RUN.md; 46 live rows blocked. Inputs, expected outputs and product policy remain unchanged. All live rows are BLOCKED_BILLING, with no fallback or new provider charge. The earlier Gemini quota failure remains unresolved.
+
+### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
+
+The first run answers this partially, with failures preserved: regional relative/intent-change guards and multiple-channel completion did not always satisfy the authored specification. Six case-allow-list read failures used valid keypad authority and the caller's own simulated data; they still fail the refusal expectation. Zero missing-scoped-authority, secret, reversal or terminal flags in these 85 runs do not waive those failures. No post-hoc fix or fresh NLU score is claimed.
