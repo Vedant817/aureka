@@ -4,7 +4,7 @@
 
 ## Current providers
 
-Groq GPT-OSS 120B is primary, under Vedant's explicit Free/no-paid-billing confirmation, with a key-bound 24-hour local attestation, persistent 100-call/150,000-default-unit cap, rolling 8K-token window, single concurrency and terminal quota stopping. ElevenLabs Scribe v2 and Flash v2.5 are live speech, Free/no-overage account checked; hard 2,000 internal allowance units, cached TTS, no retry loop. Sarvam/Gemini are unused optional adapters, not required keys. NVIDIA_KEY is present locally but unused; its official free prototype catalog was reviewed, no automatic backup or paid route exists. Ollama qwen3:4b remains an explicit local option.
+NVIDIA `mistralai/mistral-large-4-1t-a52b` is the selected proposer, under Vedant's direction to replace Groq. The local key matches the free-prototype attestation. Groq remains installed and is not selected. Groq's earlier free confirmation and cap still apply if it is selected again. ElevenLabs Scribe v2 and Flash v2.5 are live speech, Free/no-overage account checked; hard 2,000 internal allowance units, cached TTS, no retry loop. Sarvam/Gemini are unused optional adapters, not required keys. NVIDIA_KEY is present locally but unused; its official free prototype catalog was reviewed, no automatic backup or paid route exists. Ollama qwen3:4b remains an explicit local option.
 
 Groq exposed benchmark: 54/58 core smoke intent matches (93.1%, Wilson 95% 83.6–97.3), 25/25 exposed regression matches (100%, 86.7–100). Benign completion: 36/36 smoke, 16/18 regression; one smoke false downgrade, Tamil 0/2 under frozen expectations. Not held-out accuracy. Ollama exposed benchmark: 40/58 and 10/25; its old raw unseen flag is explicitly invalidated without modifying the raw file.
 
