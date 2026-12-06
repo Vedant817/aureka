@@ -1,0 +1,10 @@
+{
+  "classification": "LIVE_LOCAL_GENERIC_DIAGNOSTIC_NOT_EVALUATION",
+  "startedAt": "2026-12-06T05:37:00.358Z",
+  "probe": {
+    "ok": true,
+    "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7"
+  },
+  "status": "BLOCKED_LOCAL_RUNTIME",
+  "errorClass": "UsageBlockedError"
+}

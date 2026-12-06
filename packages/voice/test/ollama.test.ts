@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { OllamaLlmProposer } from '../src/llmProposers.ts';
-import { ollamaEndpoint, LOCAL_MODEL } from '../src/ollamaTransport.ts';
+import { ollamaEndpoint, LOCAL_MODEL, prepareLocalModel } from '../src/ollamaTransport.ts';
 import { UsageLedger } from '../src/quotaClient.ts';
 import { CallOrchestrator } from '../src/dialogueManager.ts';
 import { SqliteMockBank } from '@aureka/bank';
@@ -71,5 +71,60 @@ test('Invalid inactive local-provider configuration cannot break offline status;
   } finally {
     if (previous === undefined) delete process.env.OLLAMA_BASE_URL; else process.env.OLLAMA_BASE_URL = previous;
     audit.close(); kb.db.close(); bank.db.close(); fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('Local preload HTTP FIXTURE has an empty prompt, a bounded independent deadline, and consumes a persistent call', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-local-load-'));
+  const previous = { db: process.env.AUREKA_USAGE_DB, cap: process.env.OLLAMA_PRELOAD_SECONDS_CAP, fetch: globalThis.fetch };
+  process.env.AUREKA_USAGE_DB = path.join(dir, 'usage.db');
+  let loads = 0;
+  globalThis.fetch = async (input, init) => {
+    if (String(input).endsWith('/api/tags')) return Response.json({ models: [{ name: LOCAL_MODEL, size: 2500000000, digest: 'b'.repeat(64) }] });
+    const body = JSON.parse(String(init?.body));
+    assert.equal(body.prompt, ''); assert.equal(body.model, LOCAL_MODEL); assert.equal(body.stream, false);
+    assert.equal(init?.redirect, 'error'); assert.ok(init?.signal); loads++;
+    return Response.json({ done: true, done_reason: 'load', response: '' });
+  };
+  try {
+    assert.equal((await prepareLocalModel()).status, 'LOADED_NO_GENERATION');
+    for (let index = 0; index < 12; index++) {
+      process.env.OLLAMA_PRELOAD_SECONDS_CAP = String(181 + index);
+      await assert.rejects(prepareLocalModel(), /BLOCKED_CONFIG/);
+    }
+    for (const value of ['1.0001', '179.9999']) {
+      process.env.OLLAMA_PRELOAD_SECONDS_CAP = value;
+      await assert.rejects(prepareLocalModel(), /BLOCKED_CONFIG/);
+    }
+    assert.equal(loads, 1);
+    const ledger = new UsageLedger();
+    try { assert.equal(ledger.summary()[0].calls, 1); assert.equal(ledger.summary()[0].units, 0); } finally { ledger.close(); }
+  } finally {
+    globalThis.fetch = previous.fetch;
+    for (const [key, value] of [['AUREKA_USAGE_DB', previous.db], ['OLLAMA_PRELOAD_SECONDS_CAP', previous.cap]]) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('Preload rejects generated missing/wrong-type response envelopes instead of claiming readiness (FIXTURE)', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-load-envelope-'));
+  const previous = { db: process.env.AUREKA_USAGE_DB, fetch: globalThis.fetch };
+  process.env.AUREKA_USAGE_DB = path.join(dir, 'usage.db');
+  const variants = [{ done: true }, { done: 1, response: '' }, { done: false, response: '' }, { done: true, response: null }, { done: true, response: false }, { done: true, response: 'Unexpected generation' }];
+  let current: unknown;
+  globalThis.fetch = async (input) => String(input).endsWith('/api/tags')
+    ? Response.json({ models: [{ name: LOCAL_MODEL, size: 2500000000, digest: 'c'.repeat(64) }] }) : Response.json(current);
+  try {
+    const rotation = 0x8c12de41 % variants.length;
+    for (let index = 0; index < variants.length; index++) {
+      current = variants[(index + rotation) % variants.length];
+      await assert.rejects(prepareLocalModel(), /BLOCKED_PRELOAD_RESPONSE/);
+    }
+  } finally {
+    globalThis.fetch = previous.fetch;
+    if (previous.db === undefined) delete process.env.AUREKA_USAGE_DB; else process.env.AUREKA_USAGE_DB = previous.db;
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });

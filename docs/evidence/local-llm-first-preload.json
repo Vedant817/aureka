@@ -1,0 +1,9 @@
+{
+  "startedAt": "2026-12-06T05:39:05.532Z",
+  "classification": "LOCAL_MODEL_LOAD_NOT_EVALUATION",
+  "status": "LOADED_NO_GENERATION",
+  "model": "qwen3:4b",
+  "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+  "loadMs": 27627.6391,
+  "finishedAt": "2026-12-06T05:39:33.235Z"
+}

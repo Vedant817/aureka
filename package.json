@@ -33,6 +33,9 @@
     "demo": "node --no-warnings scripts/demo.mjs",
     "test:tooling": "node --no-warnings --test scripts/test/*.test.mjs",
     "usage:summary": "node --no-warnings scripts/usage-summary.mjs",
+    "llm:prepare": "node --no-warnings scripts/prepare-local-llm.mjs",
+    "scenarios:live": "node --no-warnings eval/scenarios/run-frozen.ts",
+    "scenarios:set2": "node --no-warnings eval/scenarios/run-frozen.ts --set2",
     "scenarios:first": "node --no-warnings eval/scenarios/run.ts",
     "scenarios:regression": "node --no-warnings eval/scenarios/run.ts --regression"
   },

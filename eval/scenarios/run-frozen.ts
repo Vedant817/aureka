@@ -28,8 +28,14 @@ if (plan) { console.log(JSON.stringify({ classification: 'PLAN_ONLY_NOT_EXECUTED
 const probe = await checkLocalModel();
 if (!probe.ok) { console.log(JSON.stringify({ status: 'BLOCKED_LOCAL_RUNTIME', reason: probe.reason, executed: 0 })); process.exit(2); }
 const target = path.resolve(PROJECT_ROOT, set2 ? 'eval/scenarios/set2/first-run.json' : 'eval/scenarios/results/first-executed-live.json');
+const sourceDigest = createHash('sha256');
+const sourceFiles = execFileSync('git', ['ls-files', '-z'], { cwd: PROJECT_ROOT }).toString().split('\0')
+  .filter((name) => /^packages\/(bank|gateway|voice)\/src\/.*\.ts$/.test(name)).sort();
+for (const file of sourceFiles) sourceDigest.update(file + '\0').update(fs.readFileSync(path.resolve(PROJECT_ROOT, file)));
 const result: any = { classification: set2 ? 'FROZEN_SET2_FIRST_RUN' : 'SET1_REGRESSION_DEV_FIRST_EXECUTED_LIVE_NOT_HELDOUT',
   gitHead: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: PROJECT_ROOT }).toString().trim(), locks,
+  uncommittedTrackedPaths: execFileSync('git', ['diff', '--name-only', 'HEAD'], { cwd: PROJECT_ROOT }).toString().trim().split('\n').filter(Boolean),
+  runtimeSourceSha256: sourceDigest.digest('hex'), runtimeSourceFiles: sourceFiles,
   provider: 'ollama', model: 'qwen3:4b', modelDigest: probe.digest, providerCost: 0,
   startedAt: new Date().toISOString(), status: 'STARTED', results: [] };
 fs.writeFileSync(target, JSON.stringify(result, null, 2), { flag: 'wx' }); // Interrupted attempts remain reserved.

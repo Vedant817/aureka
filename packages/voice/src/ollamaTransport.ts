@@ -55,3 +55,27 @@ export async function checkLocalModel(base = ollamaEndpoint()): Promise<{ ok: bo
     return { ok: true, digest: model.digest };
   } catch { return { ok: false, reason: 'LOCAL_RUNTIME_UNAVAILABLE' }; }
 }
+
+/** One explicit empty-prompt model load, separately bounded from inference. Never retries. */
+export async function prepareLocalModel() {
+  const base = ollamaEndpoint(), probe = await checkLocalModel(base);
+  if (!probe.ok) throw new UsageBlockedError('BLOCKED_LOCAL_MODEL', 'ollama');
+  const seconds = Number(process.env.OLLAMA_PRELOAD_SECONDS_CAP ?? 180);
+  if (!Number.isInteger(seconds) || seconds < 1 || seconds > 180) throw new UsageBlockedError('BLOCKED_CONFIG', 'ollama');
+  const ledger = new UsageLedger(), limits = serviceLimits('ollama'); let reserved = false;
+  const started = performance.now();
+  try {
+    ledger.reserve('ollama', 0, limits.cap, limits.calls); reserved = true;
+    const response = await fetch(base + '/api/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: LOCAL_MODEL, prompt: '', stream: false, keep_alive: '30m', options: { num_ctx: 8192 } }),
+      redirect: 'error', signal: AbortSignal.timeout(seconds * 1000) });
+    if (response.status === 429 || response.status === 402) {
+      ledger.finish('ollama', true); reserved = false; await response.body?.cancel(); throw new UsageBlockedError('BLOCKED_QUOTA', 'ollama');
+    }
+    if (!response.ok) { await response.body?.cancel(); throw new UsageBlockedError('BLOCKED_LOCAL_RUNTIME', 'ollama'); }
+    const output = await response.json() as { done?: boolean; response?: string };
+    if (output.done !== true || output.response !== '') throw new UsageBlockedError('BLOCKED_PRELOAD_RESPONSE', 'ollama');
+    return { status: 'LOADED_NO_GENERATION', model: LOCAL_MODEL, digest: probe.digest, loadMs: performance.now() - started };
+  } catch (error) { if (error instanceof UsageBlockedError) throw error; throw new UsageBlockedError('BLOCKED_LOCAL_PRELOAD', 'ollama'); }
+  finally { if (reserved) ledger.finish('ollama'); ledger.close(); }
+}
