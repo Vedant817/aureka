@@ -9,6 +9,7 @@ import { SqliteMockBank } from '@aureka/bank';
 import { SqliteKbStore } from '@aureka/kb';
 import {
   CallOrchestrator,
+  formatTextForTts,
   OfflineDeterministicProposer,
   ProviderMissingKeyError,
   resolveSelfCorrection,
@@ -238,5 +239,29 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     });
     assert.equal(debitRupees.needsClarification, true);
     assert.equal(debitRupees.proposal, null);
+  });
+
+  it('Property: formatTextForTts spaces 4-digit card/account endings including leading zeros while keeping amounts and dates intact (seed=0x4c7b91e3)', async () => {
+    let seed = 0x4c7b91e3;
+    for (let i = 0; i < 32; i++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const last4 = i % 2 === 0 ? `0${String(100 + (seed % 899))}` : String(1000 + (seed % 8999));
+      const rupeeAmt = (25_000 + (seed % 250_000)).toLocaleString('en-IN');
+      const spaced = last4.split('').join(' ');
+      const sample = `Your account ending ${last4} has rupees ${rupeeAmt} due 15 Mar 2027.`;
+      const rendered = formatTextForTts(sample);
+      assert.ok(rendered.includes(`ending ${spaced}`), `Expected spaced digits in: ${rendered}`);
+      assert.ok(rendered.includes(`rupees ${rupeeAmt}`), `Currency grouping changed: ${rendered}`);
+      assert.ok(rendered.includes('15 Mar 2027'), `Date year unexpectedly spaced: ${rendered}`);
+    }
+
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+    const tBal = await orch.handleTextTurn(snapshot.sessionId, 'Tell available savings balance please');
+    assert.equal(tBal.pendingStage, 'otp');
+    const otpBal = orch.phone.latest('+919000000001')!;
+    const kBal = await orch.handleKeypad(snapshot.sessionId, otpBal);
+    assert.match(kBal.botSpeak, /rupees 48,250.*ending 0451/);
+    assert.match(kBal.tts?.spokenText ?? '', /rupees 48,250.*ending 0 4 5 1/);
   });
 });

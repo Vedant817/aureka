@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {makeWorld, lineOf} from '../src/world.ts';
+import {scrub} from '../src/lexicon.ts';
 
 test('Generated unresolved resource attempts refuse the bank action and deliver the threshold handoff on the same attempt', async()=>{
   let seed=0x42ea71c3;
@@ -147,5 +148,48 @@ test('Property: faulted bank core mutations and reads execute real warm handoffs
     assert.ok(fin.transferTicket, `Expected transferTicket on ${mode}`);
     assert.equal(fin.offersTransfer, true);
     assert.ok(w.audit.verify().ok);
+  }
+});
+
+test('Property: transaction reads and fraud readbacks format ISO dates, Indian rupee grouping, and debit/credit words cleanly for TTS (seed=0x51a4e29d)', async () => {
+  let seed = 0x51a4e29d;
+  for (let i = 0; i < 24; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const w = makeWorld({ seed: randomUUID() });
+    const cust = w.mock.customers.find((c) => c.key === 'A')!;
+    const amt = 10_000 + (seed % 490_000);
+    const month = String(1 + (seed % 12)).padStart(2, '0');
+    const day = String(1 + ((seed >>> 4) % 27)).padStart(2, '0');
+    const dir: 'DR' | 'CR' = i % 2 === 0 ? 'DR' : 'CR';
+    const txn = {
+      id: `TXN-PROP-${i}`,
+      customerId: cust.id,
+      accountNumber: cust.savingsAccounts[0].accountNumber,
+      date: `2026-${month}-${day}`,
+      desc: `MERCHANT-${i}`,
+      amount: amt,
+      dir,
+    };
+    cust.txns = [txn];
+    const lang = i % 3 === 0 ? 'hi' : 'en';
+
+    const sRead = w.gw.startCall(lineOf('A'), lang);
+    await w.gw.onCallerUtterance(sRead, 'Show recent entries');
+    await w.gw.onLlmIntent(sRead, { intent: 'txn_read', slots: { account: 'savings', count: 1 }, subject: { holder: 'self', customer_ref: cust.id }, session_id: sRead.id });
+    const txnRes = await w.gw.onKeypad(sRead, w.phone.latest(sRead.mobile)!);
+    const expectedFormatted = amt.toLocaleString('en-IN');
+    assert.equal(txnRes.kind, 'answered');
+    assert.ok(txnRes.speak.includes(expectedFormatted), `Missing formatted amount ${expectedFormatted} in: ${txnRes.speak}`);
+    assert.ok(txnRes.speak.includes(dir === 'DR' ? 'debit' : 'credit'));
+    assert.equal(txnRes.speak.includes(`2026-${month}-${day}`), false);
+    assert.equal(scrub(txnRes.speak, { otpOutstanding: false }).text, txnRes.speak);
+
+    const sBlk = w.gw.startCall(lineOf('A'), lang);
+    await w.gw.onCallerUtterance(sBlk, `Stop debit card ${cust.cards[0].last4}`);
+    await w.gw.onLlmIntent(sBlk, { intent: 'card_block_perm', slots: { card: { kind: 'debit', last4: cust.cards[0].last4 } }, subject: { holder: 'self', customer_ref: cust.id }, session_id: sBlk.id });
+    const readbackRes = await w.gw.onKeypad(sBlk, w.phone.latest(sBlk.mobile)!);
+    assert.equal(readbackRes.kind, 'needs_confirmation');
+    assert.ok(readbackRes.speak.includes(expectedFormatted));
+    assert.equal(scrub(readbackRes.speak, { otpOutstanding: false }).text, readbackRes.speak);
   }
 });

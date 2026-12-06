@@ -268,6 +268,20 @@ export class Gateway {
     return [...s.llmContext];
   }
 
+  private formatTxnSpeech(lang: Lang, t: { date: string; desc: string; amount: number; dir: string }, txnId?: string): string {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const m = t.date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const monthIdx = m ? Number(m[2]) - 1 : -1;
+    const dayNum = m ? Number(m[3]) : 0;
+    const dateLabel =
+      m && monthIdx >= 0 && monthIdx < 12 && dayNum >= 1 && dayNum <= 31
+        ? `${dayNum} ${months[monthIdx]} ${m[1]}`
+        : t.date;
+    const dirLabel = t.dir === 'DR' ? 'debit' : t.dir === 'CR' ? 'credit' : t.dir;
+    const amt = `${lang === 'hi' ? 'rupaye' : 'rupees'} ${t.amount.toLocaleString('en-IN')}`;
+    return txnId ? `${txnId}, ${dateLabel}, ${t.desc}, ${amt} ${dirLabel}` : `${dateLabel} ${t.desc} ${dirLabel} ${amt}`;
+  }
+
   private serial<T>(s: Session, fn: () => Promise<T>): Promise<T> {
     const run = s.chain.then(fn, fn);
     s.chain = run.catch(() => undefined);
@@ -1064,7 +1078,7 @@ export class Gateway {
   private readback(s: Session, a: Action): string {
     const txn =
       a.op === 'block_perm' && s.disputes
-        ? `${s.disputes.txnId}, ${s.disputes.date}, ${s.disputes.desc}, rupees ${s.disputes.amount.toLocaleString('en-IN')} ${s.disputes.dir}`
+        ? this.formatTxnSpeech(s.lang, s.disputes, s.disputes.txnId)
         : '';
     const v = { kind: a.kind, last4: a.last4, channel: (a.channel ?? '').toUpperCase(), txn };
     const key =
@@ -1583,7 +1597,7 @@ export class Gateway {
             typeof t.dir === 'string',
         );
         if (txns.length === d.txns.length) {
-          const list = txns.map((t) => `${t.date} ${t.desc} ${t.dir} ${t.amount}`).join('; ');
+          const list = txns.map((t) => this.formatTxnSpeech(s.lang, t)).join('; ');
           this.audit.append(s.id, 'bank_confirmed', { idem: idemKey, op });
           return this.out(
             s,

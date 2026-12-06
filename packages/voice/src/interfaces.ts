@@ -44,6 +44,7 @@ export interface TtsResult {
   byteSource?: 'HTTP_BODY' | 'DISK_CACHE';
   modeLabel: ProviderModeLabel;
   isSilentOffline?: boolean;
+  spokenText?: string;
 }
 
 export interface TtsProvider {

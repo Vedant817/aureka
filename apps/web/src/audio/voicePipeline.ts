@@ -69,7 +69,7 @@ export class SpeechPlayer {
   async play(
     text: string,
     lang: Lang,
-    tts?: { audioBase64: string; mimeType: string; isSilentOffline?: boolean },
+    tts?: { audioBase64: string; mimeType: string; isSilentOffline?: boolean; spokenText?: string },
   ): Promise<void> {
     this.stop();
     if (tts && !tts.isSilentOffline && tts.audioBase64) {
@@ -91,8 +91,9 @@ export class SpeechPlayer {
       return;
     }
 
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window && text) {
-      const u = new SpeechSynthesisUtterance(text);
+    const spoken = tts?.spokenText ?? text;
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window && spoken) {
+      const u = new SpeechSynthesisUtterance(spoken);
       u.lang = lang === 'hi' ? 'hi-IN' : 'en-IN';
       u.rate = 1.02;
       this.speaking = true;

@@ -170,6 +170,14 @@ const GREETINGS: Record<Lang, string> = {
 
 const MAX_CLARIFICATIONS = 2;
 
+/** Spaces out 4-digit card/account/loan endings for TTS while preserving amounts, dates, and redactions. */
+export function formatTextForTts(text: string): string {
+  return text.replace(
+    /(\b(?:ending|last[-\s]?4|last\s+(?:four|chaar)\s+digits?|card|account|loan|khata|ank)\b(?:\s+(?:number|no\.?|ending|ki|ka|ke|hai))*\s+)(\d{4})\b/gi,
+    (_, prefix: string, digits: string) => `${prefix}${digits.split('').join(' ')}`,
+  );
+}
+
 export interface OrchestratorOpts {
   bank: SqliteMockBank;
   kb: SqliteKbStore;
@@ -1019,14 +1027,15 @@ export class CallOrchestrator {
     try {
       let safe = scrub(text, { otpOutstanding: false }).text;
       for (const code of this.phone.history) safe = safe.replaceAll(code, '[REDACTED]');
-      if (this.speechProviderId === 'browser_local') {
-        return { tts: await this.tts.synthesize(safe, { lang: lang === 'hi' ? 'hi-IN' : 'en-IN' }) };
+      const spokenText = formatTextForTts(safe);
+      if (this.speechProviderId !== 'browser_local') {
+        const avail = this.tts.isAvailable();
+        if (!avail.ok) {
+          throw new ProviderMissingKeyError(this.tts.id, avail.missingKey ?? 'SARVAM_API_KEY');
+        }
       }
-      const avail = this.tts.isAvailable();
-      if (!avail.ok) {
-        throw new ProviderMissingKeyError(this.tts.id, avail.missingKey ?? 'SARVAM_API_KEY');
-      }
-      return { tts: await this.tts.synthesize(safe, { lang: lang === 'hi' ? 'hi-IN' : 'en-IN' }) };
+      const tts = await this.tts.synthesize(spokenText, { lang: lang === 'hi' ? 'hi-IN' : 'en-IN' });
+      return { tts: { ...tts, spokenText } };
     } catch (err) {
       const ttsError =
         err instanceof ProviderMissingKeyError

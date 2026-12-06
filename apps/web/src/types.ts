@@ -119,7 +119,7 @@ export interface TurnResult {
   outcomes: OutcomeView[];
   botSpeak: string;
   signals: string[];
-  tts?: { audioBase64: string; mimeType: string; latencyMs: number; modeLabel: string; isSilentOffline?: boolean };
+  tts?: { audioBase64: string; mimeType: string; latencyMs: number; modeLabel: string; isSilentOffline?: boolean; spokenText?: string };
   ttsError?: { code?: string; envVar?: string; message: string };
   spans: {
     speechProvider: string;
