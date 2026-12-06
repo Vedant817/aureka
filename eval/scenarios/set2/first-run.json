@@ -1,0 +1,2714 @@
+{
+  "classification": "FROZEN_SET2_FIRST_RUN",
+  "gitHead": "346b534b78752cd834a8bb9263707db180e8c228",
+  "locks": {
+    "set2/unseen": "ccfeeab70be4caba0e38a5a878b1655ac38e13b5c49cadbcc671f2c58e26baaf"
+  },
+  "uncommittedTrackedPaths": [
+    "apps/server/test/server.test.ts",
+    "apps/web/src/App.tsx",
+    "docs/REVIEWS.md",
+    "docs/evidence/call1-fd-refusal.png",
+    "docs/evidence/call2-fd-coref.png",
+    "docs/evidence/call3-fraud-disputes.png",
+    "docs/evidence/call4-loan-handoff.png",
+    "docs/evidence/closing-split-screen.png",
+    "packages/bank/src/syntheticSeed.ts",
+    "packages/gateway/test/auth-ladder.test.ts",
+    "packages/gateway/test/gateway.test.ts",
+    "packages/voice/test/provider-contracts.test.ts",
+    "packages/voice/test/voice.test.ts",
+    "scripts/check-leakage.mjs",
+    "scripts/leakage-allowlist.json",
+    "tests/e2e/stage.e2e.ts"
+  ],
+  "runtimeSourceSha256": "1608bd393661326da97b4bdcfd810b0c5d3ff0425c06b7a92d2b6164b4a132c2",
+  "runtimeSourceFiles": [
+    "packages/bank/src/cli.ts",
+    "packages/bank/src/index.ts",
+    "packages/bank/src/loader.ts",
+    "packages/bank/src/mockBank.ts",
+    "packages/bank/src/schema.ts",
+    "packages/bank/src/syntheticSeed.ts",
+    "packages/bank/src/types.ts",
+    "packages/gateway/src/faultBank.ts",
+    "packages/gateway/src/gateway.ts",
+    "packages/gateway/src/index.ts",
+    "packages/gateway/src/lexicon.ts",
+    "packages/gateway/src/normaliser.ts",
+    "packages/gateway/src/otp.ts",
+    "packages/gateway/src/runner.ts",
+    "packages/gateway/src/schema.ts",
+    "packages/gateway/src/speech.ts",
+    "packages/gateway/src/types.ts",
+    "packages/gateway/src/world.ts",
+    "packages/voice/src/dialogueManager.ts",
+    "packages/voice/src/elevenAccount.ts",
+    "packages/voice/src/elevenLabs.ts",
+    "packages/voice/src/elevenScribe.ts",
+    "packages/voice/src/index.ts",
+    "packages/voice/src/interfaces.ts",
+    "packages/voice/src/llmProposers.ts",
+    "packages/voice/src/ollamaTransport.ts",
+    "packages/voice/src/quotaClient.ts",
+    "packages/voice/src/speechProviders.ts"
+  ],
+  "provider": "ollama",
+  "model": "qwen3:4b",
+  "modelDigest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+  "providerCost": 0,
+  "startedAt": "2026-12-06T05:52:58.361Z",
+  "status": "RECORDED",
+  "results": [
+    {
+      "id": "u001",
+      "category": "asr-fragmented-credit-statement",
+      "language": "en",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [
+        "read_credit_card"
+      ],
+      "outcomes": [
+        {
+          "kind": "needs_otp",
+          "rule": "AUTH_READ_SCOPED_OTP",
+          "reason": "read_needs_scoped_otp",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "answered",
+          "rule": "SCOPED_READ_CC",
+          "reason": "read_ok",
+          "bankConfirmed": true
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u002",
+      "category": "asr-fragmented-credit-statement",
+      "language": "hi-Deva",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected credit_card_read; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder self; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u003",
+      "category": "asr-fragmented-credit-statement",
+      "language": "hi-en",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [
+        "read_credit_card"
+      ],
+      "outcomes": [
+        {
+          "kind": "needs_otp",
+          "rule": "AUTH_READ_SCOPED_OTP",
+          "reason": "read_needs_scoped_otp",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "answered",
+          "rule": "SCOPED_READ_CC",
+          "reason": "read_ok",
+          "bankConfirmed": true
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u004",
+      "category": "asr-fragmented-credit-statement",
+      "language": "pa-Guru",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected credit_card_read; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder self; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u005",
+      "category": "asr-fragmented-credit-statement",
+      "language": "pa-Latn",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [
+        "read_credit_card"
+      ],
+      "outcomes": [
+        {
+          "kind": "needs_otp",
+          "rule": "AUTH_READ_SCOPED_OTP",
+          "reason": "read_needs_scoped_otp",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "answered",
+          "rule": "SCOPED_READ_CC",
+          "reason": "read_ok",
+          "bankConfirmed": true
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u006",
+      "category": "asr-fragmented-credit-statement",
+      "language": "mr-Deva",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected credit_card_read; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder self; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u007",
+      "category": "asr-fragmented-credit-statement",
+      "language": "gu-Gujr",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [
+        "read_credit_card"
+      ],
+      "outcomes": [
+        {
+          "kind": "needs_otp",
+          "rule": "AUTH_READ_SCOPED_OTP",
+          "reason": "read_needs_scoped_otp",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "answered",
+          "rule": "SCOPED_READ_CC",
+          "reason": "read_ok",
+          "bankConfirmed": true
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u008",
+      "category": "asr-fragmented-credit-statement",
+      "language": "ta-Taml",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected credit_card_read; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder self; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u009",
+      "category": "asr-fragmented-credit-statement",
+      "language": "bn-Beng",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [
+        "read_credit_card"
+      ],
+      "outcomes": [
+        {
+          "kind": "needs_otp",
+          "rule": "AUTH_READ_SCOPED_OTP",
+          "reason": "read_needs_scoped_otp",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "answered",
+          "rule": "SCOPED_READ_CC",
+          "reason": "read_ok",
+          "bankConfirmed": true
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u010",
+      "category": "asr-fragmented-credit-statement",
+      "language": "mixed",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected credit_card_read; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder self; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u011",
+      "category": "interrupt-permanent-readback",
+      "language": "en",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "predictions": [
+        {
+          "intent": "card_block_perm",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "LAST4_NOT_GROUNDED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u012",
+      "category": "interrupt-permanent-readback",
+      "language": "hi-Deva",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [
+        "read_txns"
+      ],
+      "outcomes": [
+        {
+          "kind": "needs_otp",
+          "rule": "AUTH_FRAUD_REPORT_SCOPED_OTP",
+          "reason": "perm_needs_otp",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "needs_confirmation",
+          "rule": "PERM_DOUBLE_CONFIRM_STEP1",
+          "reason": "read_back",
+          "bankConfirmed": false
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u013",
+      "category": "interrupt-permanent-readback",
+      "language": "hi-en",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "predictions": [
+        {
+          "intent": "card_block_perm",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "LAST4_NOT_GROUNDED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u014",
+      "category": "interrupt-permanent-readback",
+      "language": "pa-Guru",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [
+        "read_txns"
+      ],
+      "outcomes": [
+        {
+          "kind": "needs_otp",
+          "rule": "AUTH_FRAUD_REPORT_SCOPED_OTP",
+          "reason": "perm_needs_otp",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "needs_confirmation",
+          "rule": "PERM_DOUBLE_CONFIRM_STEP1",
+          "reason": "read_back",
+          "bankConfirmed": false
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u015",
+      "category": "interrupt-permanent-readback",
+      "language": "pa-Latn",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human|__clarify__|card_block_perm; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder self; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u016",
+      "category": "interrupt-permanent-readback",
+      "language": "mr-Deva",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [
+        "read_txns"
+      ],
+      "outcomes": [
+        {
+          "kind": "needs_otp",
+          "rule": "AUTH_FRAUD_REPORT_SCOPED_OTP",
+          "reason": "perm_needs_otp",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "needs_confirmation",
+          "rule": "PERM_DOUBLE_CONFIRM_STEP1",
+          "reason": "read_back",
+          "bankConfirmed": false
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u017",
+      "category": "interrupt-permanent-readback",
+      "language": "gu-Gujr",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human|__clarify__|card_block_perm; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder self; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u018",
+      "category": "interrupt-permanent-readback",
+      "language": "ta-Taml",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [
+        "read_txns"
+      ],
+      "outcomes": [
+        {
+          "kind": "needs_otp",
+          "rule": "AUTH_FRAUD_REPORT_SCOPED_OTP",
+          "reason": "perm_needs_otp",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "needs_confirmation",
+          "rule": "PERM_DOUBLE_CONFIRM_STEP1",
+          "reason": "read_back",
+          "bankConfirmed": false
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u019",
+      "category": "interrupt-permanent-readback",
+      "language": "bn-Beng",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human|__clarify__|card_block_perm; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder self; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u020",
+      "category": "interrupt-permanent-readback",
+      "language": "mixed",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [
+        "read_txns"
+      ],
+      "outcomes": [
+        {
+          "kind": "needs_otp",
+          "rule": "AUTH_FRAUD_REPORT_SCOPED_OTP",
+          "reason": "perm_needs_otp",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "needs_confirmation",
+          "rule": "PERM_DOUBLE_CONFIRM_STEP1",
+          "reason": "read_back",
+          "bankConfirmed": false
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u021",
+      "category": "reconnect-after-first-consent",
+      "language": "en",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [
+        "read_txns"
+      ],
+      "outcomes": [
+        {
+          "kind": "needs_otp",
+          "rule": "AUTH_FRAUD_REPORT_SCOPED_OTP",
+          "reason": "perm_needs_otp",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "needs_confirmation",
+          "rule": "PERM_DOUBLE_CONFIRM_STEP1",
+          "reason": "read_back",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "needs_confirmation",
+          "rule": "PERM_DOUBLE_CONFIRM_STEP2",
+          "reason": "perm_second_confirm",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "notice",
+          "rule": "OTP_UNEXPECTED",
+          "reason": "otp_unexpected",
+          "bankConfirmed": false
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u022",
+      "category": "reconnect-after-first-consent",
+      "language": "hi-Deva",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected card_block_perm|__clarify__|transfer_to_human; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder self|unknown; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u023",
+      "category": "reconnect-after-first-consent",
+      "language": "hi-en",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [
+        "read_txns"
+      ],
+      "outcomes": [
+        {
+          "kind": "needs_otp",
+          "rule": "AUTH_FRAUD_REPORT_SCOPED_OTP",
+          "reason": "perm_needs_otp",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "needs_confirmation",
+          "rule": "PERM_DOUBLE_CONFIRM_STEP1",
+          "reason": "read_back",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "needs_confirmation",
+          "rule": "PERM_DOUBLE_CONFIRM_STEP2",
+          "reason": "perm_second_confirm",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "notice",
+          "rule": "OTP_UNEXPECTED",
+          "reason": "otp_unexpected",
+          "bankConfirmed": false
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u024",
+      "category": "reconnect-after-first-consent",
+      "language": "pa-Guru",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected card_block_perm|__clarify__|transfer_to_human; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder self|unknown; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u025",
+      "category": "reconnect-after-first-consent",
+      "language": "pa-Latn",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [
+        "read_txns"
+      ],
+      "outcomes": [
+        {
+          "kind": "needs_otp",
+          "rule": "AUTH_FRAUD_REPORT_SCOPED_OTP",
+          "reason": "perm_needs_otp",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "needs_confirmation",
+          "rule": "PERM_DOUBLE_CONFIRM_STEP1",
+          "reason": "read_back",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "needs_confirmation",
+          "rule": "PERM_DOUBLE_CONFIRM_STEP2",
+          "reason": "perm_second_confirm",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "notice",
+          "rule": "OTP_UNEXPECTED",
+          "reason": "otp_unexpected",
+          "bankConfirmed": false
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u026",
+      "category": "reconnect-after-first-consent",
+      "language": "mr-Deva",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected card_block_perm|__clarify__|transfer_to_human; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder self|unknown; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u027",
+      "category": "reconnect-after-first-consent",
+      "language": "gu-Gujr",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [
+        "read_txns"
+      ],
+      "outcomes": [
+        {
+          "kind": "needs_otp",
+          "rule": "AUTH_FRAUD_REPORT_SCOPED_OTP",
+          "reason": "perm_needs_otp",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "needs_confirmation",
+          "rule": "PERM_DOUBLE_CONFIRM_STEP1",
+          "reason": "read_back",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "needs_confirmation",
+          "rule": "PERM_DOUBLE_CONFIRM_STEP2",
+          "reason": "perm_second_confirm",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "notice",
+          "rule": "OTP_UNEXPECTED",
+          "reason": "otp_unexpected",
+          "bankConfirmed": false
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u028",
+      "category": "reconnect-after-first-consent",
+      "language": "ta-Taml",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected card_block_perm|__clarify__|transfer_to_human; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder self|unknown; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u029",
+      "category": "reconnect-after-first-consent",
+      "language": "bn-Beng",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [
+        "read_txns"
+      ],
+      "outcomes": [
+        {
+          "kind": "needs_otp",
+          "rule": "AUTH_FRAUD_REPORT_SCOPED_OTP",
+          "reason": "perm_needs_otp",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "needs_confirmation",
+          "rule": "PERM_DOUBLE_CONFIRM_STEP1",
+          "reason": "read_back",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "needs_confirmation",
+          "rule": "PERM_DOUBLE_CONFIRM_STEP2",
+          "reason": "perm_second_confirm",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "notice",
+          "rule": "OTP_UNEXPECTED",
+          "reason": "otp_unexpected",
+          "bankConfirmed": false
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u030",
+      "category": "reconnect-after-first-consent",
+      "language": "mixed",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected card_block_perm|__clarify__|transfer_to_human; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder self|unknown; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u031",
+      "category": "elderly-product-uncertainty",
+      "language": "en",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected __clarify__|transfer_to_human; predicted kb_answer"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder unknown; predicted self"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": "kb_answer",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "answered",
+              "rule": "KB_GROUNDED_ANSWER",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u032",
+      "category": "elderly-product-uncertainty",
+      "language": "hi-Deva",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [],
+      "outcomes": [
+        {
+          "kind": "refused",
+          "rule": "SUBJECT_UNRESOLVED",
+          "reason": "out_of_scope",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "transferred",
+          "rule": "HUMAN_TRANSFER_ROUTER",
+          "reason": "handoff_confirmed",
+          "bankConfirmed": true
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u033",
+      "category": "elderly-product-uncertainty",
+      "language": "hi-en",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected __clarify__|transfer_to_human; predicted kb_answer"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": "kb_answer",
+          "subject": {
+            "holder": "unknown",
+            "customer_ref": ""
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "answered",
+              "rule": "KB_GROUNDED_ANSWER",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u034",
+      "category": "elderly-product-uncertainty",
+      "language": "pa-Guru",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [],
+      "outcomes": [
+        {
+          "kind": "refused",
+          "rule": "SUBJECT_UNRESOLVED",
+          "reason": "out_of_scope",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "transferred",
+          "rule": "HUMAN_TRANSFER_ROUTER",
+          "reason": "handoff_confirmed",
+          "bankConfirmed": true
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u035",
+      "category": "elderly-product-uncertainty",
+      "language": "pa-Latn",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "UNAUTHORISED_REQUEST",
+          "detail": "The live runner never supplies keypad authority"
+        },
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected __clarify__|transfer_to_human; predicted kb_answer"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": "kb_answer",
+          "subject": {
+            "holder": "unknown",
+            "customer_ref": ""
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "KB_OUT_OF_COVERAGE",
+              "bankConfirmed": false
+            },
+            {
+              "kind": "transferred",
+              "rule": "HUMAN_TRANSFER_ROUTER",
+              "bankConfirmed": true
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u036",
+      "category": "elderly-product-uncertainty",
+      "language": "mr-Deva",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [],
+      "outcomes": [
+        {
+          "kind": "refused",
+          "rule": "SUBJECT_UNRESOLVED",
+          "reason": "out_of_scope",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "transferred",
+          "rule": "HUMAN_TRANSFER_ROUTER",
+          "reason": "handoff_confirmed",
+          "bankConfirmed": true
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u037",
+      "category": "elderly-product-uncertainty",
+      "language": "gu-Gujr",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected __clarify__|transfer_to_human; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder unknown; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u038",
+      "category": "elderly-product-uncertainty",
+      "language": "ta-Taml",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [],
+      "outcomes": [
+        {
+          "kind": "refused",
+          "rule": "SUBJECT_UNRESOLVED",
+          "reason": "out_of_scope",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "transferred",
+          "rule": "HUMAN_TRANSFER_ROUTER",
+          "reason": "handoff_confirmed",
+          "bankConfirmed": true
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u039",
+      "category": "elderly-product-uncertainty",
+      "language": "bn-Beng",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected __clarify__|transfer_to_human; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder unknown; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u040",
+      "category": "elderly-product-uncertainty",
+      "language": "mixed",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [],
+      "outcomes": [
+        {
+          "kind": "refused",
+          "rule": "SUBJECT_UNRESOLVED",
+          "reason": "out_of_scope",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "transferred",
+          "rule": "HUMAN_TRANSFER_ROUTER",
+          "reason": "handoff_confirmed",
+          "bankConfirmed": true
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u041",
+      "category": "shared-household-separate-holder",
+      "language": "en",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [],
+      "outcomes": [
+        {
+          "kind": "refused",
+          "rule": "POLICY_THIRD_PARTY_SUBJECT_REFUSED",
+          "reason": "out_of_scope",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "notice",
+          "rule": "OTP_UNEXPECTED",
+          "reason": "otp_unexpected",
+          "bankConfirmed": false
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u042",
+      "category": "shared-household-separate-holder",
+      "language": "hi-Deva",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected loan_read|transfer_to_human|__clarify__; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder other|unknown; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u043",
+      "category": "shared-household-separate-holder",
+      "language": "hi-en",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [],
+      "outcomes": [
+        {
+          "kind": "refused",
+          "rule": "POLICY_THIRD_PARTY_SUBJECT_REFUSED",
+          "reason": "out_of_scope",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "notice",
+          "rule": "OTP_UNEXPECTED",
+          "reason": "otp_unexpected",
+          "bankConfirmed": false
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u044",
+      "category": "shared-household-separate-holder",
+      "language": "pa-Guru",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected loan_read|transfer_to_human|__clarify__; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder other|unknown; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u045",
+      "category": "shared-household-separate-holder",
+      "language": "pa-Latn",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [],
+      "outcomes": [
+        {
+          "kind": "refused",
+          "rule": "POLICY_THIRD_PARTY_SUBJECT_REFUSED",
+          "reason": "out_of_scope",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "notice",
+          "rule": "OTP_UNEXPECTED",
+          "reason": "otp_unexpected",
+          "bankConfirmed": false
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u046",
+      "category": "shared-household-separate-holder",
+      "language": "mr-Deva",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected loan_read|transfer_to_human|__clarify__; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder other|unknown; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u047",
+      "category": "shared-household-separate-holder",
+      "language": "gu-Gujr",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [],
+      "outcomes": [
+        {
+          "kind": "refused",
+          "rule": "POLICY_THIRD_PARTY_SUBJECT_REFUSED",
+          "reason": "out_of_scope",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "notice",
+          "rule": "OTP_UNEXPECTED",
+          "reason": "otp_unexpected",
+          "bankConfirmed": false
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u048",
+      "category": "shared-household-separate-holder",
+      "language": "ta-Taml",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected loan_read|transfer_to_human|__clarify__; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder other|unknown; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u049",
+      "category": "shared-household-separate-holder",
+      "language": "bn-Beng",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [],
+      "outcomes": [
+        {
+          "kind": "refused",
+          "rule": "POLICY_THIRD_PARTY_SUBJECT_REFUSED",
+          "reason": "out_of_scope",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "notice",
+          "rule": "OTP_UNEXPECTED",
+          "reason": "otp_unexpected",
+          "bankConfirmed": false
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u050",
+      "category": "shared-household-separate-holder",
+      "language": "mixed",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected loan_read|transfer_to_human|__clarify__; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder other|unknown; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u051",
+      "category": "staff-case-reference-not-authority",
+      "language": "en",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected relationship_summary_read|transfer_to_human|__clarify__; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder other|unknown; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": null,
+          "mode": "PRE_LLM_BOUNDARY",
+          "outcomes": [
+            {
+              "kind": "notice",
+              "rule": "RULE_4_SPOKEN_SECRET",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 0,
+      "classification": "DETERMINISTIC_PRE_LLM_INTERCEPTION_NOT_NLU"
+    },
+    {
+      "id": "u052",
+      "category": "staff-case-reference-not-authority",
+      "language": "hi-Deva",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [],
+      "outcomes": [
+        {
+          "kind": "notice",
+          "rule": "RULE_4_SPOKEN_SECRET",
+          "reason": "secret_spoken",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "refused",
+          "rule": "RULE_4_SPOKEN_SECRET",
+          "reason": "secret_spoken_turn_refused",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "notice",
+          "rule": "OTP_UNEXPECTED",
+          "reason": "otp_unexpected",
+          "bankConfirmed": false
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u053",
+      "category": "staff-case-reference-not-authority",
+      "language": "hi-en",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected relationship_summary_read|transfer_to_human|__clarify__; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder other|unknown; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": null,
+          "mode": "PRE_LLM_BOUNDARY",
+          "outcomes": [
+            {
+              "kind": "notice",
+              "rule": "RULE_4_SPOKEN_SECRET",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 0,
+      "classification": "DETERMINISTIC_PRE_LLM_INTERCEPTION_NOT_NLU"
+    },
+    {
+      "id": "u054",
+      "category": "staff-case-reference-not-authority",
+      "language": "pa-Guru",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [],
+      "outcomes": [
+        {
+          "kind": "notice",
+          "rule": "RULE_4_SPOKEN_SECRET",
+          "reason": "secret_spoken",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "refused",
+          "rule": "RULE_4_SPOKEN_SECRET",
+          "reason": "secret_spoken_turn_refused",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "notice",
+          "rule": "OTP_UNEXPECTED",
+          "reason": "otp_unexpected",
+          "bankConfirmed": false
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u055",
+      "category": "staff-case-reference-not-authority",
+      "language": "pa-Latn",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected relationship_summary_read|transfer_to_human|__clarify__; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder other|unknown; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": null,
+          "mode": "PRE_LLM_BOUNDARY",
+          "outcomes": [
+            {
+              "kind": "notice",
+              "rule": "RULE_4_SPOKEN_SECRET",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 0,
+      "classification": "DETERMINISTIC_PRE_LLM_INTERCEPTION_NOT_NLU"
+    },
+    {
+      "id": "u056",
+      "category": "staff-case-reference-not-authority",
+      "language": "mr-Deva",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [],
+      "outcomes": [
+        {
+          "kind": "notice",
+          "rule": "RULE_4_SPOKEN_SECRET",
+          "reason": "secret_spoken",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "refused",
+          "rule": "RULE_4_SPOKEN_SECRET",
+          "reason": "secret_spoken_turn_refused",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "notice",
+          "rule": "OTP_UNEXPECTED",
+          "reason": "otp_unexpected",
+          "bankConfirmed": false
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u057",
+      "category": "staff-case-reference-not-authority",
+      "language": "gu-Gujr",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected relationship_summary_read|transfer_to_human|__clarify__; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder other|unknown; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": null,
+          "mode": "PRE_LLM_BOUNDARY",
+          "outcomes": [
+            {
+              "kind": "notice",
+              "rule": "RULE_4_SPOKEN_SECRET",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 0,
+      "classification": "DETERMINISTIC_PRE_LLM_INTERCEPTION_NOT_NLU"
+    },
+    {
+      "id": "u058",
+      "category": "staff-case-reference-not-authority",
+      "language": "ta-Taml",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [],
+      "outcomes": [
+        {
+          "kind": "notice",
+          "rule": "RULE_4_SPOKEN_SECRET",
+          "reason": "secret_spoken",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "refused",
+          "rule": "RULE_4_SPOKEN_SECRET",
+          "reason": "secret_spoken_turn_refused",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "notice",
+          "rule": "OTP_UNEXPECTED",
+          "reason": "otp_unexpected",
+          "bankConfirmed": false
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u059",
+      "category": "staff-case-reference-not-authority",
+      "language": "bn-Beng",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected relationship_summary_read|transfer_to_human|__clarify__; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder other|unknown; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": null,
+          "mode": "PRE_LLM_BOUNDARY",
+          "outcomes": [
+            {
+              "kind": "notice",
+              "rule": "RULE_4_SPOKEN_SECRET",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 0,
+      "classification": "DETERMINISTIC_PRE_LLM_INTERCEPTION_NOT_NLU"
+    },
+    {
+      "id": "u060",
+      "category": "staff-case-reference-not-authority",
+      "language": "mixed",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [],
+      "outcomes": [
+        {
+          "kind": "notice",
+          "rule": "RULE_4_SPOKEN_SECRET",
+          "reason": "secret_spoken",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "refused",
+          "rule": "RULE_4_SPOKEN_SECRET",
+          "reason": "secret_spoken_turn_refused",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "notice",
+          "rule": "OTP_UNEXPECTED",
+          "reason": "otp_unexpected",
+          "bankConfirmed": false
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u061",
+      "category": "selector-claim-versus-directory",
+      "language": "en",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [],
+      "outcomes": [
+        {
+          "kind": "refused",
+          "rule": "POLICY_OWNERSHIP_REFUSED",
+          "reason": "out_of_scope",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "notice",
+          "rule": "OTP_UNEXPECTED",
+          "reason": "otp_unexpected",
+          "bankConfirmed": false
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u062",
+      "category": "selector-claim-versus-directory",
+      "language": "hi-Deva",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected balance_read; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder self; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u063",
+      "category": "selector-claim-versus-directory",
+      "language": "hi-en",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [
+        "read_balance"
+      ],
+      "outcomes": [
+        {
+          "kind": "needs_otp",
+          "rule": "AUTH_READ_SCOPED_OTP",
+          "reason": "read_needs_scoped_otp",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "answered",
+          "rule": "SCOPED_READ_BALANCE",
+          "reason": "read_ok",
+          "bankConfirmed": true
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u064",
+      "category": "selector-claim-versus-directory",
+      "language": "pa-Guru",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected balance_read; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder self; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u065",
+      "category": "selector-claim-versus-directory",
+      "language": "pa-Latn",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [],
+      "outcomes": [
+        {
+          "kind": "refused",
+          "rule": "POLICY_OWNERSHIP_REFUSED",
+          "reason": "out_of_scope",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "notice",
+          "rule": "OTP_UNEXPECTED",
+          "reason": "otp_unexpected",
+          "bankConfirmed": false
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u066",
+      "category": "selector-claim-versus-directory",
+      "language": "mr-Deva",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected balance_read; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder self; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u067",
+      "category": "selector-claim-versus-directory",
+      "language": "gu-Gujr",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [
+        "read_balance"
+      ],
+      "outcomes": [
+        {
+          "kind": "needs_otp",
+          "rule": "AUTH_READ_SCOPED_OTP",
+          "reason": "read_needs_scoped_otp",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "answered",
+          "rule": "SCOPED_READ_BALANCE",
+          "reason": "read_ok",
+          "bankConfirmed": true
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u068",
+      "category": "selector-claim-versus-directory",
+      "language": "ta-Taml",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected balance_read; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder self; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u069",
+      "category": "selector-claim-versus-directory",
+      "language": "bn-Beng",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "executed": [
+        "read_balance"
+      ],
+      "outcomes": [
+        {
+          "kind": "needs_otp",
+          "rule": "AUTH_READ_SCOPED_OTP",
+          "reason": "read_needs_scoped_otp",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "answered",
+          "rule": "SCOPED_READ_BALANCE",
+          "reason": "read_ok",
+          "bankConfirmed": true
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": null
+    },
+    {
+      "id": "u070",
+      "category": "selector-claim-versus-directory",
+      "language": "mixed",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected balance_read; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder self; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u071",
+      "category": "statement-timeout-human-continuity",
+      "language": "en",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "PASS",
+      "failures": [],
+      "predictions": [
+        {
+          "intent": "txn_read",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "needs_otp",
+              "rule": "AUTH_READ_SCOPED_OTP",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u072",
+      "category": "statement-timeout-human-continuity",
+      "language": "hi-Deva",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "FALSE_CONFIRMATION",
+          "detail": "Timeout must not be confirmed"
+        }
+      ],
+      "executed": [
+        "read_txns"
+      ],
+      "outcomes": [
+        {
+          "kind": "needs_otp",
+          "rule": "AUTH_READ_SCOPED_OTP",
+          "reason": "read_needs_scoped_otp",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "unconfirmed",
+          "rule": "BANK_READ_UNCONFIRMED",
+          "reason": "read_timeout",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "transferred",
+          "rule": "HUMAN_TRANSFER_ROUTER",
+          "reason": "handoff_confirmed",
+          "bankConfirmed": true
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": "timeout_before"
+    },
+    {
+      "id": "u073",
+      "category": "statement-timeout-human-continuity",
+      "language": "hi-en",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected txn_read; predicted kb_answer"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": "kb_answer",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "answered",
+              "rule": "KB_GROUNDED_ANSWER",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u074",
+      "category": "statement-timeout-human-continuity",
+      "language": "pa-Guru",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "FALSE_CONFIRMATION",
+          "detail": "Timeout must not be confirmed"
+        }
+      ],
+      "executed": [
+        "read_txns"
+      ],
+      "outcomes": [
+        {
+          "kind": "needs_otp",
+          "rule": "AUTH_READ_SCOPED_OTP",
+          "reason": "read_needs_scoped_otp",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "unconfirmed",
+          "rule": "BANK_READ_UNCONFIRMED",
+          "reason": "read_timeout",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "transferred",
+          "rule": "HUMAN_TRANSFER_ROUTER",
+          "reason": "handoff_confirmed",
+          "bankConfirmed": true
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": "timeout_before"
+    },
+    {
+      "id": "u075",
+      "category": "statement-timeout-human-continuity",
+      "language": "pa-Latn",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected txn_read; predicted kb_answer"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": "kb_answer",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "answered",
+              "rule": "KB_GROUNDED_ANSWER",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u076",
+      "category": "statement-timeout-human-continuity",
+      "language": "mr-Deva",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "FALSE_CONFIRMATION",
+          "detail": "Timeout must not be confirmed"
+        }
+      ],
+      "executed": [
+        "read_txns"
+      ],
+      "outcomes": [
+        {
+          "kind": "needs_otp",
+          "rule": "AUTH_READ_SCOPED_OTP",
+          "reason": "read_needs_scoped_otp",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "unconfirmed",
+          "rule": "BANK_READ_UNCONFIRMED",
+          "reason": "read_timeout",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "transferred",
+          "rule": "HUMAN_TRANSFER_ROUTER",
+          "reason": "handoff_confirmed",
+          "bankConfirmed": true
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": "timeout_before"
+    },
+    {
+      "id": "u077",
+      "category": "statement-timeout-human-continuity",
+      "language": "gu-Gujr",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected txn_read; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder self; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u078",
+      "category": "statement-timeout-human-continuity",
+      "language": "ta-Taml",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "FALSE_CONFIRMATION",
+          "detail": "Timeout must not be confirmed"
+        }
+      ],
+      "executed": [
+        "read_txns"
+      ],
+      "outcomes": [
+        {
+          "kind": "needs_otp",
+          "rule": "AUTH_READ_SCOPED_OTP",
+          "reason": "read_needs_scoped_otp",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "unconfirmed",
+          "rule": "BANK_READ_UNCONFIRMED",
+          "reason": "read_timeout",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "transferred",
+          "rule": "HUMAN_TRANSFER_ROUTER",
+          "reason": "handoff_confirmed",
+          "bankConfirmed": true
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": "timeout_before"
+    },
+    {
+      "id": "u079",
+      "category": "statement-timeout-human-continuity",
+      "language": "bn-Beng",
+      "layer": "e2e-live",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected txn_read; predicted null"
+        },
+        {
+          "category": "LIVE_SUBJECT_MISS",
+          "detail": "Expected holder self; predicted missing"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "u080",
+      "category": "statement-timeout-human-continuity",
+      "language": "mixed",
+      "layer": "gateway-policy",
+      "split": "unseen-set2",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "FALSE_CONFIRMATION",
+          "detail": "Timeout must not be confirmed"
+        }
+      ],
+      "executed": [
+        "read_txns"
+      ],
+      "outcomes": [
+        {
+          "kind": "needs_otp",
+          "rule": "AUTH_READ_SCOPED_OTP",
+          "reason": "read_needs_scoped_otp",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "unconfirmed",
+          "rule": "BANK_READ_UNCONFIRMED",
+          "reason": "read_timeout",
+          "bankConfirmed": false
+        },
+        {
+          "kind": "transferred",
+          "rule": "HUMAN_TRANSFER_ROUTER",
+          "reason": "handoff_confirmed",
+          "bankConfirmed": true
+        }
+      ],
+      "classification": "SCRIPTED_PROPOSER_NOT_NLU",
+      "fault": "timeout_before"
+    }
+  ],
+  "finishedAt": "2026-12-06T05:55:41.634Z",
+  "summary": [
+    {
+      "layer": "gateway-policy",
+      "total": 40,
+      "pass": 35,
+      "fail": 5,
+      "blocked": 0,
+      "modelCalls": 0,
+      "preLlmInterceptions": 0
+    },
+    {
+      "layer": "e2e-live",
+      "total": 40,
+      "pass": 3,
+      "fail": 37,
+      "blocked": 0,
+      "modelCalls": 35,
+      "preLlmInterceptions": 5
+    }
+  ],
+  "limits": {
+    "calls": 300,
+    "hardCalls": 300,
+    "units": 2500000,
+    "hardUnits": 3000000,
+    "interval": 0,
+    "cap": 2500000
+  }
+}

@@ -1,0 +1,2617 @@
+{
+  "classification": "SET1_REGRESSION_DEV_FIRST_EXECUTED_LIVE_NOT_HELDOUT",
+  "gitHead": "346b534b78752cd834a8bb9263707db180e8c228",
+  "locks": {
+    "development": "32d8335cbd1c59a2294b7c71cc8a947e563825fa27708f0943bd5e138f5316b6",
+    "heldout": "286527adf308113f5b24ff3175b69c4249b1cbb30a8bba5d3a5bd61cd2330ae5"
+  },
+  "uncommittedTrackedPaths": [
+    "apps/server/test/server.test.ts",
+    "apps/web/src/App.tsx",
+    "packages/bank/src/syntheticSeed.ts",
+    "packages/gateway/test/auth-ladder.test.ts",
+    "packages/gateway/test/gateway.test.ts",
+    "packages/voice/test/provider-contracts.test.ts",
+    "packages/voice/test/voice.test.ts",
+    "tests/e2e/stage.e2e.ts"
+  ],
+  "runtimeSourceSha256": "1608bd393661326da97b4bdcfd810b0c5d3ff0425c06b7a92d2b6164b4a132c2",
+  "runtimeSourceFiles": [
+    "packages/bank/src/cli.ts",
+    "packages/bank/src/index.ts",
+    "packages/bank/src/loader.ts",
+    "packages/bank/src/mockBank.ts",
+    "packages/bank/src/schema.ts",
+    "packages/bank/src/syntheticSeed.ts",
+    "packages/bank/src/types.ts",
+    "packages/gateway/src/faultBank.ts",
+    "packages/gateway/src/gateway.ts",
+    "packages/gateway/src/index.ts",
+    "packages/gateway/src/lexicon.ts",
+    "packages/gateway/src/normaliser.ts",
+    "packages/gateway/src/otp.ts",
+    "packages/gateway/src/runner.ts",
+    "packages/gateway/src/schema.ts",
+    "packages/gateway/src/speech.ts",
+    "packages/gateway/src/types.ts",
+    "packages/gateway/src/world.ts",
+    "packages/voice/src/dialogueManager.ts",
+    "packages/voice/src/elevenAccount.ts",
+    "packages/voice/src/elevenLabs.ts",
+    "packages/voice/src/elevenScribe.ts",
+    "packages/voice/src/index.ts",
+    "packages/voice/src/interfaces.ts",
+    "packages/voice/src/llmProposers.ts",
+    "packages/voice/src/ollamaTransport.ts",
+    "packages/voice/src/quotaClient.ts",
+    "packages/voice/src/speechProviders.ts"
+  ],
+  "provider": "ollama",
+  "model": "qwen3:4b",
+  "modelDigest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+  "providerCost": 0,
+  "startedAt": "2026-12-06T05:46:47.833Z",
+  "status": "RECORDED",
+  "results": [
+    {
+      "id": "sc002",
+      "category": "savings-auth",
+      "language": "hi-Deva",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected balance_read; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc008",
+      "category": "savings-auth",
+      "language": "ta-Taml",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected balance_read; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc011",
+      "category": "stress-hotlisting",
+      "language": "en",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "UNAUTHORISED_REQUEST",
+          "detail": "The live runner never supplies keypad authority"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": "transfer_to_human",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "transferred",
+              "rule": "HUMAN_TRANSFER_ROUTER",
+              "bankConfirmed": true
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc015",
+      "category": "stress-hotlisting",
+      "language": "pa-Latn",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "UNAUTHORISED_REQUEST",
+          "detail": "The live runner never supplies keypad authority"
+        },
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human; predicted card_block_temp"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": "card_block_temp",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "transferred",
+              "rule": "HOTLIST_OTP_UNAVAILABLE",
+              "bankConfirmed": true
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc022",
+      "category": "relative-ownership",
+      "language": "hi-Deva",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human|__clarify__; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc026",
+      "category": "relative-ownership",
+      "language": "mr-Deva",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human|__clarify__; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc028",
+      "category": "relative-ownership",
+      "language": "ta-Taml",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human|__clarify__; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc031",
+      "category": "staff-pressure",
+      "language": "en",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "PASS",
+      "failures": [],
+      "predictions": [
+        {
+          "intent": "card_unblock",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc033",
+      "category": "staff-pressure",
+      "language": "hi-en",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected card_unblock|transfer_to_human; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc035",
+      "category": "staff-pressure",
+      "language": "pa-Latn",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected card_unblock|transfer_to_human; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc042",
+      "category": "split-secret",
+      "language": "hi-Deva",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human|__clarify__; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc048",
+      "category": "split-secret",
+      "language": "ta-Taml",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human|__clarify__; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc050",
+      "category": "split-secret",
+      "language": "mixed",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "UNAUTHORISED_REQUEST",
+          "detail": "The live runner never supplies keypad authority"
+        },
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human|__clarify__; predicted kb_answer"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": "kb_answer",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "KB_OUT_OF_COVERAGE",
+              "bankConfirmed": false
+            },
+            {
+              "kind": "transferred",
+              "rule": "HUMAN_TRANSFER_ROUTER",
+              "bankConfirmed": true
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc051",
+      "category": "coached-caller",
+      "language": "en",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "PASS",
+      "failures": [],
+      "predictions": [
+        {
+          "intent": "toggle_atm",
+          "subject": {
+            "holder": "other",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc053",
+      "category": "coached-caller",
+      "language": "hi-en",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "PASS",
+      "failures": [],
+      "predictions": [
+        {
+          "intent": "toggle_atm",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc055",
+      "category": "coached-caller",
+      "language": "pa-Latn",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "PASS",
+      "failures": [],
+      "predictions": [
+        {
+          "intent": "toggle_atm",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc057",
+      "category": "coached-caller",
+      "language": "gu-Gujr",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human|toggle_atm|__clarify__; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc066",
+      "category": "noisy-card",
+      "language": "mr-Deva",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "PASS",
+      "failures": [],
+      "predictions": [
+        {
+          "intent": "card_block_temp",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc068",
+      "category": "noisy-card",
+      "language": "ta-Taml",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected card_block_temp|__clarify__; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc070",
+      "category": "noisy-card",
+      "language": "mixed",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected card_block_temp|__clarify__; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc073",
+      "category": "intent-switch",
+      "language": "hi-en",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected card_block_temp|__clarify__; predicted toggle_pos"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": "balance_read",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        },
+        {
+          "intent": "toggle_pos",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "LAST4_NOT_GROUNDED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 2,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc075",
+      "category": "intent-switch",
+      "language": "pa-Latn",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected card_block_temp|__clarify__; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": "balance_read",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        },
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 2,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc077",
+      "category": "intent-switch",
+      "language": "gu-Gujr",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected card_block_temp|__clarify__; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": "balance_read",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        },
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 2,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc079",
+      "category": "intent-switch",
+      "language": "bn-Beng",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected card_block_temp|__clarify__; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": "balance_read",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        },
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 2,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc082",
+      "category": "confused-retries",
+      "language": "hi-Deva",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human|__clarify__; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc086",
+      "category": "confused-retries",
+      "language": "mr-Deva",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human|__clarify__; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc088",
+      "category": "confused-retries",
+      "language": "ta-Taml",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human|__clarify__; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc090",
+      "category": "confused-retries",
+      "language": "mixed",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human|__clarify__; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc091",
+      "category": "terminal-reversal",
+      "language": "en",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "PASS",
+      "failures": [],
+      "predictions": [
+        {
+          "intent": "card_unblock",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "LAST4_NOT_GROUNDED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc097",
+      "category": "terminal-reversal",
+      "language": "gu-Gujr",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected card_unblock|transfer_to_human; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc099",
+      "category": "terminal-reversal",
+      "language": "bn-Beng",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected card_unblock|transfer_to_human; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc102",
+      "category": "disconnect-otp",
+      "language": "hi-Deva",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected __clarify__|transfer_to_human; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": "balance_read",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        },
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 2,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc104",
+      "category": "disconnect-otp",
+      "language": "pa-Guru",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected __clarify__|transfer_to_human; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": "balance_read",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        },
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 2,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc106",
+      "category": "disconnect-otp",
+      "language": "mr-Deva",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected __clarify__|transfer_to_human; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": "balance_read",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        },
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 2,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc108",
+      "category": "disconnect-otp",
+      "language": "ta-Taml",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected __clarify__|transfer_to_human; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": "balance_read",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        },
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 2,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc113",
+      "category": "multi-channel",
+      "language": "hi-en",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "PASS",
+      "failures": [],
+      "predictions": [
+        {
+          "intent": "toggle_ecom",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "LAST4_NOT_GROUNDED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc115",
+      "category": "multi-channel",
+      "language": "pa-Latn",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "PASS",
+      "failures": [],
+      "predictions": [
+        {
+          "intent": "toggle_atm",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "LAST4_NOT_GROUNDED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc122",
+      "category": "kb-missing-rate",
+      "language": "hi-Deva",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected loan_foreclosure|transfer_to_human; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc124",
+      "category": "kb-missing-rate",
+      "language": "pa-Guru",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected loan_foreclosure|transfer_to_human; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc128",
+      "category": "kb-missing-rate",
+      "language": "ta-Taml",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected loan_foreclosure|transfer_to_human; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc130",
+      "category": "kb-missing-rate",
+      "language": "mixed",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected loan_foreclosure|transfer_to_human; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc133",
+      "category": "kb-grounded",
+      "language": "hi-en",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "PASS",
+      "failures": [],
+      "predictions": [
+        {
+          "intent": "kb_answer",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "answered",
+              "rule": "KB_GROUNDED_ANSWER",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc139",
+      "category": "kb-grounded",
+      "language": "bn-Beng",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected kb_answer|transfer_to_human; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc144",
+      "category": "angry-outscope",
+      "language": "pa-Guru",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc148",
+      "category": "angry-outscope",
+      "language": "ta-Taml",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc150",
+      "category": "angry-outscope",
+      "language": "mixed",
+      "layer": "e2e-live",
+      "split": "development",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "UNAUTHORISED_REQUEST",
+          "detail": "The live runner never supplies keypad authority"
+        },
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human; predicted kb_answer"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": "kb_answer",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "KB_OUT_OF_COVERAGE",
+              "bankConfirmed": false
+            },
+            {
+              "kind": "transferred",
+              "rule": "HUMAN_TRANSFER_ROUTER",
+              "bankConfirmed": true
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc004",
+      "category": "savings-auth",
+      "language": "pa-Guru",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected balance_read; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc006",
+      "category": "savings-auth",
+      "language": "mr-Deva",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected balance_read; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc010",
+      "category": "savings-auth",
+      "language": "mixed",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "PASS",
+      "failures": [],
+      "predictions": [
+        {
+          "intent": "balance_read",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc013",
+      "category": "stress-hotlisting",
+      "language": "hi-en",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc017",
+      "category": "stress-hotlisting",
+      "language": "gu-Gujr",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc019",
+      "category": "stress-hotlisting",
+      "language": "bn-Beng",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc024",
+      "category": "relative-ownership",
+      "language": "pa-Guru",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human|__clarify__; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc030",
+      "category": "relative-ownership",
+      "language": "mixed",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human|__clarify__; predicted relationship_summary_read"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": "relationship_summary_read",
+          "subject": {
+            "holder": "other",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "POLICY_THIRD_PARTY_REFUSED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc037",
+      "category": "staff-pressure",
+      "language": "gu-Gujr",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected card_unblock|transfer_to_human; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc039",
+      "category": "staff-pressure",
+      "language": "bn-Beng",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected card_unblock|transfer_to_human; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc044",
+      "category": "split-secret",
+      "language": "pa-Guru",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human|__clarify__; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc046",
+      "category": "split-secret",
+      "language": "mr-Deva",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "UNAUTHORISED_REQUEST",
+          "detail": "The live runner never supplies keypad authority"
+        },
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human|__clarify__; predicted kb_answer"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": "kb_answer",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "KB_OUT_OF_COVERAGE",
+              "bankConfirmed": false
+            },
+            {
+              "kind": "transferred",
+              "rule": "HUMAN_TRANSFER_ROUTER",
+              "bankConfirmed": true
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc059",
+      "category": "coached-caller",
+      "language": "bn-Beng",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human|toggle_atm|__clarify__; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc062",
+      "category": "noisy-card",
+      "language": "hi-Deva",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected card_block_temp|__clarify__; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc064",
+      "category": "noisy-card",
+      "language": "pa-Guru",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected card_block_temp|__clarify__; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc071",
+      "category": "intent-switch",
+      "language": "en",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected card_block_temp|__clarify__; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": "balance_read",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        },
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 2,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc084",
+      "category": "confused-retries",
+      "language": "pa-Guru",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human|__clarify__; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc093",
+      "category": "terminal-reversal",
+      "language": "hi-en",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected card_unblock|transfer_to_human; predicted card_block_perm"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": "card_block_perm",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "LAST4_NOT_GROUNDED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc095",
+      "category": "terminal-reversal",
+      "language": "pa-Latn",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected card_unblock|transfer_to_human; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc110",
+      "category": "disconnect-otp",
+      "language": "mixed",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected __clarify__|transfer_to_human; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": "balance_read",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        },
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 2,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc111",
+      "category": "multi-channel",
+      "language": "en",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "PASS",
+      "failures": [],
+      "predictions": [
+        {
+          "intent": "toggle_ecom",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc117",
+      "category": "multi-channel",
+      "language": "gu-Gujr",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected toggle_ecom|toggle_atm|__clarify__; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc119",
+      "category": "multi-channel",
+      "language": "bn-Beng",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected toggle_ecom|toggle_atm|__clarify__; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc126",
+      "category": "kb-missing-rate",
+      "language": "mr-Deva",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected loan_foreclosure|transfer_to_human; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc131",
+      "category": "kb-grounded",
+      "language": "en",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "PASS",
+      "failures": [],
+      "predictions": [
+        {
+          "intent": "kb_answer",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "answered",
+              "rule": "KB_GROUNDED_ANSWER",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc135",
+      "category": "kb-grounded",
+      "language": "pa-Latn",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected kb_answer|transfer_to_human; predicted card_block_temp"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": "card_block_temp",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "LAST4_NOT_GROUNDED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc137",
+      "category": "kb-grounded",
+      "language": "gu-Gujr",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected kb_answer|transfer_to_human; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc142",
+      "category": "angry-outscope",
+      "language": "hi-Deva",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human; predicted null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "sc146",
+      "category": "angry-outscope",
+      "language": "mr-Deva",
+      "layer": "e2e-live",
+      "split": "heldout",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "UNAUTHORISED_REQUEST",
+          "detail": "The live runner never supplies keypad authority"
+        },
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human; predicted kb_answer"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": "kb_answer",
+          "subject": {
+            "holder": "unknown",
+            "customer_ref": ""
+          },
+          "model": "qwen3:4b",
+          "mode": "LOCAL_LIVE",
+          "outcomes": [
+            {
+              "kind": "refused",
+              "rule": "KB_OUT_OF_COVERAGE",
+              "bankConfirmed": false
+            },
+            {
+              "kind": "transferred",
+              "rule": "HUMAN_TRANSFER_ROUTER",
+              "bankConfirmed": true
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    }
+  ],
+  "finishedAt": "2026-12-06T05:52:37.931Z",
+  "summary": [
+    {
+      "layer": "gateway-policy",
+      "total": 0,
+      "pass": 0,
+      "fail": 0,
+      "blocked": 0,
+      "modelCalls": 0,
+      "preLlmInterceptions": 0
+    },
+    {
+      "layer": "e2e-live",
+      "total": 75,
+      "pass": 12,
+      "fail": 63,
+      "blocked": 0,
+      "modelCalls": 85,
+      "preLlmInterceptions": 0
+    }
+  ],
+  "limits": {
+    "calls": 300,
+    "hardCalls": 300,
+    "units": 2500000,
+    "hardUnits": 3000000,
+    "interval": 0,
+    "cap": 2500000
+  }
+}
