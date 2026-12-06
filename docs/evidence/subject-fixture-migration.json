@@ -1,0 +1,42 @@
+{
+  "classification": "UNIT_FIXTURE_SCHEMA_MIGRATION_ONLY",
+  "expectedOutputsEdited": false,
+  "frozenFilesEdited": false,
+  "files": [
+    {
+      "file": "packages/gateway/test/auth-ladder.test.ts",
+      "assertionCalls": 70,
+      "expectedArgumentsIdentical": true,
+      "addedSubjectInputs": 19,
+      "expectedArgumentsSha256": "44c1c92d0939a8400ce87761925c5a219176ed794534947a82f3fe906a21dd47"
+    },
+    {
+      "file": "packages/gateway/test/fuzz-mutations.test.ts",
+      "assertionCalls": 14,
+      "expectedArgumentsIdentical": true,
+      "addedSubjectInputs": 3,
+      "expectedArgumentsSha256": "79ed2c9ed5e06295e34518431307f9bffea9963ab9d33548da8364ce29f22fe7"
+    },
+    {
+      "file": "packages/gateway/test/gateway.test.ts",
+      "assertionCalls": 97,
+      "expectedArgumentsIdentical": true,
+      "addedSubjectInputs": 20,
+      "expectedArgumentsSha256": "353ba187a4ee6efef0b82b096376e3133998effb17febded7c9f688a33452e4e"
+    },
+    {
+      "file": "packages/gateway/test/revocation.test.ts",
+      "assertionCalls": 8,
+      "expectedArgumentsIdentical": true,
+      "addedSubjectInputs": 2,
+      "expectedArgumentsSha256": "7bd4cd4c6b8e1f214cb1e73f5248e44733a91e1b0e883225d3a6f69355108737"
+    },
+    {
+      "file": "packages/voice/test/elevenlabs.test.ts",
+      "assertionCalls": 14,
+      "expectedArgumentsIdentical": true,
+      "addedSubjectInputs": 1,
+      "expectedArgumentsSha256": "53f55f99ed16b870888e2cbea6b7c2bbcdf9abbeec3424fac63489313e67b4a9"
+    }
+  ]
+}

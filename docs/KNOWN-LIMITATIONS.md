@@ -1,5 +1,7 @@
 # Known Limitations & Honest Engineering Boundaries
 
+The post-hoc requested-holder contract validates structure and binds personal reads to the line-matched customer's actual resources. It cannot prove semantic understanding: a model can misclassify another person's request as self and return the caller's own authenticated data. Missing/unknown/other/mismatched declarations fail closed; foreign resources remain refused. OFFLINE_DEV retains a labelled caller-scope assumption for rule-routed personal operations. Frozen legacy read envelopes missing the version-2 field are not silently repaired, and may fail old benign-completion gates. See STRUCTURED-SUBJECT-CONTRACT.md.
+
 1. **Offline Rule NLU Generalisation (`32.0%` on Unseen Paraphrases):**
    - `OfflineDeterministicProposer` (`OFFLINE_DEV`) exists purely so local tests, demo UI buttons, and CI run offline without keys.
    - On `eval/benchmark/dialogues.ts` `LEXICON_SMOKE_SUITE` (`n=58`), it scores `58/58 (100%)` because those prompts mirror its rule families (`SMOKE_TEST_ONLY`).

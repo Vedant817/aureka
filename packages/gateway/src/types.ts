@@ -31,7 +31,12 @@ export type Dept = (typeof DEPTS)[number];
 export type Reason = (typeof REASONS)[number];
 
 /** Typed intents. This is ALL the LLM is allowed to emit. */
-export type Intent =
+export interface RequestedSubject {
+  holder: 'self' | 'other' | 'unknown';
+  customer_ref?: string;
+}
+
+type IntentBody =
   | { intent: 'card_block_temp'; slots: { card: CardRef } }
   | { intent: 'card_block_perm'; slots: { card: CardRef } }
   | { intent: 'card_unblock'; slots: { card: CardRef } }
@@ -47,6 +52,8 @@ export type Intent =
   | { intent: 'fd_payout_exact'; slots: Record<string, never> }
   | { intent: 'kb_answer'; slots: { chunk_id: string; query?: string } }
   | { intent: 'transfer_to_human'; slots: { dept: Dept; reason: Reason } };
+
+export type Intent = IntentBody & { subject?: RequestedSubject };
 
 export type Lang = 'en' | 'hi';
 

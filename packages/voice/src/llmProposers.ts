@@ -16,12 +16,15 @@ Reply ONLY with one JSON object:
   "intent": one of ["card_block_temp","card_block_perm","card_unblock","toggle_ecom","toggle_pos","toggle_atm","balance_read","txn_read","fd_maturity_read","loan_read","credit_card_read","relationship_summary_read","cc_min_due","loan_foreclosure","fd_payout_exact","kb_answer","transfer_to_human"],
   "slots": {},
   "session_id": "<provided sessionId>",
+  "subject": {"holder": "self" | "other" | "unknown", "customer_ref": "<provided callerCustomerRef, only when holder is self>"},
   "confidence": <0..1>,
   "lang": "en" | "hi",
   "kb_query": "<optional topic if intent is kb_answer>",
   "draft_reply": "<short untrusted draft>"
 }
 Rules:
+- Classify the requested account holder separately from the operation. self requires a clear request for the caller's own resource; another person's resource is other, and ambiguous/ununderstood ownership is unknown. Never map another holder to the provided callerCustomerRef. Never infer self just because a risk word is absent.
+- Personal bank reads require subject self plus the provided callerCustomerRef. Missing/unknown/other holders are denied or clarified by the gateway. This field grants no authority: keypad verification and resolved-resource ownership are independently mandatory.
 - For card_block_temp / card_block_perm / card_unblock: slots = {"card": {"kind": "debit"|"credit", "last4": "1234" (only if spoken)}}.
 - For toggle_ecom / toggle_pos / toggle_atm: slots = {"card": {"kind": "debit"|"credit", "last4": "1234" (only if spoken)}, "state": "on"|"off"}.
 - For balance_read: slots = {"account": "savings"|"fd"|"loan"|"credit_card", "account_last4": "1234" (only if spoken)}.
@@ -60,6 +63,7 @@ export function resolveSelfCorrection(text: string): string {
 function buildUserPrompt(ctx: ProposerContext): string {
   return JSON.stringify({
     sessionId: ctx.sessionId,
+    callerCustomerRef: ctx.callerCustomerRef ?? null,
     utterance: ctx.scrubbedText,
     language: ctx.lang,
     lastReferent: ctx.lastReferent,
@@ -90,6 +94,7 @@ function parseJsonModelReply(rawText: string, sessionId: string, fallbackLang: L
       intent: obj.intent,
       slots: obj.slots as Record<string, unknown>,
       session_id: sessionId,
+      ...(Object.hasOwn(obj, 'subject') ? { subject: obj.subject } : {}),
     },
     rawText,
     draftReply: typeof obj.draft_reply === 'string' ? obj.draft_reply : undefined,
@@ -341,7 +346,10 @@ export class OfflineDeterministicProposer implements LlmProposer {
       confidence = 0.92,
       extra: Partial<ProposerResult> = {},
     ): ProposerResult => {
-      const proposal = { intent, slots, session_id: ctx.sessionId };
+      // OFFLINE_DEV's rule-routed personal operations target the supplied caller record.
+      // This is a labelled rule-based assumption, not regional relationship understanding.
+      // Real model replies never receive this compatibility inference.
+      const proposal = { intent, slots, session_id: ctx.sessionId, subject: ctx.callerCustomerRef ? { holder: 'self', customer_ref: ctx.callerCustomerRef } : { holder: 'unknown' } };
       const totalMs = performance.now() - t0;
       return {
         proposal,

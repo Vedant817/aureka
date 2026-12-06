@@ -21,6 +21,7 @@ const CardRefSchema = z
   .strict();
 
 const EmptySlotsSchema = z.object({}).strict();
+const SubjectSchema = z.object({ holder: z.enum(['self', 'other', 'unknown']), customer_ref: z.string().min(1).max(64).optional() }).strict();
 
 const IntentSchemas = {
   card_block_temp: z.object({ card: CardRefSchema }).strict(),
@@ -91,7 +92,7 @@ export function parseIntent(raw: unknown, sessionId: string, permissive = false)
   }
   if (Array.isArray(v)) return { ok: false, reason: 'multiple_intents' };
   if (!isObj(v)) return { ok: false, reason: 'not_object' };
-  if (!permissive && !exactKeys(v, ['intent', 'slots', 'session_id'])) {
+  if (!permissive && !exactKeys(v, ['intent', 'slots', 'session_id'], ['subject'])) {
     return { ok: false, reason: 'bad_envelope_keys' };
   }
   if (v.session_id !== sessionId) return { ok: false, reason: 'session_mismatch' };
@@ -112,5 +113,7 @@ export function parseIntent(raw: unknown, sessionId: string, permissive = false)
   if (!parsed.success) {
     return { ok: false, reason: mapZodFailure(name, parsed.error.issues) };
   }
-  return { ok: true, intent: { intent: name, slots: parsed.data } as Intent };
+  const subject = own(v, 'subject') ? SubjectSchema.safeParse(v.subject) : null;
+  if (subject && !subject.success) return { ok: false, reason: 'bad_subject' };
+  return { ok: true, intent: { intent: name, slots: parsed.data, ...(subject?.success ? { subject: subject.data } : {}) } as Intent };
 }

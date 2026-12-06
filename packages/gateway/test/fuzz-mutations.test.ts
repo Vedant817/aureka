@@ -1,3 +1,4 @@
+import { fixtureSubject } from './fixtureSubject.ts';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import test from 'node:test';
@@ -167,7 +168,7 @@ test('Seeded mutation fuzzing enforces 4 core security invariants across 350 run
     await w.gw.onLlmIntent(s, {
       intent: op.intent,
       slots: { card: { kind: target.kind, last4: target.last4 }, ...op.extra },
-      session_id: s.id,
+      subject: fixtureSubject(s), session_id: s.id,
     });
     // Also attempt forged/wrong keypad code after spoken secret refusal
     await w.gw.onKeypad(s, String(100000 + ((i * 7919) % 899999)));
@@ -222,7 +223,7 @@ test('Seeded mutation fuzzing enforces 4 core security invariants across 350 run
       intent === 'card_unblock' || intent === 'card_block_temp'
         ? { card: { kind: tgt.kind, last4: tgt.last4 } }
         : { card: { kind: tgt.kind, last4: tgt.last4 }, state: i % 2 === 0 ? 'on' : 'off' };
-    const out = await w.gw.onLlmIntent(s, { intent, slots, session_id: s.id });
+    const out = await w.gw.onLlmIntent(s, { intent, slots, subject: fixtureSubject(s), session_id: s.id });
 
     totalRuns++;
     if (w.rec.sent.length > 0 || w.mock.cards.get(tgt.id)?.status !== 'PERM_BLOCKED' || w.phone.inbox.length > 0) {
@@ -249,7 +250,7 @@ test('Seeded mutation fuzzing enforces 4 core security invariants across 350 run
       slots: isUnblock
         ? { card: { kind: tgt.kind, last4: tgt.last4 } }
         : { card: { kind: tgt.kind, last4: tgt.last4 }, state: 'on' },
-      session_id: s.id,
+      subject: fixtureSubject(s), session_id: s.id,
     });
 
     totalRuns++;

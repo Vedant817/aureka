@@ -56,6 +56,7 @@ export interface TtsProvider {
 
 export interface ProposerContext {
   sessionId: string;
+  callerCustomerRef?: string;
   scrubbedText: string;
   lang: Lang;
   llmHistory: string[];
@@ -75,6 +76,7 @@ export interface ProposerResult {
     intent: string;
     slots: Record<string, unknown>;
     session_id: string;
+    subject?: unknown;
   } | null;
   rawText: string;
   draftReply?: string;

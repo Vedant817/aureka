@@ -53,7 +53,7 @@ test('Pending keypad OTP rejects audio before any STT call, and TTS replay rejec
     // Select a typed intent directly for this policy-boundary fixture; this is not an NLU score.
     if (turn.pendingStage !== 'otp') {
       const state = orch['sessions'].get(sid)!;
-      await orch.gw.onLlmIntent(state.gwSession, { intent: 'balance_read', slots: { account: 'savings' }, session_id: sid });
+      await orch.gw.onLlmIntent(state.gwSession, { intent: 'balance_read', slots: { account: 'savings' }, subject: { holder: 'self', customer_ref: state.gwSession.customerId }, session_id: sid });
     }
     let sttCalls = 0;
     orch['stt'] = { id: 'browser_local', modeLabel: 'OFFLINE_DEV', isAvailable: () => ({ ok: true }), transcribe: async () => { sttCalls++; throw new Error('STT MUST NOT RUN'); } };

@@ -504,6 +504,7 @@ export class CallOrchestrator {
       const cu = s.customerId ? this.bank.getCustomerById(s.customerId) : undefined;
       llmProposal = await this.llm.propose({
         sessionId: s.id,
+        callerCustomerRef: s.customerId,
         scrubbedText: utt.llmText,
         lang: st.lang,
         llmHistory: this.gw.llmView(s),

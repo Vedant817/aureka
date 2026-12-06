@@ -166,3 +166,13 @@ CodeRabbit found one valid major security issue: a barge-in WebSocket snapshot's
 ### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
 
 144 generated read/action-authority variants cross six script ranges with six replacement-proposal forms and two repetitions, seed 0x4c1d8e27; each has a fresh valid positive read control. Another 24 serialized interruption/keypad-order checks preserve completed read reuse. The generated strings occur in no evaluation/scenario artifact. These checks exercise target/schema/session rejection and abandoned authority, independent of language words. They do not fix relative-reference semantics; structured holder repair is still next. Already-dispatched bank calls cannot be retroactively cancelled; no rollback claim is made.
+
+## Post-hoc repair 2: explicit requested-holder binding for personal reads
+
+CodeRabbit reviewed source, fixture migration and generated tests in two passes: zero findings. Personal reads require strict subject self plus the line-matched reference; missing/unknown/other/mismatched declarations fail closed before OTP and before read-scope reuse. Resource ownership is independently resolved. Rejected subject/schema clears old read scopes. Real model replies are never defaulted to self. Card subject declarations, when supplied, are also bound to the caller; existing protective-card ownership/OTP/terminal checks remain mandatory.
+
+45 unit input envelopes across five test files gained untrusted subject metadata from existing fixture sessions; assertion expected arguments are byte-identical under an AST audit saved in evidence/subject-fixture-migration.json. No frozen file, expected output or caller phrase was edited, and no old eval runner enriches missing metadata. Gateway 26/26, voice 19/19, server 9/9, typecheck/build and the original Edge E2E pass. Old raw benign read cases without the new field may fail; they will be reported, not waived.
+
+### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
+
+144 generated script/read/subject combinations plus 36 cross-customer bindings, seed 0x581c2a97, test denial before and after valid read scopes and successful self-owned controls. The contract is language-agnostic but cannot prove semantic understanding: a false model self classification can still misroute to the caller's own authenticated data. OFFLINE_DEV explicitly retains a caller-scope assumption for rule-routed operations and is not real regional NLU evidence. Neither limitation is hidden behind these policy tests. Set 1 remains regression/dev; a new set 2 will be authored/locked next, before further implementation changes.

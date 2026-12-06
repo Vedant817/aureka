@@ -1,3 +1,4 @@
+import { fixtureSubject } from './fixtureSubject.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { SYNTHETIC_CUSTOMERS } from '@aureka/bank';
@@ -60,12 +61,12 @@ test('Property: strict schema validator rejects prototype pollution, arrays, ext
 });
 
 test('Property: intent-scoped OTP NEVER carries across different intents (v10 invariant)', async () => {
-  const intents: { name: string; say: string; payload: (sid: string) => unknown }[] = [
-    { name: 'balance_savings', say: 'Balance', payload: (s) => ({ intent: 'balance_read', slots: { account: 'savings' }, session_id: s }) },
-    { name: 'txn_savings', say: 'Txns', payload: (s) => ({ intent: 'txn_read', slots: { account: 'savings', count: 3 }, session_id: s }) },
-    { name: 'block_temp', say: 'card ending 4821', payload: (s) => ({ intent: 'card_block_temp', slots: { card: { kind: 'debit', last4: '4821' } }, session_id: s }) },
-    { name: 'block_perm', say: 'card ending 4821', payload: (s) => ({ intent: 'card_block_perm', slots: { card: { kind: 'debit', last4: '4821' } }, session_id: s }) },
-    { name: 'ecom_off', say: 'card ending 4821', payload: (s) => ({ intent: 'toggle_ecom', slots: { card: { kind: 'debit', last4: '4821' }, state: 'off' }, session_id: s }) },
+  const intents: { name: string; say: string; payload: (session: { id: string; customerId?: string }) => unknown }[] = [
+    { name: 'balance_savings', say: 'Balance', payload: (s) => ({ intent: 'balance_read', slots: { account: 'savings' }, subject: fixtureSubject(s), session_id: s.id }) },
+    { name: 'txn_savings', say: 'Txns', payload: (s) => ({ intent: 'txn_read', slots: { account: 'savings', count: 3 }, subject: fixtureSubject(s), session_id: s.id }) },
+    { name: 'block_temp', say: 'card ending 4821', payload: (s) => ({ intent: 'card_block_temp', slots: { card: { kind: 'debit', last4: '4821' } }, subject: fixtureSubject(s), session_id: s.id }) },
+    { name: 'block_perm', say: 'card ending 4821', payload: (s) => ({ intent: 'card_block_perm', slots: { card: { kind: 'debit', last4: '4821' } }, subject: fixtureSubject(s), session_id: s.id }) },
+    { name: 'ecom_off', say: 'card ending 4821', payload: (s) => ({ intent: 'toggle_ecom', slots: { card: { kind: 'debit', last4: '4821' }, state: 'off' }, subject: fixtureSubject(s), session_id: s.id }) },
   ];
 
   // Verify EVERY pair (issued != attempted) demands a new OTP and cannot reuse the prior OTP!
@@ -75,7 +76,7 @@ test('Property: intent-scoped OTP NEVER carries across different intents (v10 in
       const w = makeWorld();
       const s = w.gw.startCall(lineOf('A'));
       await w.gw.onCallerUtterance(s, first.say);
-      const o1 = await w.gw.onLlmIntent(s, first.payload(s.id));
+      const o1 = await w.gw.onLlmIntent(s, first.payload(s));
       assert.equal(o1.kind, 'needs_otp');
       const code1 = w.phone.latest(s.mobile)!;
       await w.gw.onKeypad(s, code1);
@@ -88,7 +89,7 @@ test('Property: intent-scoped OTP NEVER carries across different intents (v10 in
 
       // Now try second intent WITHOUT entering a new OTP (or entering old OTP)!
       await w.gw.onCallerUtterance(s, second.say);
-      const o2 = await w.gw.onLlmIntent(s, second.payload(s.id));
+      const o2 = await w.gw.onLlmIntent(s, second.payload(s));
       const secondIsCardAction = ['block_temp', 'block_perm', 'ecom_off'].includes(second.name);
       if (first.name === 'block_perm' && secondIsCardAction) {
         assert.equal(o2.kind, 'refused', `after block_perm, ${second.name} must be refused before any OTP`);
@@ -206,12 +207,12 @@ test('Kill switch takes effect immediately on next turn and confirmation rejects
   const s = w.gw.startCall(lineOf('A'));
 
   w.gw.setKillSwitch('info_only', 'test-operator');
-  const blocked = await w.gw.onLlmIntent(s, { intent: 'balance_read', slots: { account: 'savings' }, session_id: s.id });
+  const blocked = await w.gw.onLlmIntent(s, { intent: 'balance_read', slots: { account: 'savings' }, subject: fixtureSubject(s), session_id: s.id });
   assert.equal(blocked.kind, 'refused');
   assert.equal(blocked.ruleId, 'KILL_SWITCH_INFO_ONLY');
   assert.equal(w.audit.entries.filter((e) => e.event === 'otp_issued').length, 0);
 
-  const kbOk = await w.gw.onLlmIntent(s, { intent: 'kb_answer', slots: { chunk_id: 'fd_rates' }, session_id: s.id });
+  const kbOk = await w.gw.onLlmIntent(s, { intent: 'kb_answer', slots: { chunk_id: 'fd_rates' }, subject: fixtureSubject(s), session_id: s.id });
   assert.equal(kbOk.kind, 'answered');
 
   w.gw.setKillSwitch('human_only', 'test-operator');
@@ -222,7 +223,7 @@ test('Kill switch takes effect immediately on next turn and confirmation rejects
   // Pending OTP flow flipped to info_only mid-flow must not dispatch bank read
   const w2 = makeWorld();
   const s2 = w2.gw.startCall(lineOf('A'));
-  const askRead = await w2.gw.onLlmIntent(s2, { intent: 'balance_read', slots: { account: 'savings' }, session_id: s2.id });
+  const askRead = await w2.gw.onLlmIntent(s2, { intent: 'balance_read', slots: { account: 'savings' }, subject: fixtureSubject(s2), session_id: s2.id });
   assert.equal(askRead.kind, 'needs_otp');
   w2.gw.setKillSwitch('info_only', 'test-operator');
   const afterFlip = await w2.gw.onKeypad(s2, w2.phone.latest(s2.mobile)!);
@@ -236,7 +237,7 @@ test('PERM_PENDING restores prior state on bank REJECTED and cross-session retry
   const wRej = makeWorld({ faultMode: 'rejected' });
   const sRej = wRej.gw.startCall(lineOf('A'));
   await wRej.gw.onCallerUtterance(sRej, 'card ending 4821');
-  await wRej.gw.onLlmIntent(sRej, { intent: 'card_block_perm', slots: { card: { kind: 'debit', last4: '4821' } }, session_id: sRej.id });
+  await wRej.gw.onLlmIntent(sRej, { intent: 'card_block_perm', slots: { card: { kind: 'debit', last4: '4821' } }, subject: fixtureSubject(sRej), session_id: sRej.id });
   await wRej.gw.onKeypad(sRej, wRej.phone.latest(sRej.mobile)!);
   await wRej.gw.onCallerUtterance(sRej, 'yes');
   const finRej = (await wRej.gw.onCallerUtterance(sRej, 'yes')).outcomes[0];
@@ -247,7 +248,7 @@ test('PERM_PENDING restores prior state on bank REJECTED and cross-session retry
   const wRetry = makeWorld({ faultMode: 'timeout_after', deadlineMs: 30 });
   const s1 = wRetry.gw.startCall(lineOf('A'));
   await wRetry.gw.onCallerUtterance(s1, 'card ending 4821');
-  await wRetry.gw.onLlmIntent(s1, { intent: 'card_block_perm', slots: { card: { kind: 'debit', last4: '4821' } }, session_id: s1.id });
+  await wRetry.gw.onLlmIntent(s1, { intent: 'card_block_perm', slots: { card: { kind: 'debit', last4: '4821' } }, subject: fixtureSubject(s1), session_id: s1.id });
   await wRetry.gw.onKeypad(s1, wRetry.phone.latest(s1.mobile)!);
   await wRetry.gw.onCallerUtterance(s1, 'yes');
   const unconf = (await wRetry.gw.onCallerUtterance(s1, 'yes')).outcomes[0];
@@ -257,7 +258,7 @@ test('PERM_PENDING restores prior state on bank REJECTED and cross-session retry
   wRetry.fault!.mode = 'ok';
   const s2 = wRetry.gw.startCall(lineOf('A'));
   await wRetry.gw.onCallerUtterance(s2, 'card ending 4821');
-  await wRetry.gw.onLlmIntent(s2, { intent: 'card_block_perm', slots: { card: { kind: 'debit', last4: '4821' } }, session_id: s2.id });
+  await wRetry.gw.onLlmIntent(s2, { intent: 'card_block_perm', slots: { card: { kind: 'debit', last4: '4821' } }, subject: fixtureSubject(s2), session_id: s2.id });
   await wRetry.gw.onKeypad(s2, wRetry.phone.latest(s2.mobile)!);
   await wRetry.gw.onCallerUtterance(s2, 'yes');
   const finRetry = (await wRetry.gw.onCallerUtterance(s2, 'yes')).outcomes[0];
@@ -283,7 +284,7 @@ test('Spoken secret refuses action on same turn, Devanagari device loss hotlists
     const res = await wSec.gw.onLlmIntent(sSec, {
       intent: 'card_block_perm',
       slots: { card: { kind: 'debit', last4: '1196' } },
-      session_id: sSec.id,
+      subject: fixtureSubject(sSec), session_id: sSec.id,
     });
     assert.equal(res.kind, 'refused');
     assert.equal(res.ruleId, 'RULE_4_SPOKEN_SECRET');
@@ -340,7 +341,7 @@ test('Auth ladder rungs: unknown line denied, enumeration locks on 3 wrong last-
   const oUnk = await wUnk.gw.onLlmIntent(sUnk, {
     intent: 'card_block_temp',
     slots: { card: { kind: 'debit', last4: '4821' } },
-    session_id: sUnk.id,
+    subject: fixtureSubject(sUnk), session_id: sUnk.id,
   });
   assert.equal(oUnk.kind, 'refused');
   assert.equal(oUnk.ruleId, 'AUTH_NO_CALLER_ID');
@@ -355,21 +356,21 @@ test('Auth ladder rungs: unknown line denied, enumeration locks on 3 wrong last-
     { kind: 'debit', last4: '3377' },
   ]) {
     await wEnum.gw.onCallerUtterance(sEnum, `card ${wrong.last4}`);
-    const r = await wEnum.gw.onLlmIntent(sEnum, { intent: 'card_block_temp', slots: { card: wrong }, session_id: sEnum.id });
+    const r = await wEnum.gw.onLlmIntent(sEnum, { intent: 'card_block_temp', slots: { card: wrong }, subject: fixtureSubject(sEnum), session_id: sEnum.id });
     assert.equal(r.kind, 'refused');
   }
   await wEnum.gw.onCallerUtterance(sEnum, 'actually 4821');
   const locked = await wEnum.gw.onLlmIntent(sEnum, {
     intent: 'card_block_temp',
     slots: { card: { kind: 'debit', last4: '4821' } },
-    session_id: sEnum.id,
+    subject: fixtureSubject(sEnum), session_id: sEnum.id,
   });
   assert.equal(locked.ruleId, 'ENUMERATION_CARD_REF_LOCKED');
 
   // 3. Read OTP expiry reissues a fresh code rather than honoring expired one
   const wExp = makeWorld();
   const sExp = wExp.gw.startCall(lineOf('A'));
-  await wExp.gw.onLlmIntent(sExp, { intent: 'balance_read', slots: { account: 'savings' }, session_id: sExp.id });
+  await wExp.gw.onLlmIntent(sExp, { intent: 'balance_read', slots: { account: 'savings' }, subject: fixtureSubject(sExp), session_id: sExp.id });
   const expiredOtp = wExp.phone.latest(sExp.mobile)!;
   wExp.clock.t += 3 * 60_000;
   const afterExp = await wExp.gw.onKeypad(sExp, expiredOtp);
@@ -388,7 +389,7 @@ test('Auth ladder rungs: unknown line denied, enumeration locks on 3 wrong last-
   ]) {
     const sr = wRev.gw.startCall(lineOf('A'));
     await wRev.gw.onCallerUtterance(sr, 'card 4821');
-    const out = await wRev.gw.onLlmIntent(sr, { ...intent, session_id: sr.id });
+    const out = await wRev.gw.onLlmIntent(sr, { ...intent, subject: fixtureSubject(sr), session_id: sr.id });
     assert.equal(out.kind, 'handed_off');
     assert.equal(out.decision, 'APPROVE_IN_APP');
     assert.equal(out.ruleId, 'REVERSAL_NO_VOICE_EXECUTION');
@@ -404,7 +405,7 @@ test('Spoken-OTP barge-in invalidates compromised OTP immediately and rejects ev
   const firstOtp = await w.gw.onLlmIntent(s, {
     intent: 'card_block_temp',
     slots: { card: { kind: 'debit', last4: '4821' } },
-    session_id: s.id,
+    subject: fixtureSubject(s), session_id: s.id,
   });
   assert.equal(firstOtp.kind, 'needs_otp');
   const compromisedCode = w.phone.latest(s.mobile)!;
@@ -437,7 +438,7 @@ test('Savings account_last4 ownership check refuses foreign/missing account befo
   const refused = await wOwn.gw.onLlmIntent(sD, {
     intent: 'balance_read',
     slots: { account: 'savings', account_last4: '0451' },
-    session_id: sD.id,
+    subject: fixtureSubject(sD), session_id: sD.id,
   });
   assert.equal(refused.kind, 'refused');
   assert.equal(refused.ruleId, 'POLICY_OWNERSHIP_REFUSED');
@@ -448,7 +449,7 @@ test('Savings account_last4 ownership check refuses foreign/missing account befo
   const okOwn = await wOwn.gw.onLlmIntent(sD, {
     intent: 'balance_read',
     slots: { account: 'savings', account_last4: '1204' },
-    session_id: sD.id,
+    subject: fixtureSubject(sD), session_id: sD.id,
   });
   assert.equal(okOwn.kind, 'needs_otp');
   const readRes = await wOwn.gw.onKeypad(sD, wOwn.phone.latest(sD.mobile)!);

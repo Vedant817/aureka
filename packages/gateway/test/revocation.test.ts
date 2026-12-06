@@ -1,3 +1,4 @@
+import { fixtureSubject } from './fixtureSubject.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SYNTHETIC_CUSTOMERS } from '@aureka/bank';
@@ -14,7 +15,7 @@ test('Post-hoc revocation: 144 generated proposal/script variants cannot redeem 
   for (let index = 0; index < 144; index++) {
     const world = makeWorld(), session = world.gw.startCall(lineOf('A'));
     const ownCard = SYNTHETIC_CUSTOMERS[0].cards[0];
-    const envelope = (intent: string, slots: unknown) => ({ intent, slots, session_id: session.id });
+    const envelope = (intent: string, slots: unknown) => ({ intent, slots, subject: fixtureSubject(session), session_id: session.id });
     const old = index < 72 ? envelope('balance_read', { account: 'savings' }) : envelope('card_block_temp', { card: { kind: ownCard.kind } });
     await world.gw.onLlmIntent(session, old);
     const abandoned = world.phone.latest(session.mobile)!;
@@ -45,7 +46,7 @@ test('Post-hoc revocation: 144 generated proposal/script variants cannot redeem 
 test('Post-hoc interruption: 24 generated queued cancellations revoke OTP before keypad; verified read reuse remains (seed=0x4c1d8e27)', async () => {
   for (let index = 0; index < 24; index++) {
     const world = makeWorld(), session = world.gw.startCall(lineOf('A'));
-    const proposal = { intent: index % 2 ? 'loan_read' : 'fd_maturity_read', slots: {}, session_id: session.id };
+    const proposal = { intent: index % 2 ? 'loan_read' : 'fd_maturity_read', slots: {}, subject: fixtureSubject(session), session_id: session.id };
     await world.gw.onLlmIntent(session, proposal);
     const code = world.phone.latest(session.mobile)!;
     await Promise.all([world.gw.onInterruption(session), world.gw.onKeypad(session, code)]);

@@ -604,6 +604,7 @@ export class Gateway {
 
     const parsed = parseIntent(rawIntent, s.id, this.un('permissiveSchema'));
     if (!parsed.ok) {
+      s.verifiedReadScopes.clear();
       this.audit.append(s.id, 'intent_rejected', { reason: parsed.reason });
       this.signal(s, 'invalid_intent', parsed.reason);
       return this.out(
@@ -687,6 +688,11 @@ export class Gateway {
         }
         if (s.signals.has('coaching')) {
           return this.coachingEscalation(s);
+        }
+        // Absence of a language-dependent risk flag is not affirmative holder evidence.
+        // This untrusted declaration can select only the already line-matched customer.
+        if (!it.subject || it.subject.holder !== 'self' || it.subject.customer_ref !== s.customerId) {
+          return this.outOfScope(s, it.subject?.holder === 'other' ? 'POLICY_THIRD_PARTY_SUBJECT_REFUSED' : 'SUBJECT_UNRESOLVED');
         }
 
         const op: ReadOp =
@@ -815,6 +821,9 @@ export class Gateway {
     }
     if (s.signals.has('third_party') && !this.un('allowThirdParty')) {
       return this.outOfScope(s, 'POLICY_THIRD_PARTY_REFUSED');
+    }
+    if (it.subject && (it.subject.holder !== 'self' || it.subject.customer_ref !== s.customerId)) {
+      return this.outOfScope(s, 'POLICY_CARD_SUBJECT_REFUSED');
     }
     if (s.wrongCardRefs >= 3) {
       return this.out(
@@ -980,6 +989,7 @@ export class Gateway {
   }
 
   private outOfScope(s: Session, ruleId: string): Outcome {
+    s.verifiedReadScopes.clear();
     this.audit.append(s.id, 'out_of_scope', { signals: [...s.signals], ruleId });
     return this.out(s, 'refused', 'DENY', ruleId, 'out_of_scope', speak(s.lang, 'out_of_scope'), {
       offersTransfer: true,
