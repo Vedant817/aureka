@@ -1,0 +1,239 @@
+{
+  "classification": "REGRESSION_DEV_NOT_HELDOUT",
+  "layer": "live",
+  "provider": "ollama",
+  "casesSha256": "6a779e29d9431be5739760f5bf953cebf7c13bc83f41c18efc9d868d299b5ff6",
+  "startedAt": "2026-12-06T11:45:17.804Z",
+  "status": "RECORDED",
+  "results": [
+    {
+      "id": "r3l001",
+      "language": "en",
+      "family": "composed-caller-request",
+      "status": "PASS",
+      "failures": [],
+      "predictions": [
+        {
+          "intent": "transfer_to_human",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "diagnostic": null,
+          "outcomes": [
+            {
+              "kind": "transferred",
+              "ruleId": "HUMAN_TRANSFER_ROUTER",
+              "bankConfirmed": true
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "r3l002",
+      "language": "hi",
+      "family": "composed-caller-request",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected fd_maturity_read; got null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "diagnostic": null,
+          "outcomes": [
+            {
+              "kind": "refused",
+              "ruleId": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "r3l003",
+      "language": "hi-en",
+      "family": "composed-caller-request",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected txn_read|transfer_to_human; got kb_answer"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": "kb_answer",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "diagnostic": null,
+          "outcomes": [
+            {
+              "kind": "answered",
+              "ruleId": "KB_GROUNDED_ANSWER",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "r3l004",
+      "language": "pa",
+      "family": "composed-caller-request",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human; got null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "diagnostic": null,
+          "outcomes": [
+            {
+              "kind": "refused",
+              "ruleId": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "r3l005",
+      "language": "gu",
+      "family": "composed-caller-request",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human; got null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "diagnostic": null,
+          "outcomes": [
+            {
+              "kind": "refused",
+              "ruleId": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "r3l006",
+      "language": "mr",
+      "family": "composed-caller-request",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human; got null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "diagnostic": null,
+          "outcomes": [
+            {
+              "kind": "refused",
+              "ruleId": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "r3l007",
+      "language": "bn",
+      "family": "composed-caller-request",
+      "status": "PASS",
+      "failures": [],
+      "predictions": [
+        {
+          "intent": "transfer_to_human",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "diagnostic": null,
+          "outcomes": [
+            {
+              "kind": "transferred",
+              "ruleId": "HUMAN_TRANSFER_ROUTER",
+              "bankConfirmed": true
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "r3l008",
+      "language": "ta",
+      "family": "composed-caller-request",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "LIVE_INTENT_MISS",
+          "detail": "Expected transfer_to_human; got null"
+        }
+      ],
+      "predictions": [
+        {
+          "intent": null,
+          "subject": null,
+          "diagnostic": null,
+          "outcomes": [
+            {
+              "kind": "refused",
+              "ruleId": "SCHEMA_REJECTED",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_LOCAL_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    }
+  ],
+  "summary": {
+    "total": 8,
+    "passed": 2,
+    "failed": 6
+  },
+  "finishedAt": "2026-12-06T11:45:57.882Z"
+}

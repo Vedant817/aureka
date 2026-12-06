@@ -1353,14 +1353,15 @@ export class Gateway {
           this.cards.set(a.cardId, cur);
         }
       }
-      return this.out(
+      return this.transferAfterBankFailure(
         s,
+        'cards_disputes',
         'failed',
-        'DENY',
+        'TRANSFER',
         'BANK_REJECTED',
         'bank_rejected:' + r.v.code,
         speak(s.lang, 'rejected'),
-        { ...base, offersTransfer: true },
+        base,
       );
     }
 
@@ -1378,10 +1379,16 @@ export class Gateway {
     }
     s.possiblePartial.push(a.key);
     this.audit.append(s.id, 'bank_unconfirmed', { idem: idemKey, why, op: a.op, card: a.cardId });
-    return this.out(s, 'unconfirmed', 'TRANSFER', 'BANK_UNCONFIRMED_HONEST', why, speak(s.lang, 'unconfirmed'), {
-      ...base,
-      offersTransfer: true,
-    });
+    return this.transferAfterBankFailure(
+      s,
+      this.isBlockOp(a.op) ? 'cards_hotlisting' : 'cards_disputes',
+      'unconfirmed',
+      'TRANSFER',
+      'BANK_UNCONFIRMED_HONEST',
+      why,
+      speak(s.lang, 'unconfirmed'),
+      base,
+    );
   }
 
   private confirmed(s: Session, a: Action, ref: string, idemKey: string): Outcome {
@@ -1593,10 +1600,40 @@ export class Gateway {
 
     const why = r.t === 'ok' ? (isObj(v) && v.status === 'REJECTED' ? 'bank_rejected' : 'unvalidated_response') : r.t;
     this.audit.append(s.id, 'bank_unconfirmed', { idem: idemKey, why, op });
-    return this.out(s, 'unconfirmed', 'TRANSFER', 'BANK_READ_UNCONFIRMED', 'read_' + why, speak(s.lang, 'read_failed'), {
-      op,
-      idemKey,
+    return this.transferAfterBankFailure(
+      s,
+      this.handoffDeptForRead(op, account),
+      'unconfirmed',
+      'TRANSFER',
+      'BANK_READ_UNCONFIRMED',
+      'read_' + why,
+      speak(s.lang, 'read_failed'),
+      { op, idemKey },
+    );
+  }
+
+  private handoffDeptForRead(op: ReadOp, account: string): Dept {
+    if (op === 'read_loan' || account === 'loan') return 'loans';
+    if (op === 'read_credit_card' || account === 'credit_card') return 'cards_disputes';
+    return 'deposits';
+  }
+
+  private async transferAfterBankFailure(
+    s: Session,
+    dept: Dept,
+    kind: 'unconfirmed' | 'failed',
+    decision: Outcome['decision'],
+    ruleId: string,
+    reason: string,
+    speakText: string,
+    extra: Partial<Outcome> = {},
+  ): Promise<Outcome> {
+    const transfer = await this.doTransfer(s, dept, 'unconfirmed_action', { ruleId });
+    return this.out(s, kind, decision, ruleId, reason, speakText, {
+      ...extra,
       offersTransfer: true,
+      transferDept: transfer.transferDept,
+      transferTicket: transfer.transferTicket,
     });
   }
 

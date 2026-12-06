@@ -79,8 +79,8 @@ export class StructuredCloudLlmProposer implements LlmProposer{
   isAvailable(){return this.key.trim()?{ok:true}:{ok:false,missingKey:this.id==='groq'?'GROQ_API_KEY':'NVIDIA_KEY'};}
   async propose(ctx:ProposerContext):Promise<ProposerResult>{
     if(!this.key.trim())throw new ProviderMissingKeyError(this.id,this.id==='groq'?'GROQ_API_KEY':'NVIDIA_KEY');
-    const body=JSON.stringify({model:this.model,temperature:0,reasoning_effort:'low',...(this.id==='groq'?{max_completion_tokens:1024,response_format:{type:'json_schema',json_schema:{name:'aureka_intent_v2',strict:true,schema:MODEL_REPLY_SCHEMA}}}:{max_tokens:1024,stream:false,response_format:{type:'json_object'}}),
-      messages:[{role:'system',content:this.id==='groq'?PROMPT:PROMPT+'\nRequired JSON schema: '+JSON.stringify(MODEL_REPLY_SCHEMA)},{role:'user',content:JSON.stringify({utterance:ctx.scrubbedText,callerCustomerRef:ctx.callerCustomerRef??null,language:ctx.lang,lastReferent:ctx.lastReferent,pendingClarification:ctx.pendingClarification??null,recentHistory:ctx.llmHistory.slice(-6)})}]});
+    const body=JSON.stringify({model:this.model,temperature:0,reasoning_effort:'low',response_format:{type:'json_object'},...(this.id==='groq'?{max_completion_tokens:1024}:{max_tokens:1024,stream:false}),
+      messages:[{role:'system',content:PROMPT+'\nRequired JSON schema: '+JSON.stringify(MODEL_REPLY_SCHEMA)},{role:'user',content:JSON.stringify({utterance:ctx.scrubbedText,callerCustomerRef:ctx.callerCustomerRef??null,language:ctx.lang,lastReferent:ctx.lastReferent,pendingClarification:ctx.pendingClarification??null,recentHistory:ctx.llmHistory.slice(-6)})}]});
     const units=Buffer.byteLength(body)+1024,started=performance.now();
     if(this.modeLabel!=='FIXTURE'){
       if(this.id==='groq'){requireGroqFreeAccount(this.key);await paceGroq(units);}else{requireNvidiaFreeAccount(this.key);await paceNvidia(units);}

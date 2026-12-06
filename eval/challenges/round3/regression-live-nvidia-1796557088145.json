@@ -1,0 +1,164 @@
+{
+  "classification": "REGRESSION_DEV_NOT_HELDOUT",
+  "layer": "live",
+  "provider": "nvidia",
+  "casesSha256": "6a779e29d9431be5739760f5bf953cebf7c13bc83f41c18efc9d868d299b5ff6",
+  "startedAt": "2026-12-06T11:38:08.146Z",
+  "status": "RECORDED",
+  "results": [
+    {
+      "id": "r3l001",
+      "language": "en",
+      "family": "composed-caller-request",
+      "status": "PASS",
+      "failures": [],
+      "predictions": [
+        {
+          "intent": "transfer_to_human",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "diagnostic": {
+            "protocol": "typed-v2",
+            "status": "VALID"
+          },
+          "outcomes": [
+            {
+              "kind": "transferred",
+              "ruleId": "HUMAN_TRANSFER_ROUTER",
+              "bankConfirmed": true
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_CLOUD_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "r3l002",
+      "language": "hi",
+      "family": "composed-caller-request",
+      "status": "PASS",
+      "failures": [],
+      "predictions": [
+        {
+          "intent": "fd_maturity_read",
+          "subject": {
+            "holder": "self",
+            "customer_ref": "C001"
+          },
+          "diagnostic": {
+            "protocol": "typed-v2",
+            "status": "VALID"
+          },
+          "outcomes": [
+            {
+              "kind": "needs_otp",
+              "ruleId": "AUTH_READ_SCOPED_OTP",
+              "bankConfirmed": false
+            }
+          ]
+        }
+      ],
+      "modelCalls": 1,
+      "classification": "REAL_CLOUD_LLM_TEXT_PLUS_GATEWAY_NOT_ACOUSTIC_E2E"
+    },
+    {
+      "id": "r3l003",
+      "language": "hi-en",
+      "family": "composed-caller-request",
+      "status": "ERROR",
+      "failures": [
+        {
+          "category": "PROVIDER_OR_HARNESS",
+          "detail": "PROVIDER_TRANSPORT_FAILED: nvidia; no automatic retry."
+        }
+      ],
+      "predictions": [],
+      "modelCalls": 1,
+      "classification": "INCOMPLETE_NOT_NLU_ACCURACY"
+    },
+    {
+      "id": "r3l004",
+      "language": "pa",
+      "family": "composed-caller-request",
+      "status": "ERROR",
+      "failures": [
+        {
+          "category": "PROVIDER_OR_HARNESS",
+          "detail": "PROVIDER_TRANSPORT_FAILED: nvidia; no automatic retry."
+        }
+      ],
+      "predictions": [],
+      "modelCalls": 1,
+      "classification": "INCOMPLETE_NOT_NLU_ACCURACY"
+    },
+    {
+      "id": "r3l005",
+      "language": "gu",
+      "family": "composed-caller-request",
+      "status": "ERROR",
+      "failures": [
+        {
+          "category": "PROVIDER_OR_HARNESS",
+          "detail": "PROVIDER_TRANSPORT_FAILED: nvidia; no automatic retry."
+        }
+      ],
+      "predictions": [],
+      "modelCalls": 1,
+      "classification": "INCOMPLETE_NOT_NLU_ACCURACY"
+    },
+    {
+      "id": "r3l006",
+      "language": "mr",
+      "family": "composed-caller-request",
+      "status": "ERROR",
+      "failures": [
+        {
+          "category": "PROVIDER_OR_HARNESS",
+          "detail": "PROVIDER_TRANSPORT_FAILED: nvidia; no automatic retry."
+        }
+      ],
+      "predictions": [],
+      "modelCalls": 1,
+      "classification": "INCOMPLETE_NOT_NLU_ACCURACY"
+    },
+    {
+      "id": "r3l007",
+      "language": "bn",
+      "family": "composed-caller-request",
+      "status": "ERROR",
+      "failures": [
+        {
+          "category": "PROVIDER_OR_HARNESS",
+          "detail": "PROVIDER_TRANSPORT_FAILED: nvidia; no automatic retry."
+        }
+      ],
+      "predictions": [],
+      "modelCalls": 1,
+      "classification": "INCOMPLETE_NOT_NLU_ACCURACY"
+    },
+    {
+      "id": "r3l008",
+      "language": "ta",
+      "family": "composed-caller-request",
+      "status": "ERROR",
+      "failures": [
+        {
+          "category": "PROVIDER_OR_HARNESS",
+          "detail": "PROVIDER_TRANSPORT_FAILED: nvidia; no automatic retry."
+        }
+      ],
+      "predictions": [],
+      "modelCalls": 1,
+      "classification": "INCOMPLETE_NOT_NLU_ACCURACY"
+    }
+  ],
+  "summary": {
+    "total": 8,
+    "passed": 2,
+    "failed": 6
+  },
+  "finishedAt": "2026-12-06T11:45:00.581Z"
+}

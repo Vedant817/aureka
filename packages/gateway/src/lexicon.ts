@@ -16,9 +16,9 @@ const WORD_DIGIT: Record<string, number> = {
 };
 const MULT: Record<string, number> = { double: 2, triple: 3, dabal: 2, 'डबल': 2, 'ट्रिपल': 3 };
 
-const OTP_KW = new Set(['otp', 'code', 'passcode', 'verification']);
-const PIN_KW = new Set(['pin', 'tpin', 'mpin', 'cvv', 'cvc', 'password']);
-const LAST4_LABEL_KW = new Set(['last', 'ending', 'akhri', 'aakhri', 'akhiri', 'aakhiri', 'antim']);
+const OTP_KW = new Set(['otp', 'code', 'passcode', 'verification', 'security', 'suraksha']);
+const PIN_KW = new Set(['pin', 'tpin', 'mpin', 'cvv', 'cvc', 'password', 'secret', 'gopaniy', 'gupt']);
+const LAST4_LABEL_KW = new Set(['last', 'ending', 'akhri', 'aakhri', 'akhiri', 'aakhiri', 'antim', 'ant']);
 const UNIT_GAP_KW = new Set(['digit', 'digits', 'number', 'numbers', 'ank']);
 
 interface Tok {
@@ -48,10 +48,11 @@ function isCardSuffixContext(toks: Tok[], startTok: number): boolean {
   if (startTok <= 0) return false;
   if (isLast4LabelToken(toks, startTok - 1)) return true;
   const prev1 = canonicaliseWord(toks[startTok - 1].w);
-  if (LAST4_LABEL_KW.has(prev1) || prev1 === 'ending' || prev1 === 'card') return true;
+  if (LAST4_LABEL_KW.has(prev1) || prev1 === 'ending' || prev1 === 'card' || prev1 === 'account') return true;
   if (startTok >= 2) {
-    if (UNIT_GAP_KW.has(prev1) && isLast4LabelToken(toks, startTok - 2)) return true;
-    if (prev1 === 'in' && canonicaliseWord(toks[startTok - 2].w) === 'ending') return true;
+    const prev2 = canonicaliseWord(toks[startTok - 2].w);
+    if (UNIT_GAP_KW.has(prev1) && (isLast4LabelToken(toks, startTok - 2) || LAST4_LABEL_KW.has(prev2) || prev2 === 'card' || prev2 === 'account' || prev2 === 'ending')) return true;
+    if (prev1 === 'in' && prev2 === 'ending') return true;
   }
   return false;
 }

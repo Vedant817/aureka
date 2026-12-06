@@ -1,0 +1,14 @@
+{
+  "status": "VALID",
+  "classification": "LIVE_PROTOCOL_CANARY_NOT_ACCURACY",
+  "model": "openai/gpt-oss-120b",
+  "startedAt": "2026-12-06T11:37:58.627Z",
+  "intent": "transfer_to_human",
+  "diagnostic": {
+    "protocol": "typed-v2",
+    "status": "VALID"
+  },
+  "totalMs": 886,
+  "ttftMs": 847,
+  "finishedAt": "2026-12-06T11:37:59.515Z"
+}

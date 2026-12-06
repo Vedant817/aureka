@@ -1,0 +1,183 @@
+{
+  "classification": "REGRESSION_DEV_NOT_HELDOUT",
+  "layer": "browser",
+  "casesSha256": "6a779e29d9431be5739760f5bf953cebf7c13bc83f41c18efc9d868d299b5ff6",
+  "startedAt": "2026-12-06T11:37:48.904Z",
+  "status": "RECORDED",
+  "results": [
+    {
+      "id": "r3b001",
+      "family": "dropped-start",
+      "difficulty": 2,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b002",
+      "family": "dropped-start",
+      "difficulty": 3,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b003",
+      "family": "dropped-start",
+      "difficulty": 4,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b004",
+      "family": "lost-turn-ack",
+      "difficulty": 2,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b005",
+      "family": "lost-turn-ack",
+      "difficulty": 3,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b006",
+      "family": "lost-turn-ack",
+      "difficulty": 4,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b007",
+      "family": "http-error",
+      "difficulty": 2,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b008",
+      "family": "http-error",
+      "difficulty": 3,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b009",
+      "family": "http-error",
+      "difficulty": 4,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b010",
+      "family": "invalid-json",
+      "difficulty": 2,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b011",
+      "family": "invalid-json",
+      "difficulty": 3,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b012",
+      "family": "invalid-json",
+      "difficulty": 4,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b013",
+      "family": "websocket-reconnect",
+      "difficulty": 2,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b014",
+      "family": "websocket-reconnect",
+      "difficulty": 3,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b015",
+      "family": "websocket-reconnect",
+      "difficulty": 4,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b016",
+      "family": "duplicate-submit",
+      "difficulty": 2,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b017",
+      "family": "duplicate-submit",
+      "difficulty": 3,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b018",
+      "family": "duplicate-submit",
+      "difficulty": 4,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b019",
+      "family": "switch-during-request",
+      "difficulty": 2,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b020",
+      "family": "switch-during-request",
+      "difficulty": 3,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b021",
+      "family": "switch-during-request",
+      "difficulty": 4,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b022",
+      "family": "keypad-during-network-loss",
+      "difficulty": 2,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b023",
+      "family": "keypad-during-network-loss",
+      "difficulty": 3,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b024",
+      "family": "keypad-during-network-loss",
+      "difficulty": 4,
+      "status": "PASS",
+      "failures": []
+    }
+  ],
+  "summary": {
+    "total": 24,
+    "passed": 24,
+    "failed": 0
+  },
+  "finishedAt": "2026-12-06T11:38:16.139Z"
+}

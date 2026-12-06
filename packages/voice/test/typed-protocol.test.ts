@@ -29,8 +29,8 @@ test('V2 HTTP FIXTURE constrains the wire, reports schema rejection, omits keypa
   for(const id of ['groq','nvidia']as const){
    const p=new StructuredCloudLlmProposer(id,{apiKey:randomUUID(),baseUrl:'http://127.0.0.1:1'});
    const r=await p.propose(context);assert.equal(r.diagnostic?.status,'VALID');assert.equal(r.modeLabel,'FIXTURE');
-   if(id==='groq'){assert.equal(sent.response_format.type,'json_schema');assert.equal(sent.response_format.json_schema.strict,true);}
-   else{assert.deepEqual(sent.response_format,{type:'json_object'});assert.ok(sent.messages[0].content.includes('Required JSON schema:'));}
+   assert.deepEqual(sent.response_format,{type:'json_object'});
+   assert.ok(sent.messages[0].content.includes('Required JSON schema:'));
    assert.equal(sent.tools,undefined);
    assert.equal(sent.reasoning_effort,'low');
    assert.ok(Buffer.byteLength(JSON.stringify(sent))+1024<=8000,'The ordinary v2 request must fit the conservative Groq Free request envelope');

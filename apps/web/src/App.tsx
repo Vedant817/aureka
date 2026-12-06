@@ -94,6 +94,7 @@ export function App() {
   const healthSequence = useRef(0);
   const sessionReadSequence = useRef(0);
   const activeSend = useRef<string | null>(null);
+  const startingCallRef = useRef(false);
 
   if (!playerRef.current) playerRef.current = new SpeechPlayer();
 
@@ -286,6 +287,8 @@ export function App() {
       callerOverride?: string,
       langOverride?: Lang,
     ): Promise<SessionSnapshot | null> => {
+      if (!callerOverride && startingCallRef.current) return null;
+      startingCallRef.current = true;
       const gen = ++callGenRef.current;
       micRef.current?.stop();
       setMicActive(false);
@@ -332,7 +335,10 @@ export function App() {
         }
         return null;
       } finally {
-        if (gen === callGenRef.current) setBusy(false);
+        if (gen === callGenRef.current) {
+          startingCallRef.current = false;
+          setBusy(false);
+        }
       }
     },
     [selectedLine, lang, condition, connectStream],
@@ -348,6 +354,7 @@ export function App() {
     sessionIdRef.current = null;
     activeSend.current = null;
     recoveringRef.current = false;
+    startingCallRef.current = false;
     setRecovering(false);
     setBusy(false);
     setSnapshot(null);

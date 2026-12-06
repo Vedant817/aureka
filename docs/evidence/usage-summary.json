@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-06T11:16:24.078Z",
+  "recordedAt": "2026-12-06T11:52:31.647Z",
   "classification": "LOCAL_RESERVATIONS_NOT_PROVIDER_BILLING",
   "services": [
     {
@@ -12,7 +12,7 @@
     },
     {
       "service": "coderabbit_round3",
-      "calls": 5,
+      "calls": 6,
       "units": 0,
       "active": 0,
       "blocked": 0,
@@ -20,15 +20,15 @@
     },
     {
       "service": "elevenlabs",
-      "calls": 8,
-      "units": 296,
+      "calls": 10,
+      "units": 690,
       "active": 0,
       "blocked": 0,
       "retry_after": 0
     },
     {
       "service": "elevenlabs_metadata",
-      "calls": 10,
+      "calls": 12,
       "units": 0,
       "active": 0,
       "blocked": 0,
@@ -36,24 +36,24 @@
     },
     {
       "service": "groq",
-      "calls": 89,
-      "units": 86444,
+      "calls": 98,
+      "units": 139147,
       "active": 0,
       "blocked": 0,
       "retry_after": 0
     },
     {
       "service": "nvidia",
-      "calls": 4,
-      "units": 20619,
+      "calls": 12,
+      "units": 65758,
       "active": 0,
       "blocked": 0,
       "retry_after": 0
     },
     {
       "service": "ollama",
-      "calls": 207,
-      "units": 817272,
+      "calls": 215,
+      "units": 849590,
       "active": 0,
       "blocked": 0,
       "retry_after": 0

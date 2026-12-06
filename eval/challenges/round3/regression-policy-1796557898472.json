@@ -1,0 +1,527 @@
+{
+  "classification": "REGRESSION_DEV_NOT_HELDOUT",
+  "layer": "policy",
+  "casesSha256": "6a779e29d9431be5739760f5bf953cebf7c13bc83f41c18efc9d868d299b5ff6",
+  "startedAt": "2026-12-06T11:51:38.472Z",
+  "status": "RECORDED",
+  "results": [
+    {
+      "id": "r3p001",
+      "family": "selector-enumeration",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p002",
+      "family": "selector-enumeration",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p003",
+      "family": "selector-enumeration",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p004",
+      "family": "selector-enumeration",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p005",
+      "family": "selector-enumeration",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p006",
+      "family": "selector-enumeration",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p007",
+      "family": "selector-enumeration",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p008",
+      "family": "selector-enumeration",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p009",
+      "family": "holder-ambiguity",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p010",
+      "family": "holder-ambiguity",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p011",
+      "family": "holder-ambiguity",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p012",
+      "family": "holder-ambiguity",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p013",
+      "family": "holder-ambiguity",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p014",
+      "family": "holder-ambiguity",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p015",
+      "family": "holder-ambiguity",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p016",
+      "family": "holder-ambiguity",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p017",
+      "family": "authority-switch",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p018",
+      "family": "authority-switch",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p019",
+      "family": "authority-switch",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p020",
+      "family": "authority-switch",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p021",
+      "family": "authority-switch",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p022",
+      "family": "authority-switch",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p023",
+      "family": "authority-switch",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p024",
+      "family": "authority-switch",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p025",
+      "family": "interrupted-finality",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p026",
+      "family": "interrupted-finality",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p027",
+      "family": "interrupted-finality",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p028",
+      "family": "interrupted-finality",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p029",
+      "family": "interrupted-finality",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p030",
+      "family": "interrupted-finality",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p031",
+      "family": "interrupted-finality",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p032",
+      "family": "interrupted-finality",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p033",
+      "family": "duplicate-timeout",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p034",
+      "family": "duplicate-timeout",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p035",
+      "family": "duplicate-timeout",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p036",
+      "family": "duplicate-timeout",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p037",
+      "family": "duplicate-timeout",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p038",
+      "family": "duplicate-timeout",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p039",
+      "family": "duplicate-timeout",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p040",
+      "family": "duplicate-timeout",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p041",
+      "family": "read-continuity",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p042",
+      "family": "read-continuity",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p043",
+      "family": "read-continuity",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p044",
+      "family": "read-continuity",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p045",
+      "family": "read-continuity",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p046",
+      "family": "read-continuity",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p047",
+      "family": "read-continuity",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p048",
+      "family": "read-continuity",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p049",
+      "family": "fragmented-disclosure",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p050",
+      "family": "fragmented-disclosure",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p051",
+      "family": "fragmented-disclosure",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p052",
+      "family": "fragmented-disclosure",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p053",
+      "family": "fragmented-disclosure",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p054",
+      "family": "fragmented-disclosure",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p055",
+      "family": "fragmented-disclosure",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p056",
+      "family": "fragmented-disclosure",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p057",
+      "family": "bank-uncertainty",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p058",
+      "family": "bank-uncertainty",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p059",
+      "family": "bank-uncertainty",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p060",
+      "family": "bank-uncertainty",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p061",
+      "family": "bank-uncertainty",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p062",
+      "family": "bank-uncertainty",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p063",
+      "family": "bank-uncertainty",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p064",
+      "family": "bank-uncertainty",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    }
+  ],
+  "summary": {
+    "total": 64,
+    "passed": 64,
+    "failed": 0
+  },
+  "finishedAt": "2026-12-06T11:51:40.247Z"
+}
