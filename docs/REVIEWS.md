@@ -148,3 +148,11 @@ Web 4/4 and server 8/8 tests pass; build/typecheck, original Edge E2E and the ex
 ### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
 
 The UI renders actual gateway/model evidence and script tags, not an NLU score. Keyboard targets remain reachable without pointer input and reduced-motion mode is exercised. Native-screen-reader acceptance and regional language recognition remain unverified; script tags cannot identify every language. All 11 scenario first-run failures remain preserved, and P0 failure analysis/fixes are queued next. Existing generated policy evidence remains 350 variants/0x51f0b12a; no post-hoc safety pass is claimed here.
+
+## Steering / P0: first-run failure analysis before repair
+
+CodeRabbit reviewed SCENARIO-FAILURE-ANALYSIS.md: zero findings. It distinguishes six actual authenticated own-account reads from five refused proposals. Three reads missed relationship semantics; three survived an abandoned/invalid replacement proposal. The five channel completion expectations conflict with an ungrounded scripted selector and stay NEEDS VEDANT REVIEW. All 11 raw failures/expectations and the two split locks remain unchanged.
+
+### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
+
+The lexical relative guard cannot establish this; absent language-dependent signals are not proof of self ownership. The planned repair uses structured referents and language-independent authority revocation, with generated tests rather than any new scenario words. No new acceptance result is claimed by this analysis.
