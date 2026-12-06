@@ -11,6 +11,6 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "unpdf": "^0.12.1"
+    "unpdf": "^2.2.3"
   }
 }

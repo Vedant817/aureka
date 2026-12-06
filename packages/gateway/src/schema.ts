@@ -105,7 +105,7 @@ export function parseIntent(raw: unknown, sessionId: string, permissive = false)
 
   const candidateSlots = permissive
     ? Object.fromEntries(
-        Object.entries(s).filter(([k]) => k in (schema as z.AnyZodObject).shape),
+        Object.entries(s).filter(([k]) => k in schema.shape),
       )
     : s;
 

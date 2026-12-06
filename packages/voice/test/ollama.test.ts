@@ -101,7 +101,7 @@ test('Local preload HTTP FIXTURE has an empty prompt, a bounded independent dead
     try { assert.equal(ledger.summary()[0].calls, 1); assert.equal(ledger.summary()[0].units, 0); } finally { ledger.close(); }
   } finally {
     globalThis.fetch = previous.fetch;
-    for (const [key, value] of [['AUREKA_USAGE_DB', previous.db], ['OLLAMA_PRELOAD_SECONDS_CAP', previous.cap]]) {
+    for (const [key, value] of [['AUREKA_USAGE_DB', previous.db], ['OLLAMA_PRELOAD_SECONDS_CAP', previous.cap]] as const) {
       if (value === undefined) delete process.env[key]; else process.env[key] = value;
     }
     fs.rmSync(dir, { recursive: true, force: true });
