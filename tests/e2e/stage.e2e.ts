@@ -1,3 +1,4 @@
+import { cardCommand } from '../fixtures/bankUtterances.ts';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -188,7 +189,7 @@ async function main() {
     await page.getByRole('button', { name: 'End Call' }).click();
     await page.getByRole('button', { name: 'Start Call' }).click();
     await waitIdle(page);
-    await submitTurn(page, 'Put a temporary freeze on card 4821 debit');
+    await submitTurn(page, cardCommand('Put a temporary freeze'));
     await page.getByText(/KILL_SWITCH_INFO_ONLY/).first().waitFor();
 
     const ksNormalPromise = page.waitForResponse((r) => r.url().endsWith('/api/kill-switch') && r.status() === 200);

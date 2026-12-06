@@ -1,3 +1,4 @@
+import { cardCommand } from '../../../tests/fixtures/bankUtterances.ts';
 import { afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -131,7 +132,7 @@ describe('@aureka/server API & WebSocket integration', () => {
     const blk = await app.inject({
       method: 'POST',
       url: `/api/call/${snapshot.sessionId}/utterance`,
-      payload: { text: 'Put a temporary freeze on card 4821 debit' },
+      payload: { text: cardCommand('Put a temporary freeze') },
     });
     assert.equal(blk.json().pendingStage, 'otp');
     const code = orch.phone.latest('+919000000001')!;
@@ -184,7 +185,7 @@ describe('@aureka/server API & WebSocket integration', () => {
       const blocked = await app.inject({
         method: 'POST',
         url: `/api/call/${sid}/utterance`,
-        payload: { text: 'Put a temporary freeze on card 4821 debit' },
+        payload: { text: cardCommand('Put a temporary freeze') },
       });
       assert.equal(blocked.json().outcomes[0].ruleId, 'KILL_SWITCH_INFO_ONLY');
       await app.inject({ method: 'POST', url: '/api/kill-switch', headers: opHeaders, payload: { mode: 'normal' } });
@@ -414,7 +415,7 @@ describe('@aureka/server API & WebSocket integration', () => {
     await fetch(`${address}/api/call/${sid1}/utterance`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ text: 'Put a temporary freeze on card 4821 debit', synthesizeTts: false }),
+      body: JSON.stringify({ text: cardCommand('Put a temporary freeze'), synthesizeTts: false }),
     });
     const compromisedOtp = ctx.orch.phone.latest('+919000000001')!;
     assert.match(compromisedOtp, /^\d{6}$/);

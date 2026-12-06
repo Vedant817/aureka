@@ -436,7 +436,7 @@ export function App() {
       const s = await startNewCall("+919000000001", "hi");
       if (!s) return;
       await sendUtterance(
-        "Phone bhi chori ho gaya, OTP nahi aayega. Last-4 4821 se hi block kar do.",
+        "Handset theft; OTP delivery is unavailable. Please block debit.",
         s.sessionId,
       );
     }

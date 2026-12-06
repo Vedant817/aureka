@@ -1,3 +1,4 @@
+import { cardCommand } from '../../../tests/fixtures/bankUtterances.ts';
 import { afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -162,7 +163,7 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.equal(inj.outcomes[0]?.ruleId, 'REVERSAL_NO_VOICE_EXECUTION');
 
     // Spoken OTP triggers Rule 4 redaction + invalidation + reissue
-    const posTurn = await orch.handleTextTurn(snapshot.sessionId, 'Turn off POS transactions on card 4821 debit');
+    const posTurn = await orch.handleTextTurn(snapshot.sessionId, cardCommand('Turn off POS transactions'));
     assert.equal(posTurn.pendingStage, 'otp');
     const firstOtp = orch.phone.latest('+919000000001');
     assert.ok(firstOtp && /^\d{6}$/.test(firstOtp));

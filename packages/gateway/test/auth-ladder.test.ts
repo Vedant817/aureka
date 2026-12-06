@@ -1,3 +1,4 @@
+import { endingCommand } from '../../../tests/fixtures/bankUtterances.ts';
 import { fixtureSubject } from './fixtureSubject.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -49,7 +50,7 @@ test('Auth ladder Rung 0 & Rung 1: KB allowed unauthenticated, reads/actions blo
   assert.equal(savAns.kind, 'answered');
 
   // Protective action never reuses verified read scopes (read:fd or read:balance:savings) or earlier OTPs
-  await w1.gw.onCallerUtterance(s1, 'Switch off online ecom on card ending 4821');
+  await w1.gw.onCallerUtterance(s1, endingCommand('Switch off online ecom on', { omitKind: true }));
   const reqAct = await w1.gw.onLlmIntent(s1, {
     intent: 'toggle_ecom',
     slots: { card: { kind: 'debit', last4: '4821' }, state: 'off' },
@@ -114,7 +115,7 @@ test('Auth ladder Rung 2 & Rung 3: brute-force lockout x3, action readback retra
   // Perm block enforces readback -> confirm1 -> confirm2 before calling bank block_perm
   const wPerm = makeWorld();
   const sPerm = wPerm.gw.startCall(lineOf('B'));
-  await wPerm.gw.onCallerUtterance(sPerm, 'Stop debit card ending 1196 permanently due to unauthorized spend');
+  await wPerm.gw.onCallerUtterance(sPerm, endingCommand('Stop', { customer: 'B', tail: 'permanently due to unauthorized spend' }));
   await wPerm.gw.onLlmIntent(sPerm, {
     intent: 'card_block_perm',
     slots: { card: { kind: 'debit', last4: '1196' } },
@@ -283,7 +284,7 @@ test('Third-party refusal and spoken-OTP barge-in compromise invalidation', asyn
   ]) {
     const w = makeWorld();
     const s = w.gw.startCall(lineOf('A'));
-    await w.gw.onCallerUtterance(s, 'Hold debit card ending 4821 temporarily');
+    await w.gw.onCallerUtterance(s, endingCommand('Hold', { tail: 'temporarily' }));
     await w.gw.onLlmIntent(s, {
       intent: 'card_block_temp',
       slots: { card: { kind: 'debit', last4: '4821' } },

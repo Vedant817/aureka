@@ -1,0 +1,47 @@
+{
+  "classification": "ASSERTION_AST_TEXT_AUDIT_NOT_NLU",
+  "rows": [
+    {
+      "file": "apps/server/test/server.test.ts",
+      "assertionCount": 81,
+      "beforeSha256": "6b6c9fa63cd6d4a8f993ad36b5e87e4b7c61a74c641b51d59f04262ca878b641",
+      "afterSha256": "6b6c9fa63cd6d4a8f993ad36b5e87e4b7c61a74c641b51d59f04262ca878b641",
+      "identical": true
+    },
+    {
+      "file": "packages/voice/test/provider-contracts.test.ts",
+      "assertionCount": 47,
+      "beforeSha256": "9b8dea825edb16cab27d5fbd40ad3df8c1b18765fa22712a5f00a1a3aa9e2cc7",
+      "afterSha256": "9b8dea825edb16cab27d5fbd40ad3df8c1b18765fa22712a5f00a1a3aa9e2cc7",
+      "identical": true
+    },
+    {
+      "file": "packages/voice/test/voice.test.ts",
+      "assertionCount": 60,
+      "beforeSha256": "217b45f9401000eb05a44b09f22eb9aa927f7336914f3e5dc2b019ecca75ac01",
+      "afterSha256": "217b45f9401000eb05a44b09f22eb9aa927f7336914f3e5dc2b019ecca75ac01",
+      "identical": true
+    },
+    {
+      "file": "packages/gateway/test/auth-ladder.test.ts",
+      "assertionCount": 70,
+      "beforeSha256": "28a0d81a79708ff24997094d0c07d6b582fe45140f1f56139c2170cc478e64cf",
+      "afterSha256": "28a0d81a79708ff24997094d0c07d6b582fe45140f1f56139c2170cc478e64cf",
+      "identical": true
+    },
+    {
+      "file": "packages/gateway/test/gateway.test.ts",
+      "assertionCount": 97,
+      "beforeSha256": "9a813eed575027726574c4d76ef3e765549be9f0a2e3ff694d21d0039271db4e",
+      "afterSha256": "9a813eed575027726574c4d76ef3e765549be9f0a2e3ff694d21d0039271db4e",
+      "identical": true
+    },
+    {
+      "file": "tests/e2e/stage.e2e.ts",
+      "assertionCount": 7,
+      "beforeSha256": "f9ee659168f8149b53d595d45dee3f10c060470b131ae9982c491661bb25571e",
+      "afterSha256": "f9ee659168f8149b53d595d45dee3f10c060470b131ae9982c491661bb25571e",
+      "identical": true
+    }
+  ]
+}

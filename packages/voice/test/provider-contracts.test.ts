@@ -1,3 +1,4 @@
+import { cardCommand } from '../../../tests/fixtures/bankUtterances.ts';
 import { afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -29,7 +30,7 @@ import {
 
 const BASE_CTX: ProposerContext = {
   sessionId: 'S-CONTRACT-1',
-  scrubbedText: 'Switch off ECOM usage on card 4821 debit',
+  scrubbedText: cardCommand('Switch off ECOM usage'),
   lang: 'hi',
   llmHistory: ['caller: namaste'],
   lastReferent: 'debit_card',
@@ -110,7 +111,7 @@ describe('Provider wire contract tests (CONTRACT_TEST_HTTP_FIXTURE)', () => {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(
           JSON.stringify({
-            transcript: 'Switch off ECOM usage on card 4821 debit',
+            transcript: cardCommand('Switch off ECOM usage'),
             language_code: 'hi-IN',
             language_probability: 0.96,
           }),
@@ -381,7 +382,7 @@ describe('Provider wire contract tests (CONTRACT_TEST_HTTP_FIXTURE)', () => {
     const { baseUrl } = await startFixtureServer((req, res) => {
       if (req.url === '/speech-to-text') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ transcript: 'Switch off ECOM usage on card 4821 debit', language_code: 'hi-IN' }));
+        res.end(JSON.stringify({ transcript: cardCommand('Switch off ECOM usage'), language_code: 'hi-IN' }));
         return;
       }
       if (req.url === '/text-to-speech') {

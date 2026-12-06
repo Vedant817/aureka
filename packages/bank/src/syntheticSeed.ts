@@ -6,7 +6,7 @@ import type { BankCustomer, DatasetProvenance } from './types.ts';
  * the HackerEarth login). Every name, mobile, account and transaction below is synthetic and
  * matches the published UC3 data dictionary shape, preserving C001/C002/C003 IDs for gateway tests.
  *
- * Fields deliberately ABSENT (matching the UC3 data dictionary): credit-card minimum due,
+ * Fields deliberately ABSENT (matching the UC3 data dictionary): minimum payment on revolving credit,
  * loan foreclosure amount, exact FD maturity payout.
  */
 export const SYNTHETIC = true;

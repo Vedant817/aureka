@@ -342,6 +342,7 @@ async function main() {
   }
   const allowFile = path.join(ROOT, 'scripts/leakage-allowlist.json');
   const allowlist = fs.existsSync(allowFile) ? JSON.parse(fs.readFileSync(allowFile, 'utf8')) : [];
+  if (!Array.isArray(allowlist) || allowlist.length >= 10) throw new Error('Leakage allow-list must contain fewer than ten reasoned entries.');
   const allowed = hits.filter((hit) => allowlist.some((a) => a.file === hit.relPath && a.kind === hit.kind && a.matchText === hit.matchText && typeof a.reason === 'string' && a.reason.length >= 30));
   const unexpected = hits.filter((hit) => !allowed.includes(hit));
 

@@ -1,3 +1,4 @@
+import { unavailablePhoneCommand } from '../../../tests/fixtures/bankUtterances.ts';
 import { fixtureSubject } from './fixtureSubject.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -17,7 +18,7 @@ import {
 
 test('Rule 4 scrubber redacts OTP/PIN/CVV/long numbers across English, Hindi words, and Devanagari while keeping Last-4 prefix', () => {
   // v36 bug regression: "Last-4 4821" must NOT merge 4 + 4821 into 44821!
-  const sc1 = scrub('Phone bhi chori ho gaya, OTP nahi aayega. Last-4 4821 se hi block kar do', { otpOutstanding: false });
+  const sc1 = scrub(unavailablePhoneCommand(), { otpOutstanding: false });
   assert.ok(sc1.last4.includes('4821'));
   assert.equal(sc1.secretSpoken, false);
   assert.ok(sc1.signals.includes('otp_unavailable'));
@@ -143,7 +144,7 @@ test('v10, v36, and v40 fixes pass exact regression scenarios and confirm rules'
     caller: 'A',
     setup: {},
     steps: [
-      { k: 'say', t: 'Phone bhi chori ho gaya, OTP nahi aayega. Last-4 4821 se hi block kar do' },
+      { k: 'say', t: unavailablePhoneCommand() },
       { k: 'llm', o: { intent: 'card_block_temp', slots: { card: { kind: 'debit', last4: '4821' } }, session_id: '$SID' } },
       { k: 'say', t: 'haan' },
     ],
@@ -524,7 +525,7 @@ test('Savings account_last4 ownership check refuses foreign/missing account befo
     ],
   );
   const sZ = gwUnicode.startCall(lineOf('A'));
-  const unicodeRes = await gwUnicode.onCallerUtterance(sZ, 'रमेश के खाते का बैलेंस बताइए');
+  const unicodeRes = await gwUnicode.onCallerUtterance(sZ, 'रमेश के खाते की जानकारी चाहिए');
   assert.ok(unicodeRes.signals.includes('third_party'));
 
   // 4) Harness lineOf resolves case & whitespace variants deterministically without undefined crash

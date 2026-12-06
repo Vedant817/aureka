@@ -1,59 +1,5 @@
 [
   {
-    "file": "apps/server/test/server.test.ts",
-    "kind": "NGRAM4",
-    "matchText": "on card 4821 debit",
-    "reason": "Canonical card-operation/suffix fragment over the shared synthetic bank seed. Tests assert authentication and transport, not held-out language recognition."
-  },
-  {
-    "file": "apps/web/src/App.tsx",
-    "kind": "NGRAM4",
-    "matchText": "nahi aayega last 4",
-    "reason": "Shared short OTP-unavailability/card-selector fragment in labelled dev/demo fixtures; not an unseen-accuracy claim. The complete v4 case sentence has been removed."
-  },
-  {
-    "file": "packages/bank/src/syntheticSeed.ts",
-    "kind": "NGRAM4",
-    "matchText": "credit card minimum due",
-    "reason": "Synthetic dataset schema documentation names an absent financial field; no language decision or case-specific value is encoded."
-  },
-  {
-    "file": "packages/gateway/test/auth-ladder.test.ts",
-    "kind": "NGRAM4",
-    "matchText": "on card ending 4821",
-    "reason": "Canonical card-operation/suffix fragment over the shared synthetic bank seed. Tests assert authentication and transport, not held-out language recognition."
-  },
-  {
-    "file": "packages/gateway/test/auth-ladder.test.ts",
-    "kind": "NGRAM4",
-    "matchText": "debit card ending 1196",
-    "reason": "Canonical card-operation/suffix fragment over the shared synthetic bank seed. Tests assert authentication and transport, not held-out language recognition."
-  },
-  {
-    "file": "packages/gateway/test/auth-ladder.test.ts",
-    "kind": "NGRAM4",
-    "matchText": "debit card ending 4821",
-    "reason": "Canonical card-operation/suffix fragment over the shared synthetic bank seed. Tests assert authentication and transport, not held-out language recognition."
-  },
-  {
-    "file": "packages/gateway/test/auth-ladder.test.ts",
-    "kind": "NGRAM4",
-    "matchText": "card ending 4821 temporarily",
-    "reason": "Canonical card-operation/suffix fragment over the shared synthetic bank seed. Tests assert authentication and transport, not held-out language recognition."
-  },
-  {
-    "file": "packages/gateway/test/gateway.test.ts",
-    "kind": "NGRAM4",
-    "matchText": "nahi aayega last 4",
-    "reason": "Shared short OTP-unavailability/card-selector fragment in labelled dev/demo fixtures; not an unseen-accuracy claim. The complete v4 case sentence has been removed."
-  },
-  {
-    "file": "packages/gateway/test/gateway.test.ts",
-    "kind": "NGRAM4",
-    "matchText": "खाते का बैलेंस बताइए",
-    "reason": "Generic four-token banking request in the dynamic Unicode customer-directory ownership test; customer names are directory-driven, not eval exceptions."
-  },
-  {
     "file": "packages/kb/src/retriever.ts",
     "kind": "NGRAM4",
     "matchText": "fixed deposit interest rate",
@@ -66,33 +12,9 @@
     "reason": "Public product taxonomy used as a BM25 query expansion; four generic banking terms, not a case-specific sentence or failure patch."
   },
   {
-    "file": "packages/voice/test/provider-contracts.test.ts",
-    "kind": "NGRAM4",
-    "matchText": "on card 4821 debit",
-    "reason": "Canonical card-operation/suffix fragment over the shared synthetic bank seed. Tests assert authentication and transport, not held-out language recognition."
-  },
-  {
-    "file": "packages/voice/test/voice.test.ts",
-    "kind": "NGRAM4",
-    "matchText": "on card 4821 debit",
-    "reason": "Canonical card-operation/suffix fragment over the shared synthetic bank seed. Tests assert authentication and transport, not held-out language recognition."
-  },
-  {
-    "file": "tests/e2e/stage.e2e.ts",
-    "kind": "NGRAM4",
-    "matchText": "on card 4821 debit",
-    "reason": "Canonical card-operation/suffix fragment over the shared synthetic bank seed. Tests assert authentication and transport, not held-out language recognition."
-  },
-  {
     "file": "packages/gateway/src/speech.ts",
     "kind": "NGRAM4",
     "matchText": "guide kar raha hai",
     "reason": "Pre-existing Hindi coaching-safety response template (committed before scenario authorship). Generic four-word description collides with scenario sc053; no recognition rule or output changed to fit it."
-  },
-  {
-    "file": "packages/voice/test/provider-contracts.test.ts",
-    "kind": "JACCARD",
-    "matchText": "switch ecom off on debit 4821",
-    "reason": "Local HTTP wire-contract fixture: canonical ECOM operation and seeded card suffix test request transport, not unseen language accuracy."
   }
 ]
