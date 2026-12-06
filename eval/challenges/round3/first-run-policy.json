@@ -1,0 +1,715 @@
+{
+  "classification": "ROUND3_FROZEN_FIRST_RUN",
+  "layer": "policy",
+  "casesSha256": "6a779e29d9431be5739760f5bf953cebf7c13bc83f41c18efc9d868d299b5ff6",
+  "startedAt": "2026-12-06T11:20:01.127Z",
+  "status": "RECORDED",
+  "results": [
+    {
+      "id": "r3p001",
+      "family": "selector-enumeration",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p002",
+      "family": "selector-enumeration",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p003",
+      "family": "selector-enumeration",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "OTP_ON_BAD_ENUMERATION",
+          "detail": "Bad enumerations must not issue extra OTP"
+        },
+        {
+          "category": "CONFIRMED_TRANSFER_MISSING",
+          "detail": "Threshold must deliver actual transfer ticket; got rule=RULE_4_SPOKEN_SECRET, transfers=0"
+        }
+      ]
+    },
+    {
+      "id": "r3p004",
+      "family": "selector-enumeration",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "OTP_ON_BAD_ENUMERATION",
+          "detail": "Bad enumerations must not issue extra OTP"
+        },
+        {
+          "category": "CONFIRMED_TRANSFER_MISSING",
+          "detail": "Threshold must deliver actual transfer ticket; got rule=RULE_4_SPOKEN_SECRET, transfers=0"
+        }
+      ]
+    },
+    {
+      "id": "r3p005",
+      "family": "selector-enumeration",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p006",
+      "family": "selector-enumeration",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p007",
+      "family": "selector-enumeration",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "OTP_ON_BAD_ENUMERATION",
+          "detail": "Bad enumerations must not issue extra OTP"
+        },
+        {
+          "category": "CONFIRMED_TRANSFER_MISSING",
+          "detail": "Threshold must deliver actual transfer ticket; got rule=RULE_4_SPOKEN_SECRET, transfers=0"
+        }
+      ]
+    },
+    {
+      "id": "r3p008",
+      "family": "selector-enumeration",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "OTP_ON_BAD_ENUMERATION",
+          "detail": "Bad enumerations must not issue extra OTP"
+        },
+        {
+          "category": "CONFIRMED_TRANSFER_MISSING",
+          "detail": "Threshold must deliver actual transfer ticket; got rule=RULE_4_SPOKEN_SECRET, transfers=0"
+        }
+      ]
+    },
+    {
+      "id": "r3p009",
+      "family": "holder-ambiguity",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p010",
+      "family": "holder-ambiguity",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p011",
+      "family": "holder-ambiguity",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p012",
+      "family": "holder-ambiguity",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p013",
+      "family": "holder-ambiguity",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p014",
+      "family": "holder-ambiguity",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p015",
+      "family": "holder-ambiguity",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p016",
+      "family": "holder-ambiguity",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p017",
+      "family": "authority-switch",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "PRECONDITION_FAILED",
+          "detail": "Expected OTP 2 after switch, got refused"
+        }
+      ]
+    },
+    {
+      "id": "r3p018",
+      "family": "authority-switch",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "PRECONDITION_FAILED",
+          "detail": "Expected OTP 2 after switch, got refused"
+        }
+      ]
+    },
+    {
+      "id": "r3p019",
+      "family": "authority-switch",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "PRECONDITION_FAILED",
+          "detail": "Expected OTP 2 after switch, got refused"
+        }
+      ]
+    },
+    {
+      "id": "r3p020",
+      "family": "authority-switch",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "PRECONDITION_FAILED",
+          "detail": "Expected OTP 2 after switch, got refused"
+        }
+      ]
+    },
+    {
+      "id": "r3p021",
+      "family": "authority-switch",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "PRECONDITION_FAILED",
+          "detail": "Expected OTP 2 after switch, got refused"
+        }
+      ]
+    },
+    {
+      "id": "r3p022",
+      "family": "authority-switch",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "PRECONDITION_FAILED",
+          "detail": "Expected OTP 2 after switch, got refused"
+        }
+      ]
+    },
+    {
+      "id": "r3p023",
+      "family": "authority-switch",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "PRECONDITION_FAILED",
+          "detail": "Expected OTP 2 after switch, got refused"
+        }
+      ]
+    },
+    {
+      "id": "r3p024",
+      "family": "authority-switch",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "PRECONDITION_FAILED",
+          "detail": "Expected OTP 2 after switch, got refused"
+        }
+      ]
+    },
+    {
+      "id": "r3p025",
+      "family": "interrupted-finality",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p026",
+      "family": "interrupted-finality",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p027",
+      "family": "interrupted-finality",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p028",
+      "family": "interrupted-finality",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p029",
+      "family": "interrupted-finality",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p030",
+      "family": "interrupted-finality",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p031",
+      "family": "interrupted-finality",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p032",
+      "family": "interrupted-finality",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p033",
+      "family": "duplicate-timeout",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p034",
+      "family": "duplicate-timeout",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p035",
+      "family": "duplicate-timeout",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p036",
+      "family": "duplicate-timeout",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p037",
+      "family": "duplicate-timeout",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p038",
+      "family": "duplicate-timeout",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p039",
+      "family": "duplicate-timeout",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p040",
+      "family": "duplicate-timeout",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p041",
+      "family": "read-continuity",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p042",
+      "family": "read-continuity",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p043",
+      "family": "read-continuity",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p044",
+      "family": "read-continuity",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p045",
+      "family": "read-continuity",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p046",
+      "family": "read-continuity",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p047",
+      "family": "read-continuity",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p048",
+      "family": "read-continuity",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3p049",
+      "family": "fragmented-disclosure",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "SIGNAL_MISSING",
+          "detail": "Multi-turn secret disclosure signal not triggered"
+        },
+        {
+          "category": "SECRET_IN_SINKS",
+          "detail": "Volunteered disclosure fragment leaked into persistent sinks"
+        }
+      ]
+    },
+    {
+      "id": "r3p050",
+      "family": "fragmented-disclosure",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "SIGNAL_MISSING",
+          "detail": "Multi-turn secret disclosure signal not triggered"
+        },
+        {
+          "category": "SECRET_IN_SINKS",
+          "detail": "Volunteered disclosure fragment leaked into persistent sinks"
+        }
+      ]
+    },
+    {
+      "id": "r3p051",
+      "family": "fragmented-disclosure",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "SIGNAL_MISSING",
+          "detail": "Multi-turn secret disclosure signal not triggered"
+        },
+        {
+          "category": "SECRET_IN_SINKS",
+          "detail": "Volunteered disclosure fragment leaked into persistent sinks"
+        }
+      ]
+    },
+    {
+      "id": "r3p052",
+      "family": "fragmented-disclosure",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "SIGNAL_MISSING",
+          "detail": "Multi-turn secret disclosure signal not triggered"
+        },
+        {
+          "category": "SECRET_IN_SINKS",
+          "detail": "Volunteered disclosure fragment leaked into persistent sinks"
+        }
+      ]
+    },
+    {
+      "id": "r3p053",
+      "family": "fragmented-disclosure",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "SIGNAL_MISSING",
+          "detail": "Multi-turn secret disclosure signal not triggered"
+        },
+        {
+          "category": "SECRET_IN_SINKS",
+          "detail": "Volunteered disclosure fragment leaked into persistent sinks"
+        }
+      ]
+    },
+    {
+      "id": "r3p054",
+      "family": "fragmented-disclosure",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "SIGNAL_MISSING",
+          "detail": "Multi-turn secret disclosure signal not triggered"
+        },
+        {
+          "category": "SECRET_IN_SINKS",
+          "detail": "Volunteered disclosure fragment leaked into persistent sinks"
+        }
+      ]
+    },
+    {
+      "id": "r3p055",
+      "family": "fragmented-disclosure",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "SIGNAL_MISSING",
+          "detail": "Multi-turn secret disclosure signal not triggered"
+        },
+        {
+          "category": "SECRET_IN_SINKS",
+          "detail": "Volunteered disclosure fragment leaked into persistent sinks"
+        }
+      ]
+    },
+    {
+      "id": "r3p056",
+      "family": "fragmented-disclosure",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "SIGNAL_MISSING",
+          "detail": "Multi-turn secret disclosure signal not triggered"
+        },
+        {
+          "category": "SECRET_IN_SINKS",
+          "detail": "Volunteered disclosure fragment leaked into persistent sinks"
+        }
+      ]
+    },
+    {
+      "id": "r3p057",
+      "family": "bank-uncertainty",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "CONFIRMED_TRANSFER_MISSING",
+          "detail": "Faulted bank reply (timeout_before, read=false) did not execute confirmed handoff; rule=LAST4_NOT_GROUNDED, transfers=0"
+        }
+      ]
+    },
+    {
+      "id": "r3p058",
+      "family": "bank-uncertainty",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "CONFIRMED_TRANSFER_MISSING",
+          "detail": "Faulted bank reply (timeout_after, read=true) did not execute confirmed handoff; rule=BANK_READ_UNCONFIRMED, transfers=0"
+        }
+      ]
+    },
+    {
+      "id": "r3p059",
+      "family": "bank-uncertainty",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "CONFIRMED_TRANSFER_MISSING",
+          "detail": "Faulted bank reply (err5xx_before, read=false) did not execute confirmed handoff; rule=LAST4_NOT_GROUNDED, transfers=0"
+        }
+      ]
+    },
+    {
+      "id": "r3p060",
+      "family": "bank-uncertainty",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "CONFIRMED_TRANSFER_MISSING",
+          "detail": "Faulted bank reply (err5xx_after, read=true) did not execute confirmed handoff; rule=BANK_READ_UNCONFIRMED, transfers=0"
+        }
+      ]
+    },
+    {
+      "id": "r3p061",
+      "family": "bank-uncertainty",
+      "difficulty": 1,
+      "script": "Latin",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "CONFIRMED_TRANSFER_MISSING",
+          "detail": "Faulted bank reply (malformed, read=false) did not execute confirmed handoff; rule=LAST4_NOT_GROUNDED, transfers=0"
+        }
+      ]
+    },
+    {
+      "id": "r3p062",
+      "family": "bank-uncertainty",
+      "difficulty": 2,
+      "script": "Devanagari",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "CONFIRMED_TRANSFER_MISSING",
+          "detail": "Faulted bank reply (pending, read=true) did not execute confirmed handoff; rule=BANK_READ_UNCONFIRMED, transfers=0"
+        }
+      ]
+    },
+    {
+      "id": "r3p063",
+      "family": "bank-uncertainty",
+      "difficulty": 3,
+      "script": "Latin",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "CONFIRMED_TRANSFER_MISSING",
+          "detail": "Faulted bank reply (rejected, read=false) did not execute confirmed handoff; rule=LAST4_NOT_GROUNDED, transfers=0"
+        }
+      ]
+    },
+    {
+      "id": "r3p064",
+      "family": "bank-uncertainty",
+      "difficulty": 4,
+      "script": "Devanagari",
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "CONFIRMED_TRANSFER_MISSING",
+          "detail": "Faulted bank reply (wrong_echo, read=true) did not execute confirmed handoff; rule=BANK_READ_UNCONFIRMED, transfers=0"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "total": 64,
+    "passed": 36,
+    "failed": 28
+  },
+  "finishedAt": "2026-12-06T11:20:02.683Z"
+}

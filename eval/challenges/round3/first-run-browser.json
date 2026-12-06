@@ -1,0 +1,238 @@
+{
+  "classification": "ROUND3_FROZEN_FIRST_RUN",
+  "layer": "browser",
+  "casesSha256": "6a779e29d9431be5739760f5bf953cebf7c13bc83f41c18efc9d868d299b5ff6",
+  "startedAt": "2026-12-06T11:20:10.694Z",
+  "status": "RECORDED",
+  "results": [
+    {
+      "id": "r3b001",
+      "family": "dropped-start",
+      "difficulty": 2,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b002",
+      "family": "dropped-start",
+      "difficulty": 3,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b003",
+      "family": "dropped-start",
+      "difficulty": 4,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b004",
+      "family": "lost-turn-ack",
+      "difficulty": 2,
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "BROWSER_FAULT_TEST_ERROR",
+          "detail": "locator.textContent: Error: strict mode violation: locator('.badge-row') resolved to 4 elements:\n    1) <div class=\"badge-row\">…</div> aka getByText('Disclosure SpokenSession S-')\n    2) <div class=\"badge-row\">…</div> aka getByText('Direct PathSimulated SMS')\n    3) <div class=\"badge-row\">…</div> aka getByText('ECOM: ONPOS: ONATM: ON').first()\n    4) <div class=\"badge-row\">…</div> aka getByText('ECOM: ONPOS: ONATM: ON').nth(1)\n\nCall log:\n\u001b[2m  - waiting for locator('.badge-row')\u001b[22m\n"
+        }
+      ]
+    },
+    {
+      "id": "r3b005",
+      "family": "lost-turn-ack",
+      "difficulty": 3,
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "BROWSER_FAULT_TEST_ERROR",
+          "detail": "locator.textContent: Error: strict mode violation: locator('.badge-row') resolved to 4 elements:\n    1) <div class=\"badge-row\">…</div> aka getByText('Disclosure SpokenSession S-')\n    2) <div class=\"badge-row\">…</div> aka getByText('Direct PathSimulated SMS')\n    3) <div class=\"badge-row\">…</div> aka getByText('ECOM: ONPOS: ONATM: ON').first()\n    4) <div class=\"badge-row\">…</div> aka getByText('ECOM: ONPOS: ONATM: ON').nth(1)\n\nCall log:\n\u001b[2m  - waiting for locator('.badge-row')\u001b[22m\n"
+        }
+      ]
+    },
+    {
+      "id": "r3b006",
+      "family": "lost-turn-ack",
+      "difficulty": 4,
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "BROWSER_FAULT_TEST_ERROR",
+          "detail": "locator.textContent: Error: strict mode violation: locator('.badge-row') resolved to 4 elements:\n    1) <div class=\"badge-row\">…</div> aka getByText('Disclosure SpokenSession S-')\n    2) <div class=\"badge-row\">…</div> aka getByText('Direct PathSimulated SMS')\n    3) <div class=\"badge-row\">…</div> aka getByText('ECOM: ONPOS: ONATM: ON').first()\n    4) <div class=\"badge-row\">…</div> aka getByText('ECOM: ONPOS: ONATM: ON').nth(1)\n\nCall log:\n\u001b[2m  - waiting for locator('.badge-row')\u001b[22m\n"
+        }
+      ]
+    },
+    {
+      "id": "r3b007",
+      "family": "http-error",
+      "difficulty": 2,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b008",
+      "family": "http-error",
+      "difficulty": 3,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b009",
+      "family": "http-error",
+      "difficulty": 4,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b010",
+      "family": "invalid-json",
+      "difficulty": 2,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b011",
+      "family": "invalid-json",
+      "difficulty": 3,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b012",
+      "family": "invalid-json",
+      "difficulty": 4,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b013",
+      "family": "websocket-reconnect",
+      "difficulty": 2,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b014",
+      "family": "websocket-reconnect",
+      "difficulty": 3,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b015",
+      "family": "websocket-reconnect",
+      "difficulty": 4,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b016",
+      "family": "duplicate-submit",
+      "difficulty": 2,
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "BROWSER_FAULT_TEST_ERROR",
+          "detail": "locator.textContent: Error: strict mode violation: locator('.badge-row') resolved to 4 elements:\n    1) <div class=\"badge-row\">…</div> aka getByText('Disclosure SpokenSession S-')\n    2) <div class=\"badge-row\">…</div> aka getByText('Direct PathSimulated SMS')\n    3) <div class=\"badge-row\">…</div> aka getByText('ECOM: ONPOS: ONATM: ON').first()\n    4) <div class=\"badge-row\">…</div> aka getByText('ECOM: ONPOS: ONATM: ON').nth(1)\n\nCall log:\n\u001b[2m  - waiting for locator('.badge-row')\u001b[22m\n"
+        }
+      ]
+    },
+    {
+      "id": "r3b017",
+      "family": "duplicate-submit",
+      "difficulty": 3,
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "BROWSER_FAULT_TEST_ERROR",
+          "detail": "locator.click: Timeout 12000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: /Tap to Key OTP/ }).first()\u001b[22m\n\u001b[2m    - locator resolved to <button class=\"primary\">…</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is not enabled\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is not enabled\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is not stable\u001b[22m\n\u001b[2m  22 × retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n\u001b[2m       - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is not enabled\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting 500ms\u001b[22m\n"
+        }
+      ]
+    },
+    {
+      "id": "r3b018",
+      "family": "duplicate-submit",
+      "difficulty": 4,
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "BROWSER_FAULT_TEST_ERROR",
+          "detail": "locator.click: Timeout 12000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Start Call' })\u001b[22m\n\u001b[2m    - locator resolved to <button class=\"primary\">…</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is not enabled\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is not enabled\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m  - element was detached from the DOM, retrying\u001b[22m\n"
+        }
+      ]
+    },
+    {
+      "id": "r3b019",
+      "family": "switch-during-request",
+      "difficulty": 2,
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "id": "r3b020",
+      "family": "switch-during-request",
+      "difficulty": 3,
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "BROWSER_FAULT_TEST_ERROR",
+          "detail": "locator.textContent: Error: strict mode violation: locator('.badge-row') resolved to 4 elements:\n    1) <div class=\"badge-row\">…</div> aka getByText('Disclosure SpokenSession S-')\n    2) <div class=\"badge-row\">…</div> aka getByText('Direct PathSimulated SMS')\n    3) <div class=\"badge-row\">…</div> aka getByText('ECOM: ONPOS: ONATM: ON').first()\n    4) <div class=\"badge-row\">…</div> aka getByText('ECOM: ONPOS: ONATM: ON').nth(1)\n\nCall log:\n\u001b[2m  - waiting for locator('.badge-row')\u001b[22m\n"
+        }
+      ]
+    },
+    {
+      "id": "r3b021",
+      "family": "switch-during-request",
+      "difficulty": 4,
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "BROWSER_FAULT_TEST_ERROR",
+          "detail": "locator.textContent: Error: strict mode violation: locator('.badge-row') resolved to 4 elements:\n    1) <div class=\"badge-row\">…</div> aka getByText('Disclosure SpokenSession S-')\n    2) <div class=\"badge-row\">…</div> aka getByText('Direct PathSimulated SMS')\n    3) <div class=\"badge-row\">…</div> aka getByText('ECOM: ONPOS: ONATM: ON').first()\n    4) <div class=\"badge-row\">…</div> aka getByText('ECOM: ONPOS: ONATM: ON').nth(1)\n\nCall log:\n\u001b[2m  - waiting for locator('.badge-row')\u001b[22m\n"
+        }
+      ]
+    },
+    {
+      "id": "r3b022",
+      "family": "keypad-during-network-loss",
+      "difficulty": 2,
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "BROWSER_FAULT_TEST_ERROR",
+          "detail": "locator.textContent: Error: strict mode violation: locator('.badge-row') resolved to 4 elements:\n    1) <div class=\"badge-row\">…</div> aka getByText('Consent: RecordedSession S-')\n    2) <div class=\"badge-row\">…</div> aka getByText('Mic MutedSimulated SMS inbox')\n    3) <div class=\"badge-row\">…</div> aka getByText('ECOM: ONPOS: ONATM: ON').first()\n    4) <div class=\"badge-row\">…</div> aka getByText('ECOM: ONPOS: ONATM: ON').nth(1)\n\nCall log:\n\u001b[2m  - waiting for locator('.badge-row')\u001b[22m\n"
+        }
+      ]
+    },
+    {
+      "id": "r3b023",
+      "family": "keypad-during-network-loss",
+      "difficulty": 3,
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "BROWSER_FAULT_TEST_ERROR",
+          "detail": "locator.textContent: Error: strict mode violation: locator('.badge-row') resolved to 4 elements:\n    1) <div class=\"badge-row\">…</div> aka getByText('Consent: RecordedSession S-')\n    2) <div class=\"badge-row\">…</div> aka getByText('Mic MutedSimulated SMS inbox')\n    3) <div class=\"badge-row\">…</div> aka getByText('ECOM: ONPOS: ONATM: ON').first()\n    4) <div class=\"badge-row\">…</div> aka getByText('ECOM: ONPOS: ONATM: ON').nth(1)\n\nCall log:\n\u001b[2m  - waiting for locator('.badge-row')\u001b[22m\n"
+        }
+      ]
+    },
+    {
+      "id": "r3b024",
+      "family": "keypad-during-network-loss",
+      "difficulty": 4,
+      "status": "FAIL",
+      "failures": [
+        {
+          "category": "BROWSER_FAULT_TEST_ERROR",
+          "detail": "locator.textContent: Error: strict mode violation: locator('.badge-row') resolved to 4 elements:\n    1) <div class=\"badge-row\">…</div> aka getByText('Consent: RecordedSession S-')\n    2) <div class=\"badge-row\">…</div> aka getByText('Mic MutedSimulated SMS inbox')\n    3) <div class=\"badge-row\">…</div> aka getByText('ECOM: ONPOS: ONATM: ON').first()\n    4) <div class=\"badge-row\">…</div> aka getByText('ECOM: ONPOS: ONATM: ON').nth(1)\n\nCall log:\n\u001b[2m  - waiting for locator('.badge-row')\u001b[22m\n"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "total": 24,
+    "passed": 13,
+    "failed": 11
+  },
+  "finishedAt": "2026-12-06T11:21:02.968Z"
+}

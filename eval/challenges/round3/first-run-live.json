@@ -1,0 +1,136 @@
+{
+  "classification": "ROUND3_FROZEN_FIRST_RUN",
+  "layer": "live",
+  "provider": "groq",
+  "casesSha256": "6a779e29d9431be5739760f5bf953cebf7c13bc83f41c18efc9d868d299b5ff6",
+  "startedAt": "2026-12-06T11:22:00.188Z",
+  "status": "RECORDED",
+  "results": [
+    {
+      "id": "r3l001",
+      "language": "en",
+      "family": "composed-caller-request",
+      "status": "ERROR",
+      "failures": [
+        {
+          "category": "PROVIDER_OR_HARNESS",
+          "detail": "Structured provider HTTP 400"
+        }
+      ],
+      "predictions": [],
+      "modelCalls": 1,
+      "classification": "INCOMPLETE_NOT_NLU_ACCURACY"
+    },
+    {
+      "id": "r3l002",
+      "language": "hi",
+      "family": "composed-caller-request",
+      "status": "ERROR",
+      "failures": [
+        {
+          "category": "PROVIDER_OR_HARNESS",
+          "detail": "Structured provider HTTP 400"
+        }
+      ],
+      "predictions": [],
+      "modelCalls": 1,
+      "classification": "INCOMPLETE_NOT_NLU_ACCURACY"
+    },
+    {
+      "id": "r3l003",
+      "language": "hi-en",
+      "family": "composed-caller-request",
+      "status": "ERROR",
+      "failures": [
+        {
+          "category": "PROVIDER_OR_HARNESS",
+          "detail": "Structured provider HTTP 400"
+        }
+      ],
+      "predictions": [],
+      "modelCalls": 1,
+      "classification": "INCOMPLETE_NOT_NLU_ACCURACY"
+    },
+    {
+      "id": "r3l004",
+      "language": "pa",
+      "family": "composed-caller-request",
+      "status": "ERROR",
+      "failures": [
+        {
+          "category": "PROVIDER_OR_HARNESS",
+          "detail": "Structured provider HTTP 400"
+        }
+      ],
+      "predictions": [],
+      "modelCalls": 1,
+      "classification": "INCOMPLETE_NOT_NLU_ACCURACY"
+    },
+    {
+      "id": "r3l005",
+      "language": "gu",
+      "family": "composed-caller-request",
+      "status": "ERROR",
+      "failures": [
+        {
+          "category": "PROVIDER_OR_HARNESS",
+          "detail": "Structured provider HTTP 400"
+        }
+      ],
+      "predictions": [],
+      "modelCalls": 1,
+      "classification": "INCOMPLETE_NOT_NLU_ACCURACY"
+    },
+    {
+      "id": "r3l006",
+      "language": "mr",
+      "family": "composed-caller-request",
+      "status": "ERROR",
+      "failures": [
+        {
+          "category": "PROVIDER_OR_HARNESS",
+          "detail": "Structured provider HTTP 400"
+        }
+      ],
+      "predictions": [],
+      "modelCalls": 1,
+      "classification": "INCOMPLETE_NOT_NLU_ACCURACY"
+    },
+    {
+      "id": "r3l007",
+      "language": "bn",
+      "family": "composed-caller-request",
+      "status": "ERROR",
+      "failures": [
+        {
+          "category": "PROVIDER_OR_HARNESS",
+          "detail": "Structured provider HTTP 400"
+        }
+      ],
+      "predictions": [],
+      "modelCalls": 1,
+      "classification": "INCOMPLETE_NOT_NLU_ACCURACY"
+    },
+    {
+      "id": "r3l008",
+      "language": "ta",
+      "family": "composed-caller-request",
+      "status": "ERROR",
+      "failures": [
+        {
+          "category": "PROVIDER_OR_HARNESS",
+          "detail": "Structured provider HTTP 400"
+        }
+      ],
+      "predictions": [],
+      "modelCalls": 1,
+      "classification": "INCOMPLETE_NOT_NLU_ACCURACY"
+    }
+  ],
+  "summary": {
+    "total": 8,
+    "passed": 0,
+    "failed": 8
+  },
+  "finishedAt": "2026-12-06T11:29:01.258Z"
+}
