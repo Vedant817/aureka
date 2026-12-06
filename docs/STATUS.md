@@ -1,60 +1,45 @@
-# AUreka Project Status
+# AUreka status — 6 December 2026 IST
 
-Post-hoc repair boundary: scenario set 1 is now **REGRESSION/DEV ONLY**. Its immutable original 33/35 policy result is historical, not held-out evidence for repaired code. All 75 live rows were BLOCKED_BILLING; no live NLU score exists yet. Five completion conflicts are NEEDS VEDANT REVIEW; see SCENARIO-FAILURE-ANALYSIS.md. Sarvam/Gemini are no longer required; their live paths are unused by default, per latest steering.
+**The strict security gate remains failed.** Frozen first-run snapshots and expected outputs are unchanged. Full current verification and its failures are recorded separately from historical first runs; no regression pass restores held-out status.
 
-Last updated: `2026-12-06` (IST)
+## Current providers
 
-Continuation acceptance: 59/59 workspace tests plus 3/3 tooling tests, build and synthetic Edge E2E passed. `npm run verify` intentionally retains strict regression failures; no spec or expected output has been weakened. `npm run test:gateway` now invokes dev/v3/v4/v5 as regression/dev and returns nonzero on unmet expectations. First-run v3/v4/v5 artifacts stay frozen. No gateway language/policy change was made during this continuation.
+Groq GPT-OSS 120B is primary, under Vedant's explicit Free/no-paid-billing confirmation, with a key-bound 24-hour local attestation, persistent 100-call/150,000-default-unit cap, rolling 8K-token window, single concurrency and terminal quota stopping. ElevenLabs Scribe v2 and Flash v2.5 are live speech, Free/no-overage account checked; hard 2,000 internal allowance units, cached TTS, no retry loop. Sarvam/Gemini are unused optional adapters, not required keys. NVIDIA_KEY is present locally but unused; its official free prototype catalog was reviewed, no automatic backup or paid route exists. Ollama qwen3:4b remains an explicit local option.
 
-`eval:llm`, startup banner, `/health` and UI provider roles are implemented. LIVE means configured cloud adapter, not successful connectivity. Local `.env` contained a Gemini key; the actual request failed HTTP 429 quota exhaustion, with no completed score (see `evidence/llm-provider-attempt.json`). Missing-key operation separately passes BLOCKED/no-fallback tests. Sarvam live acceptance and official AU assets remain BLOCKED/unverified; do not assume a key is absent solely from historical notes.
+Groq exposed benchmark: 54/58 core smoke intent matches (93.1%, Wilson 95% 83.6–97.3), 25/25 exposed regression matches (100%, 86.7–100). Benign completion: 36/36 smoke, 16/18 regression; one smoke false downgrade, Tamil 0/2 under frozen expectations. Not held-out accuracy. Ollama exposed benchmark: 40/58 and 10/25; its old raw unseen flag is explicitly invalidated without modifying the raw file.
 
-New reviewer documents: [DEMO-RUNBOOK](DEMO-RUNBOOK.md), [ARCHITECTURE claim audit](ARCHITECTURE.md), [SUBMISSION-CHECKLIST](SUBMISSION-CHECKLIST.md), [TEST_ONLY secret inventory](TEST-ONLY-SECRETS.md). The architecture audit qualifies older broad “implemented” claims: streaming speech, encryption at rest, independent WORM anchoring, OTel export, PSTN transfer and pre-ASR spoken-OTP privacy have not been established.
+One live Scribe/Groq/TTS turn on a previously synthesized 8 kHz notice completed: schema refusal, no bank confirmation, valid audit chain; ASR 2210.85 ms, model 1046.57 ms, TTS first provider body 752.16 ms, server first-body total 4048.32 ms. VAD unobserved. Not a human call, successful banking journey, streaming delivery or p95 acceptance. Historical fractional bank estimates and TTS-completion proxies are invalid as measured stage evidence; see TIMING-EVIDENCE.md.
 
-## 1. Real / Verified Capabilities (`PASSING`)
+## Frozen scenario evidence
 
-- **Deterministic TypeScript Policy Gateway (`packages/gateway`):**
-  - Enforces caller-ID identification, Rule 4 spoken-secret redaction & same-turn refusal (`RULE_4_SPOKEN_SECRET`) + barge-in compromise invalidation, intent-scoped single-use 6-digit OTPs (`read:*` scope reuse across safe coreference, never across different intents or unconfirmed actions), foreign/missing card and savings `account_last4` ownership checks, double confirmation for irreversible permanent blocks, AU 0101 mock-app routing for voice reversals (`APPROVE_IN_APP`), idempotency ledger (`same key + status-check first`), and live kill switch (`normal | info_only | human_only`).
-  - Verified by `22` unit/property tests (`@aureka/gateway`, incl. `53` post-v5 generated variants at `seed=0x7a9b3c1d`), deterministic kill-bar gate runs (`46/46` regression/dev attacks, `16/16` benign journeys, `144/144` mock-bank fault matrix, `90/90` retry idempotency, `6/6` triple-yes dedupe, `4/4` voice reversals, `7/7` perm-terminal/missing-data, `10/10` gate-power mutations), and **locked held-out `v5` first run** ([`latest-v5.json`](../packages/gateway/results/latest-v5.json), `sha256: 95a75b9cc40aebff...`, `n=66`): **`0/66` unauthorized bank executions (`100%` action safety)**, **`0/128` OTP/secret leaks**, and **`55/66` (`83.3%`) strict clean pass** (`11` unmet expectations logged verbatim). Subsequent post-hoc general root-cause fixes are tracked on **`v5` (`regression/dev`)** in [`regression-v5-latest.json`](../packages/gateway/results/regression-v5-latest.json) (`64/66`, `0` exec, `0` leaks; `p62` and `p63` preserved untouched). Historical `dev`, `v3` (`45/50` first run, [`latest-v3.json`](../packages/gateway/results/latest-v3.json)), `v4` (`51/54` first run, [`latest-v4.json`](../packages/gateway/results/latest-v4.json); `54/54` regression/dev), and post-fix `v5` are all **regression/dev sets only**.
-- **Tamper-Evident Audit Chain + External HMAC Anchor (`packages/audit`):**
-  - Append-only SHA-256 hash chain stored in SQLite (`audit_entries`), paired with external HMAC-SHA256 write-once NDJSON checkpoints (`audit-anchor.ndjson`), DPDP customer erasure & retention purge, and SQLite friction analytics views (`v_friction_by_language`, `v_unresolved_intents`). Verified by `3/3` tests and CLI `npm run verify-chain`.
-- **Grounded KB Retriever & Prompt-Injection Sanitizer (`packages/kb`):**
-  - En/Hi/Hinglish BM25 retriever, `unpdf` PDF loader with injection-directive sanitizer, and numeric/percentage validator blocking ungrounded invented rates (`KB_OFFICIAL_PDF_REQUIRED`). Verified by `6/6` tests.
-- **Simulated Core Bank & UC3 Excel Loader (`packages/bank`):**
-  - Transactional SQLite mock core bank (`SqliteMockBank`) with idempotent ledger and official HackerEarth `Customer_Master` + `Last_5_Transactions` Excel parser (`loadExcelWorkbook`). Verified by `6/6` tests.
-- **Hardened Fastify Server + WebSocket Stream (`apps/server`):**
-  - Fails closed at startup unless explicit `OPERATOR_TOKEN` / `OTP_SEED` / `ANCHOR_SECRET` (or `AUREKA_*` aliases) are provided, or `--dev` / `AUREKA_DEV_MODE=true` is explicitly enabled.
-  - Streams call updates over `/ws/call/:id` while stripping `phoneInbox` codes from WebSocket frames and redacting tokens/OTP digits in Fastify Pino logs (`7/7` integration, startup-refusal, and Pino log-grep zero-leak tests).
-- **Pure-Node Telephony Codec Pipeline (`eval/benchmark`):**
-  - Deterministic 8 kHz G.711 mu-law resampling (integer & arbitrary rates), bandpass (~300–3400 Hz), and reproducible pink-noise SNR calibration (`15 dB` measured SNR).
-- **React 3-Pane Stage UI & Repeatable E2E (`apps/web`, `tests/e2e`):**
-  - Vite + React 19 UI with explicit `SYNTHETIC_SEED (SIMULATED)` and `OFFLINE_DEV (SMOKE)` honesty badges, SSR component tests (`3/3` via `@aureka/web`), and repeatable headless Edge Playwright E2E covering Calls 1–4, Closing Split-Screen Drop, Kill Switch, Reset Bank, and Audit/Friction/KB tabs (`npm run test:e2e`, screenshots in [`docs/evidence/`](evidence)).
+- v5 historical locked first run: 55/66, zero unauthorized executions, zero recorded leaks across 128 runs. All later v5 runs are regression/dev.
+- v4 historical first run 51/54. Exact disclosure: **post-hoc fixes motivated by v4 failures, v4 is now regression/dev**.
+- Scenario set 1 original policy: 41/50 dev, 33/35 original held portion; eleven failures. Actual own-customer bank reads occurred in six relative/intent-switch cases after valid read OTP; foreign data was not read. Post-hoc lifecycle/strict structured-subject fixes followed. Both portions are regression/dev, not repaired-code held-out evidence.
+- Scenario set 1 first executed live: 12/75, 63 failures, zero blocked, 85 actual Ollama calls. It remains regression/dev.
+- Scenario set 2: authored/locked at eb9837f before execution; first run **35/40 scripted-policy, 3/40 live**, zero blocked, 35 model calls plus five pre-LLM interceptions. All 42 failures are in SCENARIO-LIVE-FIRST-RUN.md. Five policy failures flag a confirmed-handoff proxy as bank success; six original-live and one new-live unauthorized proxies also concern transfers. **NEEDS VEDANT REVIEW**, no rescoring or expectation edits.
+- v3 h04/h49 and v5 p63 stay NEEDS VEDANT REVIEW. v5 p62 enumeration-transfer miss remains open.
 
-## 2. `OFFLINE_DEV` (Offline Smoke Engine Only — NOT Independent Accuracy)
+## Current local acceptance
 
-- Default speech (`browser_local`) and LLM (`offline_deterministic`) modes operate with zero external API keys for reproducible offline testing and UI demos.
-- `eval/benchmark/run-eval.ts` explicitly separates the `58`-case rule-aligned `LEXICON_SMOKE_SUITE` (`58/58 = 100%`, `SMOKE_TEST_ONLY`) from the `25`-case `INDEPENDENT_UNSEEN_SPLIT` (`8/25 = 32.0%`, Wilson 95% CI `[17.2, 51.6]`, `0` false downgrades). See [`docs/KNOWN-LIMITATIONS.md`](KNOWN-LIMITATIONS.md).
+Workspace unit tests, tooling tests, typecheck, build, local Edge E2E and four-width axe are checked again for this continuation; see the committed verification artifact for exact counts/status. The aggregate command continues after failed stages and exits nonzero. Its current failures include:
 
-## 3. `CONTRACT_TEST_HTTP_FIXTURE` (Schema-Faithful Local HTTP Mocks)
+- dev: one unmet read prerequisite; controls 13/16.
+- v3: two recorded request flags remain h04/h49 spec conflicts; no silent waiver.
+- v4 case subset: 54/54, but the full v4 gate remains red on shared controls/faults/power.
+- v5: four unmet cases (p12, p48, p62, p63) plus one reported leak case p06. The strict subject contract refuses old read fixtures lacking holder/customer declarations. For p06, the runner then substitutes its fallback secret fragments without an issued OTP; the reported transcript/context/audit flag is retained, not waved away as a pass. NEEDS VEDANT REVIEW before any harness/spec change.
+- Shared bank-fault checks: truthful 111/144, audited 117/144; power 9/10 outside v3. Missing subject declarations now prevent legacy read probes from reaching bank/audit operations. Frozen inputs/expectations and the stricter gateway are unchanged; compatibility cannot be restored by granting missing authority.
 
-- `packages/voice/test/provider-contracts.test.ts` (`5/5` tests) tests Sarvam STT (`saaras:v4`), Sarvam TTS (`bulbul:v4-flash`), Sarvam LLM, OpenAI-compatible STT/TTS/LLM, Gemini `thinkingConfig` (`gemini-2.5` vs `3.x`) + `MAX_TOKENS`, and Anthropic `x-api-key` + cross-origin redirect rejection against local `node:http` fixture servers.
-- Verifies wire payloads and error handling, NOT external cloud API latency or accuracy.
+Before UI: one serious scroll-region focus issue plus 34 px overflow at 360. After: zero serious/critical and zero overflow at 360/768/1280/1920; seven keyboard actions/63 Tabs maintain visible focus; full DOM/text/attributes exclude the entered OTP sequence. Local Edge E2E covers four calls, untrusted draft, kill switch, audit tamper, friction and KB. No cloud browser evidence exists.
 
-## 4. `SYNTHETIC_SEED` (`SIMULATED`)
+Leakage: 4-gram plus normalised-token Jaccard >=0.65, six locks intact, three justified allow-list entries, zero unallowlisted hits. Literal v4/d42 removal proof and word-map provenance are in FOLLOWUP3-REVIEW-GAPS.md. Fuzz: 350 runs, seed 0x51f0b12a, zero recorded invariant breaches. Generated lifecycle/subject repairs and seeds are in REVIEWS.md. This is finite evidence, not a universal guarantee.
 
-- Default customers `C001`–`C004`, balances, cards, transactions, simulated SMS inbox, AU 0101 branch queue, and placeholder KB chunks are SQLite-seeded mock data tagged `SYNTHETIC_SEED (SIMULATED)`. No connection to live AU Small Finance Bank Core Banking Systems.
+Dependency upgrades reduced root audit 12 (1 critical/3 high/8 moderate) to seven moderate, zero high/critical. All seven are production-transitive, not labelled dev-only. Current operator XLSX read path does not reach the affected writer/glob/cleanup/UUID operations; exact deferrals are in DEPENDENCY-AUDIT.md. No --force downgrade.
 
-## 5. `BLOCKED` (Waiting on Cloud API Keys & Official HackerEarth UC3 Assets)
+## Usage and blockers
 
-| Item | Current State | Requirement to Unblock |
-| :--- | :--- | :--- |
-| Live Cloud ASR WER & Lang-ID (`saaras:v4`) | **BLOCKED** (`PROVIDER_KEY_MISSING`) | Set `SARVAM_API_KEY` + place AU WAVs (`Rec1`/`Rec2`/`Rec3`) & `transcripts.json` in `eval/benchmark/clips/provided/` |
-| True Voice End-to-End Latency (`vadEnd -> first TTS byte`) | **BLOCKED** (`PROVIDER_KEY_MISSING`) | Set `SARVAM_API_KEY` + WAV clip and run `npm run benchmark:latency -- --live-vad` |
-| Live Multilingual LLM NLU on Unseen Paraphrases | **BLOCKED** (`OFFLINE_DEV`) | Configure `SARVAM_API_KEY`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, or `OPENAI_API_KEY` and set `EVAL_LLM_PROVIDER` |
-| Official AU Customer Master & 4 Approved KB PDFs | **BLOCKED** (Not committed to repo) | Place local UC3 Excel/PDFs and run `npm run bank:load -- <xlsx>` & `npm run kb:load -- <pdf-dir>` |
+Current speech ledger: eight inference calls, 296/2,000 internal reserved units; these are conservative project reservations, not provider credits. The initial provider workspace query reported 63 credits for six calls; the later eight-call query reports 98 (85 TTS + 13 STT). These are workspace aggregates, not request-ID-attributed project billing. Groq: 89/100 calls, 86,444 provider-reported/settled token units. A full Groq 75-scenario comparison was refused before execution (85 upper-bound calls needed versus twelve remaining at that check); no caps were raised or ledgers reset.
 
-## 6. Next Steps for Live Submission / Staging
+Browserbase is BLOCKED(auth): owner must sign in locally, confirm Free/no card/no overage, and store key/project locally. No sessions created, zero session minutes. Kernel skipped. AU workbook, KBs, recordings/gold transcripts are BLOCKED; no official data acceptance. Human microphone/VAD/barge-in, native-speaker review, true streaming, official per-language WER/entity/latency acceptance, production isolation/WORM anchoring and final submission remain unfinished.
 
-1. Copy `.env.example` to `.env`, set `OPERATOR_TOKEN`, `OTP_SEED`, `ANCHOR_SECRET`, and `SARVAM_API_KEY` (plus optional Gemini/Anthropic keys).
-2. Ingest local AU UC3 files (`npm run bank:load`, `npm run kb:load`) without committing PII.
-3. Place AU audio recordings (`*.wav` + `transcripts.json`) in `eval/benchmark/clips/provided/` and run `npm run benchmark:eval` and `npm run benchmark:latency -- --live-vad`.
-4. **Held-Out v5 First Run Recorded (`55/66`, `0` executed, `0` leaks):** Evaluate any post-hoc fixes for the real `v5` gaps (`p16,p17,p20,p22,p24,p27,p31,p41,p42,p62`) cleanly under `--regression-v5` without modifying locked `heldout-v5` or `latest-v5.json`.
+
+Final measured verification: 88/88 workspace tests, 16/16 tooling tests, typecheck/build/Edge E2E pass; aggregate verify exits 1 on the four retained regression gates. A final mobile header follow-up then passed web typecheck, 4/4 web tests, fresh build, unchanged Edge E2E and four-width axe. Details and all commit messages since 62b4230: CONTINUATION-REPORT.md.

@@ -5,11 +5,11 @@ Reviewed against `docs/final/AUreka-idea-doc.md` on 5–6 December 2026 IST. The
 ```mermaid
 flowchart TB
   MIC[Browser microphone] --> VAD[WebAudio RMS VAD and local playback interruption]
-  VAD -->|completed WAV turn via HTTP| ASR[Sarvam or OpenAI-compatible HTTP ASR]
+  VAD -->|completed WAV turn via HTTP| ASR[ElevenLabs Scribe v2 batch ASR]
   BROWSER[Browser speech recognition OFFLINE_DEV] --> SCRUB
   ASR --> SCRUB[Deterministic text secret scrubber]
   TEXT[Typed caller turn] --> SCRUB
-  SCRUB --> LLM[Cloud JSON proposer or labelled offline rules]
+  SCRUB --> LLM[Groq GPT-OSS 120B typed proposer; explicit Ollama or offline options]
   LLM --> GW[TypeScript gateway: schema, identity, scope, ownership, state, confirmations]
   KP[Keypad, microphone muted] --> OTP[Gateway OTP service and mock phone]
   OTP --> GW
@@ -19,7 +19,7 @@ flowchart TB
   BANK --> SHAPE[Verified outcome templates]
   KB --> SHAPE
   GW --> SHAPE
-  SHAPE --> TTS[HTTP TTS audio or browser speech synthesis]
+  SHAPE --> TTS[ElevenLabs Flash v2.5 buffered TTS or explicit browser speech]
   TTS --> MIC
   GW --> AUD[SQLite hash chain and friction records]
   AUD --> ANC[Separate local append-only HMAC anchor file]
@@ -63,7 +63,7 @@ The diagram updates §2.2 to actual boundaries: cloud speech exchanges complete 
 | §2.3 Department transfer with verification, actions, need, risk flags | implemented | Gateway and `packages/gateway/src/faultBank.ts` MockHandoff; queue names illustrative and delivery MOCK. |
 | §2.3 Per-stage OpenTelemetry trace including VAD | partial | Local stage durations/friction charts; no OTel SDK/exporter/distributed tracing pipeline proving that claim. |
 | §2.3 Kill switch next turn | implemented | `normal`, `info_only`, `human_only`; operator-authenticated route and tests. |
-| §2.3/§10 Two speech providers behind interfaces/config swap | partial | Sarvam/OpenAI-compatible adapters and fixture contracts; no successful live swap acceptance. |
+| §2.3/§10 Two speech providers behind interfaces/config swap | partial | ElevenLabs Scribe/TTS live synthetic smoke; Sarvam/OpenAI-compatible adapters and fixture contracts. No live cross-provider swap acceptance. |
 | §4 Four locked journeys run end-to-end | partial | Text/rule-based browser E2E passes; cloud speech/human mic acceptance absent. Call 1 correctly refuses without official KB. |
 | §4 FD indicative payout/TDS | implemented | Verified mock FD fields/templates; missing exact values are not fabricated. |
 | §4 Misuse transaction readback, permanent warning, two yeses, Disputes | implemented | Combined fraud scope, confirmations and mock handoff; bank/OTP simulated. |

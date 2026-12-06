@@ -1,33 +1,43 @@
 # Pre-submission checklist — 9 December 2026
 
-The date is the supplied project deadline, not a fresh portal verification. Submission/publication is a separate user action. Frozen research and eval artifacts must not be rewritten for the submission.
+The supplied deadline is 9 December; portal submission/publication remains a separate owner action. Research, locked inputs, first-run outputs and expected results stay unchanged.
 
-- [x] v5 locked before its recorded first run (`2dd993c`, then harness fix `ee218d6`, then result `473bd61`): 55/66 strict passes; 0/66 unauthorized actions; 0/128 leaks across dev+v5+controls. This is the first-run figure only, not a passed kill bar or independent audit.
-- [x] Historical post-hoc v4/v5 fixes disclosed; all reused sets are regression/dev. Lock files and first-run snapshots preserved.
-- [x] 350 mutation runs, seed `0x51f0b12a`, cover auth, sink redaction, permanent terminal state and reversal routing. This is finite local evidence, not a universal guarantee.
-- [x] Explicit auth-rung, OTP expiry/single-use, last-4 selection, third-party and spoken-OTP tests.
-- [x] Local unit/contract/component suites and built-UI E2E; provider status, secret scan and leakage check commands available.
-- [ ] Strict security acceptance: v5 still has unmet expectations, including `p63` NEEDS VEDANT REVIEW. Keep the spec unchanged. A genuinely new independently authored evaluation is needed for any stronger held-out claim. Do not tune against reused failures.
-- [ ] Official AU Customer_Master XLSX, KB PDFs, Rec1/Rec2/Rec3 WAVs and hand-checked gold transcripts: BLOCKED, not present/verified.
-- [ ] Live LLM accuracy: BLOCKED; a local Gemini key exists, but the observed real request returned HTTP 429 quota exhaustion. Missing-key operation separately prints BLOCKED. Other provider keys are not established by this result.
-- [ ] Live Sarvam ASR/TTS, regional deployment, human microphone/barge-in acceptance, WER, language ID, entity F1, p95 VAD-end-to-first-audio: BLOCKED/unverified. No fixture result satisfies these items.
-- [ ] Human gold-label/native-language review, hosted security/privacy deployment, recordings/video/model card/DPIA and final portal fields: unfinished. Do not infer completion from local tests.
+- [x] v5 first run preserved: 55/66, zero unauthorized executions and zero recorded leaks across 128 runs. Post-hoc reuse labelled regression/dev.
+- [x] Scenario set 1 lock/run/eleven-failure analysis, language-agnostic authority/subject repair boundary, new set 2 locked before its one run. Set 2: 35/40 policy, 3/40 live; every failure retained.
+- [x] 350 seeded mutations, explicit auth/OTP/ownership/terminal/reversal tests, 4-gram/Jaccard leakage checker and all six input locks.
+- [x] UI before/after at four widths; zero serious/critical after, keyboard and no entered OTP digits in DOM checks; local Edge E2E.
+- [x] Groq real text benchmark and ElevenLabs TTS/Scribe live synthetic smoke, persistent Free-only caps and ledgers. No paid accounts or automated fallback.
+- [x] Targeted dependency upgrades; zero critical/high, seven moderate with documented production reachability/deferral.
+- [ ] Strict acceptance: aggregate verification remains red on legacy regression/control/fault/power checks and a reported secret-fragment case. Do not waive missing structured subject authority or edit expectations. See STATUS.md.
+- [ ] NEEDS VEDANT REVIEW: v3 h04/h49, v5 p63, scenario channel-selector/transfer-confirmation proxies and legacy fixture compatibility. v5 p62 enumeration transfer remains an open miss, not a hidden pass.
+- [ ] AU UC3 Customer_Master/transactions XLSX, approved four KB domains, recordings and hand-checked gold transcripts: BLOCKED, absent/unverified.
+- [ ] Human mic/VAD/barge-in, native-language review, official-data WER/lang-ID/entity/latency, streaming speech, real human/PSTN transfer: unfinished; synthetic smoke is insufficient.
+- [ ] Browserbase: BLOCKED(auth). Owner signs in locally, confirms Free/no card/no overage and stores API key/project locally. Zero sessions/minutes so far. Kernel skipped.
+- [ ] Submission text, video, model card/DPIA and final portal fields require current evidence/owner review; do not copy superseded research claims.
 
-When local assets and working provider access arrive:
+Local setup (preserve any existing .env; never print keys):
 
 ```sh
 npm ci
-npm run bank:load -- /absolute/path/Customer_Master.xlsx
-npm run kb:load -- /absolute/path/au-kb-folder
-# Copy AU *.wav files to eval/benchmark/clips/provided/.
-# Create transcripts.json there; see its README for the manifest format.
-npm run eval:llm -- --provider=sarvam --require-live
-npm run benchmark:eval
-npm run benchmark:latency -- --live-vad
-npm run verify
+# Owner attestation only after checking Free/no paid billing:
+npm run groq:confirm-free -- --free-no-paid-billing
+npm run demo -- --check
 npm run demo -- --strict
 ```
 
-Configure SARVAM_API_KEY / selected LLM key and strict server secrets only in local environment or `.env`. `eval:llm` reads `.env`; the existing bank/KB/benchmark CLIs use process environment, so export any nondefault AUREKA_DB_PATH and provider settings into the shell before invoking those commands. Default ingestion DB is `data/aureka.db`. Windows paths containing spaces must be quoted. Never commit bank PII, recordings, gold transcripts, local keys or `.env`.
+Use GROQ_API_KEY and ELEVENLABS_API_KEY in env, selected providers groq/elevenlabs, server secrets and the verified-free service list only after actual checks. Sarvam/Google keys are not required. No NVIDIA call is needed while Groq works. Current budget cannot fit another full Groq scenario suite; do not reset the ledger or raise caps to run it. The ready regression command is `npm run scenarios:live -- --regression --provider=groq`; preflight refuses insufficient call capacity before network activity.
 
-Record timestamp, region, provider/model, clip/corpus hashes, per-language denominators, confidence intervals and every failure in the first live report. Keep failed/partial runs as evidence. Run provider swaps and a human microphone call separately; fixture contracts and text E2E do not prove either. Do not claim the target p95 <=2 s or target accuracy has been met until measured.
+When AU assets arrive:
+
+```sh
+npm run bank:load -- "/absolute/path/Customer_Master.xlsx"
+npm run kb:load -- "/absolute/path/au-kb-folder"
+# Put AU WAVs and transcripts.json in ignored eval/benchmark/clips/provided/.
+# See that directory's README for the manifest schema.
+npm run eval:llm -- --provider=groq --require-live --output-dir=data/new-groq-regression
+npm run benchmark:eval
+npm run benchmark:latency -- --live-vad
+npm run verify
+```
+
+Windows and Linux/macOS use the same npm commands; quote paths with spaces. Bank/KB CLIs read process environment for nondefault DB paths; default is data/aureka.db. Record clip hashes, provider/model, location, timestamp IST, per-language denominators, confidence intervals and all failures. New model comparisons on exposed inputs are regression/dev, never new held-out evidence. Keep targets labelled targets.

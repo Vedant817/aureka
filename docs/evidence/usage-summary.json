@@ -1,7 +1,15 @@
 {
-  "recordedAt": "2026-12-06T09:42:16.957Z",
+  "recordedAt": "2026-12-06T09:59:30.421Z",
   "classification": "LOCAL_RESERVATIONS_NOT_PROVIDER_BILLING",
   "services": [
+    {
+      "service": "coderabbit_final_review",
+      "calls": 1,
+      "units": 0,
+      "active": 0,
+      "blocked": 0,
+      "retry_after": 0
+    },
     {
       "service": "elevenlabs",
       "calls": 8,
