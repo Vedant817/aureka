@@ -369,17 +369,17 @@ export function App() {
     if (!micRef.current && playerRef.current) {
       micRef.current = new BrowserMicVadController(playerRef.current, {
         onRms: (r) => setVadRms(r),
-        onBargeIn: (ms) => {
+        onBargeIn: (ms, heard) => {
           const sid = sessionIdRef.current;
           const gen = callGenRef.current;
           if (!sid) return;
           if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
             wsRef.current.send(
-              JSON.stringify({ type: "barge_in", stopLatencyMs: ms }),
+              JSON.stringify({ type: "barge_in", stopLatencyMs: ms, heardRatio: heard?.ratio, heardSource: heard?.source }),
             );
           }
           void api
-            .bargeIn(sid, ms)
+            .bargeIn(sid, ms, heard)
             .then((snap) => {
               if (
                 gen === callGenRef.current &&

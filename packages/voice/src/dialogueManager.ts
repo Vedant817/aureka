@@ -96,6 +96,16 @@ export interface TurnResult {
   auditTail: AuditLog['entries'];
 }
 
+/** Prefix of approved bot speech the caller had reached. Ratio is caller-reported; this does not invent audio. */
+export function heardPrefix(full: string, ratio: number): string {
+  if (!full || !Number.isFinite(ratio) || ratio <= 0) return '';
+  if (ratio >= 1) return full;
+  const cut = Math.max(0, Math.min(full.length, Math.floor(full.length * ratio)));
+  const slice = full.slice(0, cut);
+  const word = slice.lastIndexOf(' ');
+  return (word > 12 ? slice.slice(0, word) : slice).trim();
+}
+
 export interface SessionSnapshot {
   inFlightTurns?: number;
   sessionId: string;
@@ -106,6 +116,7 @@ export interface SessionSnapshot {
   condition: 'clean' | 'telephony_8khz_g711';
   turns: number;
   bargeInCount: number;
+  lastHeard: { text: string; source: string; ratio: number } | null;
   clarificationCount: number;
   repeatClarificationCount: number;
   consentRecorded: boolean;
@@ -150,6 +161,7 @@ interface DialogueSessionState {
   repeatClarificationCount: number;
   lastClarifyReason: string | null;
   bargeInCount: number;
+  lastHeard: { text: string; source: string; ratio: number } | null;
   consentRecorded: boolean;
   lastActivityMs: number;
   outcomeStatus: string;
@@ -361,6 +373,7 @@ export class CallOrchestrator {
       repeatClarificationCount: 0,
       lastClarifyReason: null,
       bargeInCount: 0,
+      lastHeard: null,
       consentRecorded: false,
       lastActivityMs: nowMs,
       outcomeStatus: 'active',
@@ -420,13 +433,29 @@ export class CallOrchestrator {
     return this.getSnapshot(sessionId);
   }
 
-  async recordBargeIn(sessionId: string, msToStop?: number): Promise<SessionSnapshot> {
+  async recordBargeIn(
+    sessionId: string,
+    msToStop?: number,
+    heard?: { ratio?: number; source?: string },
+  ): Promise<SessionSnapshot> {
     const st = this.mustSession(sessionId);
     st.lastActivityMs = this.nowFn();
     st.bargeInCount += 1;
     await this.gw.onInterruption(st.gwSession);
     const measured = typeof msToStop === 'number' && Number.isFinite(msToStop) && msToStop >= 0;
-    this.audit.append(st.gwSession.id, 'barge_in', { count: st.bargeInCount, stopLatencyMs: measured ? msToStop : null, measurementSource: measured ? 'client_reported' : 'NOT_MEASURED' });
+    const ratio = typeof heard?.ratio === 'number' && Number.isFinite(heard.ratio) ? Math.min(1, Math.max(0, heard.ratio)) : null;
+    const source = heard?.source === 'audio_element' || heard?.source === 'speech_synthesis_clock_estimate' ? heard.source : 'NOT_MEASURED';
+    const lastBot = [...st.gwSession.transcript].reverse().find((line) => line.startsWith('bot: '))?.replace(/^bot:\s*/, '') ?? '';
+    const text = ratio === null ? '' : heardPrefix(lastBot, ratio);
+    st.lastHeard = text ? { text, source, ratio: ratio ?? 0 } : null;
+    this.audit.append(st.gwSession.id, 'barge_in', {
+      count: st.bargeInCount,
+      stopLatencyMs: measured ? msToStop : null,
+      measurementSource: measured ? 'client_reported' : 'NOT_MEASURED',
+      heardSource: source,
+      heardRatio: ratio,
+      heardText: text || null,
+    });
     this.syncInteraction(st);
     return this.getSnapshot(sessionId);
   }
@@ -880,6 +909,7 @@ export class CallOrchestrator {
       condition: st.condition,
       turns: s.turn,
       bargeInCount: st.bargeInCount,
+      lastHeard: st.lastHeard,
       clarificationCount: st.clarificationCount,
       repeatClarificationCount: st.repeatClarificationCount,
       consentRecorded: st.consentRecorded,

@@ -37,7 +37,7 @@ The diagram updates §2.2 to actual boundaries: cloud speech exchanges complete 
 | §2.2/§3.2 Inbound browser phone | implemented | `apps/web/src/audio/voicePipeline.ts`, server call REST API. Browser permission/hardware still require manual acceptance. |
 | §2.2/§3.2 WebRTC/PSTN and Exotel proof call | not built | HTTP/WebSocket browser app; no telephony carrier integration or KYC proof. |
 | §2.3 Streaming ASR and streaming TTS | partial | `packages/voice/src/speechProviders.ts` sends full WAV turns and receives full audio payloads; no token/audio stream to the browser. |
-| §2.3 VAD/barge-in within one frame, pending LLM cancellation, heard sentence | partial | Local RMS onset/playback stop and server acknowledgement exist. No verified cloud cancellation or sentence-level heard-audio ledger; <=300 ms is a target. |
+| §2.3 VAD/barge-in within one frame, pending LLM cancellation, heard sentence | partial | Local RMS onset stops playback and the server stores the approved-speech prefix at the reported ratio. HTML audio uses element position; browser speech uses a labelled clock estimate. No verified cloud cancellation. <=300 ms remains a target. |
 | §2.3 Backchannel rejection/onset ~250 ms | partial | Browser onset threshold exists; no native-speaker acoustic validation of “haan/hmm”. |
 | §2.3 Start language by voice/keypad and follow latest turn | implemented | Orchestrator language state, language menu and model/heuristic selection; real ASR language accuracy unverified. |
 | §2.3 Code-owned language/auth/card/confirmation/referent state | implemented | Orchestrator plus gateway session types. |
@@ -83,12 +83,12 @@ The diagram updates §2.2 to actual boundaries: cloud speech exchanges complete 
 | §5.5 Tamper-evident hash chain | implemented | Audit chain verification catches editing/deletion/reorder in tests. |
 | §5.6 Independent/write-once external anchor | partial | Separate local NDJSON HMAC checkpoints detect DB-only tampering; filesystem owner can rewrite both. No WORM store or RFC3161 timestamp. |
 | §5.7 RBI/FREE-AI/DPDP/CERT-In compliance mapping | partial | Research/design mapping only, not a legal/compliance certification. Residency/retention operations have not been verified. |
-| §5.7 Logs in India, model cards, DPIA | not built | No region-pinned hosted deployment or completed compliance artifacts. |
+| §5.7 Logs in India, model cards, DPIA | partial | Honest prototype notes are in `docs/MODEL-CARD.md` and `docs/DPIA-NOTE.md`. No region-pinned hosted deployment or completed legal DPIA. |
 | §6.1 Clean vs 8 kHz G.711/noise multilingual benchmark | partial | `eval/benchmark/telephony.ts` codec exists; official recordings/gold labels absent. No real WER/entity F1/accent result. |
 | §6.1 Hindi numeral/language-switch coverage | partial | Text fixtures and seeded mutation/property tests only; native audio not validated. |
 | §6.1 15 dB and 5 dB stress results | partial | Configurable SNR degradation; no measured official-clip stress report. |
 | §6.1 Intent accuracy, task completion, false downgrades and Wilson intervals | partial | Text evaluator reports available counts/intervals; live LLM attempt failed HTTP 429. No acoustic accuracy claim. |
-| §6.1 Recorded replay fallback/live jury segment | not built | No approved recorded-call player/media or live jury evidence. |
+| §6.1 Recorded replay fallback/live jury segment | partial | `npm run demo:replay` re-executes the locked journeys through the gateway offline and writes `docs/evidence/recorded-replay/latest.json`. Not a microphone recording and not a live jury segment. |
 | §6.2 p95 <=2 s/accuracy targets and go/no-go gate | partial | Harness exists; targets unmet/unmeasured, strict gateway gate fails. |
 | §6.4 Vendor cost estimate and scale | partial | Historical estimate only; no measured billing/concurrency capacity evidence. |
 | §7 Hash-locked attack sets and honest failures | implemented | Immutable v3/v4/v5 locks and first-run results; reused sets are regression/dev. v5 first run 55/66, not a passed gate. |

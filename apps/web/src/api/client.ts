@@ -48,10 +48,10 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ digits, synthesizeTts }),
     }),
-  bargeIn: (sessionId: string, stopLatencyMs?: number) =>
+  bargeIn: (sessionId: string, stopLatencyMs?: number, heard?: { ratio: number; source: string }) =>
     jsonFetch<SessionSnapshot>(`/api/call/${sessionId}/barge-in`, {
       method: 'POST',
-      body: JSON.stringify({ stopLatencyMs }),
+      body: JSON.stringify({ stopLatencyMs, heardRatio: heard?.ratio, heardSource: heard?.source }),
     }),
   setLanguage: (sessionId: string, lang: Lang) =>
     jsonFetch<SessionSnapshot>(`/api/call/${sessionId}/language`, {

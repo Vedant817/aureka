@@ -744,10 +744,11 @@ export class Gateway {
           });
         }
         if (boundary) {
-          return this.doTransfer(s, it.slots.dept, it.slots.reason, {
+          const dept = boundary.kind === 'limit_change' ? 'cards_disputes' : 'deposits';
+          return this.doTransfer(s, dept, 'unsupported', {
             ruleId: 'VOICE_SCOPE_BOUNDARY_TRANSFER',
             speakOverride: speak(s.lang, 'scope_boundary', { what: boundary.what }),
-            extraSummary: { scope_boundary: boundary.kind, branch_or_video_banking_required: boundary.kind === 'kyc_update' },
+            extraSummary: { scope_boundary: boundary.kind, model_dept_ignored: it.slots.dept, branch_or_video_banking_required: boundary.kind === 'kyc_update' },
           });
         }
         return this.doTransfer(s, it.slots.dept, it.slots.reason, { ruleId: 'HUMAN_TRANSFER_ROUTER' });

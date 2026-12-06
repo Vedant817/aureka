@@ -44,6 +44,23 @@ function downsampleTo16k(input: Float32Array, inRate: number): Float32Array {
 export class SpeechPlayer {
   private currentAudio: HTMLAudioElement | null = null;
   private speaking = false;
+  private startedAt = 0;
+  private activeText = '';
+
+  heardProgress(): { ratio: number; source: 'audio_element' | 'speech_synthesis_clock_estimate' | 'not_measured' } {
+    if (this.currentAudio && Number.isFinite(this.currentAudio.duration) && this.currentAudio.duration > 0) {
+      return {
+        ratio: Math.min(1, Math.max(0, this.currentAudio.currentTime / this.currentAudio.duration)),
+        source: 'audio_element',
+      };
+    }
+    if (this.speaking && this.startedAt > 0 && this.activeText) {
+      const elapsed = performance.now() - this.startedAt;
+      const expectedMs = Math.max(800, this.activeText.length * 62);
+      return { ratio: Math.min(1, Math.max(0, elapsed / expectedMs)), source: 'speech_synthesis_clock_estimate' };
+    }
+    return { ratio: 0, source: 'not_measured' };
+  }
 
   isSpeaking(): boolean {
     return (
@@ -72,6 +89,8 @@ export class SpeechPlayer {
     tts?: { audioBase64: string; mimeType: string; isSilentOffline?: boolean; spokenText?: string },
   ): Promise<void> {
     this.stop();
+    this.activeText = tts?.spokenText ?? text;
+    this.startedAt = performance.now();
     if (tts && !tts.isSilentOffline && tts.audioBase64) {
       const url = `data:${tts.mimeType};base64,${tts.audioBase64}`;
       const audio = new Audio(url);
@@ -110,7 +129,7 @@ export class SpeechPlayer {
 
 export interface VadCallbacks {
   onRms: (rms: number) => void;
-  onBargeIn: (stopLatencyMs: number) => void;
+  onBargeIn: (stopLatencyMs: number, heard?: { ratio: number; source: string }) => void;
   onAudioTurn: (wavBase64: string, vadMs: number) => void;
   onBrowserTranscript: (text: string) => void;
   onError: (msg: string) => void;
@@ -279,8 +298,9 @@ export class BrowserMicVadController {
             this.silenceAt = now;
             if (this.player.isSpeaking() && !this.bargeInTriggeredThisUtterance && now - this.speechOnsetAt >= BARGE_IN_MS) {
               this.bargeInTriggeredThisUtterance = true;
+              const heard = this.player.heardProgress();
               const stopMs = this.player.stop();
-              this.cb.onBargeIn(Math.max(stopMs, Math.round(now - this.speechOnsetAt)));
+              this.cb.onBargeIn(Math.max(stopMs, Math.round(now - this.speechOnsetAt)), heard);
             }
           } else if (this.speechActive && now - this.silenceAt >= END_SILENCE_MS) {
             const totalSamples = this.recordedChunks.reduce((n, c) => n + c.length, 0);

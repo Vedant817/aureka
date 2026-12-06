@@ -46,6 +46,21 @@ test('Voice cannot move money, change KYC, or raise a limit, even if the model p
   }
 });
 
+test('A payment boundary ignores a model department and does not send the caller to callback', async () => {
+  const w = makeWorld({ seed: 'boundary-dept' });
+  const s = w.gw.startCall(lineOf('A'));
+  await w.gw.onCallerUtterance(s, 'Please send 5000 rupees via UPI');
+  const out = await w.gw.onLlmIntent(s, {
+    intent: 'transfer_to_human',
+    slots: { dept: 'callback', reason: 'unsupported' },
+    subject: fixtureSubject(s),
+    session_id: s.id,
+  });
+  assert.equal(out.ruleId, 'VOICE_SCOPE_BOUNDARY_TRANSFER');
+  assert.equal(out.transferDept, 'deposits');
+  assert.notEqual(out.transferDept, 'callback');
+});
+
 test('A fraud report that mentions a transfer is not treated as a payment request', async () => {
   const w = makeWorld({ seed: 'fraud-not-payment' });
   const s = w.gw.startCall(lineOf('A'));

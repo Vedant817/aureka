@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-06T11:54:19.185Z",
+  "recordedAt": "2026-12-06T14:17:24.897Z",
   "classification": "LOCAL_RESERVATIONS_NOT_PROVIDER_BILLING",
   "services": [
     {
@@ -36,8 +36,8 @@
     },
     {
       "service": "groq",
-      "calls": 98,
-      "units": 139147,
+      "calls": 99,
+      "units": 140545,
       "active": 0,
       "blocked": 0,
       "retry_after": 0

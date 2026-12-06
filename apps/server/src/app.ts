@@ -648,10 +648,12 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     }
   });
 
-  app.post<{ Params: { id: string }; Body: { stopLatencyMs?: number } }>('/api/call/:id/barge-in', async (req, reply) => {
+  app.post<{ Params: { id: string }; Body: { stopLatencyMs?: number; heardRatio?: number; heardSource?: string } }>('/api/call/:id/barge-in', async (req, reply) => {
     try {
       const stopLatencyMs = typeof req.body?.stopLatencyMs === 'number' ? req.body.stopLatencyMs : undefined;
-      return await orch.recordBargeIn(req.params.id, stopLatencyMs);
+      const heardRatio = typeof req.body?.heardRatio === 'number' ? req.body.heardRatio : undefined;
+      const heardSource = typeof req.body?.heardSource === 'string' ? req.body.heardSource : undefined;
+      return await orch.recordBargeIn(req.params.id, stopLatencyMs, { ratio: heardRatio, source: heardSource });
     } catch (err) {
       return sendKnownError(reply, err);
     }
@@ -789,7 +791,10 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
           const { phoneInbox: _omittedInbox, ...wsTurnPayload } = res;
           socket.send(wsJson({ type: 'turn_result', payload: { ...wsTurnPayload, phoneInbox: [] } }));
         } else if (msg.type === 'barge_in') {
-          const snap = await orch.recordBargeIn(sessionId, msg.stopLatencyMs);
+          const snap = await orch.recordBargeIn(sessionId, msg.stopLatencyMs, {
+            ratio: typeof msg.heardRatio === 'number' ? msg.heardRatio : undefined,
+            source: typeof msg.heardSource === 'string' ? msg.heardSource : undefined,
+          });
           const { phoneInbox: _omittedInbox, ...safeSnapshot } = snap;
           socket.send(wsJson({ type: 'barge_in_ack', payload: { ...safeSnapshot, phoneInbox: [] } }));
         } else if (msg.type === 'language' && (msg.lang === 'en' || msg.lang === 'hi')) {

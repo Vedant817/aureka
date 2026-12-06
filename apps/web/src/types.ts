@@ -150,6 +150,7 @@ export interface SessionSnapshot {
   condition: 'clean' | 'telephony_8khz_g711';
   turns: number;
   bargeInCount: number;
+  lastHeard?: { text: string; source: string; ratio: number } | null;
   clarificationCount: number;
   repeatClarificationCount: number;
   consentRecorded: boolean;

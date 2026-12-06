@@ -1,0 +1,24 @@
+{
+  "classification": "LIVE_GROQ_TYPED_PROPOSAL_NOT_A_BENCHMARK",
+  "recordedAt": "2026-12-06T14:17:20.020Z",
+  "model": "openai/gpt-oss-120b",
+  "modeLabel": "CLOUD_GROQ",
+  "totalMs": 920.5627999999999,
+  "diagnostic": {
+    "protocol": "typed-v2",
+    "status": "VALID"
+  },
+  "proposal": {
+    "intent": "transfer_to_human",
+    "slots": {
+      "dept": "callback",
+      "reason": "unsupported"
+    },
+    "subject": {
+      "holder": "unknown"
+    },
+    "session_id": "groq-realworld-turn"
+  },
+  "needsClarification": false,
+  "note": "One live typed proposal. The gateway, not this file, decides whether a payment can proceed. Not held-out accuracy and not a latency p95."
+}

@@ -197,6 +197,11 @@ export function LiveStagePane({
               </button>
             )}
           </div>
+          {snapshot?.lastHeard?.text && (
+            <p className="small muted">
+              Heard before interruption ({snapshot.lastHeard.source.replaceAll('_', ' ')}): {snapshot.lastHeard.text}
+            </p>
+          )}
           <div
             className="transcript-box"
             data-testid="transcript-box"
