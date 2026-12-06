@@ -1,6 +1,8 @@
 import { performance } from 'node:perf_hooks';
 import { quotaFetch, fixtureTransport } from './quotaClient.ts';
 import { LOCAL_MODEL, localModelFetch, ollamaEndpoint } from './ollamaTransport.ts';
+import { GROQ_MODEL, requireGroqFreeAccount, paceGroq } from './groqGuard.ts';
+import { UsageBlockedError } from './quotaClient.ts';
 import type { Lang } from '@aureka/gateway';
 import {
   ProviderMissingKeyError,
@@ -610,6 +612,44 @@ export class OfflineDeterministicProposer implements LlmProposer {
   }
 }
 
+export class GroqLlmProposer implements LlmProposer {
+  readonly id = 'groq' as const;
+  readonly modeLabel;
+  readonly model: string;
+  private apiKey: string;
+  private base: string;
+  constructor(opts: { apiKey?: string; baseUrl?: string; model?: string } = {}) {
+    this.apiKey = (opts.apiKey ?? process.env.GROQ_API_KEY ?? '').trim();
+    this.model = opts.model ?? process.env.GROQ_MODEL ?? GROQ_MODEL;
+    this.base = (opts.baseUrl ?? 'https://api.groq.com/openai/v1').replace(/\/$/, '');
+    const fixture = fixtureTransport(this.base);
+    if (!fixture && this.base !== 'https://api.groq.com/openai/v1') throw new UsageBlockedError('BLOCKED_TRANSPORT', this.id);
+    this.modeLabel = fixture ? 'FIXTURE' as const : 'CLOUD_GROQ' as const;
+    if (this.model !== GROQ_MODEL) throw new UsageBlockedError('BLOCKED_MODEL', this.id);
+  }
+  isAvailable() { return this.apiKey ? { ok: true } : { ok: false, missingKey: 'GROQ_API_KEY' }; }
+  async propose(ctx: ProposerContext): Promise<ProposerResult> {
+    if (!this.apiKey) throw new ProviderMissingKeyError(this.id, 'GROQ_API_KEY');
+    const body = JSON.stringify({ model: this.model, temperature: 0, max_completion_tokens: 1024,
+      reasoning_effort: 'low', response_format: { type: 'json_object' },
+      messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: buildUserPrompt(ctx) }],
+    });
+    const units = Buffer.byteLength(body) + 1024;
+    const started = performance.now();
+    if (this.modeLabel !== 'FIXTURE') { requireGroqFreeAccount(this.apiKey); await paceGroq(units); }
+    const response = await quotaFetch(this.id, this.base + '/chat/completions', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.apiKey}` }, body,
+    }, units);
+    if (!response.ok) throw new Error(`Groq LLM HTTP ${response.status}`); // Never echo provider bodies.
+    const result = await response.json() as { choices?: { finish_reason?: string; message?: { content?: string } }[] };
+    if (result.choices?.[0]?.finish_reason !== 'stop') throw new Error('Groq response incomplete');
+    const rawText = result.choices[0].message?.content ?? '';
+    const totalMs = performance.now() - started;
+    return { ...parseJsonModelReply(rawText, ctx.sessionId, ctx.lang), rawText, totalMs,
+      ttftMs: Number(response.headers.get('x-aureka-first-byte-ms') ?? totalMs), modeLabel: this.modeLabel, model: this.model };
+  }
+}
+
 export class OllamaLlmProposer implements LlmProposer {
   readonly id = 'ollama' as const;
   readonly modeLabel: ProposerResult['modeLabel'];
@@ -639,6 +679,7 @@ export class OllamaLlmProposer implements LlmProposer {
 
 export function createLlmProposer(id: LlmProviderId): LlmProposer {
   switch (id) {
+    case 'groq': return new GroqLlmProposer();
     case 'ollama': return new OllamaLlmProposer();
     case 'sarvam':
       return new OpenAiFormatLlmProposer({

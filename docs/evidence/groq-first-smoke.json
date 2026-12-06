@@ -1,0 +1,68 @@
+{
+  "classification": "LIVE_PROVIDER_SMOKE_NOT_NLU_ACCURACY",
+  "startedAt": "2026-12-06T09:02:28.087Z",
+  "status": "COMPLETED",
+  "results": [
+    {
+      "language": "en",
+      "status": "LIVE",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "mode": "CLOUD_GROQ",
+      "proposal": {
+        "intent": "kb_answer",
+        "slots": {},
+        "session_id": "public-service-smoke",
+        "subject": {
+          "holder": "unknown",
+          "customer_ref": ""
+        }
+      },
+      "firstHttpBodyByteMs": 942.6359000000001,
+      "totalMsIncludingPacing": 976.0651999999999
+    },
+    {
+      "language": "hi",
+      "status": "LIVE",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "mode": "CLOUD_GROQ",
+      "proposal": {
+        "intent": "transfer_to_human",
+        "slots": {
+          "dept": "grievance",
+          "reason": "customer_request"
+        },
+        "session_id": "public-service-smoke",
+        "subject": {
+          "holder": "unknown",
+          "customer_ref": ""
+        }
+      },
+      "firstHttpBodyByteMs": 720.3877000000002,
+      "totalMsIncludingPacing": 749.4099999999999
+    },
+    {
+      "language": "hi-en",
+      "status": "LIVE",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "mode": "CLOUD_GROQ",
+      "proposal": {
+        "intent": "transfer_to_human",
+        "slots": {
+          "dept": "grievance",
+          "reason": "customer_request"
+        },
+        "session_id": "public-service-smoke",
+        "subject": {
+          "holder": "unknown",
+          "customer_ref": ""
+        }
+      },
+      "firstHttpBodyByteMs": 594.9250000000002,
+      "totalMsIncludingPacing": 610.2303000000002
+    }
+  ],
+  "finishedAt": "2026-12-06T09:02:37.043Z"
+}

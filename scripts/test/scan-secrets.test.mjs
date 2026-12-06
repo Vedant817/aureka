@@ -11,6 +11,11 @@ test('Secret scanner detects generated credentials and hex seeds without exposin
     assert.ok(hits.some((h) => h.kind === 'SECRET_LITERAL'));
     assert.equal(JSON.stringify(hits).includes(value), false);
     assert.ok(candidates(`const apiKey = '${'sk-' + value}';`).some((h) => h.kind === 'PROVIDER_TOKEN'));
+    for (const prefix of ['gsk_', 'nvapi-']) {
+      const providerHits = candidates(JSON.stringify({ arbitraryField: prefix + value }));
+      assert.ok(providerHits.some((h) => h.kind === 'PROVIDER_TOKEN'));
+      assert.equal(JSON.stringify(providerHits).includes(value), false);
+    }
     for (const name of ['OTP_SEED', 'OPERATOR_TOKEN', 'AUREKA_OTP_SEED', 'AUREKA_OPERATOR_TOKEN', 'ANCHOR_SECRET']) {
       const split = candidates(`const ${name} =\n  '${value}';`);
       assert.ok(split.some((h) => h.kind === 'SECRET_LITERAL' && h.line === 1));

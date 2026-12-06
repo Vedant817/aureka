@@ -17,7 +17,7 @@ export function candidates(text, file = '') {
   };
   const patterns = [
     ['PRIVATE_KEY', /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/g],
-    ['PROVIDER_TOKEN', /\b(?:sk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}|AIza[\w-]{30,}|gh[pousr]_[\w]{20,}|github_pat_[\w]{30,}|AKIA[A-Z0-9]{16}|xox[baprs]-[\w-]{15,})\b/g],
+    ['PROVIDER_TOKEN', /\b(?:nvapi-[A-Za-z0-9_-]{20,}|gsk_[A-Za-z0-9_-]{20,}|sk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}|AIza[\w-]{30,}|gh[pousr]_[\w]{20,}|github_pat_[\w]{30,}|AKIA[A-Z0-9]{16}|xox[baprs]-[\w-]{15,})\b/g],
     ['SECRET_LITERAL', /\b[\w]*(?:secret|token|seed|api_?key)["']?\s*[:=]\s*(['"])([^'"\r\n]+)\1/gi],
     ['SECRET_LITERAL', /(['"])([^'"\r\n]*(?:-secret-|-token-|-seed(?:-|(?=['"])))[^'"\r\n]*)\1/g],
     ['HEX_MATERIAL', /\b[a-fA-F0-9]{32,128}\b/g],

@@ -16,6 +16,7 @@ import {
   UsageLedger,
   serviceLimits,
   checkLocalModel,
+  requireGroqFreeAccount,
   type LlmProviderId,
   type ProviderStatusSnapshot,
   type SpeechProviderId,
@@ -114,6 +115,7 @@ export function buildProviderSummary(status: ProviderStatusSnapshot, localProbe?
     if (role.id !== 'ollama' && !(process.env.AUREKA_VERIFIED_FREE_SERVICES ?? '').split(',').map((s) => s.trim()).includes(role.id)) { role.blockedReason = 'FREE_ENTITLEMENT_UNVERIFIED'; continue; }
     try {
       const limits = serviceLimits(role.id);
+      if (role.id === 'groq') requireGroqFreeAccount(process.env.GROQ_API_KEY ?? '');
       const used = usage.find((entry) => entry.service === role.id);
       if (used?.blocked) { role.blockedReason = 'QUOTA'; continue; }
       if (used && (Number(used.calls) >= limits.calls || Number(used.units) >= limits.cap)) { role.blockedReason = 'BUDGET'; continue; }
@@ -299,6 +301,7 @@ function isOperatorAuthorized(req: FastifyRequest, expectedToken: string): boole
 
 const VALID_SPEECH = new Set<SpeechProviderId>(['elevenlabs', 'sarvam', 'openai_compatible', 'browser_local']);
 const VALID_LLM = new Set<LlmProviderId>([
+  'groq',
   'ollama',
   'sarvam',
   'gemini',

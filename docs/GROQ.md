@@ -1,0 +1,23 @@
+# Groq proposer, 6 December 2026 IST
+
+Vedant selected Groq and supplied the key through local `.env`, then explicitly confirmed **Free organisation; no paid billing enabled**. The key was read locally without printing it. The console billing view required browser sign-in; the recorded entitlement source is the user's confirmation, not a fabricated console verification. An ignored proof binds that confirmation to the key fingerprint, expires after 24 hours, and fails closed for a changed credential. No paid plan, payment method, upgrade or billing change was made.
+
+The selected model is `openai/gpt-oss-120b`, listed as a production model with Free limits in the [current models](https://console.groq.com/docs/models) and [rate-limit documentation](https://console.groq.com/docs/rate-limits), read today. Published Free limits: 30 requests/minute, 1,000/day, 8,000 tokens/minute and 200,000/day; account/organisation-specific limits can differ. Llama 3.3 70B is currently listed as Enterprise, so it was not assumed free. Model choice follows the user's provider steering and current availability, not individual frozen-case failures. No comparative “best model” score is claimed.
+
+The adapter calls only `https://api.groq.com/openai/v1/chat/completions`, with the existing untrusted typed-intent prompt, JSON-object output, low reasoning effort, 1,024 maximum completion tokens and no tools. No normaliser, intent word list, frozen expectation or holder policy was changed for this integration. Real model subject fields are preserved; only the deterministic gateway can authorise an owned resource with intent-scoped keypad OTP and readback/confirmation. Provider errors expose status only, not response bodies. Loopback fixture traffic is labelled FIXTURE.
+
+## Usage and privacy controls
+
+One concurrent request, 100-call hard ceiling, 150,000 default / 200,000 hard token-unit budget. The persistent ledger reserves UTF-8 request bytes plus 1,024 before network activity, then settles successful Groq requests only to bounded provider-reported `usage.total_tokens`; the original reservation and actual count remain in the event ledger. Failed/unknown usage stays fully reserved. A persistent rolling minute window uses settled usage or outstanding reservations against 8,000 tokens. There is one proactive wait of at most sixty seconds before a request; any race still fails closed. Minimum request spacing is 2.1 seconds. These controls do not account for other applications using the same organisation; a provider 429/402 opens the existing persistent terminal circuit with recorded backoff, and causes **no retry, provider swap or offline fallback**.
+
+Measured first HTTP body-byte time is distinguished from total proposer time, which includes proactive pacing. Buffered JSON is not token-stream TTFT. Free quotas can make a conversation wait; no sub-500 ms acceptance is claimed.
+
+[Groq's data policy](https://console.groq.com/docs/your-data), read today, says usage metadata is retained, inference content is not retained by default, and reliability/abuse exceptions can retain it for up to thirty days. ZDR is available but was not verified/enabled here. Only scrubbed synthetic test material is used. Keypad digits never enter the proposer. Speech remains ElevenLabs Scribe/TTS with pending-OTP audio rejection and its separate 2,000-unit speech cap.
+
+## As run
+
+`scripts/groq-smoke.mjs` reserves its result before execution and refuses overwrite. Three real short English/Hindi/Hinglish requests completed on the selected model, consuming **3,084 provider-reported tokens**; the result is `evidence/groq-first-smoke.json`. This is provider integration smoke, not NLU accuracy or full acoustic E2E. The English response proposed `kb_answer` with empty slots, showing that a live, valid JSON response can still be unusable for the gateway; it is not presented as a correct answer.
+
+The first Ollama scenario runs remain immutable at their recorded scores. Both original scenarios and set 2 are now exposed for future-provider comparisons; Groq runs on them are regression/dev only. `npm run eval:llm -- --provider=groq` exercises the previously exposed smoke/unseen benchmark through real model proposals, with no scripted/offline fallback. New results cannot overwrite an earlier provider's first-run evidence.
+
+`LLM_PROVIDER=groq`, `SPEECH_PROVIDER=elevenlabs` and the approved free-service list are set only in ignored local configuration. `npm run demo` uses those selections. Sarvam/Gemini stay optional, off by default and unused. The local Ollama adapter remains available explicitly; it is not an automatic fallback.

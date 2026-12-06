@@ -10,6 +10,7 @@ const BENCHMARK_DIR = path.dirname(fileURLToPath(import.meta.url));
 const OUTPUT_DIR = path.resolve(process.argv.find((a) => a.startsWith('--output-dir='))?.slice(13) ?? path.join(BENCHMARK_DIR, 'results'));
 
 const CLOUD_PROVIDER_CANDIDATES: { id: Exclude<LlmProviderId, 'offline_deterministic'>; envVar: string }[] = [
+  { id: 'groq', envVar: 'GROQ_API_KEY' },
   { id: 'ollama', envVar: 'LOCAL_OLLAMA_REQUIRED_NO_KEY' },
   { id: 'sarvam', envVar: 'SARVAM_API_KEY' },
   { id: 'gemini', envVar: 'GEMINI_API_KEY' },
@@ -19,7 +20,7 @@ const CLOUD_PROVIDER_CANDIDATES: { id: Exclude<LlmProviderId, 'offline_determini
 
 function resolveConfiguredProvider(): { id: Exclude<LlmProviderId, 'offline_deterministic'> | null; reason?: string } {
   const providerFlag = process.argv.find((a) => a.startsWith('--provider='))?.slice('--provider='.length);
-  const requested = (providerFlag ?? process.env.EVAL_LLM_PROVIDER)?.trim() as LlmProviderId | undefined;
+  const requested = (providerFlag ?? process.env.EVAL_LLM_PROVIDER ?? process.env.LLM_PROVIDER)?.trim() as LlmProviderId | undefined;
 
   if (requested) {
     if (requested === 'offline_deterministic') {

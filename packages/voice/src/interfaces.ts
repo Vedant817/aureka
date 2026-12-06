@@ -1,9 +1,9 @@
 import type { Lang } from '@aureka/gateway';
 
-export type ProviderModeLabel = 'BLOCKED' | 'LOCAL_LIVE' | 'CLOUD_SARVAM' | 'CLOUD_OPENAI_COMPAT' | 'CLOUD_GEMINI' | 'CLOUD_ANTHROPIC' | 'CLOUD_ELEVENLABS' | 'FIXTURE' | 'OFFLINE_DEV';
+export type ProviderModeLabel = 'CLOUD_GROQ' | 'BLOCKED' | 'LOCAL_LIVE' | 'CLOUD_SARVAM' | 'CLOUD_OPENAI_COMPAT' | 'CLOUD_GEMINI' | 'CLOUD_ANTHROPIC' | 'CLOUD_ELEVENLABS' | 'FIXTURE' | 'OFFLINE_DEV';
 
 export type SpeechProviderId = 'elevenlabs' | 'sarvam' | 'openai_compatible' | 'browser_local';
-export type LlmProviderId = 'ollama' | 'sarvam' | 'gemini' | 'anthropic' | 'openai_compatible' | 'offline_deterministic';
+export type LlmProviderId = 'groq' | 'ollama' | 'sarvam' | 'gemini' | 'anthropic' | 'openai_compatible' | 'offline_deterministic';
 
 export class ProviderMissingKeyError extends Error {
   readonly code = 'PROVIDER_KEY_MISSING';

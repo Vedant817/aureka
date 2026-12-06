@@ -242,7 +242,7 @@ export class CallOrchestrator {
 
   getProviderStatus(): ProviderStatusSnapshot {
     const speechIds: SpeechProviderId[] = ['elevenlabs', 'browser_local', 'sarvam', 'openai_compatible'];
-    const llmIds: LlmProviderId[] = ['ollama', 'offline_deterministic', 'sarvam', 'gemini', 'anthropic', 'openai_compatible'];
+    const llmIds: LlmProviderId[] = ['groq', 'ollama', 'offline_deterministic', 'sarvam', 'gemini', 'anthropic', 'openai_compatible'];
     const sttCheck = this.stt.isAvailable();
     const llmCheck = this.llm.isAvailable();
     return {

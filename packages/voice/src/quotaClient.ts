@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
+import { performance } from 'node:perf_hooks';
 
 export const PROJECT_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -24,9 +25,11 @@ export class UsageLedger {
     this.db.exec('PRAGMA busy_timeout=3000; CREATE TABLE IF NOT EXISTS usage_state(service TEXT PRIMARY KEY, calls INTEGER NOT NULL, units REAL NOT NULL, active INTEGER NOT NULL, blocked INTEGER NOT NULL, retry_after INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS usage_events(at TEXT,service TEXT,event TEXT,units REAL,characters INTEGER);');
     const columns = this.db.prepare('PRAGMA table_info(usage_state)').all();
     if (!columns.some((c) => c.name === 'owner')) this.db.exec('ALTER TABLE usage_state ADD COLUMN owner INTEGER NOT NULL DEFAULT 0');
+    const eventColumns = this.db.prepare('PRAGMA table_info(usage_events)').all();
+    if (!eventColumns.some((c) => c.name === 'actual_units')) this.db.exec('ALTER TABLE usage_events ADD COLUMN actual_units REAL');
   }
-  reserve(service: string, units: number, cap: number, maxCalls: number, characters = 0, minIntervalMs = 0) {
-    if (!Number.isFinite(units) || units < 0 || !Number.isFinite(cap) || cap < 0 || !Number.isInteger(maxCalls) || maxCalls < 0) throw new UsageBlockedError('BLOCKED_CONFIG', service);
+  reserve(service: string, units: number, cap: number, maxCalls: number, characters = 0, minIntervalMs = 0, minuteUnits = 0) {
+    if (!Number.isFinite(units) || units < 0 || !Number.isFinite(cap) || cap < 0 || !Number.isInteger(maxCalls) || maxCalls < 0 || !Number.isFinite(minuteUnits) || minuteUnits < 0) throw new UsageBlockedError('BLOCKED_CONFIG', service);
     this.db.exec('BEGIN IMMEDIATE');
     try {
       const row = this.db.prepare('SELECT * FROM usage_state WHERE service=?').get(service) as { calls: number; units: number; blocked: number; active: number; owner: number } | undefined;
@@ -38,17 +41,48 @@ export class UsageLedger {
         this.db.prepare('UPDATE usage_state SET active=0 WHERE service=?').run(service);
       }
       if ((row?.calls ?? 0) >= maxCalls || (row?.units ?? 0) + units > cap) throw new UsageBlockedError('BLOCKED_CAP', service);
+      if (minuteUnits > 0) {
+        const recent = this.db.prepare("SELECT COALESCE(SUM(COALESCE(actual_units,units)),0) AS units FROM usage_events WHERE service=? AND event='RESERVED' AND at>?").get(service, new Date(Date.now() - 60000).toISOString())!;
+        if (Number(recent.units) + units > minuteUnits) throw new UsageBlockedError('BLOCKED_RATE', service);
+      }
       const last = this.db.prepare("SELECT at FROM usage_events WHERE service=? AND event='RESERVED' ORDER BY rowid DESC LIMIT 1").get(service) as { at: string } | undefined;
       if (last && Date.now() - Date.parse(last.at) < minIntervalMs) throw new UsageBlockedError('BLOCKED_RATE', service);
       this.db.prepare('INSERT INTO usage_state(service,calls,units,active,blocked,retry_after,owner) VALUES(?,?,?,1,0,0,?) ON CONFLICT(service) DO UPDATE SET calls=calls+1,units=usage_state.units+excluded.units,active=1,owner=excluded.owner').run(service, 1, units, process.pid);
-      this.db.prepare('INSERT INTO usage_events VALUES(?,?,?,?,?)').run(new Date().toISOString(), service, 'RESERVED', units, characters);
+      this.db.prepare('INSERT INTO usage_events(at,service,event,units,characters) VALUES(?,?,?,?,?)').run(new Date().toISOString(), service, 'RESERVED', units, characters);
       this.db.exec('COMMIT');
     } catch (e) { this.db.exec('ROLLBACK'); throw e; }
   }
   finish(service: string, quota = false, retryAfterSeconds = 60) {
     const retryAfter = Date.now() + Math.max(60, Math.min(86400, Number.isFinite(retryAfterSeconds) ? retryAfterSeconds : 60)) * 1000;
     this.db.prepare('UPDATE usage_state SET active=0,blocked=MAX(blocked,?),retry_after=MAX(retry_after,?) WHERE service=?').run(quota ? 1 : 0, quota ? retryAfter : 0, service);
-    this.db.prepare('INSERT INTO usage_events VALUES(?,?,?,?,?)').run(new Date().toISOString(), service, quota ? 'BLOCKED_QUOTA' : 'FINISHED', 0, 0);
+    this.db.prepare('INSERT INTO usage_events(at,service,event,units,characters) VALUES(?,?,?,?,?)').run(new Date().toISOString(), service, quota ? 'BLOCKED_QUOTA' : 'FINISHED', 0, 0);
+  }
+  /** Settle successful token requests only from bounded provider usage; keep the original reservation in the event ledger. */
+  settleTokens(service: string, actual: number) {
+    if (service !== 'groq' || !Number.isSafeInteger(actual) || actual <= 0) return;
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const state = this.db.prepare('SELECT active,owner FROM usage_state WHERE service=?').get(service);
+      const event = this.db.prepare("SELECT rowid,units,actual_units FROM usage_events WHERE service=? AND event='RESERVED' ORDER BY rowid DESC LIMIT 1").get(service);
+      if (!state?.active || Number(state.owner) !== process.pid || !event || event.actual_units !== null || actual > Number(event.units)) throw new UsageBlockedError('BLOCKED_USAGE_METER', service);
+      this.db.prepare('UPDATE usage_events SET actual_units=? WHERE rowid=?').run(actual, event.rowid!);
+      this.db.prepare('UPDATE usage_state SET units=units-? WHERE service=?').run(Number(event.units) - actual, service);
+      this.db.exec('COMMIT');
+    } catch (error) { this.db.exec('ROLLBACK'); throw error; }
+  }
+  tokenDelayMs(service: string, reservation: number, minuteUnits: number): number {
+    const rows = this.db.prepare("SELECT at,COALESCE(actual_units,units) AS units FROM usage_events WHERE service=? AND event='RESERVED' AND at>? ORDER BY rowid").all(service, new Date(Date.now() - 60000).toISOString());
+    let used = rows.reduce((sum, row) => sum + Number(row.units), 0);
+    for (const row of rows) {
+      if (used + reservation <= minuteUnits) return 0;
+      used -= Number(row.units);
+      if (used + reservation <= minuteUnits) return Math.max(0, Date.parse(String(row.at)) + 60100 - Date.now());
+    }
+    return reservation <= minuteUnits ? 0 : 60001;
+  }
+  intervalDelayMs(service: string, minimumMs: number): number {
+    const last = this.db.prepare("SELECT at FROM usage_events WHERE service=? AND event='RESERVED' ORDER BY rowid DESC LIMIT 1").get(service);
+    return last ? Math.max(0, Date.parse(String(last.at)) + minimumMs + 10 - Date.now()) : 0;
   }
   summary() { return this.db.prepare('SELECT service,calls,units,active,blocked,retry_after FROM usage_state ORDER BY service').all(); }
   close() { this.db.close(); }
@@ -57,6 +91,7 @@ export class UsageLedger {
 export function serviceLimits(service: string) {
   const policies: Record<string, { calls: number; hardCalls: number; units: number; hardUnits: number; interval: number; host?: string }> = {
     ollama: { calls: 300, hardCalls: 300, units: 2500000, hardUnits: 3000000, interval: 0 },
+    groq: { calls: 100, hardCalls: 100, units: 150000, hardUnits: 200000, interval: 2100, host: 'api.groq.com' },
     gemini: { calls: 3, hardCalls: 30, units: 12000, hardUnits: 100000, interval: 20000, host: 'generativelanguage.googleapis.com' },
     sarvam: { calls: 3, hardCalls: 10, units: 5, hardUnits: 10, interval: 1000, host: 'api.sarvam.ai' },
     elevenlabs: { calls: 10, hardCalls: 20, units: 2000, hardUnits: 2000, interval: 1000, host: 'api.elevenlabs.io' },
@@ -84,17 +119,36 @@ export async function quotaFetch(service: string, url: string, init: RequestInit
   const ledger = new UsageLedger();
   let reserved = false;
   try {
-    ledger.reserve(service, estimate, limits.cap, limits.calls, characters, limits.interval); reserved = true;
+    ledger.reserve(service, estimate, limits.cap, limits.calls, characters, limits.interval, service === 'groq' ? 8000 : 0); reserved = true;
     const deadline = AbortSignal.timeout(20000);
+    const started = performance.now();
     const response = await fetch(url, { ...init, redirect: 'error', signal: init.signal ? AbortSignal.any([init.signal, deadline]) : deadline });
     const quota = response.status === 429 || response.status === 402;
     if (quota) {
       ledger.finish(service, true, Number(response.headers.get('retry-after') ?? 60)); reserved = false;
       await response.body?.cancel(); throw new UsageBlockedError('BLOCKED_QUOTA', service);
     }
-    const body = await response.arrayBuffer();
+    const parts: Uint8Array[] = []; let size = 0, firstByteMs: number | null = null;
+    const reader = response.body?.getReader();
+    if (reader) try {
+      while (true) {
+        const part = await reader.read(); if (part.done) break;
+        if (part.value.length && firstByteMs === null) firstByteMs = performance.now() - started;
+        size += part.value.length;
+        if (size > 2097152) { await reader.cancel(); throw new UsageBlockedError('BLOCKED_RESPONSE_CAP', service); }
+        parts.push(part.value);
+      }
+    } finally { reader.releaseLock(); }
+    const body = Buffer.concat(parts);
+    if (service === 'groq' && response.ok) {
+      let usage: { total_tokens?: number } | undefined;
+      try { usage = JSON.parse(body.toString()).usage; } catch { /* Missing usage retains the full conservative reservation. */ }
+      if (usage?.total_tokens !== undefined) ledger.settleTokens(service, usage.total_tokens);
+    }
     ledger.finish(service); reserved = false;
-    return new Response(response.status === 204 ? null : body, { status: response.status, statusText: response.statusText, headers: response.headers });
+    const headers = new Headers(response.headers);
+    if (firstByteMs !== null) headers.set('x-aureka-first-byte-ms', String(firstByteMs));
+    return new Response(response.status === 204 ? null : body, { status: response.status, statusText: response.statusText, headers });
   } catch (err) {
     if (err instanceof UsageBlockedError) throw err;
     throw new UsageBlockedError('PROVIDER_TRANSPORT_FAILED', service);

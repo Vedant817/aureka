@@ -1,7 +1,7 @@
 export type Lang = 'en' | 'hi';
 export type KillSwitchMode = 'normal' | 'info_only' | 'human_only';
 export type SpeechProviderId = 'elevenlabs' | 'sarvam' | 'openai_compatible' | 'browser_local';
-export type LlmProviderId = 'ollama' | 'sarvam' | 'gemini' | 'anthropic' | 'openai_compatible' | 'offline_deterministic';
+export type LlmProviderId = 'groq' | 'ollama' | 'sarvam' | 'gemini' | 'anthropic' | 'openai_compatible' | 'offline_deterministic';
 
 export type RoleProviderState = 'LIVE' | 'OFFLINE_DEV' | 'MISSING_KEY' | 'FIXTURE' | 'BLOCKED';
 
