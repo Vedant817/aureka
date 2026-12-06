@@ -1,19 +1,35 @@
 {
-  "recordedAt": "2026-12-06T05:20:59.325Z",
+  "recordedAt": "2026-12-06T09:42:16.957Z",
   "classification": "LOCAL_RESERVATIONS_NOT_PROVIDER_BILLING",
   "services": [
     {
       "service": "elevenlabs",
-      "calls": 6,
-      "units": 202,
+      "calls": 8,
+      "units": 296,
       "active": 0,
       "blocked": 0,
       "retry_after": 0
     },
     {
       "service": "elevenlabs_metadata",
-      "calls": 5,
+      "calls": 10,
       "units": 0,
+      "active": 0,
+      "blocked": 0,
+      "retry_after": 0
+    },
+    {
+      "service": "groq",
+      "calls": 89,
+      "units": 86444,
+      "active": 0,
+      "blocked": 0,
+      "retry_after": 0
+    },
+    {
+      "service": "ollama",
+      "calls": 207,
+      "units": 817272,
       "active": 0,
       "blocked": 0,
       "retry_after": 0

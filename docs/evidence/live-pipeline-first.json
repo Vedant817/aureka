@@ -1,0 +1,129 @@
+{
+  "classification": "LIVE_SCRIBE_GROQ_TTS_ON_SYNTHESIZED_NOTICE_NOT_HUMAN_OR_JOURNEY_ACCURACY",
+  "startedAt": "2026-12-06T09:40:21.975Z",
+  "status": "COMPLETED",
+  "inputSha256": "2a553a6b1d9a699df3ace56a8fd7dc3ab2b0a3917ec31b00f8a426bedee18c24",
+  "sourceGitHash": "5ad83ef0512c154635f0fc2b1ca54cfc468ea33e",
+  "usageBefore": [
+    {
+      "service": "elevenlabs",
+      "calls": 6,
+      "units": 202,
+      "active": 0,
+      "blocked": 0,
+      "retry_after": 0
+    },
+    {
+      "service": "elevenlabs_metadata",
+      "calls": 7,
+      "units": 0,
+      "active": 0,
+      "blocked": 0,
+      "retry_after": 0
+    },
+    {
+      "service": "groq",
+      "calls": 88,
+      "units": 85496,
+      "active": 0,
+      "blocked": 0,
+      "retry_after": 0
+    },
+    {
+      "service": "ollama",
+      "calls": 207,
+      "units": 817272,
+      "active": 0,
+      "blocked": 0,
+      "retry_after": 0
+    }
+  ],
+  "input": {
+    "provenance": "PREVIOUS_APPROVED_SYNTHETIC_TTS_NOTICE",
+    "sampleRate": 8000,
+    "channels": 1,
+    "bits": 16,
+    "wavBytes": 41688,
+    "sha256": "cf17bf5e02e7993ca4316a2daece6d8a0748ff8cfb7130d8b41e8a4faec184d4"
+  },
+  "asr": {
+    "mode": "CLOUD_ELEVENLABS",
+    "transcript": "Welcome. Use the secure keypad",
+    "latencyMs": 2210.8541999999998
+  },
+  "llm": {
+    "provider": "groq",
+    "mode": "CLOUD_GROQ",
+    "model": "openai/gpt-oss-120b",
+    "intent": "transfer_to_human"
+  },
+  "outcomes": [
+    {
+      "kind": "refused",
+      "rule": "SCHEMA_REJECTED",
+      "bankConfirmed": false
+    }
+  ],
+  "tts": {
+    "mode": "CLOUD_ELEVENLABS",
+    "source": "HTTP_BODY",
+    "firstByteMs": 752.1563999999998,
+    "completeMs": 802.9412000000002,
+    "audioBytes": 55213,
+    "errorCode": null
+  },
+  "spans": {
+    "speechProvider": "elevenlabs",
+    "llmProvider": "groq",
+    "condition": "clean",
+    "vadMs": 0,
+    "asrMs": 2210.8541999999998,
+    "nluMs": 1046.5706,
+    "gatewayMs": 36.63979999999992,
+    "bankMs": 0,
+    "ttsFirstByteMs": 752.1563999999998,
+    "e2eMs": 4048.3201
+  },
+  "timingEvidence": {
+    "bank": "MEASURED_CLIENT_CALL_UNION",
+    "vad": "NOT_OBSERVED",
+    "ttsFirstByte": "MEASURED_HTTP_BODY",
+    "e2e": "SERVER_FIRST_TTS_BODY_BYTE"
+  },
+  "auditVerified": true,
+  "usageAfter": [
+    {
+      "service": "elevenlabs",
+      "calls": 8,
+      "units": 296,
+      "active": 0,
+      "blocked": 0,
+      "retry_after": 0
+    },
+    {
+      "service": "elevenlabs_metadata",
+      "calls": 8,
+      "units": 0,
+      "active": 0,
+      "blocked": 0,
+      "retry_after": 0
+    },
+    {
+      "service": "groq",
+      "calls": 89,
+      "units": 86444,
+      "active": 0,
+      "blocked": 0,
+      "retry_after": 0
+    },
+    {
+      "service": "ollama",
+      "calls": 207,
+      "units": 817272,
+      "active": 0,
+      "blocked": 0,
+      "retry_after": 0
+    }
+  ],
+  "finishedAt": "2026-12-06T09:40:29.032Z"
+}

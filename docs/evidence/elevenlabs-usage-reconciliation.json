@@ -1,0 +1,41 @@
+{
+  "recordedAt": "2026-12-06T05:40:25.158Z",
+  "classification": "WORKSPACE_USAGE_QUERY_NOT_PROJECT_BILLING",
+  "actualProjectCredits": null,
+  "httpStatus": 200,
+  "status": "READ",
+  "columns": [
+    "product_type",
+    "timestamp",
+    "total_usage",
+    "total_minutes",
+    "total_cost",
+    "usage_count",
+    "total_charge_count"
+  ],
+  "units": [
+    null,
+    null,
+    "credits",
+    "min",
+    "usd",
+    null,
+    null
+  ],
+  "rowCount": 22,
+  "workspaceTotals": {
+    "STT": {
+      "credits": 10,
+      "minutes": 0.14396458333333334,
+      "usd": 0.000959763888888889,
+      "requests": 3
+    },
+    "TTS": {
+      "credits": 53,
+      "minutes": 0.14396371882086167,
+      "usd": 0.0053,
+      "requests": 3
+    }
+  },
+  "note": "Provider-reported workspace aggregates in the requested time window, not request-ID matched project billing. Values may settle later; local reservations are separate."
+}
