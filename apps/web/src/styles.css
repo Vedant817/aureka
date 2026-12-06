@@ -213,6 +213,10 @@ summary {
   background: #a94000;
   border-radius: 3px;
 }
+.budget-note {
+  color: var(--muted);
+  font-size: 0.71rem;
+}
 .pill {
   display: inline-flex;
   align-items: center;
@@ -744,6 +748,15 @@ th {
 @media (max-width: 680px) {
   .topbar {
     padding: 20px 16px 16px;
+  }
+  .topbar > .brand-row {
+    flex: 1 1 100%;
+  }
+  .topbar > .control-group {
+    width: 100%;
+  }
+  .topbar .inline-label input {
+    flex: 1;
   }
   .brand-mark {
     flex-wrap: wrap;

@@ -566,6 +566,7 @@ export function App() {
             Refresh provider status
           </button>
           {elevenBudget && (
+            <>
             <span
               className="pill"
               title="Conservative local reservation, not settled provider usage"
@@ -573,6 +574,8 @@ export function App() {
               ElevenLabs budget: {elevenBudget.remaining.toLocaleString()} /{" "}
               {elevenBudget.cap.toLocaleString()} credits remaining
             </span>
+            <span className="budget-note">Budget uses internal reservation units.</span>
+            </>
           )}
           <span className={chainOk ? "pill ok" : "pill danger"}>
             <ShieldCheck size={12} /> Audit Chain:{" "}
