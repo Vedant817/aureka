@@ -72,12 +72,14 @@ export function App() {
   const [snapshot, setSnapshot] = useState<SessionSnapshot | null>(null);
   const otpPendingRef = useRef(false);
   useEffect(() => {
-    otpPendingRef.current = snapshot?.pendingStage === "otp";
+    otpPendingRef.current = snapshot?.pendingStage === "otp" || Boolean(snapshot?.inFlightTurns);
     micRef.current?.setKeypadMuted(otpPendingRef.current);
-  }, [snapshot?.pendingStage]);
+  }, [snapshot?.pendingStage, snapshot?.inFlightTurns]);
   const [latestTurn, setLatestTurn] = useState<TurnResult | null>(null);
   const [textInput, setTextInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [recovering, setRecovering] = useState(false);
+  const recoveringRef = useRef(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [noticeBanner, setNoticeBanner] = useState<string | null>(null);
 
@@ -90,6 +92,8 @@ export function App() {
   const sessionIdRef = useRef<string | null>(null);
   const callGenRef = useRef(0);
   const healthSequence = useRef(0);
+  const sessionReadSequence = useRef(0);
+  const activeSend = useRef<string | null>(null);
 
   if (!playerRef.current) playerRef.current = new SpeechPlayer();
 
@@ -148,18 +152,65 @@ export function App() {
 
   const refreshSession = useCallback(
     async (sid: string, gen: number) => {
+      const sequence = ++sessionReadSequence.current;
       try {
         const snap = await api.callState(sid);
-        if (gen !== callGenRef.current) return;
+        if (gen !== callGenRef.current || sequence !== sessionReadSequence.current || sid !== sessionIdRef.current) return false;
         setSnapshot(snap);
         setKillSwitch(snap.killSwitch);
+        const latest = snap.turnsHistory.at(-1);
+        if (latest) setLatestTurn(previous => !previous || latest.turn >= previous.turn ? latest : previous);
+        return true;
       } catch {
         // Preserve completed turn result when secondary snapshot refresh fails
+        return false;
+      } finally {
+        void refreshHealth().catch(() => undefined);
       }
-      void refreshHealth().catch(() => undefined);
     },
     [refreshHealth],
   );
+
+  const connectStream = useCallback((sid: string, gen: number) => {
+    wsRef.current?.close();
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    const ws = new WebSocket(`${proto}//${location.host}/ws/call/${sid}`);
+    wsRef.current = ws;
+    ws.onclose = () => {
+      if (gen === callGenRef.current && wsRef.current === ws && sid === sessionIdRef.current) {
+        setNoticeBanner('Call connection closed. Refresh call state after reconnecting; no request is automatically replayed.');
+      }
+    };
+  }, []);
+
+  const recoverCall = useCallback(async () => {
+    const sid = sessionIdRef.current;
+    if (!sid) return;
+    const gen = callGenRef.current;
+    recoveringRef.current = true;
+    setRecovering(true);
+    micRef.current?.stop();
+    setMicActive(false);
+    try {
+      const ok = await refreshSession(sid, gen);
+      micRef.current?.stop();
+      setMicActive(false);
+      if (gen !== callGenRef.current || sid !== sessionIdRef.current) return;
+      if (ok && (!wsRef.current || wsRef.current.readyState >= WebSocket.CLOSING)) {
+        connectStream(sid, gen);
+      }
+      setNoticeBanner(
+        ok
+          ? "Server call state refreshed. Audio stays paused; check the current step before continuing."
+          : "Call status is unavailable. Keep audio paused and refresh after reconnecting; do not repeat a banking request blindly.",
+      );
+    } finally {
+      if (gen === callGenRef.current) {
+        recoveringRef.current = false;
+        setRecovering(false);
+      }
+    }
+  }, [refreshSession, connectStream]);
 
   const applyTurnResult = useCallback(
     async (res: TurnResult, gen: number) => {
@@ -182,8 +233,9 @@ export function App() {
       overrideSessionId?: string,
     ): Promise<TurnResult | null> => {
       const sid = overrideSessionId ?? sessionIdRef.current;
-      if (!sid) return null;
+      if (!sid || activeSend.current === sid) return null;
       const gen = callGenRef.current;
+      activeSend.current = sid;
       setErrorBanner(null);
       setBusy(true);
       try {
@@ -195,20 +247,22 @@ export function App() {
       } catch (err) {
         if (gen === callGenRef.current) {
           setErrorBanner(err instanceof Error ? err.message : String(err));
+          await recoverCall();
         }
         return null;
       } finally {
-        setBusy(false);
+        if (gen === callGenRef.current) { activeSend.current = null; setBusy(false); }
       }
     },
-    [applyTurnResult],
+    [applyTurnResult, recoverCall],
   );
 
   const sendAudioTurn = useCallback(
     async (audioBase64: string, vadMs: number) => {
       const sid = sessionIdRef.current;
-      if (!sid || otpPendingRef.current) return;
+      if (!sid || otpPendingRef.current || activeSend.current === sid) return;
       const gen = callGenRef.current;
+      activeSend.current = sid;
       setErrorBanner(null);
       setBusy(true);
       try {
@@ -218,12 +272,13 @@ export function App() {
       } catch (err) {
         if (gen === callGenRef.current) {
           setErrorBanner(err instanceof Error ? err.message : String(err));
+          await recoverCall();
         }
       } finally {
-        setBusy(false);
+        if (gen === callGenRef.current) { activeSend.current = null; setBusy(false); }
       }
     },
-    [applyTurnResult],
+    [applyTurnResult, recoverCall],
   );
 
   const startNewCall = useCallback(
@@ -238,6 +293,9 @@ export function App() {
       wsRef.current?.close();
       wsRef.current = null;
       sessionIdRef.current = null;
+      activeSend.current = null;
+      recoveringRef.current = false;
+      setRecovering(false);
 
       setErrorBanner(null);
       setNoticeBanner(null);
@@ -258,11 +316,7 @@ export function App() {
         setSnapshot(started.snapshot);
         setLatestTurn(null);
 
-        const proto = location.protocol === "https:" ? "wss:" : "ws:";
-        const ws = new WebSocket(
-          `${proto}//${location.host}/ws/call/${started.snapshot.sessionId}`,
-        );
-        wsRef.current = ws;
+        connectStream(started.snapshot.sessionId, gen);
 
         if (!started.ttsError)
           void playerRef.current?.play(started.greeting, l, started.tts);
@@ -278,10 +332,10 @@ export function App() {
         }
         return null;
       } finally {
-        setBusy(false);
+        if (gen === callGenRef.current) setBusy(false);
       }
     },
-    [selectedLine, lang, condition],
+    [selectedLine, lang, condition, connectStream],
   );
 
   const endCall = () => {
@@ -292,6 +346,10 @@ export function App() {
     wsRef.current?.close();
     wsRef.current = null;
     sessionIdRef.current = null;
+    activeSend.current = null;
+    recoveringRef.current = false;
+    setRecovering(false);
+    setBusy(false);
     setSnapshot(null);
     setLatestTurn(null);
   };
@@ -339,6 +397,7 @@ export function App() {
       ctrl.stop();
       setMicActive(false);
     } else {
+      if (recoveringRef.current || snapshot?.inFlightTurns) return;
       const gen = callGenRef.current;
       try {
         const speechMode =
@@ -346,7 +405,7 @@ export function App() {
         ctrl.setMode(speechMode, lang);
         ctrl.setKeypadMuted(otpPendingRef.current);
         await ctrl.start();
-        if (gen !== callGenRef.current || !sessionIdRef.current) {
+        if (gen !== callGenRef.current || !sessionIdRef.current || recoveringRef.current) {
           ctrl.stop();
           setMicActive(false);
           return;
@@ -367,8 +426,9 @@ export function App() {
 
   const sendKeypad = async (digits: string, overrideSessionId?: string) => {
     const sid = overrideSessionId ?? sessionIdRef.current;
-    if (!sid) return;
+    if (!sid || activeSend.current === sid) return;
     const gen = callGenRef.current;
+    activeSend.current = sid;
     setErrorBanner(null);
     setBusy(true);
     try {
@@ -378,9 +438,10 @@ export function App() {
     } catch (err) {
       if (gen === callGenRef.current) {
         setErrorBanner(err instanceof Error ? err.message : String(err));
+        await recoverCall();
       }
     } finally {
-      setBusy(false);
+      if (gen === callGenRef.current) { activeSend.current = null; setBusy(false); }
     }
   };
 
@@ -630,12 +691,27 @@ export function App() {
             Lang:
             <select
               value={lang}
+              disabled={busy || Boolean(snapshot?.inFlightTurns)}
               onChange={async (e) => {
+                const previous = snapshot?.lang ?? lang;
                 const l = e.target.value as Lang;
+                const sid = snapshot?.sessionId;
+                const gen = callGenRef.current;
                 setLang(l);
-                if (snapshot) {
-                  const next = await api.setLanguage(snapshot.sessionId, l);
-                  setSnapshot(next);
+                if (sid) {
+                  try {
+                    const next = await api.setLanguage(sid, l);
+                    if (gen === callGenRef.current && next.sessionId === sessionIdRef.current) {
+                      setSnapshot(next);
+                      setErrorBanner(null);
+                    }
+                  } catch (err) {
+                    if (gen === callGenRef.current) {
+                      setLang(previous);
+                      setErrorBanner(err instanceof Error ? err.message : String(err));
+                      if (sid === sessionIdRef.current) await recoverCall();
+                    }
+                  }
                 }
               }}
             >
@@ -671,6 +747,7 @@ export function App() {
               </button>
               <button
                 onClick={() => void toggleMic()}
+                disabled={recovering || Boolean(snapshot.inFlightTurns)}
                 className={micActive ? "primary" : ""}
               >
                 {micActive ? <Mic size={14} /> : <MicOff size={14} />}
@@ -679,6 +756,9 @@ export function App() {
                     ? "Mic paused for keypad"
                     : "Mic Live (VAD)"
                   : "Enable Mic"}
+              </button>
+              <button onClick={() => void recoverCall()} disabled={busy || recovering}>
+                <RotateCcw size={14} /> Refresh call state
               </button>
               <div className="vad-meter-track" title="Live Mic RMS Energy">
                 <div
@@ -914,14 +994,20 @@ export function App() {
               const gen = callGenRef.current;
               const sid = snapshot.sessionId;
               const stopMs = playerRef.current?.stop() ?? 0;
-              void api.bargeIn(sid, stopMs).then((snap) => {
-                if (
-                  gen === callGenRef.current &&
-                  snap.sessionId === sessionIdRef.current
-                ) {
-                  setSnapshot(snap);
-                }
-              });
+              void api.bargeIn(sid, stopMs)
+                .then((snap) => {
+                  if (
+                    gen === callGenRef.current &&
+                    snap.sessionId === sessionIdRef.current
+                  ) {
+                    setSnapshot(snap);
+                  }
+                })
+                .catch((err) => {
+                  if (gen === callGenRef.current && sid === sessionIdRef.current) {
+                    setErrorBanner(err instanceof Error ? err.message : String(err));
+                  }
+                });
             }}
             onRetryTts={(t) => {
               if (!snapshot) return;
@@ -947,7 +1033,7 @@ export function App() {
                 });
             }}
             onKeypadOpenChange={handleKeypadOpenChange}
-            busy={busy}
+            busy={busy || Boolean(snapshot?.inFlightTurns)}
           />
         )}
 

@@ -97,6 +97,7 @@ export interface TurnResult {
 }
 
 export interface SessionSnapshot {
+  inFlightTurns?: number;
   sessionId: string;
   mobile: string;
   customerId: string | null;
@@ -245,7 +246,7 @@ export class CallOrchestrator {
 
   getProviderStatus(): ProviderStatusSnapshot {
     const speechIds: SpeechProviderId[] = ['elevenlabs', 'browser_local', 'sarvam', 'openai_compatible'];
-    const llmIds: LlmProviderId[] = ['groq', 'ollama', 'offline_deterministic', 'sarvam', 'gemini', 'anthropic', 'openai_compatible'];
+    const llmIds: LlmProviderId[] = ['groq', 'nvidia', 'ollama', 'offline_deterministic', 'sarvam', 'gemini', 'anthropic', 'openai_compatible'];
     const sttCheck = this.stt.isAvailable();
     const llmCheck = this.llm.isAvailable();
     return {
@@ -845,6 +846,7 @@ export class CallOrchestrator {
 
     return {
       sessionId: s.id,
+      inFlightTurns: this.activeSessionTurns.get(s.id) ?? 0,
       mobile: s.mobile,
       customerId: cu?.id ?? null,
       customerName: cu?.name ?? null,

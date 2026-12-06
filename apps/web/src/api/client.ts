@@ -8,8 +8,16 @@ async function jsonFetch<T>(url: string, init: RequestInit = {}, operatorToken?:
   if (operatorToken) {
     headers.set('x-operator-token', operatorToken);
   }
-  const res = await fetch(url, { ...init, headers });
-  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  const timeout = AbortSignal.timeout(75000);
+  const res = await fetch(url, { ...init, headers, signal: init.signal ? AbortSignal.any([init.signal, timeout]) : timeout });
+  let data: Record<string, unknown>;
+  try {
+    const parsed: unknown = await res.json();
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Invalid JSON envelope');
+    data = parsed as Record<string, unknown>;
+  } catch {
+    throw new Error('The server response was incomplete. Refresh call state before repeating a request.');
+  }
   if (!res.ok) {
     const msg = typeof data.message === 'string' ? data.message : typeof data.error === 'string' ? data.error : `HTTP ${res.status}`;
     const err = new Error(msg) as Error & { code?: string; envVar?: string; status?: number };
