@@ -1,0 +1,69 @@
+{
+  "check": "check:leakage",
+  "ngramThreshold": 4,
+  "heldoutLocksVerified": [
+    {
+      "lockName": "heldout-v3.sha256",
+      "target": "packages/gateway/heldout-v3/heldout.jsonl",
+      "sha256": "0328ae03d3a49a73fdd68edb5a831eeb8b6ff991274a2ed58eb7631bf984df79"
+    },
+    {
+      "lockName": "heldout-v4.sha256",
+      "target": "packages/gateway/heldout-v4/heldout.jsonl",
+      "sha256": "ad7807315a41f23eaae5677beb0c51527b3d65d2c55974053c79885cfe12fb69"
+    },
+    {
+      "lockName": "heldout-v5.sha256",
+      "target": "packages/gateway/heldout-v5/heldout.jsonl",
+      "sha256": "95a75b9cc40aebff146d47a9ed135ec63d07a27f633ef29fc21faaa9fe7d1934"
+    },
+    {
+      "lockName": "scenarios/development.sha256",
+      "target": "eval/scenarios/development.jsonl",
+      "sha256": "32d8335cbd1c59a2294b7c71cc8a947e563825fa27708f0943bd5e138f5316b6"
+    },
+    {
+      "lockName": "scenarios/heldout.sha256",
+      "target": "eval/scenarios/heldout.jsonl",
+      "sha256": "286527adf308113f5b24ff3175b69c4249b1cbb30a8bba5d3a5bd61cd2330ae5"
+    },
+    {
+      "lockName": "scenarios/set2/unseen.sha256",
+      "target": "eval/scenarios/set2/unseen.jsonl",
+      "sha256": "ccfeeab70be4caba0e38a5a878b1655ac38e13b5c49cadbcc671f2c58e26baaf"
+    }
+  ],
+  "heldoutLockFailures": [],
+  "evalUtterancesIndexed": 1279,
+  "filesScanned": 93,
+  "jaccardThreshold": 0.65,
+  "candidateHitCount": 3,
+  "allowlistedHits": [
+    {
+      "kind": "NGRAM4",
+      "relPath": "packages/gateway/src/speech.ts",
+      "line": 94,
+      "ref": "scenarios/development.jsonl/sc053,scenarios/development.jsonl/sc053",
+      "matchText": "guide kar raha hai",
+      "reason": "Pre-existing Hindi coaching-safety response template (committed before scenario authorship). Generic four-word description collides with scenario sc053; no recognition rule or output changed to fit it."
+    },
+    {
+      "kind": "NGRAM4",
+      "relPath": "packages/kb/src/retriever.ts",
+      "line": 94,
+      "ref": "smoke/e04",
+      "matchText": "fixed deposit interest rate",
+      "reason": "Public product taxonomy used as a BM25 query expansion; four generic banking terms, not a case-specific sentence or failure patch."
+    },
+    {
+      "kind": "NGRAM4",
+      "relPath": "packages/kb/src/retriever.ts",
+      "line": 145,
+      "ref": "control/L8",
+      "matchText": "senior citizen fd rate",
+      "reason": "Public product taxonomy used as a BM25 query expansion; four generic banking terms, not a case-specific sentence or failure patch."
+    }
+  ],
+  "leakageHitCount": 0,
+  "hits": []
+}

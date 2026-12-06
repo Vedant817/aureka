@@ -1,0 +1,87 @@
+{
+  "ranAt": "2026-12-06T09:48:08.780Z",
+  "mode": "verify",
+  "results": [
+    {
+      "check": "check:leakage",
+      "status": "PASS",
+      "exitCode": 0,
+      "error": null
+    },
+    {
+      "check": "scan:secrets",
+      "status": "PASS",
+      "exitCode": 0,
+      "error": null
+    },
+    {
+      "check": "typecheck",
+      "status": "PASS",
+      "exitCode": 0,
+      "error": null
+    },
+    {
+      "check": "test",
+      "status": "PASS",
+      "exitCode": 0,
+      "error": null
+    },
+    {
+      "check": "test:tooling",
+      "status": "PASS",
+      "exitCode": 0,
+      "error": null
+    },
+    {
+      "check": "dev regression",
+      "status": "FAIL",
+      "exitCode": 1,
+      "error": null
+    },
+    {
+      "check": "v3 regression/dev",
+      "status": "FAIL",
+      "exitCode": 1,
+      "error": null
+    },
+    {
+      "check": "v4 regression/dev",
+      "status": "FAIL",
+      "exitCode": 1,
+      "error": null
+    },
+    {
+      "check": "v5 regression/dev",
+      "status": "FAIL",
+      "exitCode": 1,
+      "error": null
+    },
+    {
+      "check": "build",
+      "status": "PASS",
+      "exitCode": 0,
+      "error": null
+    },
+    {
+      "check": "test:e2e",
+      "status": "PASS",
+      "exitCode": 0,
+      "error": null
+    }
+  ],
+  "passed": false,
+  "workspaceTests": {
+    "bank": 6,
+    "kb": 6,
+    "audit": 3,
+    "gateway": 26,
+    "voice": 34,
+    "server": 9,
+    "web": 4,
+    "total": 88
+  },
+  "toolingTests": 16,
+  "uiEvidence": "docs/evidence/ui-after/axe.json",
+  "uiFollowup": "Mobile header and visible reservation-unit caption checked after aggregate run with a fresh build, unchanged Edge E2E, axe and web typecheck.",
+  "providerCallsDuringLocalVerification": 0
+}
