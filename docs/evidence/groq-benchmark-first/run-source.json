@@ -1,0 +1,16 @@
+{
+  "classification": "REGRESSION_DEV_EXPOSED_INPUTS_NOT_HELDOUT",
+  "startedAt": "2026-12-06T09:14:23.041Z",
+  "gitHead": "9e8bc221e74c5c39e98d4ef6fa6b36d1015dd209",
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "sourceHashes": {
+    "package-lock.json": "a4cf1ee6d6a8a26f5a18c877275cc8d4745fd72dfc23c2433ad52e58bff16b1d",
+    "packages/voice/src/llmProposers.ts": "02cf004b6a99543482fc0d3d0b28aa4af487294e3bfa945137d2fb2ccc7207d1",
+    "packages/voice/src/quotaClient.ts": "a439cf3e1f3fd083972b143e8abc152602628d964223c70d954840194737ddc2",
+    "packages/voice/src/groqGuard.ts": "d2fe8981d0b252b922ac7985f6c7a3ef997b6e542e7acb298a8b7f13d428d4bd",
+    "eval/benchmark/run-eval.ts": "230aff0b704e3cf62402f8157404273dae8af5f43fdbb05c48db95d9043a58cc",
+    "eval/benchmark/run-eval-llm.ts": "e17087cea3937445e06221bca1b52e1a87a4569c595a83aa0a06c6d43ac029ce"
+  },
+  "note": "Model evaluation process was started before dependency maintenance; its already imported module instances remain the run baseline. No prompt or expected intent is tuned from its outputs."
+}

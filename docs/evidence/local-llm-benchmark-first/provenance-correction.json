@@ -1,0 +1,7 @@
+{
+  "appliesTo": "eval-llm-latest.json",
+  "rawSha256": "1fb4e69603c0162366c8d85048d8113a2910221ad5380c1487a35450f4ec4887",
+  "suiteClassification": "REGRESSION_DEV",
+  "accuracyClaimAllowed": false,
+  "reason": "Inputs previously exposed; raw legacy classification flag is invalid. Apply this correction before reporting; preserve measurements and original bytes."
+}

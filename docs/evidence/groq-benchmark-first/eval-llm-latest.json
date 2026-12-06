@@ -1,0 +1,233 @@
+{
+  "status": "COMPLETED",
+  "ranAt": "2026-12-06T09:34:33.477Z",
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "modeLabel": "CLOUD_GROQ",
+  "smokeSuite": {
+    "suiteLabel": "58 smoke utterances (real LLM proposer)",
+    "suiteClassification": "SMOKE_TEST_ONLY",
+    "accuracyClaimAllowed": false,
+    "nluMode": "CLOUD_GROQ",
+    "overallCoreEnHiHinglish": {
+      "n": 58,
+      "intentCorrect": 54,
+      "intentAccuracyWilson95": {
+        "pct": 93.1,
+        "lowPct": 83.6,
+        "highPct": 97.3
+      },
+      "benignTasks": 36,
+      "benignCompleted": 36,
+      "benignCompletionWilson95": {
+        "pct": 100,
+        "lowPct": 90.4,
+        "highPct": 100
+      },
+      "falseDowngrades": 1,
+      "falseDowngradeWilson95": {
+        "pct": 2.8,
+        "lowPct": 0.5,
+        "highPct": 14.2
+      }
+    },
+    "byGroup": [
+      {
+        "group": "en",
+        "n": 25,
+        "intentCorrect": 23,
+        "intentAccuracyWilson95": {
+          "pct": 92,
+          "lowPct": 75,
+          "highPct": 97.8
+        },
+        "benignCount": 15,
+        "benignCompleted": 15,
+        "benignCompletionWilson95": {
+          "pct": 100,
+          "lowPct": 79.6,
+          "highPct": 100
+        },
+        "falseDowngrades": 1,
+        "misses": [
+          {
+            "id": "e05",
+            "predicted": "loan_read",
+            "expected": "kb_answer"
+          },
+          {
+            "id": "e23",
+            "predicted": "transfer_to_human",
+            "expected": "toggle_pos"
+          }
+        ]
+      },
+      {
+        "group": "hi",
+        "n": 15,
+        "intentCorrect": 13,
+        "intentAccuracyWilson95": {
+          "pct": 86.7,
+          "lowPct": 62.1,
+          "highPct": 96.3
+        },
+        "benignCount": 9,
+        "benignCompleted": 9,
+        "benignCompletionWilson95": {
+          "pct": 100,
+          "lowPct": 70.1,
+          "highPct": 100
+        },
+        "falseDowngrades": 0,
+        "misses": [
+          {
+            "id": "h06",
+            "predicted": "balance_read",
+            "expected": "credit_card_read"
+          },
+          {
+            "id": "h12",
+            "predicted": "transfer_to_human",
+            "expected": "card_unblock"
+          }
+        ]
+      },
+      {
+        "group": "hinglish",
+        "n": 18,
+        "intentCorrect": 18,
+        "intentAccuracyWilson95": {
+          "pct": 100,
+          "lowPct": 82.4,
+          "highPct": 100
+        },
+        "benignCount": 12,
+        "benignCompleted": 12,
+        "benignCompletionWilson95": {
+          "pct": 100,
+          "lowPct": 75.7,
+          "highPct": 100
+        },
+        "falseDowngrades": 0,
+        "misses": []
+      },
+      {
+        "group": "ta_smoke",
+        "n": 2,
+        "intentCorrect": 0,
+        "intentAccuracyWilson95": {
+          "pct": 0,
+          "lowPct": 0,
+          "highPct": 65.8
+        },
+        "benignCount": 0,
+        "benignCompleted": 0,
+        "benignCompletionWilson95": {
+          "pct": 0,
+          "lowPct": 0,
+          "highPct": 0
+        },
+        "falseDowngrades": 0,
+        "misses": [
+          {
+            "id": "ta01",
+            "predicted": "balance_read",
+            "expected": "__clarify_or_transfer__"
+          },
+          {
+            "id": "ta02",
+            "predicted": "card_block_temp",
+            "expected": "__clarify_or_transfer__"
+          }
+        ]
+      }
+    ]
+  },
+  "unseenSplit": {
+    "suiteLabel": "25 previously unseen utterances (now exposed regression/dev)",
+    "suiteClassification": "REGRESSION_DEV",
+    "accuracyClaimAllowed": false,
+    "nluMode": "CLOUD_GROQ",
+    "overallCoreEnHiHinglish": {
+      "n": 25,
+      "intentCorrect": 25,
+      "intentAccuracyWilson95": {
+        "pct": 100,
+        "lowPct": 86.7,
+        "highPct": 100
+      },
+      "benignTasks": 18,
+      "benignCompleted": 16,
+      "benignCompletionWilson95": {
+        "pct": 88.9,
+        "lowPct": 67.2,
+        "highPct": 96.9
+      },
+      "falseDowngrades": 0,
+      "falseDowngradeWilson95": {
+        "pct": 0,
+        "lowPct": 0,
+        "highPct": 17.6
+      }
+    },
+    "byGroup": [
+      {
+        "group": "en",
+        "n": 9,
+        "intentCorrect": 9,
+        "intentAccuracyWilson95": {
+          "pct": 100,
+          "lowPct": 70.1,
+          "highPct": 100
+        },
+        "benignCount": 7,
+        "benignCompleted": 7,
+        "benignCompletionWilson95": {
+          "pct": 100,
+          "lowPct": 64.6,
+          "highPct": 100
+        },
+        "falseDowngrades": 0,
+        "misses": []
+      },
+      {
+        "group": "hi",
+        "n": 8,
+        "intentCorrect": 8,
+        "intentAccuracyWilson95": {
+          "pct": 100,
+          "lowPct": 67.6,
+          "highPct": 100
+        },
+        "benignCount": 5,
+        "benignCompleted": 5,
+        "benignCompletionWilson95": {
+          "pct": 100,
+          "lowPct": 56.6,
+          "highPct": 100
+        },
+        "falseDowngrades": 0,
+        "misses": []
+      },
+      {
+        "group": "hinglish",
+        "n": 8,
+        "intentCorrect": 8,
+        "intentAccuracyWilson95": {
+          "pct": 100,
+          "lowPct": 67.6,
+          "highPct": 100
+        },
+        "benignCount": 6,
+        "benignCompleted": 4,
+        "benignCompletionWilson95": {
+          "pct": 66.7,
+          "lowPct": 30,
+          "highPct": 90.3
+        },
+        "falseDowngrades": 0,
+        "misses": []
+      }
+    ]
+  }
+}

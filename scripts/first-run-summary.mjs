@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readBenchmarkEvidence } from './benchmark-evidence.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export function firstRunSummary() {
   return ['v3', 'v4', 'v5'].map((version) => {
@@ -27,6 +28,10 @@ export function printFirstRuns() {
     console.log(JSON.stringify({ classification: second.classification, status: second.status, summary: second.summary, failedIds: second.results.filter((r) => r.status !== 'PASS').map((r) => ({ id: r.id, category: r.category, failures: r.failures.map((f) => f.category) })) }, null, 2));
   }
   console.log('\n=== CURRENT REGRESSION/DEV CHECKS (cannot establish held-out acceptance) ===');
+  for (const directory of ['local-llm-benchmark-first', 'groq-benchmark-first']) {
+    const file = path.join(root, 'docs/evidence', directory, 'eval-llm-latest.json');
+    if (fs.existsSync(file)) console.log(JSON.stringify(readBenchmarkEvidence(file), null, 2));
+  }
   const firstLive = path.join(root, 'eval/scenarios/results/first-executed-live.json');
   if (fs.existsSync(firstLive)) {
     const live = JSON.parse(fs.readFileSync(firstLive, 'utf8'));
