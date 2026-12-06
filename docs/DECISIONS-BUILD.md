@@ -118,3 +118,7 @@ Set 2: 80 newly authored cases, eight new families, ten language/script forms, s
 ## Groq provider steering, 6 December 2026 IST
 
 Vedant supplied GROQ_API_KEY locally and selected Groq, then explicitly confirmed a Free organisation with no paid billing. Choose current Free production model openai/gpt-oss-120b, not an assumed-free Enterprise Llama endpoint. Preserve the shared typed-intent prompt, deterministic gateway and immutable Ollama first runs. Add credential-bound, expiring user-confirmation proof and persistent request/token/minute caps with actual-token settlement where available. No automatic retry, silent provider swap or offline fallback. Any new Groq comparison on already executed scenarios is REGRESSION/DEV ONLY. NVIDIA_KEY was subsequently supplied as an optional free backup; investigate current Free Endpoint availability before any use, never a paid partner route.
+
+## 6 December 2026: optional NVIDIA key after Groq selection
+
+Vedant supplied NVIDIA_KEY locally and allowed use if needed. The official free prototype catalog was checked, with Mistral Large 4 a candidate rather than an unmeasured best-model claim. Groq remains primary; no duplicate inference or automatic provider fallback is justified while it works. NVIDIA is NOT CONFIGURED / NOT CALLED (zero requests), pending a service-specific free-account check and persistent caps if needed. See NVIDIA-OPTION.md. No key value was printed.
