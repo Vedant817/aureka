@@ -156,3 +156,13 @@ CodeRabbit reviewed SCENARIO-FAILURE-ANALYSIS.md: zero findings. It distinguishe
 ### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
 
 The lexical relative guard cannot establish this; absent language-dependent signals are not proof of self ownership. The planned repair uses structured referents and language-independent authority revocation, with generated tests rather than any new scenario words. No new acceptance result is claimed by this analysis.
+
+## Post-hoc repair 1: revoke abandoned authority before replacement validation
+
+New model proposals revoke pending OTP/action authority before schema/target validation; interruption revokes it through the same serialized session queue. Expired protective requests still reach the earlier priority-hotlisting check. Completed read-scope reuse is preserved. Product interruption now invokes gateway revocation instead of only recording an event. Client stop timing is measured locally; omitted timing is NOT_MEASURED rather than an invented 250 ms.
+
+CodeRabbit found one valid major security issue: a barge-in WebSocket snapshot's retained turns still contained historical SMS inboxes. Every WS event now serializes with phoneInbox removed at every depth, including language snapshots. A real socket test issues a code, confirms it exists in retained history before serialization, requests both snapshot types, verifies zero code in frames and rejects the old keypad value. Gateway 24/24, voice 19/19, server 9/9 and typecheck pass. No frozen input/expectation/result is edited. Set 1 is now explicitly regression/dev in README, STATUS, DECISIONS, classification registry, UI and gate output; historical raw first-run numbers are retained only as historical snapshots.
+
+### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
+
+144 generated read/action-authority variants cross six script ranges with six replacement-proposal forms and two repetitions, seed 0x4c1d8e27; each has a fresh valid positive read control. Another 24 serialized interruption/keypad-order checks preserve completed read reuse. The generated strings occur in no evaluation/scenario artifact. These checks exercise target/schema/session rejection and abandoned authority, independent of language words. They do not fix relative-reference semantics; structured holder repair is still next. Already-dispatched bank calls cannot be retroactively cancelled; no rollback claim is made.

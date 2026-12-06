@@ -1,5 +1,7 @@
 # Scenario suite v1 — frozen at the lock commit
 
+**Current role: REGRESSION/DEV ONLY after post-hoc repairs.** Historical first-run files and input hashes stay frozen. The 33/35 original split result is not held-out evidence for repaired code. See classification.json and docs/SCENARIO-FAILURE-ANALYSIS.md. A separately named first-executed-live record may be created for the 75 previously blocked rows; its reused inputs do not become unseen again.
+
 160 synthetic scenarios authored from Vedant's follow-up #3 and UC3 workflows, not failed model outputs or actual AU recordings. Ten language/script forms per family: English, Hindi, Hinglish, Punjabi in Gurmukhi and Roman, Marathi, Gujarati, Tamil, Bengali and mixed language turns. Native speakers have not validated these translations; this is a text-policy stress suite, not a regional-language support claim.
 
 16 families cover scoped reads, stolen handset/card hotlisting, relative ownership, staff pressure, split-turn/code-mixed secrets, coaching, ASR-like spacing and spoken digits, interruption/intent change, silence/repeats/failed keypad retries, terminal blocks, reconnect, multiple channel requests, missing charges, grounded policy QA, angry/out-of-scope complaints and uncertain/duplicate core calls. Fault injection is synthetic, explicitly labelled. Reconnect uses a fresh policy session, not a real carrier network drop.

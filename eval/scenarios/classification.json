@@ -1,0 +1,8 @@
+{
+  "set": "scenarios-v1",
+  "currentRole": "REGRESSION_DEV_ONLY",
+  "reason": "Post-hoc policy repairs motivated by scenario set 1 failures. Historical first-run snapshots remain immutable and are not held-out evidence for repaired code.",
+  "historicalFirstAttempt": "results/first-run.json",
+  "historicalLockCommit": "53353338e1b9097bd5da172e173cd4db9d62bcab",
+  "inputsAndExpectationsUnchanged": true
+}

@@ -794,6 +794,7 @@ export function App() {
       {/* DEMO SCENARIOS BAR */}
       <div className="scenario-bar">
         <span className="scenario-label">
+            Regression/dev demos ·
           <Sparkles size={12} style={{ verticalAlign: -1 }} /> Locked Demo
           Scenarios:
         </span>
@@ -909,8 +910,8 @@ export function App() {
               if (!snapshot) return;
               const gen = callGenRef.current;
               const sid = snapshot.sessionId;
-              playerRef.current?.stop();
-              void api.bargeIn(sid, 250).then((snap) => {
+              const stopMs = playerRef.current?.stop() ?? 0;
+              void api.bargeIn(sid, stopMs).then((snap) => {
                 if (
                   gen === callGenRef.current &&
                   snap.sessionId === sessionIdRef.current

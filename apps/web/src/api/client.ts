@@ -40,7 +40,7 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ digits, synthesizeTts }),
     }),
-  bargeIn: (sessionId: string, stopLatencyMs = 250) =>
+  bargeIn: (sessionId: string, stopLatencyMs?: number) =>
     jsonFetch<SessionSnapshot>(`/api/call/${sessionId}/barge-in`, {
       method: 'POST',
       body: JSON.stringify({ stopLatencyMs }),

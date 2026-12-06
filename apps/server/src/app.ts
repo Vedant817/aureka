@@ -21,6 +21,8 @@ import {
 } from '@aureka/voice';
 
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
+// Caller-only simulated delivery is excluded at every nesting depth from every call WS event.
+const wsJson = (payload: unknown): string => JSON.stringify(payload, (key, value) => key === 'phoneInbox' ? [] : value);
 
 export interface BuildAppOpts {
   dbPath?: string;
@@ -634,8 +636,8 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
 
   app.post<{ Params: { id: string }; Body: { stopLatencyMs?: number } }>('/api/call/:id/barge-in', async (req, reply) => {
     try {
-      const stopLatencyMs = typeof req.body?.stopLatencyMs === 'number' ? req.body.stopLatencyMs : 250;
-      return orch.recordBargeIn(req.params.id, stopLatencyMs);
+      const stopLatencyMs = typeof req.body?.stopLatencyMs === 'number' ? req.body.stopLatencyMs : undefined;
+      return await orch.recordBargeIn(req.params.id, stopLatencyMs);
     } catch (err) {
       return sendKnownError(reply, err);
     }
@@ -760,31 +762,32 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
           });
           // Never echo caller simulated SMS inbox codes over the call WebSocket stream
           const { phoneInbox: _omittedInbox, ...wsTurnPayload } = res;
-          socket.send(JSON.stringify({ type: 'turn_result', payload: { ...wsTurnPayload, phoneInbox: [] } }));
+          socket.send(wsJson({ type: 'turn_result', payload: { ...wsTurnPayload, phoneInbox: [] } }));
         } else if (msg.type === 'audio' && typeof msg.audioBase64 === 'string') {
           const res = await orch.handleAudioTurn(sessionId, Buffer.from(msg.audioBase64, 'base64'), {
             vadMs: msg.vadMs,
             synthesizeTts: msg.synthesizeTts,
           });
           const { phoneInbox: _omittedInbox, ...wsTurnPayload } = res;
-          socket.send(JSON.stringify({ type: 'turn_result', payload: { ...wsTurnPayload, phoneInbox: [] } }));
+          socket.send(wsJson({ type: 'turn_result', payload: { ...wsTurnPayload, phoneInbox: [] } }));
         } else if (msg.type === 'keypad' && typeof msg.digits === 'string') {
           const res = await orch.handleKeypad(sessionId, msg.digits, { synthesizeTts: msg.synthesizeTts });
           const { phoneInbox: _omittedInbox, ...wsTurnPayload } = res;
-          socket.send(JSON.stringify({ type: 'turn_result', payload: { ...wsTurnPayload, phoneInbox: [] } }));
+          socket.send(wsJson({ type: 'turn_result', payload: { ...wsTurnPayload, phoneInbox: [] } }));
         } else if (msg.type === 'barge_in') {
-          const snap = orch.recordBargeIn(sessionId, msg.stopLatencyMs ?? 250);
-          socket.send(JSON.stringify({ type: 'barge_in_ack', payload: snap }));
+          const snap = await orch.recordBargeIn(sessionId, msg.stopLatencyMs);
+          const { phoneInbox: _omittedInbox, ...safeSnapshot } = snap;
+          socket.send(wsJson({ type: 'barge_in_ack', payload: { ...safeSnapshot, phoneInbox: [] } }));
         } else if (msg.type === 'language' && (msg.lang === 'en' || msg.lang === 'hi')) {
           const snap = orch.setLanguage(sessionId, msg.lang);
-          socket.send(JSON.stringify({ type: 'snapshot', payload: snap }));
+          socket.send(wsJson({ type: 'snapshot', payload: snap }));
         } else {
-          socket.send(JSON.stringify({ type: 'error', error: 'UNSUPPORTED_WS_MESSAGE' }));
+          socket.send(wsJson({ type: 'error', error: 'UNSUPPORTED_WS_MESSAGE' }));
         }
       } catch (err) {
         if (err instanceof ProviderMissingKeyError) {
           socket.send(
-            JSON.stringify({
+            wsJson({
               type: 'error',
               code: err.code,
               provider: err.provider,
@@ -794,7 +797,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
           );
         } else {
           socket.send(
-            JSON.stringify({
+            wsJson({
               type: 'error',
               error: err instanceof Error ? err.message : String(err),
             }),

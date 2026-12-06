@@ -2,6 +2,8 @@
 
 # AUreka — Multilingual Inbound Voice Banking Agent
 
+Scenario set 1 is **regression/dev only** after post-hoc authority-lifecycle repairs. The preserved 33/35 original policy snapshot is historical evidence for the lock commit, not a held-out result for repaired code. Live rows were blocked, not passed. See [failure analysis](docs/SCENARIO-FAILURE-ANALYSIS.md).
+
 **AU Small Finance Bank x HackerEarth Hackathon — Use Case 3: Multilingual Inbound Voice Agent**
 
 AUreka separates untrusted AI language understanding from deterministic banking policy:

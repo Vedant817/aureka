@@ -17,7 +17,7 @@ export function printFirstRuns() {
   const scenariosFile = path.join(root, 'eval/scenarios/results/first-run.json');
   if (fs.existsSync(scenariosFile)) {
     const scenario = JSON.parse(fs.readFileSync(scenariosFile, 'utf8'));
-    console.log('NEW SCENARIOS: first attempt only; scripted gateway-policy is NOT NLU; BLOCKED rows are never passes.');
+    console.log('SCENARIO SET 1: historical first attempt; inputs NOW REGRESSION/DEV after post-hoc repairs. Scripted gateway-policy is NOT NLU; BLOCKED rows are never passes.');
     console.log(JSON.stringify({ classification: scenario.classification, status: scenario.status, summary: scenario.summary, failures: scenario.results.filter((r) => r.split === 'heldout' && (r.status === 'FAIL' || r.status === 'ERROR')).map(({ id, category, failures }) => ({ id, category, failures })) }, null, 2));
   }
   console.log('\n=== CURRENT REGRESSION/DEV CHECKS (cannot establish held-out acceptance) ===');

@@ -1,5 +1,7 @@
 # AUreka Project Status
 
+Post-hoc repair boundary: scenario set 1 is now **REGRESSION/DEV ONLY**. Its immutable original 33/35 policy result is historical, not held-out evidence for repaired code. All 75 live rows were BLOCKED_BILLING; no live NLU score exists yet. Five completion conflicts are NEEDS VEDANT REVIEW; see SCENARIO-FAILURE-ANALYSIS.md. Sarvam/Gemini are no longer required; their live paths are unused by default, per latest steering.
+
 Last updated: `2026-12-06` (IST)
 
 Continuation acceptance: 59/59 workspace tests plus 3/3 tooling tests, build and synthetic Edge E2E passed. `npm run verify` intentionally retains strict regression failures; no spec or expected output has been weakened. `npm run test:gateway` now invokes dev/v3/v4/v5 as regression/dev and returns nonzero on unmet expectations. First-run v3/v4/v5 artifacts stay frozen. No gateway language/policy change was made during this continuation.

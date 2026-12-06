@@ -38,6 +38,26 @@ afterEach(async () => {
 });
 
 describe('@aureka/server API & WebSocket integration', () => {
+  it('WebSocket language and interruption snapshots omit delivered SMS from retained turn history (FIXTURE)', async () => {
+    const ctx = await makeServer();
+    const address = await ctx.app.listen({ port: 0, host: '127.0.0.1' });
+    const started = await ctx.orch.startCall({ callerLine: '+919000000001', synthesizeGreeting: false });
+    const sid = started.snapshot.sessionId;
+    await ctx.orch.handleTextTurn(sid, ['FD', 'maturity', 'details', 'please'].join(' '), { synthesizeTts: false });
+    const before = ctx.orch.getSnapshot(sid);
+    const code = before.phoneInbox.at(-1)?.code;
+    assert.ok(code); assert.ok(before.turnsHistory.some((turn) => turn.phoneInbox.length));
+    const frames = await new Promise<string[]>((resolve, reject) => {
+      const ws = new WebSocket(address.replace(/^http/, 'ws') + `/ws/call/${sid}`), messages: string[] = [];
+      const deadline = setTimeout(() => { ws.close(); reject(new Error('Snapshot privacy fixture timeout')); }, 4000);
+      ws.addEventListener('open', () => { ws.send(JSON.stringify({ type: 'language', lang: 'hi' })); ws.send(JSON.stringify({ type: 'barge_in' })); });
+      ws.addEventListener('message', (event) => { messages.push(String(event.data)); if (messages.length === 2) { clearTimeout(deadline); ws.close(); resolve(messages); } });
+      ws.addEventListener('error', () => { clearTimeout(deadline); reject(new Error('Snapshot privacy fixture connection failed')); });
+    });
+    assert.equal(frames.join('\n').includes(code), false, 'SMS value escaped retained history over WS');
+    assert.equal(ctx.orch.getSnapshot(sid).pendingStage, 'none');
+    assert.equal((await ctx.orch.handleKeypad(sid, code, { synthesizeTts: false })).outcomes.at(-1)?.ruleId, 'OTP_UNEXPECTED');
+  });
   it('Configured cloud metadata stays BLOCKED without free entitlement, independently of key presence (FIXTURE)', () => {
     const prior = process.env.AUREKA_VERIFIED_FREE_SERVICES;
     process.env.AUREKA_VERIFIED_FREE_SERVICES = '';

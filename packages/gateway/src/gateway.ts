@@ -552,9 +552,25 @@ export class Gateway {
     });
   }
 
+  /** Revocation precedes later queued keypad work; never claims to undo a dispatched bank call. */
+  onInterruption(s: Session): Promise<void> {
+    return this.serial(s, async () => { this.revokePending(s, 'interruption'); });
+  }
+
+  private revokePending(s: Session, why: string): void {
+    const previous = s.pending;
+    const invalidated = this.otp.invalidateSession(s.id);
+    s.pending = undefined;
+    if (previous || invalidated) this.audit.append(s.id, 'pending_authority_revoked', { why, previousType: previous?.type ?? null, invalidated });
+  }
+
   private async decide(s: Session, rawIntent: unknown): Promise<Outcome> {
     const expired = await this.maybeHotlistExpiredBlockOtp(s);
     if (expired) return expired;
+
+    // A new proposal supersedes pending authority even if its schema or target is rejected.
+    // Text language/negative-keyword recognition must not decide whether an old OTP survives.
+    this.revokePending(s, 'new_proposal');
 
     if (this.killSwitch === 'human_only') {
       return this.doTransfer(s, 'grievance', 'customer_request', { ruleId: 'KILL_SWITCH_HUMAN_ONLY' });

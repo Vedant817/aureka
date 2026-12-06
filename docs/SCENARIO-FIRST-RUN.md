@@ -1,5 +1,7 @@
 # Scenario first run — no post-hoc policy changes
 
+Historical record for `5335333`: **set 1 inputs are now regression/dev only after post-hoc repairs**. The title and raw numbers describe that original run, not current-code held-out acceptance. See classification.json and SCENARIO-FAILURE-ANALYSIS.md.
+
 Locked in `5335333`, run once against that exact HEAD. Raw artifact: [first-run.json](../eval/scenarios/results/first-run.json). Both input hashes remain unchanged. The command returned a failure status; a shell subsequently printing its output does not turn that into a pass.
 
 | Split | Layer | Total | Pass | Fail | Blocked |

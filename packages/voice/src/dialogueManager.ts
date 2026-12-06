@@ -403,11 +403,13 @@ export class CallOrchestrator {
     return this.getSnapshot(sessionId);
   }
 
-  recordBargeIn(sessionId: string, msToStop = 250): SessionSnapshot {
+  async recordBargeIn(sessionId: string, msToStop?: number): Promise<SessionSnapshot> {
     const st = this.mustSession(sessionId);
     st.lastActivityMs = this.nowFn();
     st.bargeInCount += 1;
-    this.audit.append(st.gwSession.id, 'barge_in', { count: st.bargeInCount, stopLatencyMs: msToStop });
+    await this.gw.onInterruption(st.gwSession);
+    const measured = typeof msToStop === 'number' && Number.isFinite(msToStop) && msToStop >= 0;
+    this.audit.append(st.gwSession.id, 'barge_in', { count: st.bargeInCount, stopLatencyMs: measured ? msToStop : null, measurementSource: measured ? 'client_reported' : 'NOT_MEASURED' });
     this.syncInteraction(st);
     return this.getSnapshot(sessionId);
   }
