@@ -1,0 +1,7 @@
+# Round 3 challenge lock — 6 December 2026 IST
+
+96 new scenarios are locked before any round-3 production repair: 64 structured policy cases across eight families, 24 real-browser transport cases across eight families, and eight new multilingual real-model text cases. Seed: 0x93e6b841. The SHA-256 is in cases.sha256; the author refuses overwrite. Same-agent authorship is disclosed: this is a preregistered challenge, not an independent safety certification.
+
+Difficulty composes boundaries rather than just increasing case count: contradictory resource references, ambiguous owners after valid reads, superseded challenges, interruptions between confirmations, duplicate delivery after bank timeouts, exact-scope read continuity, volunteered secret fragments, malformed/slow banks, dropped/malformed HTTP acknowledgements and WebSocket recovery. These are hypothesised failure modes from the brief and source review; no comparative claim about other deployed systems is made.
+
+Policy fixtures use typed proposals and a simulated bank, not live NLU. Browser cases inject actual transport failures into the local browser and inspect authoritative server state, not just expected text. Live cases must use real provider inference or record BLOCKED. No keypad secrets go to a model; no synthetic call is described as human audio. Existing frozen inputs/expectations/results stay unchanged. Every new expectation must be checked or recorded unsupported, never ignored. First-attempt output files refuse overwrite. Later reruns are regression/dev and keep separate artifacts.
