@@ -2,7 +2,7 @@ import type { Lang } from '@aureka/gateway';
 
 export type ProviderModeLabel = 'CLOUD_SARVAM' | 'CLOUD_OPENAI_COMPAT' | 'CLOUD_GEMINI' | 'CLOUD_ANTHROPIC' | 'CLOUD_ELEVENLABS' | 'FIXTURE' | 'OFFLINE_DEV';
 
-export type SpeechProviderId = 'sarvam' | 'openai_compatible' | 'browser_local';
+export type SpeechProviderId = 'elevenlabs' | 'sarvam' | 'openai_compatible' | 'browser_local';
 export type LlmProviderId = 'sarvam' | 'gemini' | 'anthropic' | 'openai_compatible' | 'offline_deterministic';
 
 export class ProviderMissingKeyError extends Error {

@@ -1,0 +1,36 @@
+{
+  "classification": "LIVE_ASR_ON_SYNTHESIZED_AUDIO_NOT_HUMAN_OR_AU_ACCURACY",
+  "startedAt": "2026-12-06T05:20:22.318Z",
+  "model": "scribe_v2",
+  "status": "COMPLETED",
+  "results": [
+    {
+      "id": "en",
+      "status": "LIVE",
+      "input": "previously committed synthetic TTS clip",
+      "transcript": "Welcome. Use the secure keypad",
+      "languageCode": "eng",
+      "languageConfidence": 0.577727735042572,
+      "latencyMs": 731.6664000000001
+    },
+    {
+      "id": "hi",
+      "status": "LIVE",
+      "input": "previously committed synthetic TTS clip",
+      "transcript": "नमस्ते। सुरक्षित keypad का उपयोग करें",
+      "languageCode": "hin",
+      "languageConfidence": 0.9492501616477966,
+      "latencyMs": 672.8187000000007
+    },
+    {
+      "id": "hinglish",
+      "status": "LIVE",
+      "input": "previously committed synthetic TTS clip",
+      "transcript": "नमस्ते। कोड सिर्फ कीपैड पर डालें।",
+      "languageCode": "hin",
+      "languageConfidence": 0.9425799250602722,
+      "latencyMs": 778.4792999999991
+    }
+  ],
+  "finishedAt": "2026-12-06T05:20:31.718Z"
+}

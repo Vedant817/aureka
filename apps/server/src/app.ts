@@ -295,7 +295,7 @@ function isOperatorAuthorized(req: FastifyRequest, expectedToken: string): boole
   return tokenEquals(provided, expectedToken);
 }
 
-const VALID_SPEECH = new Set<SpeechProviderId>(['sarvam', 'openai_compatible', 'browser_local']);
+const VALID_SPEECH = new Set<SpeechProviderId>(['elevenlabs', 'sarvam', 'openai_compatible', 'browser_local']);
 const VALID_LLM = new Set<LlmProviderId>([
   'sarvam',
   'gemini',

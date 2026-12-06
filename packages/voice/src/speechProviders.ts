@@ -1,4 +1,6 @@
 import { performance } from 'node:perf_hooks';
+import { ElevenLabsTtsProvider } from './elevenLabs.ts';
+import { ElevenLabsScribeProvider } from './elevenScribe.ts';
 import { quotaFetch } from './quotaClient.ts';
 import {
   ProviderMissingKeyError,
@@ -251,6 +253,8 @@ export class OfflineBrowserTtsProvider implements TtsProvider {
 
 export function createSpeechProviders(id: SpeechProviderId): { stt: SttProvider; tts: TtsProvider } {
   switch (id) {
+    case 'elevenlabs':
+      return { stt: new ElevenLabsScribeProvider(), tts: new ElevenLabsTtsProvider() };
     case 'sarvam':
       return { stt: new SarvamSttProvider(), tts: new SarvamTtsProvider() };
     case 'openai_compatible':

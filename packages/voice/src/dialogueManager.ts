@@ -226,10 +226,10 @@ export class CallOrchestrator {
 
     const defaultSpeech: SpeechProviderId =
       ((process.env.SPEECH_PROVIDER || process.env.AUREKA_SPEECH_PROVIDER) as SpeechProviderId | undefined) ??
-      (process.env.SARVAM_API_KEY?.trim() ? 'sarvam' : 'browser_local');
+      'browser_local';
     const defaultLlm: LlmProviderId =
       ((process.env.LLM_PROVIDER || process.env.AUREKA_LLM_PROVIDER) as LlmProviderId | undefined) ??
-      (process.env.SARVAM_API_KEY?.trim() ? 'sarvam' : 'offline_deterministic');
+      'offline_deterministic';
 
     this.speechProviderId = opts.speechProviderId ?? defaultSpeech;
     this.llmProviderId = opts.llmProviderId ?? defaultLlm;
@@ -241,7 +241,7 @@ export class CallOrchestrator {
   }
 
   getProviderStatus(): ProviderStatusSnapshot {
-    const speechIds: SpeechProviderId[] = ['sarvam', 'openai_compatible', 'browser_local'];
+    const speechIds: SpeechProviderId[] = ['elevenlabs', 'browser_local', 'sarvam', 'openai_compatible'];
     const llmIds: LlmProviderId[] = ['sarvam', 'gemini', 'anthropic', 'openai_compatible', 'offline_deterministic'];
     const sttCheck = this.stt.isAvailable();
     const llmCheck = this.llm.isAvailable();

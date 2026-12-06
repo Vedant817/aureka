@@ -5,6 +5,7 @@ import { performance } from 'node:perf_hooks';
 import { scrub } from '@aureka/gateway';
 import { ProviderMissingKeyError, type TtsProvider, type TtsResult } from './interfaces.ts';
 import { fixtureTransport, PROJECT_ROOT, quotaFetch, UsageBlockedError } from './quotaClient.ts';
+import { requireElevenFreeAccount } from './elevenAccount.ts';
 
 /** TTS only. No Agents workflow or ASR is given authority over the policy gateway. */
 export class ElevenLabsTtsProvider implements TtsProvider {
@@ -42,12 +43,7 @@ export class ElevenLabsTtsProvider implements TtsProvider {
     if (fs.existsSync(file)) audio = fs.readFileSync(file);
     else {
       if (!fixtureTransport(this.base)) {
-        const proofFile = path.resolve(PROJECT_ROOT, 'data/elevenlabs-account.json');
-        if (!fs.existsSync(proofFile)) throw new UsageBlockedError('BLOCKED_BILLING', this.id);
-        const proof = JSON.parse(fs.readFileSync(proofFile, 'utf8'));
-        const bound = createHash('sha256').update(this.key).digest('hex');
-        const age = Date.now() - Date.parse(proof.recordedAt);
-        if (proof.status !== 'VERIFIED_FREE' || proof.tier !== 'free' || proof.noOverage !== true || proof.credentialFingerprint !== bound || !Number.isFinite(age) || age < 0 || age > 60000 || !Number.isFinite(proof.remaining) || proof.remaining < safe.length) throw new UsageBlockedError('BLOCKED_BILLING', this.id);
+        await requireElevenFreeAccount(this.key, safe.length);
       }
       const response = await quotaFetch(this.id, `${this.base}/v1/text-to-speech/${encodeURIComponent(this.voice)}?output_format=mp3_44100_128`, {
         method: 'POST', headers: { 'xi-api-key': this.key, 'Content-Type': 'application/json' },

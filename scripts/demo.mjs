@@ -9,7 +9,7 @@ const strict = process.argv.includes('--strict');
 const speech = process.env.SPEECH_PROVIDER || process.env.AUREKA_SPEECH_PROVIDER || 'browser_local';
 const llm = process.env.LLM_PROVIDER || process.env.AUREKA_LLM_PROVIDER || 'offline_deterministic';
 const errors = [];
-if (!['sarvam', 'openai_compatible', 'browser_local'].includes(speech)) errors.push('Unknown SPEECH_PROVIDER. See .env.example.');
+if (!['elevenlabs', 'sarvam', 'openai_compatible', 'browser_local'].includes(speech)) errors.push('Unknown SPEECH_PROVIDER. See .env.example.');
 if (!['sarvam', 'gemini', 'anthropic', 'openai_compatible', 'offline_deterministic'].includes(llm)) errors.push('Unknown LLM_PROVIDER. See .env.example.');
 if (!errors.length) {
   const providers = createSpeechProviders(speech);

@@ -29,3 +29,7 @@ Only approved response/replay text is synthesised. Untrusted model drafts are dr
 Scribe is not added in this cut: existing ASR interfaces already cover two providers, and adding more live input/retention surface is unnecessary for the requested TTS-first integration. Agents is not used because the code-owned dialogue/gateway remains the authority. Neither omission is presented as implemented functionality. Free-tier retention is not zero-retention; the before-mute spoken-secret limitation is documented in KNOWN-LIMITATIONS.
 
 LIVE smoke means real synthesis delivered, not native pronunciation grading, ASR accuracy or voice E2E latency acceptance. HTTP fixtures explicitly say FIXTURE and return artificial test bytes; they are never used as live evidence. Attribution for these non-commercial free-tier samples: speech generated with ElevenLabs.
+
+## Scribe update, 6 December 2026 IST
+
+The speech-to-text adapter and first live smoke are documented in [SCRIBE-INTEGRATION.md](SCRIBE-INTEGRATION.md). Speech in/out share the existing 2,000 credit-reservation cap. Six live speech requests reserved 202 units; actual provider deductions remain unreconciled. No extra TTS was generated for the ASR smoke.
