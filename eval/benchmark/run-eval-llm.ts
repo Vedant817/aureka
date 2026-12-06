@@ -2,7 +2,7 @@ import 'dotenv/config';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createLlmProposer, type LlmProviderId } from '@aureka/voice';
+import { createLlmProposer, checkLocalModel, type LlmProviderId } from '@aureka/voice';
 import { INDEPENDENT_UNSEEN_SPLIT, LEXICON_SMOKE_SUITE } from './dialogues.ts';
 import { printSuiteSummary, runEvalSuite, summarizeSuite } from './run-eval.ts';
 
@@ -10,6 +10,7 @@ const BENCHMARK_DIR = path.dirname(fileURLToPath(import.meta.url));
 const OUTPUT_DIR = path.resolve(process.argv.find((a) => a.startsWith('--output-dir='))?.slice(13) ?? path.join(BENCHMARK_DIR, 'results'));
 
 const CLOUD_PROVIDER_CANDIDATES: { id: Exclude<LlmProviderId, 'offline_deterministic'>; envVar: string }[] = [
+  { id: 'ollama', envVar: 'LOCAL_OLLAMA_REQUIRED_NO_KEY' },
   { id: 'sarvam', envVar: 'SARVAM_API_KEY' },
   { id: 'gemini', envVar: 'GEMINI_API_KEY' },
   { id: 'anthropic', envVar: 'ANTHROPIC_API_KEY' },
@@ -24,7 +25,7 @@ function resolveConfiguredProvider(): { id: Exclude<LlmProviderId, 'offline_dete
     if (requested === 'offline_deterministic') {
       return {
         id: null,
-        reason: 'eval:llm evaluates a real cloud LLM proposer only; offline_deterministic is excluded (use benchmark:eval for offline smoke checks).',
+        reason: 'eval:llm evaluates a real local or cloud LLM only; offline_deterministic is excluded.',
       };
     }
     const known = CLOUD_PROVIDER_CANDIDATES.find((c) => c.id === requested);
@@ -37,14 +38,9 @@ function resolveConfiguredProvider(): { id: Exclude<LlmProviderId, 'offline_dete
     return { id: requested };
   }
 
-  for (const candidate of CLOUD_PROVIDER_CANDIDATES) {
-    if (process.env[candidate.envVar]?.trim()) {
-      return { id: candidate.id };
-    }
-  }
   return {
     id: null,
-    reason: `No cloud LLM API key is configured in env (${CLOUD_PROVIDER_CANDIDATES.map((c) => c.envVar).join(', ')}).`,
+    reason: 'Select --provider=ollama after starting the local qwen3:4b model. Legacy cloud keys are never auto-selected.',
   };
 }
 
@@ -55,6 +51,10 @@ async function main() {
   const outPath = path.join(outDir, 'eval-llm-latest.json');
 
   const resolved = resolveConfiguredProvider();
+  if (resolved.id === 'ollama') {
+    const local = await checkLocalModel();
+    if (!local.ok) { resolved.reason = local.reason; resolved.id = null; }
+  }
   const proposer = resolved.id ? createLlmProposer(resolved.id) : null;
   const avail = proposer ? proposer.isAvailable() : { ok: false, missingKey: undefined };
 

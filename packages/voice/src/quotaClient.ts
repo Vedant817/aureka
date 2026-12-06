@@ -56,6 +56,7 @@ export class UsageLedger {
 
 export function serviceLimits(service: string) {
   const policies: Record<string, { calls: number; hardCalls: number; units: number; hardUnits: number; interval: number; host?: string }> = {
+    ollama: { calls: 300, hardCalls: 300, units: 2500000, hardUnits: 3000000, interval: 0 },
     gemini: { calls: 3, hardCalls: 30, units: 12000, hardUnits: 100000, interval: 20000, host: 'generativelanguage.googleapis.com' },
     sarvam: { calls: 3, hardCalls: 10, units: 5, hardUnits: 10, interval: 1000, host: 'api.sarvam.ai' },
     elevenlabs: { calls: 10, hardCalls: 20, units: 2000, hardUnits: 2000, interval: 1000, host: 'api.elevenlabs.io' },

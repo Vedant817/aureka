@@ -1,5 +1,6 @@
 import { performance } from 'node:perf_hooks';
-import { quotaFetch } from './quotaClient.ts';
+import { quotaFetch, fixtureTransport } from './quotaClient.ts';
+import { LOCAL_MODEL, localModelFetch, ollamaEndpoint } from './ollamaTransport.ts';
 import type { Lang } from '@aureka/gateway';
 import {
   ProviderMissingKeyError,
@@ -609,8 +610,36 @@ export class OfflineDeterministicProposer implements LlmProposer {
   }
 }
 
+export class OllamaLlmProposer implements LlmProposer {
+  readonly id = 'ollama' as const;
+  readonly modeLabel: ProposerResult['modeLabel'];
+  readonly model = LOCAL_MODEL;
+  private base: string;
+  constructor(opts: { baseUrl?: string } = {}) {
+    this.base = ollamaEndpoint(opts.baseUrl);
+    this.modeLabel = fixtureTransport(this.base) ? 'FIXTURE' : 'LOCAL_LIVE';
+  }
+  // Configuration only: asynchronous model/runtime preflight is separately exposed in health/evaluators.
+  isAvailable() { return { ok: true }; }
+  async propose(ctx: ProposerContext): Promise<ProposerResult> {
+    const started = performance.now();
+    const response = await localModelFetch(this.base, JSON.stringify({ model: this.model, stream: false, think: false,
+      format: 'json', keep_alive: '10m', options: { temperature: 0, seed: 730121, num_predict: 512, num_ctx: 8192 },
+      messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: buildUserPrompt(ctx) }],
+    }));
+    if (!response.ok) throw new Error(`Local Ollama HTTP ${response.status}`);
+    const body = await response.json() as { message?: { content?: string }; done?: boolean; done_reason?: string };
+    if (!body.done || body.done_reason === 'length') throw new Error('Local model response incomplete');
+    const rawText = body.message?.content ?? '';
+    const totalMs = performance.now() - started;
+    return { ...parseJsonModelReply(rawText, ctx.sessionId, ctx.lang), rawText, totalMs,
+      ttftMs: Number(response.headers.get('x-aureka-first-byte-ms')), modeLabel: this.modeLabel, model: this.model }; // Measured first HTTP body byte; buffered JSON, not token-stream latency.
+  }
+}
+
 export function createLlmProposer(id: LlmProviderId): LlmProposer {
   switch (id) {
+    case 'ollama': return new OllamaLlmProposer();
     case 'sarvam':
       return new OpenAiFormatLlmProposer({
         id: 'sarvam',

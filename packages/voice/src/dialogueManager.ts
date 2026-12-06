@@ -242,7 +242,7 @@ export class CallOrchestrator {
 
   getProviderStatus(): ProviderStatusSnapshot {
     const speechIds: SpeechProviderId[] = ['elevenlabs', 'browser_local', 'sarvam', 'openai_compatible'];
-    const llmIds: LlmProviderId[] = ['sarvam', 'gemini', 'anthropic', 'openai_compatible', 'offline_deterministic'];
+    const llmIds: LlmProviderId[] = ['ollama', 'offline_deterministic', 'sarvam', 'gemini', 'anthropic', 'openai_compatible'];
     const sttCheck = this.stt.isAvailable();
     const llmCheck = this.llm.isAvailable();
     return {
@@ -270,6 +270,7 @@ export class CallOrchestrator {
         available: llmCheck.ok,
         missingKey: llmCheck.missingKey,
         availableProviders: llmIds.map((id) => {
+          try {
           const p = createLlmProposer(id);
           const avail = p.isAvailable();
           return {
@@ -279,6 +280,9 @@ export class CallOrchestrator {
             available: avail.ok,
             missingKey: avail.missingKey,
           };
+          } catch {
+            return { id, model: 'UNAVAILABLE', modeLabel: 'BLOCKED' as const, available: false, missingKey: 'INVALID_PROVIDER_CONFIGURATION' };
+          }
         }),
       },
     };

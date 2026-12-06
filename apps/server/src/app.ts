@@ -15,6 +15,7 @@ import {
   ProviderMissingKeyError,
   UsageLedger,
   serviceLimits,
+  checkLocalModel,
   type LlmProviderId,
   type ProviderStatusSnapshot,
   type SpeechProviderId,
@@ -73,7 +74,7 @@ function classifyProviderState(available: boolean, modeLabel: string): RoleProvi
   return modeLabel === 'OFFLINE_DEV' ? 'OFFLINE_DEV' : 'LIVE';
 }
 
-export function buildProviderSummary(status: ProviderStatusSnapshot): ProviderSummary {
+export function buildProviderSummary(status: ProviderStatusSnapshot, localProbe?: { ok: boolean; reason?: string }): ProviderSummary {
   const speechState = classifyProviderState(status.speech.available, status.speech.modeLabel);
   const llmState = classifyProviderState(status.llm.available, status.llm.modeLabel);
 
@@ -108,8 +109,9 @@ export function buildProviderSummary(status: ProviderStatusSnapshot): ProviderSu
     if (role.state === 'OFFLINE_DEV') { role.runtimeState = 'OFFLINE_DEV'; continue; }
     if (role.modeLabel === 'FIXTURE') { role.runtimeState = 'FIXTURE'; continue; }
     role.runtimeState = 'BLOCKED';
-    if (role.state === 'MISSING_KEY') { role.blockedReason = 'AUTH'; continue; }
-    if (!(process.env.AUREKA_VERIFIED_FREE_SERVICES ?? '').split(',').map((s) => s.trim()).includes(role.id)) { role.blockedReason = 'FREE_ENTITLEMENT_UNVERIFIED'; continue; }
+    if (role.state === 'MISSING_KEY') { role.blockedReason = role.missingKey === 'INVALID_PROVIDER_CONFIGURATION' ? 'CONFIGURATION' : 'AUTH'; continue; }
+    if (role.id === 'ollama' && !localProbe?.ok) { role.blockedReason = localProbe?.reason ?? 'LOCAL_RUNTIME_UNVERIFIED'; continue; }
+    if (role.id !== 'ollama' && !(process.env.AUREKA_VERIFIED_FREE_SERVICES ?? '').split(',').map((s) => s.trim()).includes(role.id)) { role.blockedReason = 'FREE_ENTITLEMENT_UNVERIFIED'; continue; }
     try {
       const limits = serviceLimits(role.id);
       const used = usage.find((entry) => entry.service === role.id);
@@ -297,6 +299,7 @@ function isOperatorAuthorized(req: FastifyRequest, expectedToken: string): boole
 
 const VALID_SPEECH = new Set<SpeechProviderId>(['elevenlabs', 'sarvam', 'openai_compatible', 'browser_local']);
 const VALID_LLM = new Set<LlmProviderId>([
+  'ollama',
   'sarvam',
   'gemini',
   'anthropic',
@@ -442,6 +445,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     done();
   });
 
+  let localProbe = orch.getProviderStatus().llm.id === 'ollama' ? await checkLocalModel() : undefined;
   const getHealth = (): AurekaHealthPayload => {
     const chain = auditStore.verifyChain();
     const providers = orch.getProviderStatus();
@@ -462,12 +466,16 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
       bankProvenance: bank.getProvenance(),
       kbProvenance: kb.getProvenance(),
       providers,
-      providerSummary: buildProviderSummary(providers),
+      providerSummary: buildProviderSummary(providers, localProbe),
     };
   };
 
-  app.get('/api/health', async () => getHealth());
-  app.get('/health', async () => getHealth());
+  const refreshHealth = async () => {
+    localProbe = orch.getProviderStatus().llm.id === 'ollama' ? await checkLocalModel() : undefined;
+    return getHealth();
+  };
+  app.get('/api/health', refreshHealth);
+  app.get('/health', refreshHealth);
 
   app.get('/api/providers', async () => orch.getProviderStatus());
 

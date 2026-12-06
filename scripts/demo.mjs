@@ -2,7 +2,7 @@ import 'dotenv/config';
 import { spawnSync, spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createLlmProposer, createSpeechProviders } from '@aureka/voice';
+import { createLlmProposer, createSpeechProviders, checkLocalModel } from '@aureka/voice';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const strict = process.argv.includes('--strict');
@@ -10,7 +10,11 @@ const speech = process.env.SPEECH_PROVIDER || process.env.AUREKA_SPEECH_PROVIDER
 const llm = process.env.LLM_PROVIDER || process.env.AUREKA_LLM_PROVIDER || 'offline_deterministic';
 const errors = [];
 if (!['elevenlabs', 'sarvam', 'openai_compatible', 'browser_local'].includes(speech)) errors.push('Unknown SPEECH_PROVIDER. See .env.example.');
-if (!['sarvam', 'gemini', 'anthropic', 'openai_compatible', 'offline_deterministic'].includes(llm)) errors.push('Unknown LLM_PROVIDER. See .env.example.');
+if (!['ollama', 'sarvam', 'gemini', 'anthropic', 'openai_compatible', 'offline_deterministic'].includes(llm)) errors.push('Unknown LLM_PROVIDER. See .env.example.');
+if (llm === 'ollama') {
+  const probe = await checkLocalModel();
+  if (!probe.ok) errors.push(`LLM: ${probe.reason}; start local Ollama and pull qwen3:4b. No cloud fallback.`);
+}
 if (!errors.length) {
   const providers = createSpeechProviders(speech);
   for (const [role, adapter] of [['ASR', providers.stt], ['TTS', providers.tts], ['LLM', createLlmProposer(llm)]]) {
