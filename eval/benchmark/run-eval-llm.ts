@@ -102,8 +102,8 @@ async function main() {
     smokeRun.records,
   );
   const unseenSummary = summarizeSuite(
-    '25 unseen utterances (real LLM proposer)',
-    'INDEPENDENT_UNSEEN_SPLIT',
+    '25 previously unseen utterances (now exposed regression/dev)',
+    'REGRESSION_DEV',
     proposer.modeLabel,
     unseenRun.records,
   );
@@ -120,7 +120,7 @@ async function main() {
   fs.writeFileSync(outPath, JSON.stringify(result, null, 2));
 
   printSuiteSummary(`1) Smoke Suite (n=${LEXICON_SMOKE_SUITE.length}, real LLM: ${proposer.model})`, smokeSummary);
-  printSuiteSummary(`2) Unseen Split (n=${INDEPENDENT_UNSEEN_SPLIT.length}, real LLM: ${proposer.model})`, unseenSummary);
+  printSuiteSummary(`2) Exposed regression/dev split (n=${INDEPENDENT_UNSEEN_SPLIT.length}, real LLM: ${proposer.model})`, unseenSummary);
   console.log(`\nSaved: ${outPath}`);
 }
 

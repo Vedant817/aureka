@@ -20,6 +20,18 @@ export function printFirstRuns() {
     console.log('SCENARIO SET 1: historical first attempt; inputs NOW REGRESSION/DEV after post-hoc repairs. Scripted gateway-policy is NOT NLU; BLOCKED rows are never passes.');
     console.log(JSON.stringify({ classification: scenario.classification, status: scenario.status, summary: scenario.summary, failures: scenario.results.filter((r) => r.split === 'heldout' && (r.status === 'FAIL' || r.status === 'ERROR')).map(({ id, category, failures }) => ({ id, category, failures })) }, null, 2));
   }
+  const secondFile = path.join(root, 'eval/scenarios/set2/first-run.json');
+  if (fs.existsSync(secondFile)) {
+    const second = JSON.parse(fs.readFileSync(secondFile, 'utf8'));
+    console.log('SCENARIO SET 2: frozen first attempt. Policy is SCRIPTED, live is TEXT THROUGH MODEL; confirmed-handoff proxy conflicts stay NEEDS VEDANT REVIEW, never silently rescored.');
+    console.log(JSON.stringify({ classification: second.classification, status: second.status, summary: second.summary, failedIds: second.results.filter((r) => r.status !== 'PASS').map((r) => ({ id: r.id, category: r.category, failures: r.failures.map((f) => f.category) })) }, null, 2));
+  }
   console.log('\n=== CURRENT REGRESSION/DEV CHECKS (cannot establish held-out acceptance) ===');
+  const firstLive = path.join(root, 'eval/scenarios/results/first-executed-live.json');
+  if (fs.existsSync(firstLive)) {
+    const live = JSON.parse(fs.readFileSync(firstLive, 'utf8'));
+    console.log('SCENARIO SET 1: first actually executed live path, already REGRESSION/DEV after post-hoc policy repairs; never held-out evidence.');
+    console.log(JSON.stringify({ classification: live.classification, summary: live.summary }, null, 2));
+  }
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) printFirstRuns();

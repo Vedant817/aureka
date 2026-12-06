@@ -112,7 +112,7 @@ export async function runEvalSuite(cases: EvalCase[], overrideLlmProviderId?: Ll
 
 export function summarizeSuite(
   suiteLabel: string,
-  suiteClassification: 'SMOKE_TEST_ONLY' | 'INDEPENDENT_UNSEEN_SPLIT',
+  suiteClassification: 'SMOKE_TEST_ONLY' | 'INDEPENDENT_UNSEEN_SPLIT' | 'REGRESSION_DEV',
   nluMode: string,
   records: CaseEvalRecord[],
 ) {
@@ -147,8 +147,8 @@ export function summarizeSuite(
 
   return {
     suiteLabel,
-    suiteClassification,
-    accuracyClaimAllowed: suiteClassification === 'INDEPENDENT_UNSEEN_SPLIT' && nluMode !== 'OFFLINE_DEV',
+    suiteClassification: suiteClassification === 'INDEPENDENT_UNSEEN_SPLIT' ? 'REGRESSION_DEV' : suiteClassification,
+    accuracyClaimAllowed: false, // These benchmark inputs are exposed; changing provider does not make them unseen.
     nluMode,
     overallCoreEnHiHinglish: {
       n: core.length,
