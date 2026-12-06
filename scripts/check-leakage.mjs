@@ -8,7 +8,7 @@
  * 3. Scans all source under packages and apps, lexicons, prompts, and non-eval
  *    tests and fails if:
  *      - any normalized eval utterance (>= 3 words and >= 14 chars) appears verbatim, OR
- *      - any normalized >= 5-gram sequence from any eval utterance appears in scanned code/tests.
+ *      - any normalized >= 4-gram sequence or high token-Jaccard overlap appears in scanned code/tests.
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -89,6 +89,15 @@ function verifyHeldoutLocks() {
     } else {
       verified.push({ lockName, target: path.relative(ROOT, finalPath).replace(/\\/g, '/'), sha256: actualHash });
     }
+  }
+  for (const split of ['development', 'heldout']) {
+    const relative = `eval/scenarios/${split}.jsonl`;
+    const target = path.join(ROOT, relative);
+    if (!fs.existsSync(target)) continue;
+    const lock = path.join(ROOT, `eval/scenarios/${split}.sha256`);
+    const expected = fs.existsSync(lock) ? fs.readFileSync(lock, 'utf8').trim().split(/\s+/)[0] : '';
+    if (!/^[a-f0-9]{64}$/.test(expected) || sha256File(target) !== expected) failures.push(`scenarios/${split}: missing or mismatched SHA-256 lock`);
+    else verified.push({ lockName: `scenarios/${split}.sha256`, target: relative, sha256: expected });
   }
   return { failures, verified };
 }

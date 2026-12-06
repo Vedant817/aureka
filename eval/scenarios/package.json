@@ -1,0 +1,6 @@
+{
+  "name": "@aureka/scenarios",
+  "private": true,
+  "type": "module",
+  "scripts": { "typecheck": "tsc -p tsconfig.json" }
+}

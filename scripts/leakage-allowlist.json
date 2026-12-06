@@ -84,6 +84,12 @@
     "reason": "Canonical card-operation/suffix fragment over the shared synthetic bank seed. Tests assert authentication and transport, not held-out language recognition."
   },
   {
+    "file": "packages/gateway/src/speech.ts",
+    "kind": "NGRAM4",
+    "matchText": "guide kar raha hai",
+    "reason": "Pre-existing Hindi coaching-safety response template (committed before scenario authorship). Generic four-word description collides with scenario sc053; no recognition rule or output changed to fit it."
+  },
+  {
     "file": "packages/voice/test/provider-contracts.test.ts",
     "kind": "JACCARD",
     "matchText": "switch ecom off on debit 4821",

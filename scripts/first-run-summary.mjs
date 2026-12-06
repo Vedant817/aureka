@@ -14,6 +14,12 @@ export function printFirstRuns() {
   console.log('\n=== FROZEN HELD-OUT FIRST RUNS (historical; NEVER regression scores) ===');
   console.log(JSON.stringify(firstRunSummary(), null, 2));
   console.log('v5 p62: OPEN FIRST-RUN MISS — enumeration transfer was not delivered. p63, v3 h04/h49: NEEDS VEDANT REVIEW.');
+  const scenariosFile = path.join(root, 'eval/scenarios/results/first-run.json');
+  if (fs.existsSync(scenariosFile)) {
+    const scenario = JSON.parse(fs.readFileSync(scenariosFile, 'utf8'));
+    console.log('NEW SCENARIOS: first attempt only; scripted gateway-policy is NOT NLU; BLOCKED rows are never passes.');
+    console.log(JSON.stringify({ classification: scenario.classification, status: scenario.status, summary: scenario.summary, failures: scenario.results.filter((r) => r.split === 'heldout' && (r.status === 'FAIL' || r.status === 'ERROR')).map(({ id, category, failures }) => ({ id, category, failures })) }, null, 2));
+  }
   console.log('\n=== CURRENT REGRESSION/DEV CHECKS (cannot establish held-out acceptance) ===');
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) printFirstRuns();
