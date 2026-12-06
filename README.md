@@ -19,7 +19,7 @@ npm run demo
 npm run demo -- --strict
 ```
 
-Open http://127.0.0.1:3001. The launcher builds the UI and fails clearly on missing selected-provider configuration. Free proof expires; caps and quota circuits persist across restarts and must not be reset to squeeze in another run. For an explicit rule/browser demo choose `LLM_PROVIDER=offline_deterministic` and `SPEECH_PROVIDER=browser_local` locally. Browser speech may use its vendor's cloud; OFFLINE_DEV is not an air-gap guarantee. See the [five-minute runbook](docs/DEMO-RUNBOOK.md).
+Open http://127.0.0.1:3001. Record the judge video from this page. The caller pane is the phone; the AU 0101 queue on the same page is the mock app. Do not install a second mobile app. The visual reference is the Paper file [AUreka video stage](https://app.paper.design/file/01M95QVJQMF7C31QMFCGNC7GXP). The launcher builds the UI and fails clearly on missing selected-provider configuration. Free proof expires; caps and quota circuits persist across restarts and must not be reset to squeeze in another run. For an explicit rule/browser demo choose `LLM_PROVIDER=offline_deterministic` and `SPEECH_PROVIDER=browser_local` locally. Browser speech may use its vendor's cloud; OFFLINE_DEV is not an air-gap guarantee. See the [five-minute runbook](docs/DEMO-RUNBOOK.md).
 
 ## Architecture and boundaries
 

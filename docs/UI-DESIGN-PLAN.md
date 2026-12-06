@@ -16,4 +16,6 @@ Agent handoff / state      Audit evidence and inspector tabs
 
 The brief requires actual language/state tags, keypad statuses without digit values, accessible focus/keyboard/live announcements, reduced motion, no clipping and a direct audit tamper check. All copy is functional and uses real current state. No decorative metric counts, unsupported live status, lorem ipsum or invented call content. The stage buttons remain labelled offline/synthetic evidence when those providers are selected.
 
+6 Dec 2026 revision: the running stage now uses the official logo purple `#6D276D` and orange `#EC691F`, a phone frame around the caller workspace, and a labelled mock AU 0101 sheet. The earlier `#4e2673` / `#a94000` pair was an approximation, not the logo. Google fonts are optional; Segoe UI remains the fallback. The Paper composition is the video reference, not a second product.
+
 Review against the brief: the original generic dark dashboard concealed the security story. This plan makes the two trust roles structural, uses the bank-inspired purple/orange sparingly, and keeps a real per-turn decision sequence as the visual focus. Before/after screenshots and axe reports will determine whether implementation meets the intended floor; the design plan itself is not acceptance evidence.

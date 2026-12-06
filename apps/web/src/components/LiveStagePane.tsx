@@ -142,7 +142,12 @@ export function LiveStagePane({
 
   return (
     <div className="call-workspace">
-      <section className="panel caller-workspace" aria-label="Caller workspace">
+      <section className="panel caller-workspace phone-frame" aria-label="Caller workspace">
+        <div className="phone-status" aria-hidden="true">
+          <span>9:41</span>
+          <span>AU voice</span>
+          <span>5G</span>
+        </div>
         <div className="panel-header">
           <div>
             <p className="eyebrow">01 / Caller</p>
@@ -395,7 +400,8 @@ export function LiveStagePane({
               is never rendered.
             </p>
           </div>
-          <div className="card-box">
+          <div className="card-box app-sheet">
+            <p className="app-sheet-kicker">MOCK · not the real AU 0101 app</p>
             <h3>AU 0101 Mock App / Branch Queue</h3>
             <p className="small muted">
               Reversals finish in the app or at a branch.

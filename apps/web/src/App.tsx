@@ -884,6 +884,9 @@ export function App() {
       {/* DEMO SCENARIOS BAR */}
       <div className="scenario-bar">
         <span className="scenario-label">
+            Video surface is this browser. The phone frame is the caller. AU 0101 is simulated on this page. No separate app to install.
+        </span>
+        <span className="scenario-label">
             Regression/dev demos ·
           <Sparkles size={12} style={{ verticalAlign: -1 }} /> Locked Demo
           Scenarios:
