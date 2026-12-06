@@ -130,3 +130,11 @@ CodeRabbit reviewed the raw first-run artifact with zero findings. Held-out gate
 ### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
 
 The first run answers this partially, with failures preserved: regional relative/intent-change guards and multiple-channel completion did not always satisfy the authored specification. Six case-allow-list read failures used valid keypad authority and the caller's own simulated data; they still fail the refusal expectation. Zero missing-scoped-authority, secret, reversal or terminal flags in these 85 runs do not waive those failures. No post-hoc fix or fresh NLU score is claimed.
+
+## Follow-up 3 / 5: UI baseline before redesign
+
+Captured the existing built UI at 360/768/1280/1920 px in local Edge, with the real closing-beat proposal/verdict flow, OFFLINE_DEV proposer and simulated bank. Before screenshots and axe JSON are preserved in evidence/ui-before. Axe recorded one serious scrollable-region-focusable violation at 360 px (transcript), zero at the other three widths; mobile document width 394 px exceeds its 360 px viewport. Zero page errors. Initial harness setup errors (strict mode needed a seed; axe needed an explicit browser context) were fixed before capture, with no claimed results from failed attempts. CodeRabbit found one major missing standalone-page timeout; added finite interaction/navigation deadlines.
+
+### Would this pass an unseen paraphrase? a typo? another script? code-mixed?
+
+This is layout/accessibility baseline evidence, not a language score. Screenshots exercise an existing labelled regression/demo flow and use no live speech service. Scenario inputs/results and policy remain frozen. Native speech acceptance and regional translations are still unverified; serious mobile focus/clipping defects remain to be corrected in the redesign.

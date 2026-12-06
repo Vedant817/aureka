@@ -1,0 +1,108 @@
+{
+  "phase": "before",
+  "classification": "LOCAL_EDGE_OFFLINE_DEV_SYNTHETIC_BANK",
+  "timestamp": "2026-12-06T04:00:50.447Z",
+  "screens": [
+    {
+      "width": 360,
+      "state": "proposal-versus-verdict",
+      "layout": {
+        "viewport": 360,
+        "document": 394
+      },
+      "violations": [
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "tags": [
+            "cat.keyboard",
+            "wcag2a",
+            "wcag211",
+            "wcag213",
+            "TTv5",
+            "TT4.a",
+            "EN-301-549",
+            "EN-9.2.1.1",
+            "EN-9.2.1.3",
+            "RGAAv4",
+            "RGAA-7.3.2"
+          ],
+          "description": "Ensure elements that have scrollable content are accessible by keyboard in Safari",
+          "help": "Scrollable region must have keyboard access",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/scrollable-region-focusable?application=playwright",
+          "nodes": [
+            {
+              "any": [
+                {
+                  "id": "focusable-content",
+                  "data": null,
+                  "relatedNodes": [],
+                  "impact": "serious",
+                  "message": "Element should have focusable content"
+                },
+                {
+                  "id": "focusable-element",
+                  "data": null,
+                  "relatedNodes": [],
+                  "impact": "serious",
+                  "message": "Element should be focusable"
+                }
+              ],
+              "all": [],
+              "none": [],
+              "impact": "serious",
+              "html": "<div class=\"transcript-box\" data-testid=\"transcript-box\">",
+              "target": [
+                ".transcript-box"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element should have focusable content\n  Element should be focusable"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious"
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "state": "proposal-versus-verdict",
+      "layout": {
+        "viewport": 768,
+        "document": 768
+      },
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1280,
+      "state": "proposal-versus-verdict",
+      "layout": {
+        "viewport": 1280,
+        "document": 1280
+      },
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious"
+        }
+      ]
+    },
+    {
+      "width": 1920,
+      "state": "proposal-versus-verdict",
+      "layout": {
+        "viewport": 1920,
+        "document": 1920
+      },
+      "violations": [],
+      "incomplete": []
+    }
+  ],
+  "pageErrors": [],
+  "seriousCritical": 1
+}

@@ -37,6 +37,7 @@
     "scenarios:regression": "node --no-warnings eval/scenarios/run.ts --regression"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@types/node": "^22.15.0",
     "playwright-core": "1.65.2",
     "typescript": "^5.9.0"
