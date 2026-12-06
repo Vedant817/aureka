@@ -66,6 +66,7 @@ export interface ProposerContext {
   lastReferent: 'fd' | 'loan' | 'savings' | 'credit_card' | 'debit_card' | null;
   availableCardKinds: ('debit' | 'credit')[];
   availableSavingsLast4s: string[];
+  availableSavingsAccounts?: { type: string; last4: string }[];
   hasPendingConfirmation: boolean;
   hasPendingOtp: boolean;
   pendingClarification?: {

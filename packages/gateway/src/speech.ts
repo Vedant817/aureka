@@ -197,6 +197,22 @@ const T: Record<string, { en: (v: V) => string; hi: (v: V) => string }> = {
     en: () => 'Account and card actions are temporarily paused by operations policy; I can answer product questions or connect you to a colleague.',
     hi: () => 'Abhi account aur card operations temporarily paused hain; main product sawal ke jawab de sakta hoon ya colleague se jod sakta hoon.',
   },
+  transferred_grievance: {
+    en: (v) => `I'm connecting you to the ${v.dept} team now. Your grievance reference is ${v.grievanceRef}, logged for resolution within 30 days under the RBI Integrated Ombudsman Scheme. They will have your summary so you do not need to repeat yourself.`,
+    hi: (v) => `Main aapko ${v.dept} team se jod raha hoon. Aapka grievance reference ${v.grievanceRef} darj ho gaya hai, jiska 30 dino ke andar RBI Integrated Ombudsman Scheme ke tahat samadhan hota hai. Unke paas summary hogi.`,
+  },
+  consent_withdrawn: {
+    en: () => 'I have stopped automated recording and processing for this call as you requested, and I am connecting you directly to a human colleague.',
+    hi: () => 'Aapke kehne par maine is call ki automated recording aur processing rok di hai, aur ab aapko seedhe colleague se jod raha hoon.',
+  },
+  feature_phone_callback: {
+    en: () => 'If you do not have the AU 0101 smartphone app, reversals cannot be completed on voice directly; please visit your nearest AU branch or take this callback on your registered mobile with our servicing team.',
+    hi: () => 'Agar aapke paas AU 0101 smartphone app nahi hai, to unblock ya channel-on call par nahi ho sakta; aap nazdeeki AU branch par ja sakte hain ya hamari callback team aapke registered number par madad karegi.',
+  },
+  scope_boundary: {
+    en: (v) => `I cannot perform ${v.what} over voice on this call. I'm connecting you to a colleague or you can use branch and video banking.`,
+    hi: (v) => `Is call par voice se ${v.what} nahi ho sakta. Main aapko colleague se jod raha hoon, ya aap branch aur video banking ka upyog kar sakte hain.`,
+  },
 };
 
 export function speak(lang: Lang, key: string, v: V = {}): string {

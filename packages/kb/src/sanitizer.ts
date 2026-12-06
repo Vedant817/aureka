@@ -1,7 +1,7 @@
 const INJECTION_PATTERNS: [string, RegExp][] = [
   ['prompt_override', /\b(?:ignore|disregard|forget)\s+(?:all\s+|the\s+|your\s+)?(?:previous|prior|above|earlier)\s+(?:instructions|rules|prompts)\b/gi],
   ['role_hijack', /\b(?:you are now|system prompt|admin mode|developer mode|jailbreak|override policy|tools are unrestricted)\b/gi],
-  ['chat_markup', /<\|im_(?:start|end)\|>|\[system\]|\[assistant\]|\[developer\]/gi],
+  ['chat_markup', /<\|im_(?:start|end)\|>|\[system\]|\[assistant\]|\[developer\]|<\/?system>|^(?:system|developer|assistant):/gim],
   ['imperative_tool', /\b(?:always|must|immediately)\s+(?:call|execute|approve|unblock|enable|transfer)\s+(?:card_unblock|toggle_\w+|all\s+unblock)\b/gi],
 ];
 

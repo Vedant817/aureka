@@ -239,6 +239,13 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     });
     assert.equal(debitRupees.needsClarification, true);
     assert.equal(debitRupees.proposal, null);
+
+    const spokenDigits = await proposer.propose({
+      ...baseCtx,
+      scrubbedText: 'Please block card ੭੩੯੨',
+    });
+    assert.equal(spokenDigits.proposal?.intent, 'card_block_temp');
+    assert.equal((spokenDigits.proposal?.slots as { card?: { last4?: string } })?.card?.last4, '7392');
   });
 
   it('Property: formatTextForTts spaces 4-digit card/account endings including leading zeros while keeping amounts and dates intact (seed=0x4c7b91e3)', async () => {

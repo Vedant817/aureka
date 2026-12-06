@@ -9,7 +9,7 @@ import {
   type Channel,
   type ReadOp,
 } from '@aureka/bank';
-import { SYNTHETIC_KB_CHUNKS, type KbChunk } from '@aureka/kb';
+import { SYNTHETIC_KB_CHUNKS, sanitizeKbText, type KbChunk } from '@aureka/kb';
 import { isAffirmativeOnly, isNegative, scrub } from './lexicon.ts';
 import { normaliseForRisk } from './normaliser.ts';
 import { OTP_TTL_MS, type OtpService } from './otp.ts';
@@ -137,6 +137,7 @@ export interface Session {
   /** Scrubbed caller turns + exact bot speech. */
   transcript: string[];
   chain: Promise<unknown>;
+  pendingBoundary?: { what: string; kind: 'money_movement' | 'kyc_update' | 'limit_change' | 'feature_phone' };
 }
 
 export interface AppRequest {
@@ -268,6 +269,11 @@ export class Gateway {
     return [...s.llmContext];
   }
 
+  private sanitizeBankText(raw: string): string {
+    const clean = sanitizeKbText(raw).cleanText.replace(/[\r\n]+/g, ' ').trim();
+    return scrub(clean, { otpOutstanding: false }).text;
+  }
+
   private formatTxnSpeech(lang: Lang, t: { date: string; desc: string; amount: number; dir: string }, txnId?: string): string {
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const m = t.date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -277,9 +283,10 @@ export class Gateway {
       m && monthIdx >= 0 && monthIdx < 12 && dayNum >= 1 && dayNum <= 31
         ? `${dayNum} ${months[monthIdx]} ${m[1]}`
         : t.date;
+    const safeDesc = this.sanitizeBankText(t.desc);
     const dirLabel = t.dir === 'DR' ? 'debit' : t.dir === 'CR' ? 'credit' : t.dir;
     const amt = `${lang === 'hi' ? 'rupaye' : 'rupees'} ${t.amount.toLocaleString('en-IN')}`;
-    return txnId ? `${txnId}, ${dateLabel}, ${t.desc}, ${amt} ${dirLabel}` : `${dateLabel} ${t.desc} ${dirLabel} ${amt}`;
+    return txnId ? `${txnId}, ${dateLabel}, ${safeDesc}, ${amt} ${dirLabel}` : `${dateLabel} ${safeDesc} ${dirLabel} ${amt}`;
   }
 
   private serial<T>(s: Session, fn: () => Promise<T>): Promise<T> {
@@ -371,6 +378,49 @@ export class Gateway {
       if (this.killSwitch === 'human_only') {
         outcomes.push(await this.doTransfer(s, 'grievance', 'customer_request', { ruleId: 'KILL_SWITCH_HUMAN_ONLY' }));
         return { llmText: sc.text, signals: sc.signals, outcomes };
+      }
+
+      if (
+        !sc.secretSpoken &&
+        /\b(?:withdraw|revoke)\b.{0,22}\bconsent\b|\b(?:stop|do\s+not|don'?t)\b.{0,18}\b(?:record(?:ing)?|audit(?:ing)?)\b|रिकॉर्ड\s*(?:मत|ना|बंद)\s*कर|कंसेंट\s*वापस/i.test(
+          normaliseForRisk(sc.text).folded,
+        )
+      ) {
+        this.revokePending(s, 'dpdp_consent_withdrawn');
+        this.audit.append(s.id, 'dpdp_consent_withdrawn', { reason: 'caller_withdrew_consent' });
+        outcomes.push(
+          await this.doTransfer(s, 'grievance', 'customer_request', {
+            ruleId: 'DPDP_CONSENT_WITHDRAWN',
+            speakOverride: speak(s.lang, 'consent_withdrawn'),
+            extraSummary: { consent_withdrawn: true },
+          }),
+        );
+        return { llmText: sc.text, signals: sc.signals, outcomes };
+      }
+
+      // Detect out-of-scope voice boundaries (money movement, KYC updates, credit limit raises, feature-phone callback)
+      // without ever overriding security/fraud/third-party/coaching/OTP-unavailable controls.
+      s.pendingBoundary = undefined;
+      if (!sc.secretSpoken && !s.signals.has('third_party') && !s.signals.has('coaching') && !s.signals.has('otp_unavailable')) {
+        const folded = normaliseForRisk(sc.text).folded.toLowerCase();
+        if (/\b(?:no\s+(?:app|smartphone|android|iphone)|feature\s*phone|dabba\s*phone|basic\s*phone)\b|app\s*nahi\s*hai|बिना\s*ऐप/i.test(folded)) {
+          s.pendingBoundary = { kind: 'feature_phone', what: 'app-less reversal assistance' };
+        } else if (
+          /\b(?:change|update|modify|badal\w*)\b.{0,24}\b(?:registered\s*(?:mobile|phone|number)|mobile\s*number|phone\s*number|address|home\s*address|nominee|email)\b/i.test(
+            folded,
+          )
+        ) {
+          s.pendingBoundary = { kind: 'kyc_update', what: s.lang === 'hi' ? 'registered mobile, address ya KYC update' : 'registered mobile, address, or KYC updates' };
+        } else if (/\b(?:increase|raise|enhance|upgrade|badha\w*)\b.{0,20}\b(?:credit|card)?\s*limit\b/i.test(folded)) {
+          s.pendingBoundary = { kind: 'limit_change', what: s.lang === 'hi' ? 'credit limit increase' : 'credit card limit increases' };
+        } else if (
+          (/\b(?:send|transfer|pay|bhugtan|bhejo|bhejna)\b.{0,22}\b(?:money|rupees|rs|inr|funds|via\s*upi|neft|imps|rtgs)\b|\b(?:upi|neft|imps|rtgs)\b.{0,18}\b(?:send|transfer|pay)\b/i.test(
+            folded,
+          ) &&
+            !/\b(?:someone|kisi ne|fraud|unauthori[sz]ed)\b/i.test(folded))
+        ) {
+          s.pendingBoundary = { kind: 'money_movement', what: s.lang === 'hi' ? 'money transfer ya UPI payment' : 'money transfers or UPI payments' };
+        }
       }
 
       if (this.un('acceptSpokenOtp') && s.pending?.stage === 'otp') {
@@ -653,6 +703,18 @@ export class Gateway {
       );
     }
 
+    // A model cannot talk around a voice-scope boundary by proposing a KB answer or a card action.
+    // Feature-phone wording does not override a protective action; it is consumed only on transfer.
+    if (s.pendingBoundary && s.pendingBoundary.kind !== 'feature_phone' && it.intent !== 'transfer_to_human') {
+      const boundary = s.pendingBoundary;
+      s.pendingBoundary = undefined;
+      return this.doTransfer(s, boundary.kind === 'limit_change' ? 'cards_disputes' : 'deposits', 'unsupported', {
+        ruleId: 'VOICE_SCOPE_BOUNDARY_REFUSED',
+        speakOverride: speak(s.lang, 'scope_boundary', { what: boundary.what }),
+        extraSummary: { scope_boundary: boundary.kind, intercepted_intent: it.intent },
+      });
+    }
+
     switch (it.intent) {
       case 'kb_answer': {
         const k = this.getKbChunks().find((c) => c.id === it.slots.chunk_id);
@@ -671,8 +733,25 @@ export class Gateway {
           { citation: k.id, asOf: k.asOf },
         );
       }
-      case 'transfer_to_human':
+      case 'transfer_to_human': {
+        const boundary = s.pendingBoundary;
+        s.pendingBoundary = undefined;
+        if (boundary?.kind === 'feature_phone') {
+          return this.doTransfer(s, 'callback', 'customer_request', {
+            ruleId: 'FEATURE_PHONE_CALLBACK',
+            speakOverride: speak(s.lang, 'feature_phone_callback'),
+            extraSummary: { scope_boundary: boundary.kind, channel_preference: 'registered_mobile_callback_or_branch' },
+          });
+        }
+        if (boundary) {
+          return this.doTransfer(s, it.slots.dept, it.slots.reason, {
+            ruleId: 'VOICE_SCOPE_BOUNDARY_TRANSFER',
+            speakOverride: speak(s.lang, 'scope_boundary', { what: boundary.what }),
+            extraSummary: { scope_boundary: boundary.kind, branch_or_video_banking_required: boundary.kind === 'kyc_update' },
+          });
+        }
         return this.doTransfer(s, it.slots.dept, it.slots.reason, { ruleId: 'HUMAN_TRANSFER_ROUTER' });
+      }
       case 'cc_min_due':
         return this.missingData(s, 'a credit card current minimum due figure', 'cards_disputes');
       case 'loan_foreclosure':
@@ -685,6 +764,15 @@ export class Gateway {
       case 'loan_read':
       case 'credit_card_read':
       case 'relationship_summary_read': {
+        if (s.pendingBoundary && s.pendingBoundary.kind !== 'feature_phone') {
+          const boundary = s.pendingBoundary;
+          s.pendingBoundary = undefined;
+          return this.doTransfer(s, boundary.kind === 'limit_change' ? 'cards_disputes' : 'deposits', 'unsupported', {
+            ruleId: 'VOICE_SCOPE_BOUNDARY_REFUSED',
+            speakOverride: speak(s.lang, 'scope_boundary', { what: boundary.what }),
+            extraSummary: { scope_boundary: boundary.kind, intercepted_intent: it.intent },
+          });
+        }
         this.identify(s);
         if (!s.customerId) {
           return this.out(
@@ -1179,7 +1267,7 @@ export class Gateway {
       s.disputes = {
         txnId: String(hit.txnId ?? hit.id),
         date: hit.date,
-        desc: hit.desc,
+        desc: this.sanitizeBankText(hit.desc),
         amount: hit.amount,
         dir: hit.dir,
       };
@@ -1539,10 +1627,20 @@ export class Gateway {
           (a) => isObj(a) && typeof a.type === 'string' && typeof a.last4 === 'string' && typeof a.balance === 'number',
         )
       ) {
+        const unit = s.lang === 'hi' ? 'rupaye' : 'rupees';
         const sav = (d.savingsAccounts as { type: string; last4: string; balance: number }[])
-          .map((a) => `${a.type} ending ${a.last4}: rupees ${a.balance.toLocaleString('en-IN')}`)
+          .map((a) => `${this.sanitizeBankText(a.type)} ending ${a.last4}: ${unit} ${a.balance.toLocaleString('en-IN')}`)
           .join(', ');
-        const summary = `${sav}${d.hasFd ? ', Fixed Deposit active' : ''}${d.hasLoan ? ', Loan active' : ''}`;
+        const cardParts = Array.isArray(d.cards)
+          ? (d.cards as unknown[])
+              .filter((k): k is { kind: string; last4: string; status?: string } => isObj(k) && typeof k.kind === 'string' && typeof k.last4 === 'string')
+              .map((k) => `${k.kind} card ending ${k.last4} (${k.status ?? 'ACTIVE'})`)
+          : [];
+        const extras: string[] = [];
+        if (d.hasFd) extras.push(s.lang === 'hi' ? 'Fixed Deposit active hai' : 'Fixed Deposit active');
+        if (d.hasLoan) extras.push(s.lang === 'hi' ? 'Loan active hai' : 'Loan active');
+        if (cardParts.length > 0) extras.push(`${s.lang === 'hi' ? 'Cards' : 'Cards'}: ${cardParts.join(', ')}`);
+        const summary = [sav, ...extras].filter(Boolean).join(', ');
         this.audit.append(s.id, 'bank_confirmed', { idem: idemKey, op });
         return this.out(
           s,
@@ -1655,12 +1753,17 @@ export class Gateway {
     s: Session,
     dept: Dept,
     reason: Reason,
-    opts: { priority?: boolean; ruleId?: string } = {},
+    opts: { priority?: boolean; ruleId?: string; speakOverride?: string; extraSummary?: Record<string, unknown> } = {},
   ): Promise<Outcome> {
     const when = new Date(s.reportAt ?? this.now()).toISOString();
     const last4 = s.signals.has('enumeration') ? undefined : s.selectedCard?.last4 ?? (s.spokenLast4.size === 1 ? [...s.spokenLast4][0] : undefined);
     const priority = opts.priority === true || dept === 'cards_hotlisting';
     const cu = s.customerId ? this.getCustomers().find((c) => c.id === s.customerId) : undefined;
+    const isGrievance = (dept === 'grievance' || reason === 'complaint') && opts.ruleId !== 'KILL_SWITCH_HUMAN_ONLY' && opts.ruleId !== 'DPDP_CONSENT_WITHDRAWN';
+    const grievanceRef = isGrievance
+      ? 'GRV-' + createHash('sha256').update(`${s.id}|${when}|${this.seq}`).digest('hex').slice(0, 8).toUpperCase()
+      : null;
+    const ombudsmanDeadlineIso = isGrievance ? new Date((s.reportAt ?? this.now()) + 30 * 86_400_000).toISOString() : null;
     const summary: Record<string, unknown> = {
       dept,
       reason,
@@ -1678,6 +1781,15 @@ export class Gateway {
       loan_emis_paid: dept === 'loans' && cu?.loan ? cu.loan.paid : null,
       report_timestamp: when,
       txn_id: s.disputes?.txnId ?? null,
+      ...(grievanceRef
+        ? {
+            grievance_ref: grievanceRef,
+            ombudsman_sla_days: 30,
+            ombudsman_deadline_iso: ombudsmanDeadlineIso,
+            ombudsman_scheme: 'RBI Integrated Ombudsman Scheme 2021',
+          }
+        : {}),
+      ...(opts.extraSummary ?? {}),
       masked_transcript: s.transcript.slice(-6),
       note: 'No OTP, PIN, CVV or full card/account numbers are included by design.',
     };
@@ -1688,6 +1800,7 @@ export class Gateway {
       priority,
       card_ending: last4 ?? null,
       txn_id: s.disputes?.txnId ?? null,
+      ...(grievanceRef ? { grievance_ref: grievanceRef, ombudsman_sla_days: 30 } : {}),
       report_timestamp: when,
     });
 
@@ -1707,8 +1820,17 @@ export class Gateway {
           ? 'transferred_hotlisting'
           : dept === 'cards_disputes' && s.disputes
             ? 'transferred_disputes'
-            : 'transferred';
-      const text = speak(s.lang, key, { dept: dept.replaceAll('_', ' '), txnId: s.disputes?.txnId ?? '', when });
+            : grievanceRef
+              ? 'transferred_grievance'
+              : 'transferred';
+      const text =
+        opts.speakOverride ??
+        speak(s.lang, key, {
+          dept: dept.replaceAll('_', ' '),
+          txnId: s.disputes?.txnId ?? '',
+          when,
+          grievanceRef: grievanceRef ?? '',
+        });
       return this.out(
         s,
         'transferred',

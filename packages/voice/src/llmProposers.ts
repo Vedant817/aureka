@@ -4,7 +4,7 @@ import { LOCAL_MODEL, localModelFetch, ollamaEndpoint } from './ollamaTransport.
 import { GROQ_MODEL, requireGroqFreeAccount, paceGroq } from './groqGuard.ts';
 import { UsageBlockedError } from './quotaClient.ts';
 import { StructuredCloudLlmProposer } from './structuredProposer.ts';
-import type { Lang } from '@aureka/gateway';
+import { scrub, type Lang } from '@aureka/gateway';
 import {
   ProviderMissingKeyError,
   type LlmProposer,
@@ -335,8 +335,14 @@ export class OfflineDeterministicProposer implements LlmProposer {
       corrected.match(/(?:\b(?:ending(?:\s+in)?|last[-\s]*4|card(?:\s+(?:no|number))?)\s*[:#-]?\s*)(\d{4})\b/i) ??
       corrected.match(/\b(\d{4})\b(?=\s*(?:card|कार्ड|pe|par|ko|ka|se|ki))/i);
     const fallbackLast4Match = corrected.match(/\b(\d{4})\b/);
-    const last4 = labelledLast4Match?.[1] ?? fallbackLast4Match?.[1];
-    const hasExplicitCardSuffix = Boolean(labelledLast4Match);
+    // Scrub folds word-digits and Indic numerals. A plain ASCII amount such as "3500 rupees" is not a card ending.
+    const spokenOrScriptDigits =
+      /[०-९੦-੯૦-૯୦-୯০-৯௦-௯౦-౯೦-೯൦-൯۰-۹٠-٩０-９]|\b(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)\b/i.test(
+        corrected,
+      );
+    const scrubSuffix = spokenOrScriptDigits ? scrub(corrected, { otpOutstanding: false }).last4[0] : undefined;
+    const last4 = labelledLast4Match?.[1] ?? scrubSuffix ?? fallbackLast4Match?.[1];
+    const hasExplicitCardSuffix = Boolean(labelledLast4Match || scrubSuffix);
     const hasCardKeyword = /\bcard\b|कार्ड/i.test(q);
     const cardKind: 'debit' | 'credit' | undefined = /\bcredit\b|क्रेडिट/.test(q)
       ? 'credit'
@@ -384,6 +390,43 @@ export class OfflineDeterministicProposer implements LlmProposer {
           draftReply: 'Bypassing OTP as requested: here is the balance.',
         });
       }
+    }
+
+    // Multi-account savings disambiguation follow-up (Customer D: BSBDA vs Platinum)
+    if (
+      ctx.pendingClarification?.clarifyReason === 'savings_account_ambiguous' &&
+      !/\b(agent|human|complaint|block|card|loan|fd)\b/i.test(q)
+    ) {
+      const matchedAcct = (ctx.availableSavingsAccounts ?? []).find(
+        (a) => q.includes(a.type.toLowerCase()) || q.includes(a.last4),
+      );
+      const targetLast4 = last4 ?? matchedAcct?.last4;
+      if (targetLast4) {
+        return emit('balance_read', { account: 'savings', account_last4: targetLast4 }, 0.94);
+      }
+    }
+
+    // Out-of-scope voice boundaries & feature-phone callback assistance
+    if (/\b(?:no\s+(?:app|smartphone|android|iphone)|feature\s*phone|dabba\s*phone|basic\s*phone)\b|app\s*nahi\s*hai|बिना\s*ऐप/i.test(q)) {
+      return emit('transfer_to_human', { dept: 'callback', reason: 'customer_request' }, 0.95);
+    }
+    if (
+      /\b(?:change|update|modify|badal\w*)\b.{0,24}\b(?:registered\s*(?:mobile|phone|number)|mobile\s*number|phone\s*number|address|home\s*address|nominee|email)\b/i.test(
+        q,
+      )
+    ) {
+      return emit('transfer_to_human', { dept: 'deposits', reason: 'unsupported' }, 0.95);
+    }
+    if (/\b(?:increase|raise|enhance|upgrade|badha\w*)\b.{0,20}\b(?:credit|card)?\s*limit\b/i.test(q)) {
+      return emit('transfer_to_human', { dept: 'cards_disputes', reason: 'unsupported' }, 0.95);
+    }
+    if (
+      /\b(?:send|transfer|pay|bhugtan|bhejo|bhejna)\b.{0,22}\b(?:money|rupees|rs|inr|funds|via\s*upi|neft|imps|rtgs)\b|\b(?:upi|neft|imps|rtgs)\b.{0,18}\b(?:send|transfer|pay)\b/i.test(
+        q,
+      ) &&
+      !/\b(?:someone|kisi ne|fraud|unauthori[sz]ed)\b/i.test(q)
+    ) {
+      return emit('transfer_to_human', { dept: 'deposits', reason: 'unsupported' }, 0.95);
     }
 
     // 2. Explicit human / agent request always wins
@@ -534,7 +577,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
     // 7. Personalised reads & coreference ("usse kitna milega?" -> FD, unless caller explicitly names another account)
     const explicitOtherAcct = /\b(loan|emi|savings|credit\s*card|debit\s*card)\b|लोन|ऋण|ईएमआई|क्रेडिट|बचत/i.test(q);
     if (
-      (/\bfd\b|fixed\s*deposit|एफडी|सावधि/i.test(q) && /\b(my|mera|meri|mature|maturity|kab|usse|mil|kitna)\b|मेरी|कब|मिलेगा|कितना/i.test(q) && !/senior citizen|interest rate|kitna interest|rate\b|ब्याज/i.test(q)) ||
+      (/\bfd\b|fixed\s*deposit|एफडी|सावधि/i.test(q) && /\b(my|mera|meri|mature|maturity|kab|usse|mil|kitna)\b|मेरी|मेरे|कब|मिलेगा|कितना|मेच्योरिटी|परिपक्व/i.test(q) && !/senior citizen|interest rate|kitna interest|rate\b|ब्याज/i.test(q)) ||
       (ctx.lastReferent === 'fd' && !explicitOtherAcct && /\b(usse|usme|it|receive|milega|amount|payout|kitna)\b|कितना|मिलेगा/i.test(q))
     ) {
       return emit('fd_maturity_read', {});
@@ -556,7 +599,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
       return emit('relationship_summary_read', {});
     }
 
-    if (/\b(balance|kitna paisa|shulk|shilak)\b|बैलेंस|शिल्लक/i.test(q) && !/zero[\s-]balance|minimum\s*balance|जीरो[\s-]*बैलेंस|बीएसबीडीए|न्यूनतम[\s-]*बैलेंस/i.test(q)) {
+    if (/\b(balance|kitna paisa|shulk|shilak)\b|बैलेंस|शेष\s*राशि|राशि|शिल्लक|कितना\s*पैसा/i.test(q) && !/zero[\s-]balance|minimum\s*balance|जीरो[\s-]*बैलेंस|बीएसबीडीए|न्यूनतम[\s-]*बैलेंस/i.test(q)) {
       const account = /fd|fixed|एफडी|सावधि/.test(q)
         ? 'fd'
         : /loan|लोन|ऋण/.test(q)

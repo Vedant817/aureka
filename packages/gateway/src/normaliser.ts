@@ -9,9 +9,21 @@ export interface NormalisedText {
   canonical: string;
 }
 
-const DEV_DIGITS = '०१२३४५६७८९';
-const ARABIC_INDIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
-const EXT_ARABIC_INDIC_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+const UNICODE_DIGIT_ZEROS = [
+  0x0966, // Devanagari
+  0x09e6, // Bengali
+  0x0a66, // Gurmukhi
+  0x0ae6, // Gujarati
+  0x0b66, // Oriya
+  0x0be6, // Tamil
+  0x0c66, // Telugu
+  0x0ce6, // Kannada
+  0x0d66, // Malayalam
+  0x0660, // Arabic-Indic
+  0x06f0, // Extended Arabic-Indic
+  0x1040, // Myanmar
+  0x17e0, // Khmer
+];
 
 /** Unicode confusable homoglyphs (Cyrillic/Greek) mapped strictly to ASCII Latin equivalents. */
 const CONFUSABLE_MAP: Record<string, string> = {
@@ -98,20 +110,19 @@ export function foldDevanagariAndDigits(raw: string): string {
     .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '');
   let out = '';
   for (const ch of nfkc) {
-    const devIdx = DEV_DIGITS.indexOf(ch);
-    if (devIdx >= 0) {
-      out += String(devIdx);
-      continue;
-    }
-    const arIdx = ARABIC_INDIC_DIGITS.indexOf(ch);
-    if (arIdx >= 0) {
-      out += String(arIdx);
-      continue;
-    }
-    const extArIdx = EXT_ARABIC_INDIC_DIGITS.indexOf(ch);
-    if (extArIdx >= 0) {
-      out += String(extArIdx);
-      continue;
+    const cp = ch.codePointAt(0);
+    if (cp !== undefined) {
+      let digit = -1;
+      for (const zero of UNICODE_DIGIT_ZEROS) {
+        if (cp >= zero && cp <= zero + 9) {
+          digit = cp - zero;
+          break;
+        }
+      }
+      if (digit >= 0) {
+        out += String(digit);
+        continue;
+      }
     }
     if (ch === '\u093C' || ch === '\u0951' || ch === '\u0952') continue;
     if (ch in PRECOMPOSED_NUKTA) {

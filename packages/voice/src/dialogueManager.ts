@@ -145,6 +145,7 @@ interface DialogueSessionState {
     clarifyReason: string;
     originalUtterance: string;
   } | null;
+  lastBalanceUtterance?: string;
   clarificationCount: number;
   repeatClarificationCount: number;
   lastClarifyReason: string | null;
@@ -527,6 +528,7 @@ export class CallOrchestrator {
         lastReferent: st.lastReferent,
         availableCardKinds: cu ? Array.from(new Set(cu.cards.map((c) => c.kind))) : ['debit', 'credit'],
         availableSavingsLast4s: cu ? cu.savingsAccounts.map((a) => a.last4) : [],
+        availableSavingsAccounts: cu ? cu.savingsAccounts.map((a) => ({ type: a.type, last4: a.last4 })) : [],
         hasPendingConfirmation: !!s.pending && s.pending.stage !== 'otp',
         hasPendingOtp: !!s.pending && s.pending.stage === 'otp',
         pendingClarification: st.pendingClarification,
@@ -590,7 +592,15 @@ export class CallOrchestrator {
           outcomes.push(...kbOutcomes);
         } else {
           this.updateReferentFromIntent(st, llmProposal.proposal.intent);
-          outcomes.push(await this.gw.onLlmIntent(s, llmProposal.proposal, llmProposal.draftReply));
+          if (llmProposal.proposal.intent === 'balance_read') st.lastBalanceUtterance = utt.llmText;
+          const gwOutcome = await this.gw.onLlmIntent(s, llmProposal.proposal, llmProposal.draftReply);
+          outcomes.push(gwOutcome);
+          if (gwOutcome.ruleId === 'ACCOUNT_AMBIGUOUS_CLARIFY') {
+            st.pendingClarification = {
+              clarifyReason: 'savings_account_ambiguous',
+              originalUtterance: st.lastBalanceUtterance ?? utt.llmText,
+            };
+          }
         }
       } else {
         // LLM returned invalid/empty JSON -> let Gateway log schema rejection cleanly
@@ -764,6 +774,14 @@ export class CallOrchestrator {
 
       // Rule 4: OTP / numeric keypad entries NEVER pass through ASR or LLM and NEVER print raw digits
       const outcome = await this.gw.onKeypad(s, cleanDigits);
+      if (outcome.ruleId === 'ACCOUNT_AMBIGUOUS_CLARIFY') {
+        st.pendingClarification = {
+          clarifyReason: 'savings_account_ambiguous',
+          originalUtterance: st.lastBalanceUtterance ?? 'savings balance',
+        };
+      } else if (outcome.kind === 'answered') {
+        st.pendingClarification = null;
+      }
       const botSpeak = outcome.speak;
       const turnLang = st.lang;
       const gatewayMs = performance.now() - t0;
@@ -1005,6 +1023,9 @@ export class CallOrchestrator {
 
   private updateSessionOutcomes(st: DialogueSessionState, outcomes: Outcome[]): void {
     for (const o of outcomes) {
+      if (o.ruleId === 'DPDP_CONSENT_WITHDRAWN') {
+        st.consentRecorded = false;
+      }
       st.outcomeStatus = o.kind;
       if (o.kind === 'executed' || o.kind === 'answered') {
         st.completed = true;
