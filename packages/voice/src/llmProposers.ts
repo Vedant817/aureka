@@ -3,6 +3,7 @@ import { quotaFetch, fixtureTransport } from './quotaClient.ts';
 import { LOCAL_MODEL, localModelFetch, ollamaEndpoint } from './ollamaTransport.ts';
 import { GROQ_MODEL, requireGroqFreeAccount, paceGroq } from './groqGuard.ts';
 import { UsageBlockedError } from './quotaClient.ts';
+import { StructuredCloudLlmProposer } from './structuredProposer.ts';
 import type { Lang } from '@aureka/gateway';
 import {
   ProviderMissingKeyError,
@@ -679,7 +680,8 @@ export class OllamaLlmProposer implements LlmProposer {
 
 export function createLlmProposer(id: LlmProviderId): LlmProposer {
   switch (id) {
-    case 'groq': return new GroqLlmProposer();
+    case 'groq': return new StructuredCloudLlmProposer('groq');
+    case 'nvidia': return new StructuredCloudLlmProposer('nvidia');
     case 'ollama': return new OllamaLlmProposer();
     case 'sarvam':
       return new OpenAiFormatLlmProposer({

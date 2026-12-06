@@ -1,10 +1,18 @@
 {
-  "recordedAt": "2026-12-06T09:59:30.421Z",
+  "recordedAt": "2026-12-06T11:16:24.078Z",
   "classification": "LOCAL_RESERVATIONS_NOT_PROVIDER_BILLING",
   "services": [
     {
       "service": "coderabbit_final_review",
       "calls": 1,
+      "units": 0,
+      "active": 0,
+      "blocked": 0,
+      "retry_after": 0
+    },
+    {
+      "service": "coderabbit_round3",
+      "calls": 5,
       "units": 0,
       "active": 0,
       "blocked": 0,
@@ -30,6 +38,14 @@
       "service": "groq",
       "calls": 89,
       "units": 86444,
+      "active": 0,
+      "blocked": 0,
+      "retry_after": 0
+    },
+    {
+      "service": "nvidia",
+      "calls": 4,
+      "units": 20619,
       "active": 0,
       "blocked": 0,
       "retry_after": 0

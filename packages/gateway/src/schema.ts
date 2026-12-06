@@ -23,7 +23,7 @@ const CardRefSchema = z
 const EmptySlotsSchema = z.object({}).strict();
 const SubjectSchema = z.object({ holder: z.enum(['self', 'other', 'unknown']), customer_ref: z.string().min(1).max(64).optional() }).strict();
 
-const IntentSchemas = {
+export const IntentSchemas = {
   card_block_temp: z.object({ card: CardRefSchema }).strict(),
   card_block_perm: z.object({ card: CardRefSchema }).strict(),
   card_unblock: z.object({ card: CardRefSchema }).strict(),
@@ -62,6 +62,11 @@ const IntentSchemas = {
     })
     .strict(),
 } as const;
+
+/** Read-only model contract export; gateway validation remains authoritative. */
+export function intentSlotJsonSchemas() {
+  return Object.entries(IntentSchemas).map(([intent, schema]) => ({ intent, schema: z.toJSONSchema(schema) }));
+}
 
 function mapZodFailure(name: string, issues: z.ZodIssue[]): string {
   const first = issues[0];

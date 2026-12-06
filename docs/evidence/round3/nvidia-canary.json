@@ -1,0 +1,8 @@
+{
+  "status": "PROVIDER_TRANSPORT_FAILED",
+  "classification": "LIVE_PROTOCOL_CANARY_NOT_ACCURACY",
+  "startedAt": "2026-12-06T10:25:46.243Z",
+  "errorClass": "UsageBlockedError",
+  "httpStatus": null,
+  "finishedAt": "2026-12-06T10:26:46.294Z"
+}

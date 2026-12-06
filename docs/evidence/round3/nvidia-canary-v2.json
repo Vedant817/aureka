@@ -1,0 +1,14 @@
+{
+  "status": "VALID",
+  "classification": "LIVE_PROTOCOL_CANARY_NOT_ACCURACY",
+  "model": "mistralai/mistral-large-4-1t-a52b",
+  "startedAt": "2026-12-06T11:07:03.344Z",
+  "intent": "transfer_to_human",
+  "diagnostic": {
+    "protocol": "typed-v2",
+    "status": "VALID"
+  },
+  "totalMs": 36597,
+  "ttftMs": 36574,
+  "finishedAt": "2026-12-06T11:07:39.943Z"
+}

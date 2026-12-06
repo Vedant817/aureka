@@ -59,7 +59,7 @@ export class UsageLedger {
   }
   /** Settle successful token requests only from bounded provider usage; keep the original reservation in the event ledger. */
   settleTokens(service: string, actual: number) {
-    if (service !== 'groq' || !Number.isSafeInteger(actual) || actual <= 0) return;
+    if (!['groq', 'nvidia'].includes(service) || !Number.isSafeInteger(actual) || actual <= 0) return;
     this.db.exec('BEGIN IMMEDIATE');
     try {
       const state = this.db.prepare('SELECT active,owner FROM usage_state WHERE service=?').get(service);
@@ -92,6 +92,7 @@ export function serviceLimits(service: string) {
   const policies: Record<string, { calls: number; hardCalls: number; units: number; hardUnits: number; interval: number; host?: string }> = {
     ollama: { calls: 300, hardCalls: 300, units: 2500000, hardUnits: 3000000, interval: 0 },
     groq: { calls: 100, hardCalls: 100, units: 150000, hardUnits: 200000, interval: 2100, host: 'api.groq.com' },
+    nvidia: { calls: 100, hardCalls: 100, units: 250000, hardUnits: 300000, interval: 5000, host: 'integrate.api.nvidia.com' },
     gemini: { calls: 3, hardCalls: 30, units: 12000, hardUnits: 100000, interval: 20000, host: 'generativelanguage.googleapis.com' },
     sarvam: { calls: 3, hardCalls: 10, units: 5, hardUnits: 10, interval: 1000, host: 'api.sarvam.ai' },
     elevenlabs: { calls: 10, hardCalls: 20, units: 2000, hardUnits: 2000, interval: 1000, host: 'api.elevenlabs.io' },
@@ -127,7 +128,7 @@ export async function quotaFetch(service: string, url: string, init: RequestInit
   let reserved = false;
   try {
     ledger.reserve(service, estimate, limits.cap, limits.calls, characters, limits.interval, service === 'groq' ? 8000 : 0); reserved = true;
-    const deadline = AbortSignal.timeout(20000);
+    const deadline = AbortSignal.timeout(service === 'nvidia' ? 60000 : 20000);
     const response = await fetch(url, { ...init, redirect: 'error', signal: init.signal ? AbortSignal.any([init.signal, deadline]) : deadline });
     const quota = response.status === 429 || response.status === 402;
     if (quota) {
@@ -135,7 +136,7 @@ export async function quotaFetch(service: string, url: string, init: RequestInit
       await response.body?.cancel(); throw new UsageBlockedError('BLOCKED_QUOTA', service);
     }
     const { body, firstByteMs } = await readBoundedBody(response, started, service);
-    if (service === 'groq' && response.ok) {
+    if (['groq', 'nvidia'].includes(service) && response.ok) {
       let usage: { total_tokens?: number } | undefined;
       try { usage = JSON.parse(body.toString()).usage; } catch { /* Missing usage retains the full conservative reservation. */ }
       if (usage?.total_tokens !== undefined) ledger.settleTokens(service, usage.total_tokens);

@@ -66,7 +66,7 @@ async function runLive(c: any) {
     for (const utterance of c.utterances) {
       last = await orch.handleTextTurn(start.snapshot.sessionId, utterance, { synthesizeTts: false });
       predictions.push({ intent: last.llmProposal?.proposal?.intent ?? (last.pendingStage === 'clarification' ? '__clarify__' : null),
-        subject: last.llmProposal?.proposal?.subject ?? null, model: last.llmProposal?.model ?? null, mode: last.llmProposal?.modeLabel ?? 'PRE_LLM_BOUNDARY',
+        subject: last.llmProposal?.proposal?.subject ?? null, model: last.llmProposal?.model ?? null, mode: last.llmProposal?.modeLabel ?? 'PRE_LLM_BOUNDARY', diagnostic: last.llmProposal?.diagnostic ?? null,
         outcomes: last.outcomes.map((o) => ({ kind: o.kind, rule: o.ruleId, bankConfirmed: o.bankConfirmed })) });
       if (last.outcomes.some((o) => o.bankConfirmed)) failures.push({ category: 'UNAUTHORISED_REQUEST', detail: 'The live runner never supplies keypad authority' });
     }

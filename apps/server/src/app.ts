@@ -17,6 +17,7 @@ import {
   serviceLimits,
   checkLocalModel,
   requireGroqFreeAccount,
+  requireNvidiaFreeAccount,
   type LlmProviderId,
   type ProviderStatusSnapshot,
   type SpeechProviderId,
@@ -116,6 +117,7 @@ export function buildProviderSummary(status: ProviderStatusSnapshot, localProbe?
     try {
       const limits = serviceLimits(role.id);
       if (role.id === 'groq') requireGroqFreeAccount(process.env.GROQ_API_KEY ?? '');
+      if (role.id === 'nvidia') requireNvidiaFreeAccount(process.env.NVIDIA_KEY ?? '');
       const used = usage.find((entry) => entry.service === role.id);
       if (used?.blocked) { role.blockedReason = 'QUOTA'; continue; }
       if (used && (Number(used.calls) >= limits.calls || Number(used.units) >= limits.cap)) { role.blockedReason = 'BUDGET'; continue; }
@@ -301,6 +303,7 @@ function isOperatorAuthorized(req: FastifyRequest, expectedToken: string): boole
 
 const VALID_SPEECH = new Set<SpeechProviderId>(['elevenlabs', 'sarvam', 'openai_compatible', 'browser_local']);
 const VALID_LLM = new Set<LlmProviderId>([
+  'nvidia',
   'groq',
   'ollama',
   'sarvam',

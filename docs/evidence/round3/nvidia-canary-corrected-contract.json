@@ -1,0 +1,8 @@
+{
+  "status": "FAILED",
+  "classification": "LIVE_PROTOCOL_CANARY_NOT_ACCURACY",
+  "startedAt": "2026-12-06T10:30:07.948Z",
+  "errorClass": "Error",
+  "httpStatus": "400",
+  "finishedAt": "2026-12-06T10:30:08.407Z"
+}

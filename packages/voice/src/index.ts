@@ -6,4 +6,6 @@ export * from './elevenLabs.ts';
 export * from './elevenScribe.ts';
 export * from './ollamaTransport.ts';
 export * from './groqGuard.ts';
+export * from './nvidiaGuard.ts';
+export * from './structuredProposer.ts';
 export * from './quotaClient.ts';
