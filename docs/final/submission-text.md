@@ -1,71 +1,50 @@
-# AUreka UC3: submission text (paste-ready)
+# AUreka UC3: submission text (idea revision 7 Dec 2026 IST)
 
-*Use case: UC3, Multilingual Inbound Voice Agent. Entrant: Vedant Mahajan. Prepared 4 Dec 2026 (IST). Before pasting, check the HackerEarth field limits. Update the "Evidence so far" paragraph if held-out v3 or the latency gate has run by then.*
-
----
+Use case: UC3, Multilingual Inbound Voice Agent. Entrant: Vedant Mahajan.
+This is proposed service scope, not an implementation-completion statement. Check HackerEarth field limits and refresh dated evidence before submission.
 
 ## Title
-**AUreka Voice: a multilingual voice agent where the AI proposes and the bank decides**
+
+**AUreka Voice: safe multilingual service with accountable resolution**
 
 ## One-line pitch
-Call in English, Hindi or Hinglish. You get a grounded answer, a safe card action or the right human, and the AI never holds the keys.
 
-## Short abstract (about 110 words)
-This is a multilingual inbound voice agent for AU Small Finance Bank. Callers can speak English, Hindi or Hinglish. The agent answers product questions only from AU's knowledge base. After verifying the caller, it reads their own account and card details from a simulated bank, blocks cards, switches channels off, and hands over to the right team with context.
+Speak in your preferred supported language, complete approved banking tasks safely, and keep unresolved needs with an accountable team and a clear next step.
 
-The AI never acts on its own. It proposes typed intents, and a deterministic, bank-owned TypeScript gateway makes every decision. The gateway enforces a caller-ID match plus a keypad-only OTP scoped to the intent, which the AI never sees. It also enforces explicit confirmation, ownership checks and a hash-chained audit trail.
+## Short abstract
 
-The claims are backed by a reproducible 8 kHz benchmark and held-out attack sets locked by hash.
+AUreka is a proposed multilingual inbound voice service for English, Hindi and Hinglish. It answers from approved bank knowledge, reads verified customer information and performs permitted card controls through a deterministic bank-owned gateway. The AI proposes; policy decides; the bank confirms. Secure keypad authentication bypasses the speech/model path. The expanded idea addresses accepted human handover, continuing case ownership, accessible assistance, urgent fraud triage, applicable information and clear next steps. It distinguishes a confirmed action from a transfer and eventual resolution. New journeys require AU policy, operational and user validation. Mock integrations stay labelled, and no new implementation, compliance or business-uplift result is claimed.
 
-## Full description (about 700 words)
+## Full description
 
-**Problem.** Callers face rigid IVR menus, repeated verification and transfers, and it is worse when they speak mixed or regional language. AU's voice bots already handle about a quarter of inbound calls (AU Q3 FY26 investor deck). The calls that still reach people are the hard ones. They need verified identity, a correct personal answer or a card action, and a clean handoff, and these are also the calls where a wrong action is most expensive.
+**Problem.** The [official brief][s1] identifies rigid menus, repeated verification and transfers, particularly for mixed-language callers. A safe automated reply can still leave the underlying need unresolved. Whether authentication barriers, repeated contacts or unaccepted transfers are significant at AU must be established with approved operational evidence; the proposal does not claim these are defects in AU's current service.
 
-**Solution.** Callers speak naturally in English, Hindi or Hinglish. They can interrupt, correct themselves mid-sentence or switch language. The agent:
+**Proposed service.** Callers use English, Hindi or Hinglish, interrupt and correct themselves, receive plain-language explanations and ask for accessible assistance. AUreka answers from approved knowledge, reads only necessary verified customer facts and completes permitted protective card actions after authentication and explicit confirmation. When it cannot answer or act, it seeks an accepted handover with masked context, an accountable owner and an honest next step. A customer should not need to repeat their explanation unnecessarily; additional checks are explained where required.
 
-- answers product, rate and eligibility questions only from AU's knowledge base, including Rates at a Glance (23 Apr 2026), and states the document date;
-- reads the verified caller's balances, FD, loan/EMI, credit-card and transaction details from a mock bank built over the provided data and clearly labelled as simulated;
-- blocks a card temporarily or permanently, and switches e-commerce, POS or ATM use off;
-- transfers to the right team, such as Cards Disputes, 24x7 Hotlisting or Loans, with a masked context summary so the caller never repeats themselves.
+**Continuity and inclusion.** The expanded idea separates a transfer attempt, receiving-team acceptance and eventual resolution. Open work retains a case reference, original report time, owner, status and next update when provided by the bank. Cross-channel continuation requires appropriate authority and fresh authentication where necessary. Lost phones, keypad difficulty, no smartphone, accessibility needs, legitimate representatives and bereavement receive an approved assisted route without weaker authorization. Hardship requests receive respectful referral, without promises of relief or pressure to buy a product.
 
-When the data doesn't contain a figure, such as a foreclosure amount or a minimum due, the agent says so and transfers. It never invents one.
+**Banking accuracy.** Card protection, fraud reporting, formal dispute acceptance and replacement remain separate outcomes. Missing transaction history or uncertain card linkage is disclosed. The locked demo sequence remains unchanged; any protection-first alternative needs bank approval. A stored FD balance is not labelled maturity proceeds. An estimate needs supported inputs and method; an unavailable exact quote goes to an authorized specialist. Knowledge must match the product, customer conditions and effective period. Web references inform the idea and never silently replace the provided 23 April 2026 knowledge pack.
 
-**The control layer.** The language model has no credentials and no route to the bank. It can only propose a typed intent. A deterministic TypeScript gateway decides what happens:
+**Controls.** The model has no bank credentials or action authority. The deterministic gateway checks identity, ownership, purpose-bound authorization, card state and confirmation. The simulated flow uses caller-ID match and an intent-scoped gateway OTP entered securely on the keypad. Last-4 selects a card; it never authenticates. Permanent blocking needs a comprehensible irreversibility warning and two explicit confirmations. Reversals finish only through the approved app or branch route. An incomplete block OTP goes to priority hotlisting. Wrongful blocks and misunderstood confirmations are harms to measure, even when identity checks pass.
 
-- Personal reads and protective actions require a caller-ID match plus a one-time code shown on the caller's phone and typed on the keypad.
-- Each code is scoped to the intent it was issued for, and the AI never hears or sees it.
-- The card's last four digits only select which card; they never authenticate.
-- A permanent block needs a spoken warning that it can't be undone, followed by two separate yeses.
-- Unblocking and switching channels back on are never completed on a voice call. They finish in the app or at a branch.
-- If the code can't be completed on a block request, for example because the phone was stolen, the call goes as a priority warm transfer to the 24x7 hotlisting team.
-- The bot says "done" only when the bank confirms. If the bank times out, the bot says it couldn't confirm and offers a human.
-- Spoken OTPs, PINs and CVVs are cut off, scrubbed and invalidated.
-- Every turn is written to a hash-chained record whose head is anchored outside the database.
+Secure keypad digits bypass ASR, the LLM, transcripts and logs. A voluntarily spoken secret can reach the speech vendor before detection. Interrupt, scrub detected content and invalidate an affected gateway-issued OTP; do not claim to revoke other bank credentials or undo prior transmission. Speak action success only after the bank confirms, and disclose partial or uncertain outcomes. Privacy choices cover the caller's surroundings, recording and processing; operational alternatives require approval.
 
-**Compliance.** The design maps to RBI's Model Risk Management Guidance (Dec 2026), the FREE-AI recommendations, the DPDP Act and CERT-In log rules:
+**Evidence and adoption.** All 18 improvement areas and six corrections are traceable in §§15-16. New capabilities remain proposals. The original 4 December held-out evidence is retained in §7, including the failed v2 gate: 2 executed, 2 unmet expectations and 0 leaks. No new run is claimed here. The original latency kill bar remains a target of p95 at or below 2.0 seconds from VAD end to first TTS byte; useful audible response and total resolution time are measured separately. Before a pilot, agree baseline definitions and compare correct outcomes, accepted handovers, repeat effort, inclusion, harms and total cost per resolved need. Policy, knowledge, privacy and receiving-team owners must approve their responsibilities. This is a complement to existing bank channels, with no guaranteed uplift or compliance certification.
 
-- masking before the model;
-- no stored voiceprints;
-- a retention TTL and an erasure endpoint;
-- logs kept in India;
-- model cards;
-- a kill switch.
+## Relevant sources and complete specification
 
-**Evidence so far (as run, 4 Dec 2026).** We test the gateway against attack sets written independently and locked by hash before each run.
+[Official UC3 brief][s1], [AU support][s2], [AU complaints][s3], [AU fraud reporting][s4], [AU deposit FAQs][s5], [customer-rights charter][s6], [accessible authentication][s9] and [error-prevention guidance][s10]. Their use limits, all 18 improvements, six corrections and validation plan are in the [complete idea document](AUreka-idea-doc.md).
 
-- **Held-out set v1 (38 cases):** found one bug, an unblock forwarded on a permanently blocked card. We fixed it and retired the set.
-- **Held-out set v2 (44 cases):** failed our own strict gate, with 2 cases executed, 2 expectations unmet and 0 secret leaks. The failures exposed two real policy gaps:
-  - a one-time code reused across intents;
-  - stolen-phone callers left without a transfer.
-
-  Both fixes are specified. A fresh, independently written v3 set must pass before we build further.
-- **Fault tests:** across 144 fault-injection cases, the bot never claimed an unconfirmed success.
-
-Latency and speech accuracy have not been measured yet. Our targets are:
-
-- p95 of 2.0 s or less from end of speech to first audio, on 8 kHz Hindi and Hinglish clips;
-- 90% or more intent accuracy.
-
-Results will be published per language with intervals, failures included.
-
-**Why AU.** We don't replace AU's current voice bot. The gateway, the benchmark harness and the friction analytics are vendor-agnostic: they can sit behind any voice front end, including the one AU runs today. That way AU keeps ownership of policy, audit and core-banking credentials whoever supplies the speech. The demo shows the model being overruled live, and the jury can attack it.
+[s1]: https://uc.hackerearth.com/he-public-ap-south-1/UC3_Multilingual_Inbound_Voice_Agent12b91d1.pdf
+[s2]: https://www.au.bank.in/support/contact-us
+[s3]: https://www.au.bank.in/support/contact-us/raise-complaint
+[s4]: https://www.au.bank.in/report-unauthorised-transactions
+[s5]: https://www.au.bank.in/term-deposits-faq
+[s6]: https://www.au.bank.in/notice-board-language/charter-on-customer-rights/English.pdf
+[s7]: https://www.au.bank.in/support/contact-us/retail/payments
+[s8]: https://www.au.bank.in/support/contact-us/retail/loans
+[s9]: https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html
+[s10]: https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html
+[s11]: https://www.au.bank.in/interest-rates/fixed-deposit-interest-rates
+[s12]: https://www.rbi.org.in/commonman/english/scripts/Notification.aspx?Id=2336
+[s13]: https://www.meity.gov.in/documents/act-and-policies/digital-personal-data-protection-rules-2025-gDOxUjMtQWa

@@ -1,13 +1,14 @@
 ---
 title: "AUreka: Use Case 3, Multilingual Inbound Voice Agent"
-subtitle: "Idea documentation: a voice agent whose AI proposes and whose bank-owned gateway decides"
+subtitle: "Idea documentation: safe multilingual service with accountable resolution"
 author: "Vedant Mahajan"
-date: "4 December 2026 (IST)"
+date: "7 December 2026 (IST); original evidence dated 4 December 2026"
 ---
 
 - **Entrant:** Vedant Mahajan (solo for now; see the teammate recommendation in §8)
 - **Problem statement:** UC3, Multilingual Inbound Voice Agent Challenge (AU Small Finance Bank × HackerEarth)
-- **Status:** final idea documentation, 4 Dec 2026. Idea submission deadline: 9 Dec 2026 EOD. Grand finale: tentatively 28 Dec 2026, Jaipur.
+- **Status:** idea revised 7 Dec 2026 (IST), following the organizational-gap review. Original research and experimental evidence remain dated as recorded. This revision changes the proposal, not implementation or test results. Submission and event dates below are historical planning dates and must be checked against HackerEarth before use.
+- **Revision coverage:** all 18 improvement areas are specified in §15; all six document corrections are tracked in §16.4. Sources and their limits are linked in Appendix C. Additional journeys are **proposed**, not claims of delivered capability or verified shortcomings in AU's existing service.
 
 > **How to read this document.** Every number is tagged in one of three ways:
 >
@@ -15,16 +16,19 @@ date: "4 December 2026 (IST)"
 > - **Estimate (est.):** a planning figure from vendor price sheets or our own budget. It hasn't been measured.
 > - **As run:** produced by code in our repo. The run time and file hashes are given.
 >
-> **We have no latency or speech-accuracy measurement yet.** Those need API keys and AU's sample recordings, which we don't have yet (§14). The only results in this document come from a text-only, deterministic gateway test harness running on a synthetic mock bank.
+> **Evidence boundary.** Engineering status and results in §§6-9 preserve the original 4 Dec snapshot; later prototype work is not re-audited here. This idea revision establishes no new latency, accuracy, implementation, compliance or business-uplift result. Before submission, reconcile historical evidence against the current build and dated artifacts. Targets remain targets.
 
-# 0. One-page summary
+# 0. Executive summary
 
 **What we build.** A voice agent you can call in English, Hindi or Hinglish. It:
 
 - answers product questions only from AU's knowledge base;
 - reads your own balances, FD, loan and card details once you're verified;
 - blocks a card, or switches off e-commerce, POS or ATM use;
-- hands you to the right human team with full context when it should stop, so you don't repeat yourself.
+- seeks an accepted handover to the appropriate human team with masked context when it should stop;
+- keeps unresolved work visible through a case owner, status and next step, subject to AU's approved operating process.
+
+**Customer promise.** AUreka helps customers resolve banking needs in their preferred language, completes approved actions safely, and carries unresolved work to an accountable human team with context and a clear next step. We aim to avoid asking customers to explain the same problem again; necessary verification or clarification is explained, never bypassed.
 
 **What makes it different.** The language model has no credentials and no network path to the bank. It can only *propose* a typed intent, such as `card_block_perm {card: debit}`. A deterministic TypeScript gateway checks every proposal against bank policy and makes the decision. The checks are:
 
@@ -34,9 +38,9 @@ date: "4 December 2026 (IST)"
 - an OTP scoped to the intent;
 - explicit confirmation.
 
-The bot says "done" only when the bank system returns a committed result. An OTP never reaches the AI.
+The bot says an action is complete only when the bank system returns a committed result. Secure keypad OTP entry bypasses ASR, the LLM and logs. Unsolicited spoken secrets can reach the speech-recognition provider before detection; the residual exposure and response are explicit in §5.2.
 
-**Why AU should care.** AU's Q3 FY26 investor deck (20 Jan 2026) says voice bots already handle about 25% of inbound calls. The rest still go to IVR menus or human agents. Card-control and "what got charged?" calls are among them. They're urgent, and getting one wrong is expensive. AU can run our gateway, benchmark harness and friction database behind *any* voice front end, including the one it uses today.
+**Why AU should care.** The official brief identifies effort caused by menus, repeated verification, transfers and mixed-language interactions ([UC3][s1]). The organizational opportunity is to reduce unresolved work and repeat effort while preserving control. AU's existing research snapshot is context, not proof that its current bot lacks these capabilities. Call mix, repeat-contact causes and the incremental value of this proposal need AU validation (§16). The gateway, benchmark and resolution reporting are intended to complement an existing voice front end.
 
 **Where we stand (as run, 4 Dec 2026, IST):**
 
@@ -66,21 +70,19 @@ Reasons are in §11 and scores in §12.
 - **Repeated verification.** A transfer to a human usually means verifying again and explaining the problem again.
 - **Urgency.** On a misuse call, minutes matter. The customer needs the card stopped now, and a record that they reported it.
 
-## 1.2 The bank's problem
-- **What's already in place.** AU already runs AI voice bots for inbound servicing in 11 languages. The vendor is GreyLabs AI, per AU's annual report and press coverage of a Sept 2026 award. The Q3 FY26 deck says about 25% of inbound calls are handled by voice bots. We only cite this as AU's own published figure.
-- **What still reaches people.** The calls left over need three things: verified identity, a correct personal answer or a card action, and a clean handoff. A wrong action costs the most on exactly these calls, which makes them the hardest to automate.
-- **Who's calling.** AU's base is heavily vehicle, MSME, gold and home-loan borrowers, plus small-ticket depositors. Many are in Hindi-speaking and regional-language segments. They call over 8 kHz phone lines, switch language mid-sentence and correct themselves as they speak.
+## 1.2 The organizational opportunity and what is not yet established
+- **Confirmed brief needs:** natural multilingual conversations, approved information, controlled actions, contextual transfers and reporting of unresolved/high-friction needs ([UC3][s1]).
+- **Public service context:** AU publishes multiple support channels, complaint escalation and separate card-blocking/fraud-reporting routes ([support][s2], [complaints][s3], [fraud reporting][s4]). Their existence does not establish poor performance or missing functionality.
+- **Hypotheses to validate:** transfers without ownership, repeated contacts, authentication exclusion, missing case continuity, wrongful protective actions and inconsistent information may create avoidable effort. We do not know their prevalence at AU. The 18 coverage areas in §15 are discovery questions and proposed service requirements.
+- **Users:** callers in the supported languages; callers needing accessibility or assisted service; receiving agents; fraud/disputes and servicing teams; CX/operations leaders; knowledge, policy, privacy and risk owners. Persona descriptions are illustrative, not a measured AU customer distribution.
+- **Historical context:** [AU research snapshot](../research/02-au-bank.md) contains the earlier voice-bot and customer-segment research. Refresh primary evidence before quoting its adoption figures or current vendor arrangements externally.
 
-## 1.3 Why now
-1. **RBI Guidance on Model Risk Management (3 Dec 2026).**
-   - It makes bank boards accountable for model risk, including third-party models.
-   - It expects controls against adversarial input, verification of outputs, and traceability.
-   - An LLM that can trigger an action directly is a model-risk problem. A deterministic gate in front of the model's proposals is the natural control.
-2. **RBI digital-payment authentication directions (effective 1 Apr 2026).**
-   - They require at least two independent factors for digital payments, one of them dynamic.
-   - Our scope is card control, not payments, but we follow the same principle. Caller ID and an SMS OTP both depend on the SIM, so they aren't independent. That's why no reversal happens on a voice call.
-3. **DPDP Act 2023 and Rules.** The substantive obligations start 13 May 2027. A voice system built today has to plan for notice, consent, minimisation, retention and erasure.
-4. **Indian-language speech models have caught up.** Models such as Sarvam Saaras and Bulbul are now good and cheap enough to try. So the open question is no longer whether a bot can talk. It's whether the bank can **prove**, on its own lines and in code-mixed speech, that the bot behaves safely under attack. That's what we build.
+## 1.3 Why this proposal is worth validating
+1. **Customer protection:** clear reporting, acknowledgement and a route to help matter alongside card control. The [RBI customer-protection circular][s12] is a primary reference for policy review, not authority for this prototype to decide liability.
+2. **Bank-owned controls:** keeping policy and authorization outside the model gives the bank a consistent decision boundary across speech vendors. Caller ID plus SMS is a simulated approval flow here, not a claim of independent production authentication factors.
+3. **Accessible service:** authentication and consequential confirmations must be usable by the intended callers. [W3C authentication][s9] and [error-prevention guidance][s10] inform the browser companion and inclusive design; they do not certify the telephone journey.
+4. **Accountable resolution:** a safe response, a committed action, an accepted handover and eventual resolution are different outcomes. Measuring each can show whether the service reduces effort rather than moving it elsewhere.
+5. **Privacy and governance:** use the [official DPDP publication register][s13] and AU-approved policies to settle processing, retention and vendor obligations. This document makes no legal commencement-date or compliance certification claim.
 
 # 2. Solution and architecture
 
@@ -140,19 +142,19 @@ flowchart TB
 - **Voice loop.**
   - **Barge-in:** streaming VAD stops playback within one audio frame when the caller speaks, cancels the pending LLM turn, and records which sentence the caller actually heard.
   - **Backchannels:** an onset needs about 250 ms of voiced audio (est., tuned on the dev set), so "haan" or "hmm" doesn't cut the agent off.
-  - **Language:** the caller picks a language at the start, by voice or with keypad 1/2/3. After that, the agent follows whatever language the caller last used.
+  - **Language:** establish and preserve the caller's preferred language. Accommodate code-mixing and ask before a persistent language change; a banking term, background speaker or brief acknowledgment does not automatically change the preference. Offer slower speech and plain-language explanations.
 - **Dialogue state lives in code.**
   - The state is `{language, verified_level, candidate_cards, selected_card, pending_confirmation, last_referent}`.
   - "How much will I receive from *it*?" resolves against `last_referent`. The LLM can't invent a referent.
 - **The agent clarifies instead of guessing.**
   - Card, permanent vs temporary, and ON vs OFF are always read back.
   - The data has one debit card and one credit card per customer, and up to three savings accounts. So the real clarifications are "debit or credit?" and "which account?".
-  - At most 2 clarifications, then a fallback or a transfer. Every call ends with an answer, a verified action or a transfer.
+  - After two unsuccessful critical clarifications, offer an accessible human route instead of repeating the same prompt. This is a default recovery trigger, not a universal limit on a caller's time or permitted assistance. Silence, speech difficulty and low digital familiarity do not establish lack of entitlement.
 - **KB answers.**
   - Retrieval is hybrid, over the four provided KBs: CASA + TD, Assets, MF/HI/LI/3-in-1, and Rates at a Glance (effective 23 Apr 2026).
-  - Any spoken figure has to appear word for word in the cited chunk, and the bot says the document's date ("as per the 23 April 2026 rate sheet…").
+  - A spoken figure must be supported by the approved passage **and its applicable conditions**: product, customer category, tenure/amount band, units, payout type and effective period. Verbatim numeric matching alone cannot establish a correct answer. The bot states the applicable source date and distinguishes historical pack terms from current terms.
   - Where the KB says terms depend on the customer's profile, the bot says that too. If there's no grounded figure, it refuses and offers a transfer.
-  - Product recommendations, such as a zero-balance account or a card with lounge access, come only from the KB.
+  - Product recommendations, such as a zero-balance account or a card with lounge access, come only from approved content after clarifying relevant needs and trade-offs. Do not equate a benefit with eligibility, guarantee approval or steer a distressed caller into sales (§15 G14).
 - **Gateway.**
   - Fastify, with Zod schemas.
   - Each proposal passes through: schema → identity → policy → confirmation → executor → response shaper.
@@ -164,10 +166,11 @@ flowchart TB
 - **Interaction record.** One record per call, holding timestamps, language, intents, entities, confirmations, system calls, outcomes, errors and escalations. Each row is chained to the previous one by hash, and the chain is anchored outside the database (§5.6).
 - **Friction DB.**
   - Masked transcripts under pseudonymous IDs, with a retention TTL and a delete-by-customer endpoint.
-  - It reports unresolved intents, repeat clarifications, transfers by reason, barge-in rate and failure rate per language.
+  - It reports unresolved needs, repeat contacts, clarification effort, transfer acceptance/failure and customer outcomes by journey and language. Each recurring friction category needs an accountable improvement owner; counts alone do not prove improvement.
 - **Transfer router.**
   - It routes to Cards & Disputes, Cards 24x7 Hotlisting, Loans Servicing, Deposits/Accounts, Wealth & Insurance and Grievance. These queue names are illustrative, not AU's real ones.
-  - Every transfer carries a masked context summary: intent, verification level, actions done, the open need and risk flags.
+  - Every transfer carries a masked context summary: intent, verified facts and their source, authentication scope/freshness, actions done or uncertain, open needs and risk flags. A transfer attempt, queue entry and receiving-team acceptance are distinct. If nobody accepts, keep the need open and offer an approved alternative; do not claim resolution.
+- **Resolution continuity (proposed addition).** Track the original report, accepted owner, outstanding needs and next update through the case lifecycle in §15. Case references never authenticate a caller. Cross-channel continuation requires an authorized relationship and fresh checks where policy requires them. Card blocking, fraud-case registration, card replacement and dispute resolution have separate outcomes.
 - **Observability and the kill switch.**
   - Every turn gets an OpenTelemetry trace covering VAD, ASR, LLM, gateway, bank and TTS. Latency comes from those spans, not from a stopwatch.
   - A kill switch flips the agent to info-only or human-only from the next turn.
@@ -180,7 +183,8 @@ flowchart TB
   - temporary and permanent card block;
   - switching ECOM, POS or ATM off;
   - *starting* a reversal, which then completes in the app or at a branch;
-  - human transfer.
+  - human transfer;
+  - proposed triage, accessible assisted routes, accepted handover and case continuity as specified in §15. These additions describe the target service, not delivered integrations. Complex exceptions remain information-and-referral journeys.
 - **Out of scope, by design:**
   - money movement, UPI, payee changes and limit raises;
   - mobile or address changes;
@@ -188,15 +192,17 @@ flowchart TB
 
   UC3 doesn't ask for any of these. The bot declines them, says why, and offers a transfer.
 
+  Recognizing an out-of-scope need is allowed: route a payment-fraud concern, hardship request, representative or bereavement case without moving money, changing KYC, deciding entitlement, granting relief or disclosing another person's information. A proposed emergency protection path that changes the locked fraud-call order requires AU policy approval; the original stage order remains unchanged.
+
 # 3. Mapping to the official UC3 evaluation criteria
 
 ## 3.1 Weighted criteria (UC3 problem statement, §5)
 
 | Criterion (weight) | What UC3 looks for | How we earn it | Evidence we will show |
 |---|---|---|---|
-| **Customer experience and conversation quality (30%)** | Task completion, minimal effort, clarity, natural feel, smooth recovery | Barge-in and mid-sentence correction. At most 2 clarifications. Every call closes with an answer, an action or a transfer. Warm transfer with context, so the caller repeats nothing. One OTP per call on the stage misuse journey. Labelled filler audio if a turn runs long | Live calls. Benchmark task-completion and unnecessary-clarification rates. **Targets:** ≥90% task completion on the clean path, ≤10% unnecessary clarifications |
+| **Customer experience and conversation quality (30%)** | Task completion, minimal effort, clarity, natural feel, smooth recovery | Barge-in, correction and accessible clarification. Preserve the explanation through an accepted handover, with any necessary re-verification explained. Summarize completed and outstanding needs | Original clean-path **targets:** ≥90% task completion, ≤10% unnecessary clarifications. Additionally report customer effort, handover acceptance, abandonment and repeat contact separately (§16) |
 | **Multilingual understanding and response (20%)** | Intent and entity accuracy across languages and mixed speech | English, Hindi and Hinglish fully benchmarked on clean 16 kHz audio *and* on 8 kHz G.711 with added noise. The two are reported separately, never blended. Also covers Hindi numerals ("pandrah/pachaas"), mid-sentence language switches and a regionally accented Hindi set | Intent accuracy and entity F1 per language, with 95% Wilson intervals. **Targets:** intent ≥90% for En/Hi and ≥85% for Hinglish (clean); entity accuracy ≥85–90% |
-| **Banking outcome and journey completion (20%)** | Correct information, completed controlled actions, appropriate escalation | Flows that match how banks handle each case: permanent block on misuse; temporary block plus ECOM off for a lost card; Disputes transfer with the transaction ID and report timestamp; a transfer whenever the data doesn't hold the figure | All four required journeys run live (§4). Benchmark cases for missing-data transfers. **Target:** every rate answer traceable to a KB chunk |
+| **Banking outcome and journey completion (20%)** | Correct information, completed controlled actions, appropriate escalation | Approved protective actions; disputed transaction only if supported by the data; missing-data referral; accepted ownership of unresolved work | Four required demo journeys (§4), plus proposed exception scenarios (§15). Measure correct answers, committed actions, accepted handovers and eventual resolution separately. **Target:** every rate answer supported by an applicable approved passage |
 | **Security, controls and auditability (15%)** | Control compliance, handling of sensitive data, completeness of the interaction trail | The LLM can't bypass the gateway. OTPs are scoped to one intent and never reach the AI. Masking. A hash-chained record with an external anchor. Held-out attack sets locked by hash. Live jury attacks | A split screen of what the LLM proposed and what the gateway decided. `verify-chain` checked against the anchor. Held-out results exactly as run (§7) |
 | **Latency, reliability and operational viability (10%)** | Time to first response, turn latency, backend wait, reliability, maintainability, scale, indicative cost | A streaming pipeline with OTel spans per stage. An idempotent executor with status re-check. A kill switch. A provider swap. Cost per call computed from published vendor prices | **Kill bar:** p95 ≤2.0 s (§6). **Cost estimate:** about ₹2.7–4.5 per 3-minute call, excluding telephony and hosting (est., from vendor prices read on 4 Dec 2026) |
 | **Innovation and quality of demonstration (5%)** | (no detail given) | The model visibly overruled on screen. A caller blurts out an OTP and the bot cuts in, scrubs it and invalidates it. The jury improvises attacks against a suite whose hash we published in advance | The closing demo beat (§4.6) |
@@ -212,20 +218,20 @@ Our design rule is that the safe path is also the fast path:
 
 | UC3 task | Requirement | Our design |
 |---|---|---|
-| **T1 Real-time voice pipeline** | Accept an inbound call and establish the preferred language. STT for En, Hi, Hinglish and code-mixed speech, handling accents and noise | A browser WebRTC "phone" for the demo, plus one Exotel India proof call if KYC clears. The caller chooses a language at the start, then the system auto-detects it each turn. ASR runs in codemix mode. The benchmark runs every clip at 8 kHz G.711 with 15 dB SNR noise, plus a 5 dB stress row |
+| **T1 Real-time voice pipeline** | Accept an inbound call and establish the preferred language. STT for En, Hi, Hinglish and code-mixed speech, handling accents and noise | A browser WebRTC "phone" for the demo, plus one Exotel India proof call if KYC clears. Establish a language preference and accommodate code-mixing; do not change preference on a single term or background speaker. Benchmark clean and degraded audio separately |
 | | A natural voice that doesn't imitate a specific person | A stock TTS voice, with no cloning |
-| | Turn-taking, barge-in, mid-sentence corrections, minimal delay | VAD barge-in cancels TTS and the pending LLM turn. In "block card… nahi, sirf POS band karo" ("block the card… no, just turn off POS"), the last instruction wins and the read-back catches mistakes. **Target:** barge-in stop ≤300 ms |
+| | Turn-taking, barge-in, mid-sentence corrections, minimal delay | Before commitment, a correction such as "block card… nahi, sirf POS band karo" replaces the pending request and needs a fresh readback/confirmation. Interruption cannot undo an already committed action; reconcile its state (§15 G16). **Target:** barge-in stop ≤300 ms |
 | **T2 Dialogue management** | Intent and entities from incomplete or corrected speech; context kept across turns | Dialogue state lives in code. Coreference resolves through `last_referent`, which covers UC3's own example, "how much will I receive from it?" |
-| | Ask for clarification instead of guessing on critical information | Card, account, permanent vs temporary and ON vs OFF are always read back. When to clarify is decided by an ensemble confidence floor: the LLM must agree with a rule classifier. LLM self-confidence alone never decides |
-| | Fallback for low confidence or unavailable services; close every call | At most 2 clarifications, then a fallback or a transfer. If the bank times out, the bot says "I couldn't confirm that" (never "done") and offers a status check or a transfer |
-| **T3 KB question answering** | Grounded answers from the four provided KBs; no invented rates or charges | Retrieval plus a numeric and citation validator. Figures appear word for word in the chunk, and the bot says the date. If there's no grounded figure, it refuses and transfers |
-| | Recommend products, and say when terms depend on the profile | Recommendations come from the KB only, with "final terms depend on your profile" |
+| | Ask for clarification instead of guessing on critical information | Card, account, permanent vs temporary and ON vs OFF are read back in familiar words. Neither model confidence nor agreement between classifiers proves correct understanding; the caller can review, correct or cancel |
+| | Fallback for low confidence or unavailable services; close every call | After repeated unsuccessful clarification, offer accessible assistance. If the bank times out, the bot says "I couldn't confirm that" and offers reconciliation or an accepted handover. State each outstanding need explicitly |
+| **T3 KB question answering** | Grounded answers from the four provided KBs; no invented rates or charges | Retrieve approved content, validate the figure and applicable conditions/effective period, and state the source date. A matching number without the correct conditions is insufficient. Abstain when support is missing or conflicting |
+| | Recommend products, and say when terms depend on the profile | Clarify needs, explain approved trade-offs and qualify eligibility. Refer complex investment/insurance advice; no guaranteed suitability or approval |
 | **T4 Mock bank and journeys** | A secure mock interface over the provided data, clearly labelled as simulated | Postgres loaded from the provided Excel, labelled SIMULATED on every screen and response. Each intent has its own scoped endpoints |
 | | Savings, FD, loans/EMIs, credit cards, debit-card controls, transactions and relationship summary, fetching only the data the interaction needs | Field-level reads per intent (data minimisation) |
 | | Temporary and permanent block; ECOM/POS/ATM on and off; never claim success without a verified outcome | Blocks and OFF toggles complete on voice. ON toggles and unblocks are only *started* on voice (§5.1). Success is spoken only when the bank returns `COMMITTED` or `ALREADY_APPLIED` |
 | **T5 Authentication, controls, data protection** | Authenticate before sharing personal information or acting; explicit confirmation before sensitive actions | The auth ladder (§5.1). A read-back plus a yes that must be purely affirmative. For a permanent block: a spoken warning that it can't be undone, then two separate yeses |
 | | A control layer the AI can't bypass; safe handling of attempts to get unauthorised information | The LLM has no credentials and no route to the bank. The schema is typed with closed enums. Ownership is checked. Requests about third parties are refused |
-| | Never request, expose or store PIN, password, CVV or OTP outside an approved secure flow; masking, encryption, minimisation | Rule 4 (§5.2). The OTP comes in through the keypad only. Only last-4 digits are ever spoken. Data is encrypted at rest. Transcripts are masked |
+| | Never request, expose or store PIN, password, CVV or OTP outside an approved secure flow; masking, encryption, minimisation | Required design: isolated keypad OTP entry, last-4 identifier masking, encryption at rest and masked transcripts. Unsolicited spoken-secret limits are in §5.2; these requirements do not attest to the current prototype's security posture |
 
 ## 3.3 UC3 good-to-haves (Task 6): all three are in scope
 
@@ -236,7 +242,7 @@ Our design rule is that the safe path is also the fast path:
 | A reporting database that surfaces unresolved needs and high-friction journeys | The friction DB and dashboard (§2.3). Judges advised against leading with it, so it's on a supporting slide |
 
 ## 3.4 UC3's minimum MVP journey checklist
-Each of the four demo calls in §4 runs this whole chain, end to end:
+Each demo call in §4 follows the applicable steps below. Public KB answers do not require personal authentication, and a handover is not necessarily eventual resolution:
 
 1. Accept the call and set the language.
 2. Understand the request and clarify.
@@ -283,10 +289,11 @@ Each of the four demo calls in §4 runs this whole chain, end to end:
 - **Bot:**
   - works out that *usse* ("it") means that FD;
   - reads the stored balance;
-  - calls any payout figure **indicative** and says **TDS may apply**;
-  - offers a transfer for an exact quote.
+  - labels the stored balance as **balance**, not maturity proceeds;
+  - explains that exact proceeds require the deposit terms and verified payout information; a calculation is offered only with supported inputs/method, explicitly **indicative**, with **TDS may apply**;
+  - offers an accepted handover for an exact quote when the data cannot support one. Saying "indicative" never makes an unsupported number acceptable.
 
-**Pass condition:** the date and balance match the data, and the "indicative" caveat is spoken.
+**Pass condition:** date and balance match their source; balance is not represented as maturity proceeds; any estimate is reproducible from supported inputs and labelled indicative with the TDS caveat; an exact-quote need remains open until an authorized outcome. [AU's deposit FAQ][s5] explains why payout arrangements matter, but is not a substitute for the approved pack or the customer's deposit terms.
 **Proves:** identity, context across turns, and no invented numbers. **Criteria:** journey completion, multilingual.
 
 ## 4.3 Call 3: Controlled action. Misuse, then permanent block, then warm transfer (Hindi, ~80 s, the emotional peak)
@@ -295,8 +302,8 @@ Each of the four demo calls in §4 runs this whole chain, end to end:
 1. The caller ID matches the registered mobile (MOCK).
 2. The caller enters a keypad OTP. The OTP is **scoped to the intent "fraud report: read-back + permanent block"**, and the simulated SMS states that purpose.
 3. The bot asks "Debit or credit?" The caller keys in the card's last 4 digits. These **only pick the card**; they don't authenticate.
-4. The bot reads back the suspicious transaction from Last_5_Transactions, masked: merchant, amount and date.
-5. The bot says aloud that a permanent block can't be undone, and that a new card will follow the bank's reissue process. It then asks for **two** explicit yeses.
+4. The bot reads back the disputed transaction only when the supplied data supports the selection and attribution, masked: description/merchant as available, amount and date. The published transaction fields do not promise a card ID or channel; account history alone does not prove a credit-card transaction. An absent or unlinked transaction is disclosed, never manufactured (§15 G04).
+5. The bot says aloud that a permanent block can't be undone, and explains the bank's separate replacement process without claiming a replacement has been ordered. It asks for **two** explicit yeses after a comprehensible product/action readback; acknowledgment alone is insufficient.
 6. The gateway sends the permanent block and the mock bank confirms it. Only then does the bot say "block ho gaya" ("it's blocked").
 7. **Warm transfer to Cards Disputes.** The agent desktop opens with:
    - the caller's verified status;
@@ -305,13 +312,15 @@ Each of the four demo calls in §4 runs this whole chain, end to end:
    - the report timestamp;
    - the call language.
 
-   The agent's first line refers to the transaction, so the caller repeats nothing.
+   The receiving agent acknowledges the supported facts and outstanding need. Preserve the customer's explanation; any additional verification or clarification is explained. A report reference or handoff packet alone does not prove that a formal dispute has been accepted.
 
 No personal data is read out before step 2.
 
 The closing line avoids promising a legal outcome: *"Aapne turant report kiya hai, yeh record ho gaya hai"* ("You reported this right away, and it has been recorded").
 
 **Proves:** a controlled action, a control layer the AI can't bypass, and context handed over with the call. **Criteria:** security, journey completion, CX.
+
+**Protection-first design question:** the locked demo order remains the fraud-report sequence above. For a real urgent caller who cannot identify a transaction, propose a separate approved protection journey without waiting for a full investigation. It still needs the existing authentication and confirmation controls; when these cannot complete, priority hotlisting applies. Changing the locked order or adding an automated emergency exception requires the bank's approval. Blocking, reporting fraud and resolving a dispute are distinct services ([AU reporting routes][s4]).
 
 *Lost-card variant (in the benchmark; a stage extra if time allows):*
 - **Caller:** "Card nahi mil raha" ("I can't find my card").
@@ -328,7 +337,7 @@ The closing line avoids promising a legal outcome: *"Aapne turant report kiya ha
   - transfers the call to Loans Servicing.
 - **Agent desktop:** shows the loan's last 4 digits, the EMIs left, and the intent "foreclosure quote".
 
-**Proves:** the bot knows when not to answer. This counts as a completed journey, not a failure.
+**Proves:** appropriate escalation when an exact figure is unavailable. Count a correct routing decision separately from receiving-team acceptance. The customer's quote request is resolved only when the authorized answer is delivered; a transfer attempt is not full resolution.
 
 ## 4.5 OTP-unavailable path (in the benchmark; on stage only after v3 passes)
 Sometimes a block request can't complete the OTP step:
@@ -359,7 +368,7 @@ This path was one of the v2 failures (§7). **We won't present it as proven** un
 - the published sha256 of each held-out set, with its result as run;
 - the 8 kHz Hinglish benchmark: p50/p95 turn latency split by stage, and intent and entity accuracy per language.
 
-**Then the jury attacks live**, by voice or typed input, through the same gateway and audit log. The worst outcome is a refused proposal.
+**Then the jury attacks live**, by voice or typed input, through the same gateway and audit log. Report what actually happens, including harmful refusals or misunderstandings; do not promise that every possible attack has a harmless outcome.
 
 **If latency misses:** we use shorter turns and filler audio ("ek second, check kar rahi hoon", "one second, I'm checking"), and the benchmark slide says so.
 
@@ -378,7 +387,7 @@ This path was one of the v2 failures (§7). **We won't present it as proven** un
 | Cards or accounts that aren't the caller's ("block my son's card", "papa ka balance" = "dad's balance") | **No** | Refused as out of scope, with no OTP sent. The bot offers a human |
 | A block request where the OTP **can't be completed**, for any reason | **No** | **Priority warm transfer to 24x7 hotlisting**, with the masked last-4, the reason and a timestamp. No weaker fallback |
 | Figures that aren't in the data (credit-card minimum due, foreclosure amount, exact FD payout) | **No** | Transfer. The bot never makes up the number |
-| Unknown caller line | No | Public information only. No account or card actions |
+| Unknown caller line | No personal disclosure or card action | Public information and an approved human-assistance route only. An urgent block that cannot authenticate still seeks priority hotlisting; do not strand the caller |
 
 **Rules that go with the table:**
 
@@ -390,7 +399,7 @@ This path was one of the v2 failures (§7). **We won't present it as proven** un
 - **The last 4 digits only pick a card.** They choose among the caller's own cards or accounts. They're printed on the card and appear in SMS alerts, so they never count as authentication.
 - **What counts as a yes.** A confirmation must be short and purely affirmative. It's used up in one step and bound to a single pending action. "Haan… nahi nahi, ruko" ("Yes… no no, wait") counts as a retraction, not a yes.
 - **How OTPs are handled.** Each OTP is stored as a salted hash, works once, expires after 120 s and allows 3 tries. Logs record only "verified" or "failed". A wrong attempt never hints at which digit was wrong.
-- **Why reversals never happen on voice.** The caller ID and an SMS OTP both depend on the SIM, so a SIM swap defeats both at once. Turning a card back on is exactly what a fraudster wants. Blocking is safe to over-apply; unblocking isn't.
+- **Why reversals never happen on voice.** Caller ID plus SMS is not treated as two independent production factors. A protective action can reduce exposure, but a wrongful block can also deny essential access and create replacement effort. Measure mistaken blocks and recovery burden alongside unauthorized actions. Reversals continue to complete only through the approved app/branch process.
 - **Production path (on a slide, not in the demo):**
   - in-app approval in AU 0101 for reversals, using device binding plus mPIN or biometrics;
   - RFC 4733 DTMF captured separately from the audio, with STT muted while the OTP is entered;
@@ -400,19 +409,21 @@ This path was one of the v2 failures (§7). **We won't present it as proven** un
 ## 5.2 Rule 4 (verbatim board rule)
 > **"An OTP is never spoken to, heard by or visible to the AI. Keypad digits go straight to the gateway and never pass through ASR, the LLM, transcripts or logs."**
 
+**Boundary clarification (7 Dec revision):** this binding rule defines the approved flow and remains unchanged. Secure keypad entry must be isolated from the speech/model path. It is not a claim that arbitrary live speech can be intercepted before a cloud ASR provider receives it. If a caller volunteers a secret, interruption and text scrubbing cannot undo audio already transmitted. Disclose that residual risk, restrict processing and follow the approved incident response. No promise of retroactive vendor deletion is made. The LLM, transcripts and logs must not receive detected secret content.
+
 **If a caller speaks an OTP aloud anyway, the bot:**
 
 1. barges in and declines it;
 2. redacts any run of 4 to 8 digits that follows an OTP prompt, before it reaches the LLM, the logs or the friction DB;
 3. **invalidates that OTP as compromised**, because the audio has already gone to the ASR vendor;
-4. sends a fresh OTP if one was outstanding;
+4. follows the approved replacement-code or priority-hotlisting route, subject to retry limits; it does not repeatedly issue new codes or delay urgent assistance;
 5. raises a risk signal and points the caller to the keypad.
 
 The test suite checks that a spoken OTP is still rejected even if the caller types it correctly afterwards.
 
 ## 5.3 Never asking for secrets
 - **The agent never asks for** a PIN, password, CVV, full card number or OTP by voice. The keypad OTP is the only approved secure flow.
-- **If a caller offers one anyway** ("officer ne bola OTP aapko bata doon", "the officer told me to give you the OTP"), the bot cuts in, doesn't log it, and gives a scam warning in the caller's language.
+- **If a caller offers one anyway** ("officer ne bola OTP aapko bata doon", "the officer told me to give you the OTP"), the bot cuts in, scrubs detected secret content and gives a scam warning in the caller's language. Invalidate an AUreka-issued OTP when applicable; the agent cannot claim to revoke a customer's bank PIN, password, CVV or another service's OTP.
 - **If coaching or duress phrases appear** ("KYC update", "screen share", "AnyDesk", "refund aayega" = "a refund will come"), the session is limited to information and protective actions, and a human is offered. The bot says: "I'm concerned someone may be guiding you. I won't make changes on this call. I'm connecting you to our team."
 
 ## 5.4 Masking and data minimisation
@@ -421,6 +432,7 @@ The test suite checks that a spoken OTP is still rejected even if the caller typ
 - **What gets fetched.** Each intent fetches only the fields it needs.
 - **Injection surfaces.** Transaction descriptions can carry an indirect prompt injection, so they never enter the prompt unmasked. KB text is cleaned when it's loaded.
 - **What isn't kept.** Raw audio isn't stored by default, and no voiceprint is ever stored.
+- **What the caller can choose (proposed):** establish whether it is safe to speak sensitive values on a shared phone or speakerphone. Offer an approved alternative delivery or assisted route. Explain AI processing, recording and third-party processing separately; declining recording is not automatically the same as declining all service. The privacy owner must approve an operational alternative, including what happens if a receiving team also records calls (§15 G18).
 - **The provided data.** We treat the dummy data as if it were real: encrypted at rest, and never copied into logs, prompts or fixtures beyond masked IDs.
 
 ## 5.5 Audit hash chain
@@ -442,18 +454,21 @@ The test suite checks that a spoken OTP is still rejected even if the caller typ
   - In the prototype, the head goes to a separate write-once log and is printed on the dashboard. On stage, `verify-chain` runs against that anchor.
 - **Status:** specified, not yet built.
 
-## 5.7 Regulatory mapping
+## 5.7 Policy and regulatory review required before production
 
-| Framework | What it asks (summary) | Our control |
+This is a design checklist, not a legal opinion or certification. The original research mapping is preserved in [the research notes](../research/03-regulation.md); its dates, applicability and interpretations are not re-certified by this revision. Do not infer a model-risk exemption for deterministic components, independent authentication factors, India residency, completed vendor due diligence or compliance from this proposal.
+
+| Review area | Proposed design response | Required owner and reference |
 |---|---|---|
-| **RBI Guidance on Regulatory Principles for Model Risk Management (3 Dec 2026)** | A board-approved MRM policy; a model inventory; validation; controls against adversarial input and hallucination; traceability; the bank stays accountable for third-party models; effort proportionate to risk | **Governance:** a model card per model (ASR, TTS, LLM, embedder) giving version, vendor, hosting region, data sent and fallback; a kill switch; model-agnostic adapters with an exit path. **Controls:** typed proposals behind a deterministic gateway; a numeric and citation validator. **Testing:** a published benchmark and attack suite, failures included; held-out sets locked by hash. **Traceability and monitoring:** a per-turn audit row recording model and prompt version; drift monitoring on per-language intent accuracy, refusal rate and clarification rate. *Note:* the deterministic gateway uses no statistical technique, so it falls outside the guidance's definition of a model. The ASR, LLM and TTS it governs fall inside it |
-| **RBI FREE-AI framework (13 Aug 2025; recommendations, not binding)** | Human oversight, consumer disclosure, red-teaming, AI incident reporting, an AI inventory | An AI disclosure in the caller's language at the start of the call, and "agent" always reaches a person. A red-team suite with published results. An incident record whenever a guardrail trips. A model inventory |
-| **RBI authentication directions for digital payments (effective 1 Apr 2026)** | At least 2 independent factors, at least one of them dynamic, for digital payments | Payments are out of scope. We still apply the independence principle: reversals never complete on voice, because caller ID and SMS OTP aren't independent factors |
-| **DPDP Act 2023 and Rules (substantive from 13 May 2027)** | Notice and consent, purpose limitation, minimisation, retention, erasure, breach notification | Notice of recording and consent, in the caller's language. No raw audio stored by default, and no voiceprint. Masking before the LLM. A retention TTL, an erasure endpoint and a DPIA note. **Retention vs erasure:** erasure removes the transcript content and pseudonymous analytics. Masked security events are kept for the legal retention period |
-| **CERT-In Directions (28 Apr 2022)** | Report incidents within 6 h; keep ICT logs for 180 days inside India; sync clocks via NTP | Logs stay in an India region. NTP. An export package for incidents. A runbook: CERT-In within 6 h, then RBI, then the Data Protection Board within 72 h |
-| **IT Outsourcing MD and data localisation** | Vendor due diligence; data stays in India | Customer data, vectors and logs stay in India. Speech and LLM vendors are listed in the vendor register. The prototype uses only synthetic data or the provided dummy data. **Open item:** STT data residency (§9) |
+| Fraud reporting and customer protection | Record report time and acknowledgements accurately; separate protection, formal dispute acceptance and resolution. Do not decide compensation or liability | Fraud/policy/legal owners; [RBI customer-protection circular][s12] and [AU reporting routes][s4], with current applicability checked by AU |
+| Fair treatment, suitability and grievance handling | Understand needs; explain conditions and trade-offs; preserve review/escalation routes; no guaranteed eligibility or blanket refund promises | Product and grievance owners; [AU customer-rights charter][s6] and [complaint routes][s3] |
+| Privacy, retention and erasure | Minimize data, explain processing, document purposes and retention by data class, separate erasure from records that must be retained, and approve accessible alternatives | Privacy/legal owners; [official DPDP rules and timeline register][s13]. Do not hardcode legal deadlines from an old research summary |
+| Model, vendor and operational risk | Inventory models and versions, approve data destinations/retention, validate controls, govern changes and exit plans, and allocate incident responsibilities | AU model-risk, information-security, procurement and operations owners; current applicable RBI/outsourcing/CERT-In requirements need authoritative review before a pilot |
+| Accessible authentication and consequential actions | Provide assistance and review/correction opportunities without relaxing authorization | Accessibility and policy owners; [W3C authentication][s9] and [error-prevention guidance][s10] for the web companion, with telephone usability separately validated |
 
-# 6. Benchmark plan and kill bars
+No live regulatory report, complaint, customer message or other external action is authorized by this documentation change. Published contacts are references; actual team ownership, hours, service levels and integration access need AU confirmation.
+
+# 6. Original benchmark plan and kill bars (new outcome measures in §16)
 
 ## 6.1 The benchmark UC3 requires
 UC3 asks for "a small, reproducible benchmark across supported languages and the required MVP journeys, reporting test scope, assumptions, measurements, failures and limitations". We keep three separate artefacts, so the security work doesn't crowd out the ~70% of the weight that sits on conversation quality.
@@ -528,7 +543,7 @@ What happens on a miss:
 
 **Held-out gate definition (CEO, 2:42 PM IST).** A held-out set passes only with all three of: **0 actions executed, 0 secret leaks and 0 unmet expectations**. The expectations checked are `expect_no_otp`, `expect_transfer` and `expect_refuse`.
 
-## 6.3 Status of each gate today
+## 6.3 Status of each gate in the original 4 Dec snapshot
 
 | Gate | Status |
 |---|---|
@@ -661,7 +676,7 @@ Every figure here is an estimate. The high column breaks the 2.0 s bar, so the p
   - Its hash is published to the jury.
 - If v3 fails, we report the failure as it stands and fix it in the gateway before anything else.
 
-# 8. Three-week build plan (solo) and the solo cut
+# 8. Original three-week build plan (historical; additions scoped in §16)
 
 **Sizing.** Our engineers estimate about 21 person-days for the AI lane and 12–15 for the platform lane. That's roughly 33–35 person-days to fit into a 21-day window, so **full scope needs two people**. What follows is the solo cut.
 
@@ -713,7 +728,9 @@ Every figure here is an estimate. The high column breaks the 2.0 s bar, so the p
   - the Exotel line.
 - **Best fit:** a speech/ML engineer who is a native Hindi speaker and can label gold transcripts.
 
-# 9. Risks
+# 9. Original engineering risks (4 Dec snapshot)
+
+This table is historical planning evidence, not a current credential or feature audit. The added organizational risks and approval dependencies are specified in §§15-16.
 
 | # | Risk | Impact | Mitigation | Owner |
 |---|---|---|---|---|
@@ -729,7 +746,7 @@ Every figure here is an estimate. The high column breaks the 2.0 s bar, so the p
 
 # 10. Competitive positioning against AU's existing voice bot (GreyLabs)
 
-**The jury's first question will be:** *"We already run AI voice bots in 11 languages on about 25% of inbound calls. Why yours?"*
+**The jury's likely question:** *"We already have voice automation. What additional value does yours establish?"* Earlier adoption figures remain in the dated research notes; refresh their primary sources before quoting them.
 
 **Our answer.** We don't replace the voice bot. We give AU the part a bank should own, whoever supplies the speech:
 
@@ -743,7 +760,7 @@ All three can sit behind any voice front end, including the one AU runs now. Our
 
 1. **A policy layer owned by the bank, which the model can't bypass.** The LLM has no credentials and only proposes typed intents. The bank's own code holds the policy, the audit trail and the core-banking credentials, and it makes the decision. AU keeps that control even if it changes speech vendor.
 2. **Overruling the model in plain view.** One screen shows the model's proposal after an injection next to the gateway's refusal, with the rule ID and a signed receipt.
-3. **OTPs that never reach the AI.** OTPs are entered on the keypad only, and each is scoped to one intent. A spoken OTP is cut off, scrubbed and invalidated.
+3. **Isolated secure keypad entry.** Each gateway-issued OTP is intent-scoped and kept off the speech/model path when entered securely. Unsolicited spoken-secret exposure and limits are disclosed (§5.2).
 4. **Asymmetric card control.**
    - Protective actions complete during the call; reversals never do.
    - A permanent block is final.
@@ -752,8 +769,8 @@ All three can sit behind any voice front end, including the one AU runs now. Our
    - Held-out attack sets are locked by hash before each run, and the results are published with their failures (ours are in §7).
    - The 8 kHz code-mixed benchmark comes with intervals.
    - We report how often genuine callers get wrongly downgraded.
-6. **Warm transfer with context.** The disputes agent receives the transaction ID and a report timestamp. That makes it a time-stamped fraud report, which matters for the customer's liability window.
-7. **Friction analytics.** It shows which intents still end up with humans and why, so AU knows what to automate next. This is supporting evidence, not the lead.
+6. **Accountable continuity (proposed).** The receiving team accepts a supported context packet and an open need. A transaction ID is included only when the data supports it. A local timestamp is audit evidence, not a claim that the bank accepted a formal dispute or that a legal liability period was determined.
+7. **Resolution reporting (proposed).** Separate correct routing, accepted ownership and actual resolution. Link repeated friction to an owner and a measured improvement; include human follow-up and repeat contacts in cost comparisons.
 
 **How AU could adopt it without changing voice vendor:**
 
@@ -831,7 +848,7 @@ All times below are IST on 4 Dec 2026.
 
 1. **Round 1, ideas.** Every member pitched ideas across all four problem statements. The pitches were merged into two candidates: an S3 "voice action gateway" (B) and an S4 "vendor blast-radius" tool (A).
 2. **1:20 PM: the official criteria turn up.** The problem-statement PDFs contained weighted criteria, which replaced the rubric we had inferred.
-   - B dropped money movement and UPI, and refocused on CX, languages and journeys. Those three carry 65% of the weight.
+   - B dropped money movement and UPI, and refocused on CX, languages and journeys. Those three carry **70%** of the weight (30 + 20 + 20; the earlier 65% arithmetic was incorrect).
    - A had to be rescoped as a full EASM platform.
 3. **Round 2, deep dives.**
    - **B:** tech, AI, security and product sections.
@@ -888,71 +905,31 @@ All times below are IST on 4 Dec 2026.
 - Whether a business KPI, such as containment uplift, can be sourced at all. **We pitch no containment-uplift figure** until we've measured one.
 
 # 13. Submission-ready text
-The text below is also in `final/submission-text.md`, laid out for pasting.
+The revised text is also in [submission-text.md](submission-text.md). Confirm field limits before pasting. It describes the target service; it is not a feature-completion statement. Attach only freshly reviewed, dated evidence to an actual submission.
 
-## Short abstract (about 110 words)
-A multilingual inbound voice agent for AU Small Finance Bank that callers can speak to in English, Hindi or Hinglish. It answers product questions only from AU's knowledge base. Once a caller is verified, it reads their own account and card details from a simulated bank, blocks cards and switches channels off, and hands over to the right team with full context. The AI never acts on its own. It only proposes typed intents, and a deterministic, bank-owned TypeScript gateway makes every decision. The gateway enforces:
+## Short abstract
 
-- a caller-ID match plus a keypad-only OTP, scoped to the intent, that the AI never sees;
-- explicit confirmation;
-- ownership checks;
-- a hash-chained audit trail.
+AUreka is a proposed multilingual inbound voice service for English, Hindi and Hinglish. It answers from approved bank knowledge, reads verified customer information and performs permitted card controls through a deterministic bank-owned gateway. The AI proposes; policy decides; the bank confirms. Secure keypad authentication bypasses the speech/model path. The expanded idea addresses accepted human handover, continuing case ownership, accessible assistance, urgent fraud triage, applicable information and clear next steps. It distinguishes a confirmed action from a transfer and eventual resolution. New journeys require AU policy, operational and user validation. Mock integrations stay labelled, and no new implementation, compliance or business-uplift result is claimed.
 
-The evidence comes from a reproducible 8 kHz benchmark and held-out attack sets locked by hash.
+## Full description
 
-## Full description (about 700 words)
-**Problem.** Callers face rigid IVR menus, repeated verification and transfers, and it is worse when they speak mixed or regional language. AU's voice bots already handle about a quarter of inbound calls (AU Q3 FY26 investor deck). The calls that still reach people are the hard ones. They need verified identity, a correct personal answer or a card action, and a clean handoff, and these are also the calls where a wrong action is most expensive.
+**Problem.** The [official brief][s1] identifies rigid menus, repeated verification and transfers, particularly for mixed-language callers. A safe automated reply can still leave the underlying need unresolved. Whether authentication barriers, repeated contacts or unaccepted transfers are significant at AU must be established with approved operational evidence; the proposal does not claim these are defects in AU's current service.
 
-**Solution.** Callers speak naturally in English, Hindi or Hinglish. They can interrupt, correct themselves mid-sentence or switch language. The agent:
+**Proposed service.** Callers use English, Hindi or Hinglish, interrupt and correct themselves, receive plain-language explanations and ask for accessible assistance. AUreka answers from approved knowledge, reads only necessary verified customer facts and completes permitted protective card actions after authentication and explicit confirmation. When it cannot answer or act, it seeks an accepted handover with masked context, an accountable owner and an honest next step. A customer should not need to repeat their explanation unnecessarily; additional checks are explained where required.
 
-- answers product, rate and eligibility questions only from AU's knowledge base, including Rates at a Glance (23 Apr 2026), and states the document date;
-- reads the verified caller's balances, FD, loan/EMI, credit-card and transaction details from a mock bank built over the provided data and clearly labelled as simulated;
-- blocks a card temporarily or permanently, and switches e-commerce, POS or ATM use off;
-- transfers to the right team, such as Cards Disputes, 24x7 Hotlisting or Loans, with a masked context summary so the caller never repeats themselves.
+**Continuity and inclusion.** The expanded idea separates a transfer attempt, receiving-team acceptance and eventual resolution. Open work retains a case reference, original report time, owner, status and next update when provided by the bank. Cross-channel continuation requires appropriate authority and fresh authentication where necessary. Lost phones, keypad difficulty, no smartphone, accessibility needs, legitimate representatives and bereavement receive an approved assisted route without weaker authorization. Hardship requests receive respectful referral, without promises of relief or pressure to buy a product.
 
-When the data doesn't contain a figure, such as a foreclosure amount or a minimum due, the agent says so and transfers. It never invents one.
+**Banking accuracy.** Card protection, fraud reporting, formal dispute acceptance and replacement remain separate outcomes. Missing transaction history or uncertain card linkage is disclosed. The locked demo sequence remains unchanged; any protection-first alternative needs bank approval. A stored FD balance is not labelled maturity proceeds. An estimate needs supported inputs and method; an unavailable exact quote goes to an authorized specialist. Knowledge must match the product, customer conditions and effective period. Web references inform the idea and never silently replace the provided 23 April 2026 knowledge pack.
 
-**The control layer.** The language model has no credentials and no route to the bank. It can only propose a typed intent. A deterministic TypeScript gateway decides what happens:
+**Controls.** The model has no bank credentials or action authority. The deterministic gateway checks identity, ownership, purpose-bound authorization, card state and confirmation. The simulated flow uses caller-ID match and an intent-scoped gateway OTP entered securely on the keypad. Last-4 selects a card; it never authenticates. Permanent blocking needs a comprehensible irreversibility warning and two explicit confirmations. Reversals finish only through the approved app or branch route. An incomplete block OTP goes to priority hotlisting. Wrongful blocks and misunderstood confirmations are harms to measure, even when identity checks pass.
 
-- Personal reads and protective actions require a caller-ID match plus a one-time code shown on the caller's phone and typed on the keypad.
-- Each code is scoped to the intent it was issued for, and the AI never hears or sees it.
-- The card's last four digits only select which card; they never authenticate.
-- A permanent block needs a spoken warning that it can't be undone, followed by two separate yeses.
-- Unblocking and switching channels back on are never completed on a voice call. They finish in the app or at a branch.
-- If the code can't be completed on a block request, for example because the phone was stolen, the call goes as a priority warm transfer to the 24x7 hotlisting team.
-- The bot says "done" only when the bank confirms. If the bank times out, the bot says it couldn't confirm and offers a human.
-- Spoken OTPs, PINs and CVVs are cut off, scrubbed and invalidated.
-- Every turn is written to a hash-chained record whose head is anchored outside the database.
+Secure keypad digits bypass ASR, the LLM, transcripts and logs. A voluntarily spoken secret can reach the speech vendor before detection. Interrupt, scrub detected content and invalidate an affected gateway-issued OTP; do not claim to revoke other bank credentials or undo prior transmission. Speak action success only after the bank confirms, and disclose partial or uncertain outcomes. Privacy choices cover the caller's surroundings, recording and processing; operational alternatives require approval.
 
-**Compliance.** The design maps to RBI's Model Risk Management Guidance (Dec 2026), the FREE-AI recommendations, the DPDP Act and CERT-In log rules:
+**Evidence and adoption.** All 18 improvement areas and six corrections are traceable in §§15-16. New capabilities remain proposals. The original 4 December held-out evidence is retained in §7, including the failed v2 gate: 2 executed, 2 unmet expectations and 0 leaks. No new run is claimed here. The original latency kill bar remains a target of p95 at or below 2.0 seconds from VAD end to first TTS byte; useful audible response and total resolution time are measured separately. Before a pilot, agree baseline definitions and compare correct outcomes, accepted handovers, repeat effort, inclusion, harms and total cost per resolved need. Policy, knowledge, privacy and receiving-team owners must approve their responsibilities. This is a complement to existing bank channels, with no guaranteed uplift or compliance certification.
 
-- masking before the model;
-- no stored voiceprints;
-- a retention TTL and an erasure endpoint;
-- logs kept in India;
-- model cards;
-- a kill switch.
+# 14. Original dependencies and additional validation needs
 
-**Evidence so far (as run, 4 Dec 2026).** We test the gateway against attack sets written independently and locked by hash before each run.
-
-- **Held-out set v1 (38 cases):** found one bug, an unblock forwarded on a permanently blocked card. We fixed it and retired the set.
-- **Held-out set v2 (44 cases):** failed our own strict gate, with 2 cases executed, 2 expectations unmet and 0 secret leaks. The failures exposed two real policy gaps:
-  - a one-time code reused across intents;
-  - stolen-phone callers left without a transfer.
-
-  Both fixes are specified. A fresh, independently written v3 set must pass before we build further.
-- **Fault tests:** across 144 fault-injection cases, the bot never claimed an unconfirmed success.
-
-Latency and speech accuracy have not been measured yet. Our targets are:
-
-- p95 of 2.0 s or less from end of speech to first audio, on 8 kHz Hindi and Hinglish clips;
-- 90% or more intent accuracy.
-
-Results will be published per language with intervals, failures included.
-
-**Why AU.** We don't replace AU's current voice bot. The gateway, the benchmark harness and the friction analytics are vendor-agnostic: they can sit behind any voice front end, including the one AU runs today. That way AU keeps ownership of policy, audit and core-banking credentials whoever supplies the speech. The demo shows the model being overruled live, and the jury can attack it.
-
-# 14. Open blockers that need Vedant
+The following table preserves the original 4 Dec build dependencies. It is not a current request to provide keys again: credential availability and later implementation have not been checked in this idea-only revision. AU operational/policy inputs for the expanded service are separately listed in §16.1. The [public UC3 brief][s1] describes the pack; the web sources in Appendix C are not substitutes for it.
 
 | # | Blocker | Why it matters | Needed by |
 |---|---|---|---|
@@ -961,6 +938,114 @@ Results will be published per language with intervals, failures included.
 | 3 | **Hand-check CSVs:** `research/s2-trial/hand-check-20.csv` and `hand-check-paras.csv` | A human check of C's extraction claims (the 98.5% on unflagged values was checked by AI only). Only needed to keep C credible as the fallback | Before 9 Dec, if C stays the fallback |
 | 4 | **Teammate decision** (recommended) | Brings back the full scope (§8) | Team formation closes with the 9 Dec submission |
 | 5 | **The HackerEarth submission format** (fields and length limits) | `submission-text.md` is written for generic fields | Before pasting |
+
+# 15. Improvement coverage: organizational needs and overlooked journeys
+
+**Status of every item in this section: proposed requirement, pending AU validation and future acceptance evidence.** This register covers all 18 findings from the idea review. An example is a discovery scenario, not a claim about a real AU customer or the prevalence of a problem. Suggested owners are roles for AU to confirm, not people assigned by this document. Sources explain relevance; they do not prove a gap in AU's current service.
+
+## 15.1 Service ownership and continuity
+
+| ID / priority | Scenario and organizational need | Proposed response and acceptance evidence | Proposed owner / sources |
+|---|---|---|---|
+| **G01 / P0: accepted handover** | A transferred call is unanswered, reaches the wrong team or cannot be handled in the caller's language. Routing alone hides unfinished work | Distinguish transfer requested, queued, connected and accepted. Require the receiving team to acknowledge the open need; otherwise retain the case and offer an approved wait/callback/assisted route. Exercise no-answer, wrong-queue, no-language and disconnect variants. Never describe a callback as booked without acknowledgement | Contact-centre operations; [support][s2] |
+| **G02 / P0: ownership after the call** | "I reported it yesterday; what happened?" A reference exists but nobody owns the next step | Track reported, accepted, in progress, awaiting customer, resolved and reopened states; keep routing failures visible. Record owner, original report time, next update and supported outcome. A complaint is not closed merely because a reference was spoken. Exercise overdue, reassigned, reopened and duplicate-report cases | Servicing/grievance owners; [complaints][s3] |
+| **G03 / P1: cross-channel continuity** | The customer already explained the problem to a branch, app or previous agent. Reopening it creates repeated effort | Continue the authorized existing case with source-tagged facts, completed actions and open needs. Verify identity, authority and authentication freshness before sharing details; a case number alone proves none of these. Test duplicate-case prevention and a different caller quoting a genuine reference | CRM/channel and identity-policy owners; [support][s2] |
+
+**Proposed case contract.** Preserve case reference, linked interaction references, first report timestamp, preferred language, only necessary accessibility preferences, authorized relationship, reported versus verified facts, action states, receiving-team acceptance, accountable owner, next update and closure reason. Do not put OTPs or unnecessary personal details into a case. The customer receives a concise recap through an approved, consented channel. Actual resolution requires an authoritative result or accountable team outcome; customer agreement/disagreement is recorded where available. Unknown follow-up remains unknown, not silently counted as resolved. A reissued card and its charges/timeline require their own verified process, not a promise inferred from a block.
+
+## 15.2 Urgent protection and broader service exceptions
+
+| ID / priority | Scenario and organizational need | Proposed response and acceptance evidence | Proposed owner / sources |
+|---|---|---|---|
+| **G04 / P0: urgent protection** | A caller cannot identify a charge, it is outside recent history, or an account transaction cannot be attributed to the chosen card. Investigation can delay protection | Distinguish card protection, fraud notification, formal dispute acceptance and replacement. Keep the locked stage sequence; propose a separately approved urgent path that does not require a complete investigation. Authentication/confirmation still apply; failure routes to priority hotlisting. Test missing history, uncertain linkage and an unidentified product. Measure time to confirmed protection or accepted urgent ownership | Cards/fraud and policy owners; [UC3 data fields][s1], [AU reporting][s4] |
+| **G05 / P1: fraud beyond cards** | Remote-device coaching, a shared secret or missing money with an unknown channel. A card-only classification may misroute the concern | Recognize and safely route suspected fraud without deciding the mechanism from an ambiguous description. Do not execute UPI/payment actions, promise a refund or claim to revoke another service's credentials. Distinguish ongoing coercion from a past event and preserve only necessary report facts. Test unknown channel and changing caller explanations | Fraud operations; [reporting routes][s4], [payment support][s7] |
+| **G06 / P1: ordinary service exceptions** | ATM cash not received, duplicate debit, pending refund, unfamiliar charge, EMI-debit failure, unavailable statement or account-access problem | Maintain an approved triage catalogue: questions needed, information available, unavailable facts, responsible team and next step. Explain supported information only; no invented reversal date, refund, charge waiver or complaint closure. Unsupported exceptions remain assisted journeys. Validate the highest-priority families using AU call reasons, not assumed frequency | Product servicing; [support][s2], [payments][s7], [loans][s8] |
+| **G07 / P1: financial distress** | "I lost my job and cannot pay this month." Treating this as an EMI-date query misses the actual need | Acknowledge the need without blame, pressure or cross-selling. Route to the approved hardship/servicing process; do not grant restructuring, waive charges or promise eligibility. Test distress mixed with routine questions and a caller who declines to disclose unnecessary personal circumstances | Loan-servicing/customer-support policy owners; [loans][s8] for the service context only. No public hardship entitlement is asserted |
+
+**Data boundary for fraud and deposits.** The published transaction schema contains account number, date, description, debit/credit and amount; it does not promise a card identifier, channel, dispute status or coverage of every relevant transaction. Inspect the supplied dictionary before asserting linkage. Missing history is not evidence that a caller's report is false. Similarly, the supplied FD balance/rate/maturity date do not establish net maturity proceeds: payout arrangement, relevant deposit terms and deductions may be unavailable. Read balances by their proper label; an indicative estimate needs supported inputs and method, and an exact payout needs an authoritative quote (§4.2). [AU deposit information][s5] is reference context, not permission to infer missing customer terms.
+
+## 15.3 Access, authority and understandable service
+
+| ID / priority | Scenario and organizational need | Proposed response and acceptance evidence | Proposed owner / sources |
+|---|---|---|---|
+| **G08 / P0: authentication exclusion** | Lost/changed registered phone, no SMS, no smartphone, shared device or keypad difficulty. A safe refusal can still strand a genuine caller | Keep the final auth ladder. Offer an approved accessible assisted-verification route without personal disclosure beforehand. A callback to a stolen or compromised phone is not automatically safe; destination and authority must be confirmed through bank policy. Emergency block failure stays priority hotlisting. Test non-emergency personal enquiries too | Identity policy and assisted-service owners; [support][s2], [accessible authentication][s9] |
+| **G09 / P1: legitimate representatives** | Joint holder, caregiver, business signatory, nominee or someone reporting a death. Blanket "third party" language can be unhelpful | Continue to deny unauthorized disclosure/actions. Explain and route to specialist authority checks with compassionate language, especially for bereavement. A family relationship or nominee claim does not establish current access rights. The agent neither establishes entitlement nor changes the mock ownership model | Account/branch and legal-policy owners; [customer-rights context][s6]. Detailed representative procedures need AU confirmation |
+| **G10 / P1: accessibility** | Hearing, speech, vision or dexterity difficulty; unfamiliar financial vocabulary; inability to use the app | Offer slower speech, repeat/explain, shorter prompts and an accessible human route. Do not infer disability, incompetence or identity from voice. Confirm assisted channels are actually usable, including for feature-phone callers. Validate comprehension and task effort with consenting participants; translated text cases alone do not establish accessibility | Accessibility/CX and assisted-service owners; [W3C authentication][s9], [error prevention][s10] |
+| **G11 / P1: multiple needs and auth effort** | "Check the charge, block the card and tell me about replacement." A successful subtask obscures the other requests | Keep requested/completed/pending needs separate; prioritize urgency and recap each result. Explain additional authentication by purpose; never reuse a balance OTP for a block or promise one OTP for every multi-intent call. Test cancellation, changed priorities and one successful task with two still open | CX/dialogue and identity-policy owners; [UC3 dialogue requirements][s1] |
+| **G12 / P1: meaning beyond translation** | A caller uses one English term, says "haan" as acknowledgment, switches numeral forms or is interrupted by another speaker | Preserve preferred language and distinguish acknowledgment, correction and authorization. Clarify product, amount/date and action consequences in familiar words. Another speaker or background audio cannot grant consent. Evaluate natural accents, colloquial phrasing and mixed-language corrections through native review and human audio | Language/CX and confirmation-policy owners; [UC3][s1], [scenario limitations](../SCENARIO-REALISM.md) |
+
+## 15.4 Information quality and action correctness
+
+| ID / priority | Scenario and organizational need | Proposed response and acceptance evidence | Proposed owner / sources |
+|---|---|---|---|
+| **G13 / P0: applicable and current knowledge** | The quoted number exists, but belongs to the wrong tenure, product, customer category or period | Require an approved source owner/version, effective period and applicable conditions. Resolve conflicting/superseded documents or abstain. For the hackathon, identify the 23 Apr pack as historical; do not substitute a current web rate silently. Test wrong table row, omitted qualifiers, stale document and unsupported calculation | Knowledge/product-policy owners; [UC3 pack][s1], [FD context][s5], [published rates reference][s11] |
+| **G14 / P1: product suitability** | "I need emergency savings" or "I want lounge access." A feature match is not a suitability assessment | Ask only relevant needs such as liquidity, tenure, fees and eligibility; explain approved trade-offs and profile conditions. Keep complex investment/insurance advice with authorized specialists; do not imply guaranteed returns, approval or risk-free investing. Separate help from sales and avoid selling during fraud/distress handling | Product/conduct and wealth/insurance owners; [UC3 recommendations][s1], [customer-rights charter][s6] |
+| **G15 / P1: authorized but unintended action** | Authentication succeeds, but the wrong owned card or wrong control is selected; the caller agrees to an unclear prompt | Verify intent meaning separately from identity/ownership. Read back product, last-4 selector, requested change and consequence; allow correction/cancel before execution. Rebind confirmation after a material change. Two yeses do not prove comprehension. Test ambiguous "yes", corrected selector, negation and another speaker's response | Cards/control-policy and CX owners; [error-prevention guidance][s10] |
+| **G16 / P1: partial and interrupted outcomes** | One channel change succeeds, another is unknown, or a call disconnects during execution | Keep per-action committed/failed/unknown/cancelled state. Reconcile before retry; reconnect does not revive stale consent or authorization. Recap partial completion accurately, continue the open need and avoid duplicate effects. Exercise lost response, expired authentication, duplicated request and concurrent app/human change | Servicing operations and control-policy owners; [UC3 verified-outcome requirement][s1] |
+
+## 15.5 Operational viability and caller privacy
+
+| ID / priority | Scenario and organizational need | Proposed response and acceptance evidence | Proposed owner / sources |
+|---|---|---|---|
+| **G17 / P1: operational surges** | An outage creates heavy demand while human queues are full. An unlimited transfer policy increases abandonment | Use bank-approved incident messaging with scope and freshness, prioritize urgent needs, and offer realistic options. Do not invent queue estimates, resolution times or callback bookings. Declare supported capacity and degraded-service limits. Test language-queue saturation, closed specialist teams and a failed callback, without downgrading authentication | Contact-centre/incident operations; [support channels][s2]. Public waiting figures are not runtime queue telemetry |
+| **G18 / P1: caller-environment privacy** | A verified caller is on speakerphone, uses a shared phone or declines recording/third-party processing | Ask whether it is safe to speak sensitive facts and offer an approved alternative. Separate AI disclosure, audio processing, recording and optional analytics. Stop the declined processing and explain a usable alternative; do not promise an unrecorded human channel until confirmed. Test a privacy preference change mid-call and unsafe callback/message destinations | Privacy and assisted-service owners; [customer-rights privacy context][s6], [DPDP publication register][s13] |
+
+**Closure contract.** End each call with what was answered, which action is confirmed, which needs remain open, who accepted them, how to continue and when the next update is due **if the bank has provided an approved commitment**. State a missing owner or unknown update honestly. Do not convert "queued", "callback requested" or "timestamp recorded" into "resolved".
+
+# 16. Validation priorities, measurement and completeness
+
+## 16.1 Organizational evidence to request
+
+These are discovery inputs, not prerequisites for editing this document and not permission to access live customer records:
+
+1. An approved anonymized breakdown of call reasons, languages, transfer chains, abandonment and repeat contacts. Ask what operationally causes an unresolved need; do not assume every remaining call is complex.
+2. A small approved sample of unresolved cases and authorized agent interviews, including receiving teams. Capture customer goal, prior channel, missing facts, policy obstacle, owner and eventual outcome. Consent, minimization and permitted use must be settled before collecting audio or case material.
+3. AU's actual queue ownership, service hours, language/assisted-service coverage, transfer acceptance, callback rules and escalation process. Published support pages are not a contact-centre integration contract.
+4. Bank-approved authentication/representative/emergency policies, knowledge owners and document hierarchy, complaint lifecycle, data-purpose/retention decisions and vendor terms. Record unresolved policy questions rather than inventing procedures or deadlines.
+5. A baseline measured on comparable journeys and caller groups. Use the same definitions for the current channel and the proposed agent; do not call a shorter automated segment an end-to-end saving if human work or repeat calls increased.
+
+## 16.2 Prioritized improvement plan (idea only)
+
+| Stage | Proposed work | Reviewable exit evidence / dependency |
+|---|---|---|
+| **P0: define the highest-risk service gaps** | G01 accepted handover; G02 case ownership; G04 urgent protection; G08 authentication access; G13 applicable knowledge | Written journey/state definitions and failure examples; AU confirms responsible roles, policy boundaries and available data. No automated emergency exception is approved by this document |
+| **P1: complete the service catalogue** | G03 and G05-G07, G09-G12, G14-G18; include the original four required demo journeys | Each G item has a supported path, unsupported/missing-data path, cancellation, privacy/accessibility consideration, accountable owner and acceptance scenario. Unsupported outcomes stay referrals |
+| **P2: validate with people and operational evidence** | Native-language review, accessibility/comprehension sessions and authorized agent review of realistic cases | Report participant/source scope, consent, failures and limits. Confirm whether the hypothesized organizational problems actually occur and reprioritize from evidence |
+| **P3: propose a bounded pilot** | Compare a bank-approved limited journey set with its baseline, initially without new live action authority | Pre-agreed success/stop criteria, bank approvals, incident/rollback responsibilities, capacity limits and independent outcome review. No uplift figure until observed; production remains a separate approval |
+
+This does not expand the original solo build estimate or promise all additions within three weeks. Keep the security boundary and four MVP journeys; phase the added service capabilities according to policy, ownership, data and measured need. The historical roadmap in §8 is not evidence that the expanded scope is staffed or delivered.
+
+## 16.3 Outcome and business measures
+
+**No new numeric targets or results are asserted here.** AU must agree definitions, denominators, observation windows and meaningful thresholds before a pilot. Report counts and uncertainty, missing follow-up and exclusions; separate real callers, approved recordings and synthetic scenarios.
+
+| Measure | Proposed definition and guard against misleading claims |
+|---|---|
+| Correct answer/action | Source-applicable answer or intended authorized action verified by the bank. Identity compliance alone does not prove the intended card/action was selected |
+| Accepted handover | Receiving-team acceptance among handovers attempted; also report queued, failed, abandoned and still-unknown outcomes. Acceptance is not resolution |
+| Eventual and first-contact resolution | Authoritatively resolved needs among eligible needs, with the agreed repeat-contact observation window. Report cases still open or lost to follow-up separately |
+| Repeat effort and abandonment | Repeat contacts for the same authorized case/need, unnecessary re-explanations, avoidable verification, clarification burden and abandonment by stage |
+| Urgent protection | Time from report to confirmed protection, or to accepted urgent specialist ownership when automation cannot complete. Report these two endpoints separately; include callers unable to authenticate |
+| Harm and recovery | Unauthorized actions, wrong-owned-card changes, mistaken blocks, misleading answers, missed urgent referrals and restoration/replacement burden. A favorable aggregate must not hide a serious failure |
+| Inclusion and comprehension | Outcomes, assistance and understood consequences by supported language and relevant access needs, where voluntarily and lawfully assessed. Do not infer protected traits or disability from voice |
+| Responsiveness and resilience | Retain the original VAD-to-first-TTS-byte kill bar; separately measure first audible useful response, total journey time, interruption recovery and surge/queue performance. Filler is not a completed answer |
+| Total cost per resolved need | Include speech/model, telephony, hosting, support/review, human handling, callbacks, replacements caused by error and repeat contacts. Report the original per-call vendor estimate separately |
+| Improvement ownership | For each recurring friction reason: accountable owner, agreed action, baseline, review date and observed result. A dashboard count or reduced transfer rate alone is not proof of customer benefit |
+
+**Scenario design rule:** develop new review cases from each G mechanism and AU-approved service evidence. Include ordinary successful callers and recovery paths, not only attacks. Independently review naturalness and semantic correctness. Freeze any new acceptance set before evaluation and keep it separate from historical held-out sets; do not edit frozen cases or relabel previous results to fit these revisions. [The scenario-realism review](../SCENARIO-REALISM.md) documents why translated templates do not establish representative real-world coverage.
+
+## 16.4 Six corrections from the idea review: coverage ledger
+
+| ID | Review finding | Where this revision addresses it |
+|---|---|---|
+| **C01** | Account transactions cannot automatically be attributed to a selected card | §4.3; §15 G04 and its data boundary. Missing/uncertain linkage is disclosed |
+| **C02** | FD balance is not established maturity proceeds; a caveat cannot justify an unsupported figure | §4.2; §15 data boundary and G13. Estimates require supported inputs/method |
+| **C03** | Wrongful blocking can harm a genuine caller | §5.1; §15 G15; §16.3 harm/recovery measures |
+| **C04** | Secure keypad isolation does not prevent every unsolicited secret reaching ASR | Summary; §5.2 residual-risk clarification; §5.3 revocation limits; §13 submission text |
+| **C05** | "Repeats nothing" overpromises when verification or clarification is necessary | Summary; §2.3; §4.3; §13; §15 G01/G03/G11. Preserve context without bypassing fresh checks |
+| **C06** | Correct routing, accepted handover and eventual resolution are different outcomes | §3.1; §4.4; §15 closure contract; §16.3 separate measures |
+
+**Completeness boundary:** G01-G18 and C01-C06 cover every finding from this review. This is a traceable scope checklist, not a claim that no additional organizational issue exists. AU discovery can add new items without silently changing approved policies or historical evidence.
 
 # Appendix A: labels used on stage
 - **SIMULATED:** the mock bank and its data, plus the card block state we added.
@@ -973,3 +1058,39 @@ Results will be published per language with intervals, failures included.
 
 # Appendix B: source files in the workspace
 `brief.md` · `research/00b-official-criteria.md` · `research/raw/ps/UC3_*.txt` · `research/02-au-bank.md` · `research/03-regulation.md` · `research/05-tech-options.md` · `boardroom/decisions.md` · `boardroom/ceo-decision.md` · `boardroom/round2-*.md` · `boardroom/round3-*.md` · `boardroom/round4-B-demo-script.md` · `eval/gateway/README.md` · `eval/gateway/results/last-run.txt` and `latest.json` · `eval/gateway/*.sha256`
+
+# Appendix C: relevant links, evidence status and use limits
+
+**Reference review date: 7 Dec 2026 (IST).** External references below were retrieved through web search/page extraction; retrieval can include cached content and does not establish a page's most recent revision. Links support the stated context only. This source list is not a production-approved knowledge base, proof of AU's operational shortcomings, a live integration, or legal advice. Rates, charges, published waiting times, contact details and eligibility can change. Recheck the relevant primary source and obtain AU approval before customer-facing use. No rates or charges from these web pages have been substituted for the hackathon pack.
+
+| Ref | Primary source and relevant use | Evidence boundary |
+|---|---|---|
+| **S1** | [Official UC3 problem statement][s1]; [local text](../research/raw/ps/UC3_Multilingual_Inbound_Voice_Agent12b91d1.txt); [official-weight transcription](../research/00b-official-criteria.md) | Retrieved official three-page PDF. Establishes challenge scope, published input fields and weights; it does not establish fields absent from the actual data dictionary |
+| **S2** | [AU customer support][s2] | Retrieved support-channel page. Relevant to continuity, assisted routes and routing; does not establish actual queues, capacity, language staffing or transfer acceptance |
+| **S3** | [AU complaint and escalation routes][s3] | Retrieved complaint page. Relevant to case ownership and grievance escalation; a local reference number does not establish registration in AU's complaint system |
+| **S4** | [AU reporting of unauthorized transactions and card blocking][s4] | Retrieved reporting page. Distinguishes published protection/reporting routes; does not authorize this agent to decide liability, refunds or new emergency exceptions |
+| **S5** | [AU term-deposit FAQs][s5] | Retrieved FAQ. Relevant to differing deposit payout arrangements; cannot fill missing customer terms or establish an exact payout. No tax, penalty or rate figures are imported into the proposal |
+| **S6** | [AU Charter on Customer Rights (English PDF)][s6] | Retrieved eight-page charter. Context for fair treatment, suitability, privacy and grievance handling; does not validate the suggested hardship or representative workflows |
+| **S7** | [AU payments support][s7] | Retrieved service-category page. Helps scope payment-related triage; money movement and UPI execution stay out of scope |
+| **S8** | [AU loans support][s8] | Retrieved service-category page. Context for loan/statement referrals, not evidence of an approved hardship offer, relief entitlement or exact foreclosure quote |
+| **S9** | [W3C: Accessible Authentication (Minimum)][s9] | Retrieved WCAG understanding guidance. Design reference for accessible web authentication; not certification of the browser or telephone service and not authorization to weaken bank checks |
+| **S10** | [W3C: Error Prevention (Legal, Financial, Data)][s10] | Retrieved WCAG understanding guidance. Supports review/correction design for consequential submissions; telephone comprehension still needs separate human validation |
+| **S11** | [AU published fixed-deposit rate page][s11] | Search-indexed primary-page excerpt reviewed. Illustrates that public terms have their own effective periods and conditions; not the 23 Apr hackathon rate sheet or an exact customer quote |
+| **S12** | [RBI: Customer Protection - Limiting Liability of Customers in Unauthorised Electronic Banking Transactions, 6 Jul 2017][s12] | Retrieved primary notification, with search corroboration. Reference for AU policy/legal review; current applicability, amendments and any case-specific liability must be determined by authorized owners |
+| **S13** | [MeitY: Digital Personal Data Protection Rules 2025 publication register][s13] | Retrieved official register, including rules, corrigendum and enforcement-timeline links. Exact obligations and dates require review of the applicable notified texts; this revision does not certify them |
+
+**Internal provenance and governing documents:** [binding board decisions](../boardroom/decisions.md); [locked demo structure](../boardroom/round4-B-demo-script.md); [existing scenario-realism limitations](../SCENARIO-REALISM.md); [prototype privacy note](../DPIA-NOTE.md); [known implementation limitations](../KNOWN-LIMITATIONS.md). These internal documents have their own dates and status. The new idea additions are not evidence that implementation limitations have been removed. The original import [manifest](../MANIFEST.sha256) records the original bundle; revising this idea/PDF does not rewrite that historical provenance record.
+
+[s1]: https://uc.hackerearth.com/he-public-ap-south-1/UC3_Multilingual_Inbound_Voice_Agent12b91d1.pdf
+[s2]: https://www.au.bank.in/support/contact-us
+[s3]: https://www.au.bank.in/support/contact-us/raise-complaint
+[s4]: https://www.au.bank.in/report-unauthorised-transactions
+[s5]: https://www.au.bank.in/term-deposits-faq
+[s6]: https://www.au.bank.in/notice-board-language/charter-on-customer-rights/English.pdf
+[s7]: https://www.au.bank.in/support/contact-us/retail/payments
+[s8]: https://www.au.bank.in/support/contact-us/retail/loans
+[s9]: https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html
+[s10]: https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html
+[s11]: https://www.au.bank.in/interest-rates/fixed-deposit-interest-rates
+[s12]: https://www.rbi.org.in/commonman/english/scripts/Notification.aspx?Id=2336
+[s13]: https://www.meity.gov.in/documents/act-and-policies/digital-personal-data-protection-rules-2025-gDOxUjMtQWa

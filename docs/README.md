@@ -8,7 +8,7 @@ Idea and research pack for **AUreka**, Vedant Mahajan's entry to the AU Small Fi
 
 This is not a voice-enabled FAQ. UC3's demo must include one informational call, one personalised call, one controlled action and one human transfer.
 
-The idea documentation is in `final/AUreka-idea-doc.md` (and the PDF beside it). Paste-ready submission text is in `final/submission-text.md`. Idea submission deadline: **9 Dec 2026 EOD**. Grand finale: tentatively **28 Dec 2026, Jaipur**.
+The idea documentation is in [final/AUreka-idea-doc.md](final/AUreka-idea-doc.md) (and the [PDF beside it](final/AUreka-idea-doc.pdf)). Paste-ready submission text is in [final/submission-text.md](final/submission-text.md). The **7 Dec idea revision** adds all 18 organizational-gap improvements (§15), six corrections and validation priorities (§16), and linked sources (Appendix C). These are proposed service requirements, not implementation or business-uplift claims. Original research/build status elsewhere in this imported bundle remains dated; the historical manifest is not regenerated. Idea submission deadline in the original plan: **9 Dec 2026 EOD**; grand finale: tentatively **28 Dec 2026, Jaipur**. Recheck event details before submission.
 
 If you are a coding agent, also read `AGENTS.md` before changing behaviour.
 
@@ -54,7 +54,7 @@ From the UC3 problem-statement PDF, as recorded in `research/00b-official-criter
 | Latency, reliability and operational viability | **10%** |
 | Innovation and demo quality | **5%** |
 
-Must-haves include a real-time pipeline with barge-in, grounded KB QA (CASA/TD, Assets, MF/HI/LI, Rates at a Glance 23 Apr 2026), a mock bank over the provided data (100 customers, 1,742 transactions, labelled simulated), card block (temporary and permanent) plus ECOM/POS/ATM toggles, auth and explicit confirmation in a control layer the AI cannot bypass, and never requesting PIN/password/CVV/OTP outside a secure flow. Money movement is out of scope. 65% of the score is CX + multilingual + journey completion.
+Must-haves include a real-time pipeline with barge-in, grounded KB QA (CASA/TD, Assets, MF/HI/LI, Rates at a Glance 23 Apr 2026), a mock bank over the provided data (100 customers, 1,742 transactions, labelled simulated), card block (temporary and permanent) plus ECOM/POS/ATM toggles, auth and explicit confirmation in a control layer the AI cannot bypass, and never requesting PIN/password/CVV/OTP outside a secure flow. Money movement is out of scope. **70%** of the score is CX + multilingual + journey completion (30 + 20 + 20; corrected arithmetic).
 
 ## Auth ladder and Rule 4
 

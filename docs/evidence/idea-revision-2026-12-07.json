@@ -1,0 +1,95 @@
+{
+  "gap_ids": [
+    "G01",
+    "G02",
+    "G03",
+    "G04",
+    "G05",
+    "G06",
+    "G07",
+    "G08",
+    "G09",
+    "G10",
+    "G11",
+    "G12",
+    "G13",
+    "G14",
+    "G15",
+    "G16",
+    "G17",
+    "G18"
+  ],
+  "correction_ids": [
+    "C01",
+    "C02",
+    "C03",
+    "C04",
+    "C05",
+    "C06"
+  ],
+  "submission_matches_section_13": true,
+  "historical_section_7_unchanged": true,
+  "binding_rule_4_preserved": true,
+  "primary_source_references": 13,
+  "external_urls": [
+    "https://uc.hackerearth.com/he-public-ap-south-1/UC3_Multilingual_Inbound_Voice_Agent12b91d1.pdf",
+    "https://www.au.bank.in/interest-rates/fixed-deposit-interest-rates",
+    "https://www.au.bank.in/notice-board-language/charter-on-customer-rights/English.pdf",
+    "https://www.au.bank.in/report-unauthorised-transactions",
+    "https://www.au.bank.in/support/contact-us",
+    "https://www.au.bank.in/support/contact-us/raise-complaint",
+    "https://www.au.bank.in/support/contact-us/retail/loans",
+    "https://www.au.bank.in/support/contact-us/retail/payments",
+    "https://www.au.bank.in/term-deposits-faq",
+    "https://www.meity.gov.in/documents/act-and-policies/digital-personal-data-protection-rules-2025-gDOxUjMtQWa",
+    "https://www.rbi.org.in/commonman/english/scripts/Notification.aspx?Id=2336",
+    "https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html",
+    "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html"
+  ],
+  "local_links_exist": [
+    "docs/DPIA-NOTE.md",
+    "docs/KNOWN-LIMITATIONS.md",
+    "docs/MANIFEST.sha256",
+    "docs/SCENARIO-REALISM.md",
+    "docs/boardroom/decisions.md",
+    "docs/boardroom/round4-B-demo-script.md",
+    "docs/final/AUreka-idea-doc.md",
+    "docs/final/submission-text.md",
+    "docs/research/00b-official-criteria.md",
+    "docs/research/02-au-bank.md",
+    "docs/research/03-regulation.md",
+    "docs/research/raw/ps/UC3_Multilingual_Inbound_Voice_Agent12b91d1.txt"
+  ],
+  "validation_scope": "Document-only coverage, source references, local links and preserved historical evidence; no runtime or business evaluation.",
+  "pdf": {
+    "pages": 23,
+    "title": "AUreka: Use Case 3, Multilingual Inbound Voice Agent",
+    "source_urls_clickable": 13,
+    "no_text_outside_page": true,
+    "all_gap_and_correction_ids_present": true,
+    "rendered_review_pages": [
+      1,
+      2,
+      19,
+      20,
+      21,
+      23
+    ]
+  },
+  "validated_at_utc": "2026-12-07T06:05:22.751306+00:00",
+  "idea_revision_date_ist": "2026-12-07",
+  "visual_review": "Rendered full-document thumbnail overview and representative first, coverage, priorities and source pages inspected; no clipped text or broken tables observed.",
+  "hashes_sha256": {
+    "docs/final/AUreka-idea-doc.md": "0e24d66d60beca51168c38388bc803e25955b56f35e9c6b744397552a2d03936",
+    "docs/final/AUreka-idea-doc.pdf": "23386b81f66301a7af22ed47e3a208017ef8def0a6795d597e7fda4e4110b9df",
+    "docs/final/submission-text.md": "61ff214c861010742acc79026a14da3f32f6608345232448a881d8c995dec987",
+    "docs/pdf-work/AUreka-idea-doc.html": "67c4f2cff1b76d3b40ac4d53ca6f97a9b227d048bea272744309ebfa621f9713"
+  },
+  "source_verification": {
+    "retrieved_primary_documents_or_pages": 12,
+    "search_excerpt_only": [
+      "S11"
+    ],
+    "caching_and_applicability_limits": "See Appendix C; no production KB approval or current legal-compliance determination."
+  }
+}
