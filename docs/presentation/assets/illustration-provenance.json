@@ -1,0 +1,16 @@
+{
+  "illustrations": [
+    {
+      "file": "assets/caller-cover.png",
+      "method": "Built-in image_gen",
+      "purpose": "Cover concept illustration, not a real bank customer",
+      "prompt": "Use case: photorealistic-natural. Asset type: editorial cover illustration for a 16:9 hackathon presentation proposing a multilingual inbound banking voice service for AU Small Finance Bank in India. Create one warm, beautifully photographed conceptual scene, not an advertisement or a depiction of a real bank customer. A middle-aged Indian woman who runs a small neighborhood shop sits calmly near the shop doorway, speaking into a simple mobile phone held naturally against her ear. Mid shot from waist up, body and face mostly on the RIGHT half, expression focused and reassured, natural age and skin texture, plain plum-purple cotton kurta with a small muted burnt-orange scarf. Her other hand rests beside a closed ledger, no readable text anywhere. Background is a softly blurred Indian shop interior with warm ivory plaster, deep muted purple shelving, afternoon sun. Composition is portrait or square, designed to crop to a full-height right-side panel of a landscape slide. Keep her head, hand and phone comfortably within the center 70 percent of the image so they survive cropping. Sophisticated candid editorial photography, restrained warm natural light, quiet realism, soft grain, shallow depth of field, purple #6D276D and orange #EC691F accents, no neon. No typography, logos, watermarks, UI screens, floating symbols, coins, robots, holograms or artificial glossy 3D effects. No oversized smile or staged corporate handshake. Image should convey that banking help can meet a person in their own spoken language."
+    },
+    {
+      "file": "assets/handover-agent.png",
+      "method": "Built-in image_gen",
+      "purpose": "Human handover concept illustration, not a real AU employee",
+      "prompt": "Use case: photorealistic-natural. Asset type: editorial concept illustration for a presentation about accountable human handover in an Indian bank's multilingual voice service. Photograph a South Asian woman customer service specialist in her thirties wearing a comfortable dark plum blouse and an understated headset, sitting at a tidy desk in a calm, modern contact centre. Three-quarter view, looking attentively toward a monitor just outside the left edge, one hand holding a plain pen over blank paper. The focal subject sits in the RIGHT half of a horizontal composition, with generous softly blurred negative space to the left. Warm ivory walls, muted purple dividers and one small burnt-orange desk accent. Authentic human expression, natural skin texture, warm afternoon window light, documentary editorial aesthetic, restrained and elegant. This is a conceptual illustration, no real bank or employee. No logos, text, readable screens, watermark, neon, holograms, robots or staged corporate smile. Colors harmonize with AU purple #6D276D and orange #EC691F. Wide landscape crop with head and headset fully visible and comfortable space around the subject."
+    }
+  ]
+}
