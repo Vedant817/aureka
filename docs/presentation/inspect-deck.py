@@ -24,7 +24,7 @@ for n in range(1, len(spec['slides'])+1):
         im.thumbnail((384,216))
         x,y=((n-1)%cols)*cell_w+8,((n-1)//cols)*cell_h+25
         sheet.paste(im,(x,y))
-        draw.text((x,y-19),f'{n:02d} '+('Pitch' if n<=12 else 'Optional case/reference'),fill='#39123e')
+        draw.text((x,y-19),f'{n:02d} '+('Pitch' if n<=spec['linearSlides'] else 'Optional case/reference'),fill='#39123e')
 sheet.save(HERE/'build/overview.png')
 
 ns={'p':'http://schemas.openxmlformats.org/presentationml/2006/main','a':'http://schemas.openxmlformats.org/drawingml/2006/main','r':'http://schemas.openxmlformats.org/officeDocument/2006/relationships'}
@@ -35,6 +35,7 @@ with zipfile.ZipFile(HERE/'build'/f'{args.stem}.pptx') as z:
     hyperlinks=0
     native_text_shapes=0
     images=0
+    videos=0
     notes_ok=[]
     link_graph=[]
     for i,p in enumerate(slide_parts,1):
@@ -43,7 +44,10 @@ with zipfile.ZipFile(HERE/'build'/f'{args.stem}.pptx') as z:
         if tree.get('show')=='0': hidden.append(i)
         hyperlinks+=len(tree.findall('.//a:hlinkClick',ns))
         native_text_shapes+=len(tree.findall('.//p:sp/p:txBody',ns))
-        images+=len(tree.findall('.//p:pic',ns))
+        pics=tree.findall('.//p:pic',ns)
+        slide_videos=len([p for p in pics if p.find('.//a:videoFile',ns) is not None])
+        videos+=slide_videos
+        images+=len(pics)-slide_videos
         note=ET.fromstring(z.read(f'ppt/notesSlides/notesSlide{i}.xml'))
         notes_text='\n'.join(t.text or '' for t in note.findall('.//a:t',ns))
         notes_ok.append('Notes' in notes_text and 'Sources' in notes_text)
@@ -58,12 +62,13 @@ with zipfile.ZipFile(HERE/'build'/f'{args.stem}.pptx') as z:
     text='\n'.join(all_text)
     assert not re.search('[\u2013\u2014;]',text),'Disallowed punctuation'
     assert len(slide_parts)==len(spec['slides'])
-    assert hidden==list(range(13,len(spec['slides'])+1)),hidden
+    assert hidden==list(range(spec['linearSlides']+1,len(spec['slides'])+1)),hidden
     assert all(notes_ok)
     assert images==2,images
-    assert not any(n.startswith('ppt/media/') and n.lower().endswith(('.mp4','.avi','.wmv')) for n in z.namelist())
+    media=[n for n in z.namelist() if n.startswith('ppt/media/') and n.lower().endswith(('.mp4','.avi','.wmv'))]
+    assert len(media)==videos,(media,videos)
     for e in [f'G{i:02d}' for i in range(1,19)]: assert e in text,e
 
-report={'slide_count':len(slide_parts),'linear_pitch_slides':12,'optional_slides':hidden,'native_text_shapes':native_text_shapes,'native_hyperlink_actions':hyperlinks,'native_hyperlink_destinations_verified':True,'link_graph':link_graph,'illustration_images':images,'embedded_videos':0,'all_native_notes_present':all(notes_ok),'text_overflows':overflows,'wrapped_body_titles':title_wraps}
+report={'slide_count':len(slide_parts),'linear_pitch_slides':spec['linearSlides'],'optional_slides':hidden,'native_text_shapes':native_text_shapes,'native_hyperlink_actions':hyperlinks,'native_hyperlink_destinations_verified':True,'link_graph':link_graph,'illustration_images':images,'embedded_videos':videos,'all_native_notes_present':all(notes_ok),'text_overflows':overflows,'wrapped_body_titles':title_wraps}
 (HERE/'build/inspection.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
 print(json.dumps({k:v for k,v in report.items() if k!='link_graph'},indent=2))

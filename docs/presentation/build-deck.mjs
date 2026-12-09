@@ -80,7 +80,7 @@ function slide(title, { dark = false, subtitle = '', footer = '', notes = [], so
     notes: [
       'Open with the caller, not the stack. AUreka is a proposed voice service for Use Case 3.',
       'The photograph is a generated concept illustration. It does not show an AU customer or a live deployment.',
-      'Explore the idea starts the 12-slide pitch. Slide 6 opens the four journeys. Slide 12 opens the sources.',
+      'Explore the idea starts the 13-slide pitch. Slide 7 opens the four journeys. Slide 13 opens the sources.',
     ],
     sources: [S.brief, 'docs/final/AUreka-idea-doc.md, revision 7 Dec 2026'],
   };
@@ -97,7 +97,29 @@ function slide(title, { dark = false, subtitle = '', footer = '', notes = [], so
   tx(s, 700, 512, 230, 16, 'Concept illustration', 10, C.white, false, { align: 'right' });
 }
 
-// 02 The brief, through one caller.
+// 02 The concept animation, embedded as native PowerPoint media.
+{
+  const s = slide('See the idea in motion', {
+    dark: true,
+    subtitle: 'A narrated walkthrough of the proposal, captioned end to end',
+    footer: 'Concept animation. Simulated bank data and OTP delivery are labelled in the video.',
+    notes: [
+      'Play the animation here if the room has two minutes, or skip it and keep the pitch short.',
+      'It is a concept animation, not a live product demo. The bank data and OTP delivery are simulated.',
+      'It runs 2 minutes 19 seconds with narration and matching captions. The file is docs/final/AUreka-explainer.mp4.',
+    ],
+    sources: ['docs/final/AUreka-explainer.mp4', 'docs/presentation/video/README.md'],
+  });
+  box(s, 192, 136, 588, 330.75, C.orange);
+  s.items.push({
+    type: 'video', x: 186, y: 130, w: 588, h: 330.75,
+    file: path.join(DIR, '..', 'final', 'AUreka-explainer.mp4'),
+    poster: path.join(DIR, 'assets', 'explainer-poster.png'),
+  });
+  tx(s, 186, 468, 588, 16, '2 min 19 s  ·  12 scenes  ·  narration and captions', 11, C.lilac, false, { align: 'center' });
+}
+
+// 03 The brief, through one caller.
 {
   const s = slide('A caller needs help before a menu', {
     subtitle: 'The brief names rigid menus, repeated checks and transfers',
@@ -701,6 +723,16 @@ for (const s of slides) {
   }
 }
 
+// The animation sits at slide 2, so every later slide number and link moves by one.
+// This pass runs on the freshly built list each time, so it never shifts twice.
+slides.forEach((s, i) => {
+  s.number = i + 1;
+  for (const e of s.items) {
+    if (typeof e.target === 'number' && e.target >= 2) e.target += 1;
+    if (e.role === 'Slide number') e.text = String(s.number).padStart(2, '0');
+  }
+});
+
 const spec = {
   title: 'AUreka: UC3 idea proposal',
   width: 960,
@@ -708,7 +740,7 @@ const spec = {
   font: 'Arial',
   palette: C,
   slides,
-  linearSlides: 12,
+  linearSlides: 13,
 };
 fs.writeFileSync(path.join(DIR, 'deck.json'), JSON.stringify(spec, null, 2) + '\n');
 console.log(`Authored ${slides.length} native slides.`);

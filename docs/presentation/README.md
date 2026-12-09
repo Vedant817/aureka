@@ -1,10 +1,10 @@
 # AUreka idea presentation
 
-The PowerPoint in `../final/AUreka-submission-deck.pptx` is the primary deliverable. Its text, diagrams, icons and navigation are native PowerPoint objects. The only raster artwork is the two clearly labelled concept illustrations. The matching PDF includes all 20 slides.
+The PowerPoint in `../final/AUreka-submission-deck.pptx` is the primary deliverable. Its text, diagrams, icons and navigation are native PowerPoint objects. The only raster artwork is the two clearly labelled concept illustrations. The matching PDF includes all 21 slides.
 
-Start Slide Show mode for the 12-slide pitch. Slide 6 opens four optional journey slides, each with a return link. The closing slide opens the source page, which also links to historical evidence, audit design and all 18 proposed improvement areas. The eight supporting slides stay hidden during ordinary linear playback. PowerPoint's editing view still exposes them normally.
+Start Slide Show mode for the 13-slide pitch. Slide 2 embeds the narrated concept animation (`AUreka-explainer.mp4`, 2 min 19 s, captions matching the narration). Slide 7 opens four optional journey slides, each with a return link. The closing slide opens the source page, which also links to historical evidence, audit design and all 18 proposed improvement areas. The eight supporting slides stay hidden during ordinary linear playback. PowerPoint's editing view still exposes them normally.
 
-The standalone HTML file is an optional viewer of the rendered deck with matching navigation, an overview and presenter notes. It does not replace the editable PPTX. The revised deck contains no video. The previously created MP4 remains unchanged.
+The standalone HTML file is an optional viewer of the rendered deck with matching navigation, an overview and presenter notes. It does not replace the editable PPTX. The embedded animation in slide 2 plays in PowerPoint; the HTML viewer shows its poster frame. The earlier 24-second walkthrough MP4 remains unchanged.
 
 ## Design and evidence
 
