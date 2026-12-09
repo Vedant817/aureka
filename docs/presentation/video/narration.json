@@ -1,0 +1,18 @@
+{
+  "voice": "Microsoft David Desktop",
+  "rate": -2,
+  "beats": [
+    { "id": "n01", "scene": "title", "minSeconds": 5.0, "text": "Banking help shouldn't begin with a menu." },
+    { "id": "n02", "scene": "caller", "minSeconds": 7.0, "text": "A Hinglish caller says: someone made a payment with my card. She needs protection and a clear next step." },
+    { "id": "n03", "scene": "languages", "minSeconds": 5.5, "text": "AUreka is a multilingual voice service for English, Hindi and Hinglish." },
+    { "id": "n04", "scene": "boundary", "minSeconds": 9.0, "text": "The model proposes. It has no bank credentials. A deterministic gateway checks identity, ownership, purpose and confirmation." },
+    { "id": "n05", "scene": "confirm", "minSeconds": 5.0, "text": "The bank confirms the result. Success is spoken only after that." },
+    { "id": "n06", "scene": "keypad", "minSeconds": 10.0, "text": "For the approved code, the caller types on the keypad. Those digits go straight to the gateway, never through speech recognition, the model, transcripts or logs." },
+    { "id": "n07", "scene": "journeys", "minSeconds": 9.0, "text": "Four journeys carry the demo: a rate question, a fixed deposit read, a card misuse block, and a loan quote that needs a human owner." },
+    { "id": "n08", "scene": "correction", "minSeconds": 7.0, "text": "A correction before commitment replaces the pending request. English, Hindi and Hinglish are all first class." },
+    { "id": "n09", "scene": "ownership", "minSeconds": 8.5, "text": "A transfer is not a resolution. The case is reported, accepted by a team, and resolved, and the caller can hear where it stands." },
+    { "id": "n10", "scene": "evidence", "minSeconds": 8.0, "text": "The security evidence is reported as run: the second attack gate failed, with two executed cases, two unmet expectations and zero leaks." },
+    { "id": "n11", "scene": "latency", "minSeconds": 7.5, "text": "The latency goal is a target: two seconds at the ninety fifth percentile, from speech end to the first audio byte." },
+    { "id": "n12", "scene": "close", "minSeconds": 8.0, "text": "Validate the four journeys with AU teams. Keep the existing voice front end. Let the bank own the policy." }
+  ]
+}

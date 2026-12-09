@@ -1,0 +1,47 @@
+1
+00:00:00,800 --> 00:00:04,549
+Banking help shouldn't begin with a menu.
+
+2
+00:00:06,100 --> 00:00:15,743
+A Hinglish caller says: someone made a payment with my card. She needs protection and a clear next step.
+
+3
+00:00:17,300 --> 00:00:23,638
+AUreka is a multilingual voice service for English, Hindi and Hinglish.
+
+4
+00:00:25,200 --> 00:00:37,833
+The model proposes. It has no bank credentials. A deterministic gateway checks identity, ownership, purpose and confirmation.
+
+5
+00:00:39,400 --> 00:00:46,314
+The bank confirms the result. Success is spoken only after that.
+
+6
+00:00:47,900 --> 00:01:02,013
+For the approved code, the caller types on the keypad. Those digits go straight to the gateway, never through speech recognition, the model, transcripts or logs.
+
+7
+00:01:03,600 --> 00:01:15,453
+Four journeys carry the demo: a rate question, a fixed deposit read, a card misuse block, and a loan quote that needs a human owner.
+
+8
+00:01:17,000 --> 00:01:26,853
+A correction before commitment replaces the pending request. English, Hindi and Hinglish are all first class.
+
+9
+00:01:28,400 --> 00:01:40,853
+A transfer is not a resolution. The case is reported, accepted by a team, and resolved, and the caller can hear where it stands.
+
+10
+00:01:42,400 --> 00:01:54,818
+The security evidence is reported as run: the second attack gate failed, with two executed cases, two unmet expectations and zero leaks.
+
+11
+00:01:56,400 --> 00:02:06,008
+The latency goal is a target: two seconds at the ninety fifth percentile, from speech end to the first audio byte.
+
+12
+00:02:07,600 --> 00:02:17,613
+Validate the four journeys with AU teams. Keep the existing voice front end. Let the bank own the policy.
