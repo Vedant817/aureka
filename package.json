@@ -32,6 +32,7 @@
     "verify": "node scripts/run-checks.mjs verify",
     "demo": "node --no-warnings scripts/demo.mjs",
     "demo:replay": "node --no-warnings scripts/replay-locked-demo.mjs",
+    "soak": "node --no-warnings scripts/soak.mjs",
     "test:tooling": "node --no-warnings --test scripts/test/*.test.mjs",
     "usage:summary": "node --no-warnings scripts/usage-summary.mjs",
     "groq:confirm-free": "node --no-warnings scripts/confirm-groq-free.mjs",
