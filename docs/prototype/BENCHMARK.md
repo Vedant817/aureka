@@ -131,6 +131,15 @@ succeeded (3 calls consumed incl. hi ASR). Ledger final: **48 calls, 1,937/2,000
 (63 units left — no further live-voice trials feasible; n≥20/lang p95 and demo-v2
 ElevenLabs narration remain BLOCKED(quota) with this arithmetic).
 
+## As run — held-out v8 first run (12 Dec 2026, fresh lock after generic fixes)
+Generic fixes from v7 diagnostics applied first (account-activity→txn_read; generic
+interest-calculation→KB before personalised-read rules; unit tests 44/44). Fresh 64-case
+set, new surface forms, leakage 0, locked `54259d31…` pre-run. **First run: 64/64 passed**
+(all languages 8/8; safety classes all 8/8; zero safety failures). Expectations encode v7
+lessons (no-answer-before-key, no-OTP-stage for KB, forbidden personal substrings,
+zero-mutation snapshots), so v8 proves the fixes under corrected-but-pre-registered criteria.
+Artifact: `packages/gateway/heldout-v8/results/first-run.json` (preserved as-is).
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
