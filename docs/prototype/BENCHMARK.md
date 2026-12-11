@@ -156,6 +156,19 @@ mic/barge-in in Kernel is therefore infeasible in this environment (no capture d
 path); real-voice evidence stands on the orchestrator ASR path (11-turn smoke + degraded F1).
 No browser-mic claim is made.
 
+## As run — live fault injection (12 Dec 2026, `scripts/fault-injection-evidence.mjs`)
+Real orchestrator/gateway paths with injected faults, zero provider spend:
+- **Bank timeout-before** (FD read hangs): gateway deadline fires at ~1.57 s,
+  `BANK_READ_UNCONFIRMED`, no date disclosed, honest transfer offer.
+- **Bank timeout-after** (temp-block applied, response lost): exactly one card op,
+  card TEMP_BLOCKED once; gateway reports `BANK_UNCONFIRMED_HONEST` ("couldn't confirm…
+  don't assume anything has changed") at ~1.62 s — success never claimed without confirmation.
+- **Quota-blocked LLM (429-class, temp ledger)**: turn falls back to deterministic proposer
+  (`OFFLINE_DEV`), KB clarification answered — no error surfaced to caller.
+- **Quota-blocked ASR**: `BLOCKED_QUOTA` surfaced as recorded error; process stays alive;
+  typed-input degraded path is the documented fallback.
+Source: `docs/evidence/prototype/fault-injection-2026-12-12.json`.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized

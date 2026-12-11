@@ -1,0 +1,44 @@
+{
+  "at": "2026-12-11T21:33:28.436Z",
+  "results": {
+    "bankTimeoutBefore": {
+      "wallMs": 1567,
+      "outcomes": [
+        {
+          "kind": "unconfirmed",
+          "ruleId": "BANK_READ_UNCONFIRMED",
+          "bankConfirmed": false
+        }
+      ],
+      "dateLeaked": false,
+      "botSpeak": "Abhi bank se yeh nahi mil paaya, isliye main andaza nahi lagaunga. Main colleague se jod sakta hoon. Kya main transfer karun?"
+    },
+    "bankTimeoutAfter": {
+      "wallMs": 1622,
+      "cardOpCalls": 1,
+      "cardStatus": "TEMP_BLOCKED",
+      "outcomes": [
+        {
+          "kind": "unconfirmed",
+          "ruleId": "BANK_UNCONFIRMED_HONEST",
+          "bankConfirmed": false
+        }
+      ],
+      "botSpeak": "I couldn't confirm that with the bank, so please don't assume anything has changed. I can connect you to a colleague who will check right now. Shall I transfer you?"
+    },
+    "quotaBlockedLlm": {
+      "error": null,
+      "pendingStage": "clarification",
+      "llmMode": "OFFLINE_DEV",
+      "outcomes": [
+        {
+          "kind": "notice",
+          "ruleId": "KB_CLARIFY_TENURE"
+        }
+      ]
+    },
+    "quotaBlockedAsr": {
+      "error": "BLOCKED_QUOTA BLOCKED_QUOTA: elevenlabs; no automatic retry."
+    }
+  }
+}
