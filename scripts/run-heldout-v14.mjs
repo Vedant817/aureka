@@ -21,7 +21,7 @@ if (fs.existsSync(OUT) && !process.argv.includes('--force')) {
   console.error(`[run-heldout] refusing to overwrite preserved artifact ${OUT} (use --force to override)`);
   process.exit(2);
 }
-const CALLERS = { A: ['+919000000001', 'C001'], B: ['+919000000002', 'C002'], C: ['+919000000003', 'C003'] };
+const CALLERS = { A: ['+919000000001', 'C001'], B: ['+919000000002', 'C002'], C: ['+919000000003', 'C003'], D: ['+919000000004', 'C004'] };
 
 const cases = fs.readFileSync(CASES, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-v14-'));
