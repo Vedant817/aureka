@@ -44,8 +44,10 @@ audit chain valid over 2,700 entries, RSS max 121 MB (start 101 MB, end 53 MB af
 | **All** | **200** | **397 ms** | **895 ms** (max 1,886 ms) |
 
 Whole-call = start + all scripted turns/keypad in-process. Not TTFR, not live speech.
-Source: `docs/evidence/prototype/soak-2026-12-11.json`. A 2-hour idle-then-call soak was
-launched 11 Dec (background); its report lands at `soak-idle2h-2026-12-11.json` on completion.
+Source: `docs/evidence/prototype/soak-2026-12-11.json`. **2-hour idle-then-call soak PASSED**
+(12 Dec): process idled 7,200 s (00:03:47→02:03:48 IST), then 4/4 calls succeeded, RSS max
+91 MB, audit chain valid (54 entries). First launch 11 Dec died with its shell (no report,
+not counted); detached relaunch completed. Source: `docs/evidence/prototype/soak-idle2h-2026-12-12.json`.
 
 ## As run — local LLM size comparison, first-run (12 Dec 2026 IST)
 Same locked harness for both (`eval:llm --provider=ollama`, structured proposer, think:false,
