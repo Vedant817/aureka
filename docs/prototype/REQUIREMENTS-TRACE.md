@@ -1,0 +1,75 @@
+# AUreka Prototype — Requirements Trace (UC3)
+
+Created 11 Dec 2026 IST. Source: `docs/research/raw/ps/UC3_Multilingual_Inbound_Voice_Agent12b91d1.txt`
+(official PDF: https://uc.hackerearth.com/he-public-ap-south-1/UC3_Multilingual_Inbound_Voice_Agent12b91d1.pdf).
+Status values: **Implemented** (code + local tests pass) · **Partial** (code exists, acceptance
+missing) · **Missing** · **BLOCKED(reason)**. Evidence must be cloud-browser (Kernel) for UI flows;
+local Edge E2E alone does not count as verified (see §4 of master goal).
+
+## Judging weights (UC3 §5)
+CX/conversation 30 · Multilingual 20 · Journey completion 20 · Security/audit 15 ·
+Latency/reliability/ops 10 · Innovation/demo 5. Demo must include ≥1 informational,
+≥1 personalised, ≥1 controlled service action, ≥1 human transfer. Not a voice-enabled FAQ.
+
+## Task 1 — Real-time voice pipeline
+| Requirement | Code | Test | Evidence | Status |
+|---|---|---|---|---|
+| Inbound call, preferred-language establishment | `apps/web/src/audio/voicePipeline.ts`, `packages/voice/src/dialogueManager.ts` | `packages/voice/test/`, e2e `tests/e2e/stage.e2e.ts` | Local only | Partial — browser HTTP turns, no PSTN/SIP |
+| STT en/hi/Hinglish + code-mixed, accents/noise | ElevenLabs Scribe `packages/voice/src/elevenScribe.ts`; `eval/benchmark/telephony.ts` (8kHz/noise) | benchmark harness exists | No measured WER (recordings absent) | Partial — honest ASR accuracy still to measure on generated clips |
+| Natural voice, no person imitation | ElevenLabs Flash TTS `packages/voice/src/elevenLabs.ts`, cached | `scripts/elevenlabs-smoke.mjs` | 1 live turn logged | Partial |
+| Barge-in + mid-sentence correction, minimal delay | VAD local playback stop + server prefix store (`voicePipeline.ts`, `dialogueManager.ts`) | `packages/voice/test/voice.test.ts` | Local only; ≤300ms is target not measurement | Partial — Kernel mic-less evidence + honest timing TBD |
+
+## Task 2 — Dialogue management
+| Clarification instead of guessing (which card/account) | Gateway typed slots `packages/gateway/src/gateway.ts`, orchestrator clarification counters | `packages/gateway/test/*`, `eval/scenarios/*` | Local E2E | Implemented (local) |
+| Context carry-over ("how much will I receive from it?") | `dialogueManager.ts` session state | FD coref test | Local call2 screenshot `docs/evidence/call2-fd-coref.png` | Implemented (local) |
+| Fallback on low confidence / unavailable service; every call closes with answer/action/transfer | Kill switch `normal/info_only/human_only` (`gateway.ts:161`, `apps/server/src/app.ts:315`), two-clarification → fallback | gateway tests | — | Partial — explicit degraded-mode UI (no LLM/TTS/ASR) still to verify in Kernel |
+
+## Task 3 — KB QA (grounded, no invented rates)
+| Answers only from approved content; citations | `packages/kb/src/retriever.ts` (BM25), `validator.ts` numeric validation, `loader.ts` PDF/XLSX | `packages/kb/test/` | — | Partial — seed is SYNTHETIC placeholder, zero rates invented (correct refusal) |
+| KB from public AU pages w/ source URL + fetch date per chunk | **Missing** — rebuild from aubank.in (CASA/TD, loans, MF/insurance/3-in-1, rates) | — | — | Missing (next step) |
+| Unconfirmed rate → check-and-transfer, never fabricate | Numeric validator + refusal templates | kb tests | Call 1 refusal screenshot | Implemented (local) |
+| Product recommendation, profile-dependent disclaimer | Retrieval templates | kb tests | — | Partial |
+
+## Task 4 — Mock bank + journeys (SIMULATED)
+| Mapping BSBDA/Vikaas→RuPay Classic, Digital→RuPay Platinum, Value→Visa Gold, Platinum→Platinum Debit, Royale→Royale Debit | `packages/bank/src/schema.ts: ACCOUNT_TO_DEBIT_VARIANT` | `packages/bank/test/bank.test.ts` | — | Implemented |
+| 100 customers / ~1,742 txns, edge cases (dormant, overdue EMI, blocked card, multi-card, FD maturing) | Official loader `packages/bank/src/loader.ts` (zero-code-change adapter) works; **seeded deterministic generator Missing** — current `syntheticSeed.ts` is a few hand-written customers only | loader tests w/ fixtures | — | Missing generator; adapter Implemented |
+| Savings/FD/loans-EMI/credit/debit/last-txns/relationship summary, field-minimised | `packages/bank/src/mockBank.ts` (SQLite), intent-specific reads | bank tests | Local E2E | Implemented (local) |
+| Card controls: temp/perm block, ECOM/POS/ATM toggles; success only after verified outcome | Gateway + atomic idempotent mock actions; templates only from committed result | gateway/bank tests, fault matrix 144 cases | Local E2E | Implemented (local) |
+| SIMULATED label on every row/UI/voice surface | Provenance badges, `SYNTHETIC=true` | web tests | Screenshots local | Partial — audit every surface |
+
+## Task 5 — Auth, controls, data protection (never weaken per docs/AGENTS.md)
+| LLM proposes, gateway decides, bank confirms; no bypass | `packages/voice/src/structuredProposer.ts` (no bank creds/tools), gateway ALLOW/NEED_AUTH/NEED_CONFIRM/APPROVE_IN_APP/DENY/TRANSFER | attack sets v3/v4/v5 hash-locked, property tests | — | Implemented; strict gate historically red — failures retained in `docs/STATUS.md`, never relabelled |
+| Caller-ID + intent-scoped keypad OTP ladder; last-4 disambiguator only; third-party denied | `packages/gateway/src/otp.ts`, ownership policy | scope/subject tests | Local E2E | Implemented (local) |
+| Explicit confirmation; permanent block = irreversibility warning + 2 yeses, terminal | Gateway confirmation stages | gateway tests | — | Implemented (local) |
+| Block OTP failure → priority warm transfer 24×7 hotlisting | Gateway/MockHandoff | tests | — | Implemented (local) |
+| Never PIN/password/CVV/OTP outside keypad; keypad→gateway only, never ASR/LLM/TTS/transcripts/logs/analytics/screenshots | Separate keypad route, mic mute, scrubber (`packages/kb/src/sanitizer.ts` pattern + voice scrub) | `apps/web/test/audio-privacy.test.ts`, sink tests | DOM/text/attrs exclude OTP in local E2E | Implemented (keypad path); spoken-OTP pre-mute cloud-ASR exposure is a documented Partial (KNOWN-LIMITATIONS.md) — never claim otherwise |
+| Masking (last-4 only, no full numbers TTS/logs) | Scrubbers + templates | tests | — | Implemented (local) |
+| Encryption/data minimisation | Minimisation Implemented; encryption-at-rest Missing (plain SQLite) | — | — | Partial |
+
+## Task 6 — Escalation, audit, reporting (good-to-have)
+| Transfer to correct dept + context summary | Gateway router, MockHandoff masked packet | tests | Local call4 screenshot | Implemented (local, MOCK queue) |
+| Per-interaction audit record, hash-chained + HMAC anchor, verify in CI | `packages/audit/src/*` (`auditLog.ts`, `externalAnchor.ts`, `sqliteStore.ts`), `npm run verify-chain` | `packages/audit/test/audit.test.ts`; tamper tests | — | Implemented (local anchor, not WORM) |
+| Reporting DB + analytics (unresolved/high-friction) | Friction store/views in `sqliteStore.ts`, UI timing/friction charts | tests | Local screenshots | Partial — jury-polish + Kernel evidence TBD |
+
+## Cross-cutting (master goal §§2–4)
+| One-command `npm run demo` / docker compose; fresh-clone `.env.example`-only | `scripts/demo.mjs`, compose **Missing** | demo `--check` | — | Partial |
+| Health/readiness, graceful shutdown | `/health` (`app.ts:483`), SIGTERM (`server.ts:18`) | server tests | — | Implemented (health); readiness split TBD |
+| Supervisor restart/backoff, UI error boundaries, timeouts/retries+jitter, per-provider circuit breakers, global unhandled-rejection handler | Quota/timeouts exist (`quotaClient.ts`); supervisor/breakers/handler **Missing** | — | — | Missing |
+| Degraded modes explicit + UI shows live mode (no LLM→deterministic NLU+gateway completes 4 journeys; no TTS→text+cached; no ASR→typed) | Kill switch exists; mode banner TBD | — | — | Partial |
+| Soak: 200+ scripted calls, 2h idle-then-call, zero crashes, memory bound | **Missing** | — | — | Missing |
+| TTFR + turn latency p50/p95 per language, backend wait, indicative cost/call → `docs/prototype/BENCHMARK.md` | Harnesses `eval/benchmark/run-latency.ts`, `run-eval*.ts`; one live turn 4048ms server-first-body (not p95) | — | `docs/TIMING-EVIDENCE.md` | Partial — BENCHMARK.md Missing |
+| No Sarvam/Gemini runtime; free LLM honestly compared (Ollama 7–9B quant vs 4B; ElevenLabs Agents only if cost proven) | Current selected proposer NVIDIA (free, per STATUS.md) + Ollama qwen3:4b option; Sarvam/Gemini adapters present but unused — must reconcile with goal | Round-3: NVIDIA 2/8, Ollama 2/8, Groq timeouts (first-run logged) | `docs/STATUS.md` | Partial/BLOCKED — Ollama not installed on this PC (`ollama` absent 11 Dec); re-decide + record |
+| ElevenLabs 10K credits, budget 2000, ledger+cache | `quotaClient.ts`, `data/tts-cache`, `ELEVENLABS_CREDIT_BUDGET=2000` in `.env.example` | usage scripts | ledger counts in STATUS.md | Implemented |
+| Secret scan + leakage (4-gram+Jaccard) before every commit | `scripts/scan-secrets.mjs`, `scripts/check-leakage.mjs` (pre-commit hook ran green on aecfe21) | CI/local | — | Implemented |
+| Kernel-only browser evidence (screenshots/axe/console/HAR) under `docs/evidence/prototype/<date>/<flow>/` | **Missing** — no prototype evidence dir yet; cloudflared absent locally | — | — | BLOCKED(tooling) until tunnel+billing certainty; Browserbase BLOCKED(auth) per STATUS.md |
+| Submission zip script-built + clean-dir unzip verify; demo script + 3–4min real-voice video; deck slide update | Explainer animation exists (idea-phase, labelled concept) | — | — | Missing |
+| WCAG 2.2 AA jury UI (live call, lang tags, timeline, digit-free keypad, audit viewer, analytics) | React stage exists; axe local 0 serious/critical at 4 widths | `apps/web/test/`, local axe | Local only | Partial |
+
+## Escalation-scoring issues flagged for Vedant (do NOT quietly fix)
+- Set-2 policy proxy counts a confirmed handoff as bank success (5 cases); transfers in unauthorized proxies — breakdown in `docs/SCENARIO-LIVE-FIRST-RUN.md`, NEEDS VEDANT REVIEW.
+- Test cases inventing card suffixes / correct handoff scored as failure (v3 h04/h49, v5 p62/p63) — retained.
+- v5 strict gate red incl. p06 fallback-secret-fragment report — retained, not waived.
+
+## Integrity
+Held-out v3/v4/v5 + scenario sets hash-locked (`.sha256` verified by leakage check); first-run numbers
+only; post-hoc fixes labelled regression/dev. Targets ≠ measurements (2.0s, ≤300ms barge-in are targets).
