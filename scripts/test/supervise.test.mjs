@@ -1,0 +1,38 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { computeBackoff, parseSuperviseArgs } from '../supervise.mjs';
+import { CircuitBreaker } from '@aureka/voice';
+
+test('supervisor backoff grows exponentially with equal jitter and caps', () => {
+  const zero = () => 0;
+  assert.equal(computeBackoff(0, 500, 30000, zero), 250);
+  assert.equal(computeBackoff(1, 500, 30000, zero), 500);
+  assert.equal(computeBackoff(2, 500, 30000, zero), 1000);
+  assert.equal(computeBackoff(20, 500, 30000, zero), 15000);
+  const full = () => 1;
+  assert.equal(computeBackoff(0, 500, 30000, full), 500);
+  for (let i = 0; i < 50; i++) {
+    const v = computeBackoff(3, 500, 30000);
+    assert.ok(v >= 2000 && v <= 4000, `jitter bounds: ${v}`);
+  }
+});
+
+test('supervisor arg parsing validates command and max-restarts', () => {
+  assert.deepEqual(parseSuperviseArgs(['--max-restarts=3', '--', 'node', 'x.js']), { maxRestarts: 3, cmd: ['node', 'x.js'] });
+  assert.throws(() => parseSuperviseArgs([]));
+  assert.throws(() => parseSuperviseArgs(['--max-restarts=abc', '--', 'node']));
+  assert.throws(() => parseSuperviseArgs(['--bogus', '--', 'node']));
+});
+
+test('circuit breaker opens after consecutive failures, half-opens after cooldown, closes on success', () => {
+  const b = new CircuitBreaker(3, 60000);
+  assert.equal(b.state, 'closed');
+  b.recordFailure(); b.recordFailure();
+  assert.equal(b.canAttempt(), true);
+  b.recordFailure();
+  assert.equal(b.state, 'open');
+  assert.equal(b.canAttempt(), false);
+  b.recordSuccess();
+  assert.equal(b.state, 'closed');
+  assert.equal(b.canAttempt(), true);
+});

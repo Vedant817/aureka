@@ -38,9 +38,15 @@ if (process.argv.includes('--check')) process.exit(0);
 if (!process.env.npm_execpath) throw new Error('Use npm run demo.');
 const built = spawnSync(process.execPath, [process.env.npm_execpath, 'run', 'build'], { cwd: root, stdio: 'inherit' });
 if (built.status !== 0) process.exit(built.status ?? 1);
-const child = spawn(process.execPath, ['--no-warnings', 'apps/server/src/server.ts', ...(strict ? [] : ['--dev'])], {
-  cwd: root, stdio: 'inherit', env: { ...process.env, SPEECH_PROVIDER: speech, LLM_PROVIDER: llm, AUREKA_DEV_MODE: strict ? 'false' : 'true' },
-});
+const serverArgs = ['--no-warnings', 'apps/server/src/server.ts', ...(strict ? [] : ['--dev'])];
+const supervised = process.argv.includes('--supervise');
+const child = supervised
+  ? spawn(process.execPath, ['--no-warnings', 'scripts/supervise.mjs', '--', process.execPath, ...serverArgs], {
+      cwd: root, stdio: 'inherit', env: { ...process.env, SPEECH_PROVIDER: speech, LLM_PROVIDER: llm, AUREKA_DEV_MODE: strict ? 'false' : 'true' },
+    })
+  : spawn(process.execPath, serverArgs, {
+      cwd: root, stdio: 'inherit', env: { ...process.env, SPEECH_PROVIDER: speech, LLM_PROVIDER: llm, AUREKA_DEV_MODE: strict ? 'false' : 'true' },
+    });
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill(signal));
 child.on('error', () => { console.error('Demo server failed to launch.'); process.exitCode = 1; });
 child.on('exit', (code, signal) => { process.exitCode = code ?? (signal === 'SIGINT' || signal === 'SIGTERM' ? 0 : 1); });

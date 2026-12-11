@@ -11,6 +11,42 @@ export class UsageBlockedError extends Error {
   constructor(code: string, service: string) { super(`${code}: ${service}; no automatic retry.`); this.name = 'UsageBlockedError'; this.code = code; }
 }
 
+/**
+ * Per-provider circuit breaker: opens after `threshold` consecutive transport/5xx
+ * failures, half-opens after `cooldownMs`, closes on success. When open, calls fail
+ * fast with PROVIDER_TRANSPORT_FAILED so callers take their deterministic fallback
+ * instead of hammering a down provider. Quota (429/402) is handled by the ledger.
+ */
+export class CircuitBreaker {
+  private failures = 0;
+  private openedAt = 0;
+  readonly threshold: number;
+  readonly cooldownMs: number;
+  constructor(threshold = 3, cooldownMs = 60000) { this.threshold = threshold; this.cooldownMs = cooldownMs; }
+  get state(): 'closed' | 'open' | 'half-open' {
+    if (this.failures < this.threshold) return 'closed';
+    return Date.now() - this.openedAt >= this.cooldownMs ? 'half-open' : 'open';
+  }
+  canAttempt(): boolean { return this.state !== 'open'; }
+  recordSuccess(): void { this.failures = 0; this.openedAt = 0; }
+  recordFailure(): void {
+    this.failures += 1;
+    if (this.failures >= this.threshold && this.openedAt === 0) this.openedAt = Date.now();
+    else if (this.state === 'half-open') this.openedAt = Date.now();
+  }
+  reset(): void { this.failures = 0; this.openedAt = 0; }
+}
+
+const breakers = new Map<string, CircuitBreaker>();
+export function breakerFor(service: string): CircuitBreaker {
+  let b = breakers.get(service);
+  if (!b) { b = new CircuitBreaker(); breakers.set(service, b); }
+  return b;
+}
+export function breakerSummary(): Record<string, string> {
+  return Object.fromEntries([...breakers.entries()].map(([k, b]) => [k, b.state]));
+}
+
 export function fixtureTransport(url: string): boolean {
   const u = new URL(url);
   return Boolean(process.env.NODE_TEST_CONTEXT) && u.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname);
@@ -124,12 +160,15 @@ export async function quotaFetch(service: string, url: string, init: RequestInit
   const verified = (process.env.AUREKA_VERIFIED_FREE_SERVICES ?? '').split(',').map((s) => s.trim());
   if (!verified.includes(service)) throw new UsageBlockedError('BLOCKED_BILLING', service);
   const estimate = units ?? (service === 'gemini' && typeof init.body === 'string' ? Buffer.byteLength(init.body) + 1024 : service === 'sarvam' && characters > 0 ? characters * 0.006 : 1);
+  const breaker = breakerFor(service);
+  if (!breaker.canAttempt()) throw new UsageBlockedError('PROVIDER_TRANSPORT_FAILED', service);
   const ledger = new UsageLedger();
   let reserved = false;
   try {
     ledger.reserve(service, estimate, limits.cap, limits.calls, characters, limits.interval, service === 'groq' ? 8000 : 0); reserved = true;
     const deadline = AbortSignal.timeout(service === 'nvidia' ? 60000 : 20000);
     const response = await fetch(url, { ...init, redirect: 'error', signal: init.signal ? AbortSignal.any([init.signal, deadline]) : deadline });
+    if (response.status >= 500) breaker.recordFailure(); else breaker.recordSuccess();
     const quota = response.status === 429 || response.status === 402;
     if (quota) {
       ledger.finish(service, true, Number(response.headers.get('retry-after') ?? 60)); reserved = false;
@@ -147,6 +186,7 @@ export async function quotaFetch(service: string, url: string, init: RequestInit
     return new Response([204, 205, 304].includes(response.status) ? null : body, { status: response.status, statusText: response.statusText, headers });
   } catch (err) {
     if (err instanceof UsageBlockedError) throw err;
+    breaker.recordFailure();
     throw new UsageBlockedError('PROVIDER_TRANSPORT_FAILED', service);
   } finally {
     if (reserved) ledger.finish(service);

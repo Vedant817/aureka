@@ -39,6 +39,21 @@ afterEach(async () => {
 });
 
 describe('@aureka/server API & WebSocket integration', () => {
+  it('GET /ready reports bank/kb/audit checks (200 when stores answer)', async () => {
+    const ctx = await makeServer();
+    const address = await ctx.app.listen({ port: 0, host: '127.0.0.1' });
+    const res = await fetch(address + '/ready');
+    assert.equal(res.status, 200);
+    const body = await res.json() as { ready: boolean; checks: Record<string, boolean> };
+    assert.equal(body.ready, true);
+    assert.equal(body.checks.bank, true);
+    assert.equal(body.checks.kb, true);
+    assert.equal(body.checks.auditChain, true);
+    const healthStatus = (await fetch(address + '/health')).status;
+    assert.equal(healthStatus, 200);
+  });
+
+
   it('WebSocket language and interruption snapshots omit delivered SMS from retained turn history (FIXTURE)', async () => {
     const ctx = await makeServer();
     const address = await ctx.app.listen({ port: 0, host: '127.0.0.1' });

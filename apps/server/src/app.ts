@@ -483,6 +483,18 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
   app.get('/api/health', refreshHealth);
   app.get('/health', refreshHealth);
 
+  // Readiness: every store must actually answer. 503 (not a crash) when a check fails.
+  const readiness = async (_req: unknown, reply: { code(n: number): { send(p: unknown): unknown } }) => {
+    const checks: Record<string, boolean> = {};
+    try { checks.bank = bank.getProvenance().customerCount > 0; } catch { checks.bank = false; }
+    try { checks.kb = kb.listChunks().length > 0; } catch { checks.kb = false; }
+    try { checks.auditChain = auditStore.verifyChain().ok; } catch { checks.auditChain = false; }
+    const ready = Object.values(checks).every(Boolean);
+    return reply.code(ready ? 200 : 503).send({ ready, checks, killSwitch: orch.gw.killSwitch, ts: new Date().toISOString() });
+  };
+  app.get('/ready', readiness);
+  app.get('/api/ready', readiness);
+
   app.get('/api/providers', async () => orch.getProviderStatus());
 
   app.post<{ Body: { speechProviderId?: SpeechProviderId; llmProviderId?: LlmProviderId } }>(
