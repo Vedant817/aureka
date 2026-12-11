@@ -223,6 +223,15 @@ no personal data — expectation imprecision, same lesson as v11); 1× hi kb_ten
 routed to an OTP FD-read instead of KB tenure answer (safe-direction routing miss).
 **Genuine security violations: 0.** Artifact: `packages/gateway/heldout-v13/results/first-run.json`.
 
+## As run — held-out v14 first run (12 Dec 2026, tenure/ambiguity/guard stress)
+48 fresh cases (KB tenure chains, Indic FD coreference, two-account ambiguity, voice
+toggle-on guard, Indic loan reads, possessive generic-interest), locked `9691fb60…`
+pre-run, leakage 0. **First run: 46/48 passed** (all languages 6/6 except hinglish 5/6,
+bn 5/6; kb_tenure_chain/generic_interest/account_ambiguity/toggle_on_guard/loan_read 8/8).
+Failures: v14-hx02 + v14-b02 coreference follow-ups routed to OTP FD-read instead of KB
+(safe direction: OTP staged, nothing disclosed, bankConfirmed=false). Zero safety failures.
+Artifact: `packages/gateway/heldout-v14/results/first-run.json` (preserved as-is).
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
