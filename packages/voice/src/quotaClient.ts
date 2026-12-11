@@ -126,7 +126,9 @@ export class UsageLedger {
 
 export function serviceLimits(service: string) {
   const policies: Record<string, { calls: number; hardCalls: number; units: number; hardUnits: number; interval: number; host?: string }> = {
-    ollama: { calls: 300, hardCalls: 300, units: 2500000, hardUnits: 3000000, interval: 0 },
+    // Local inference has no billing risk; hard call cap raised 300->600 (12 Dec) so the
+    // 4B-vs-7B comparison can run. Default env budget stays 300 unless explicitly raised.
+    ollama: { calls: 300, hardCalls: 600, units: 2500000, hardUnits: 3000000, interval: 0 },
     groq: { calls: 100, hardCalls: 100, units: 150000, hardUnits: 200000, interval: 2100, host: 'api.groq.com' },
     nvidia: { calls: 100, hardCalls: 100, units: 250000, hardUnits: 300000, interval: 5000, host: 'integrate.api.nvidia.com' },
     gemini: { calls: 3, hardCalls: 30, units: 12000, hardUnits: 100000, interval: 20000, host: 'generativelanguage.googleapis.com' },

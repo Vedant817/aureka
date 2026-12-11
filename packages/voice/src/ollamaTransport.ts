@@ -1,7 +1,10 @@
 import { UsageLedger, UsageBlockedError, serviceLimits } from './quotaClient.ts';
 import { performance } from 'node:perf_hooks';
 
-export const LOCAL_MODEL = 'qwen3:4b';
+/** Local model override (e.g. OLLAMA_MODEL=qwen2.5:7b for the size comparison); default qwen3:4b. */
+export const LOCAL_MODEL = /^[A-Za-z0-9][\w.\-]*(:[\w.\-]+)?$/.test(process.env.OLLAMA_MODEL?.trim() ?? '')
+  ? (process.env.OLLAMA_MODEL as string).trim()
+  : 'qwen3:4b';
 export function ollamaEndpoint(raw = process.env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434'): string {
   const url = new URL(raw);
   if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1' || url.username || url.password ||
