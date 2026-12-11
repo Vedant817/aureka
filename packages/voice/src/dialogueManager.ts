@@ -25,6 +25,7 @@ import {
   ProviderMissingKeyError,
   type LlmProviderId,
   type LlmProposer,
+  type ProposerContext,
   type ProposerResult,
   type ProviderModeLabel,
   type SpeechProviderId,
@@ -33,10 +34,11 @@ import {
   type TtsProvider,
   type TtsResult,
 } from './interfaces.ts';
-import { createLlmProposer, detectLanguageHeuristic } from './llmProposers.ts';
+import { createLlmProposer, detectLanguageHeuristic, OfflineDeterministicProposer } from './llmProposers.ts';
 import { createSpeechProviders } from './speechProviders.ts';
 import { ElevenLabsTtsProvider } from './elevenLabs.ts';
 import { BankStageTimer } from './bankTiming.ts';
+import { UsageBlockedError } from './quotaClient.ts';
 
 export interface ProviderStatusSnapshot {
   tts?: { id: string; modeLabel: ProviderModeLabel; available: boolean; missingKey?: string };
@@ -548,7 +550,7 @@ export class CallOrchestrator {
       }
 
       const cu = s.customerId ? this.bank.getCustomerById(s.customerId) : undefined;
-      llmProposal = await this.llm.propose({
+      const proposeInput: ProposerContext = {
         sessionId: s.id,
         callerCustomerRef: s.customerId,
         scrubbedText: utt.llmText,
@@ -561,7 +563,16 @@ export class CallOrchestrator {
         hasPendingConfirmation: !!s.pending && s.pending.stage !== 'otp',
         hasPendingOtp: !!s.pending && s.pending.stage === 'otp',
         pendingClarification: st.pendingClarification,
-      });
+      };
+      try {
+        llmProposal = await this.llm.propose(proposeInput);
+      } catch (err) {
+        // Degraded guarantee: provider transport/quota failure falls back to the
+        // deterministic proposer for this turn instead of failing the call.
+        // Missing-key configuration errors still fail loudly (handled above).
+        if (!(err instanceof UsageBlockedError)) throw err;
+        llmProposal = await new OfflineDeterministicProposer().propose(proposeInput);
+      }
       nluMs = llmProposal.totalMs;
 
       if (llmProposal.detectedLang !== st.lang) {

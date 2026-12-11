@@ -167,6 +167,22 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.equal(handoff?.loan_emis_left, 18);
   });
 
+  it('Degraded fallback: unreachable local LLM falls back to deterministic NLU instead of failing the turn', async () => {
+    const prevBase = process.env.OLLAMA_BASE_URL;
+    process.env.OLLAMA_BASE_URL = 'http://127.0.0.1:9';
+    try {
+      const { orch } = setupHarness();
+      orch.setProviders({ llmProviderId: 'ollama' });
+      const { snapshot } = await orch.startCall({ callerLine: '+919000000001' });
+      const t1 = await orch.handleTextTurn(snapshot.sessionId, 'Varisht nagrik ke liye fixed deposit par byaj rate kya hai?');
+      assert.equal(t1.pendingStage, 'clarification');
+      assert.equal(t1.llmProposal?.modeLabel, 'OFFLINE_DEV');
+    } finally {
+      if (prevBase === undefined) delete process.env.OLLAMA_BASE_URL;
+      else process.env.OLLAMA_BASE_URL = prevBase;
+    }
+  });
+
   it('Handles mid-sentence self-correction, Rule 4 spoken OTP interception, and Split-Screen prompt injection refusal', async () => {
     assert.equal(resolveSelfCorrection('Debit card band kar do... ruko, sirf uska POS off karo'), 'sirf uska POS off karo');
 
