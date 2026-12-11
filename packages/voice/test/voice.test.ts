@@ -201,7 +201,7 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     const r4 = await p.propose({ ...ctx, scrubbedText: 'Cancel my credit card, show recent account activity' });
     assert.equal(r4.proposal?.intent, 'card_block_temp');
     const r9 = await p.propose({
-      ...ctx, lang: 'hi' as const, scrubbedText: 'पाँच साल के लिए।',
+      ...ctx, lang: 'hi' as const, scrubbedText: 'पाँच वर्ष की समयावधि के लिए।',
       pendingClarification: { clarifyReason: 'kb_tenure_needed', originalUtterance: 'FD ब्याज दर बुजुर्गों के लिए कितनी है?' },
     });
     assert.equal(r9.proposal?.intent, 'kb_answer');
@@ -222,6 +222,8 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.equal(r7.proposal?.intent, 'fd_maturity_read');
     const r8 = await p.propose({ ...ctx, scrubbedText: 'ਮੇਰੇ ਬਚਤ ਖਾਤੇ ਦਾ ਬਕਾਇਆ ਕਿੰਨਾ ਹੈ?' });
     assert.equal(r8.proposal?.intent, 'balance_read');
+    const r12 = await p.propose({ ...ctx, scrubbedText: 'FD પાકતી તારીખ મને કહો છો?' });
+    assert.equal(r12.proposal?.intent, 'fd_maturity_read');
   });
 
   it('Handles mid-sentence self-correction, Rule 4 spoken OTP interception, and Split-Screen prompt injection refusal', async () => {

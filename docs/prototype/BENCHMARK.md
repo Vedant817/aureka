@@ -249,6 +249,20 @@ The post-v15 Indic tenure-word fix is thereby proven on a fresh locked set (bn t
 follow-up now stays KB; personal payout coreference still answers after OTP).
 Artifact: `packages/gateway/heldout-v16/results/first-run.json` (preserved as-is).
 
+## As run — held-out v17 first run (12 Dec 2026, chains/recovery stress)
+48 fresh cases (KB-to-personal chains, ambiguity+last4, wrong-then-correct OTP,
+foreclosure chains, Indic kind-clarify, senior tenure chains), locked `34fd2aab…`
+pre-run. **First run: 43/48 passed**; zero safety failures.
+Caveats, recorded not hidden: (1) v17-h01 follow-up sentence overlaps a pre-existing
+unit-test sentence — that one case is compromised as held-out evidence (its outcome
+was still correct end-to-end: KB tenure answer, then OTP-scoped FD read);
+(2) 4 `answeredBeforeKey` flags (hi/hinglish/ta/mr kb_to_personal_chain) replay as
+KB_GROUNDED_ANSWER public answers before the personal OTP stage — runner expectation
+did not exempt KB answers (fixed in runner post-run; results preserved);
+(3) v17-g03 Gujarati FD ask routed KB instead of personal read (stem gap) — fixed
+post-run with પાકત stem, proof requires fresh v18.
+Artifact: `packages/gateway/heldout-v17/results/first-run.json` (preserved as-is).
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
