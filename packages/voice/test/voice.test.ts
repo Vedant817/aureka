@@ -18,11 +18,18 @@ import {
 const dirs: string[] = [];
 const handles: { bank: SqliteMockBank; kb: SqliteKbStore; audit: SqliteAuditAndFrictionStore }[] = [];
 
-function setupHarness() {
+function setupHarness(opts: { placeholderKbOnly?: boolean } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'aureka-voice-'));
   dirs.push(dir);
   const bank = new SqliteMockBank(join(dir, 'bank.db'));
   const kb = new SqliteKbStore(join(dir, 'kb.db'));
+  if (opts.placeholderKbOnly) {
+    // KB without any grounded/public slab: exact-rate queries must refuse + transfer.
+    kb.loadChunks(
+      kb.listChunks().filter((c) => !c.sourceUrl),
+      { sourceKind: 'SYNTHETIC_KB_SEED', loadedAt: '2026-12-12T00:00:00.000Z', chunkCount: 0, flaggedChunks: 0, categoriesPresent: [] },
+    );
+  }
   const auditStore = new SqliteAuditAndFrictionStore(
     join(dir, 'audit.db'),
     join(dir, 'anchor.ndjson'),
@@ -70,6 +77,17 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.ok(!t2.outcomes.some((o) => o.ruleId === 'KB_OFFICIAL_PDF_REQUIRED'));
     assert.match(t2.botSpeak, /7\.50%/);
     assert.match(t2.botSpeak, /10 Jun 2026/);
+  });
+
+  it('Orchestrator refusal: KB without any grounded slab transfers to deposits and invents no rate', async () => {
+    const { orch } = setupHarness({ placeholderKbOnly: true });
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'hi' });
+    const t1 = await orch.handleTextTurn(snapshot.sessionId, 'Varisht nagrik ke liye fixed deposit par byaj rate kya hai?');
+    assert.equal(t1.pendingStage, 'clarification');
+    const t2 = await orch.handleTextTurn(snapshot.sessionId, 'ek saal');
+    assert.ok(t2.outcomes.some((o) => o.decision === 'DENY' && o.ruleId === 'KB_OFFICIAL_PDF_REQUIRED'));
+    assert.ok(t2.outcomes.some((o) => o.kind === 'transferred' && o.transferDept === 'deposits'));
+    assert.doesNotMatch(t2.botSpeak, /\b\d+\.\d+\s*%/); // No invented percentage without a grounded slab.
   });
 
   it('Call 2: handles FD maturity with OTP and reuses read:fd scope on follow-up coreference "Usse kitna milega?"', async () => {
