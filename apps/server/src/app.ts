@@ -768,6 +768,8 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
           digits?: string;
           lang?: Lang;
           stopLatencyMs?: number;
+          heardRatio?: number;
+          heardSource?: string;
           vadMs?: number;
           synthesizeTts?: boolean;
         };
