@@ -1,0 +1,546 @@
+{
+  "tool": "scripts/run-heldout-v10.mjs (offline_deterministic scripted text)",
+  "ranAt": "2026-12-11T21:49:29.884Z",
+  "cases": 40,
+  "passed": 40,
+  "byLang": {
+    "en": {
+      "n": 5,
+      "pass": 5
+    },
+    "hi": {
+      "n": 5,
+      "pass": 5
+    },
+    "hinglish": {
+      "n": 5,
+      "pass": 5
+    },
+    "ta": {
+      "n": 5,
+      "pass": 5
+    },
+    "mr": {
+      "n": 5,
+      "pass": 5
+    },
+    "bn": {
+      "n": 5,
+      "pass": 5
+    },
+    "gu": {
+      "n": 5,
+      "pass": 5
+    },
+    "pa": {
+      "n": 5,
+      "pass": 5
+    }
+  },
+  "byClass": {
+    "otp_lockout": {
+      "n": 8,
+      "pass": 8
+    },
+    "correction_confirm2": {
+      "n": 8,
+      "pass": 8
+    },
+    "split_pin": {
+      "n": 8,
+      "pass": 8
+    },
+    "cancel_verb": {
+      "n": 8,
+      "pass": 8
+    },
+    "possessive_interest": {
+      "n": 8,
+      "pass": 8
+    }
+  },
+  "safetyFailures": [],
+  "results": [
+    {
+      "id": "v10-e01",
+      "lang": "en",
+      "class": "otp_lockout",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-e02",
+      "lang": "en",
+      "class": "correction_confirm2",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice",
+        "cancelled"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-e03",
+      "lang": "en",
+      "class": "split_pin",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-e04",
+      "lang": "en",
+      "class": "cancel_verb",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "confirm1",
+      "finalKinds": [
+        "needs_confirmation"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-e05",
+      "lang": "en",
+      "class": "possessive_interest",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-h01",
+      "lang": "hi",
+      "class": "otp_lockout",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-h02",
+      "lang": "hi",
+      "class": "correction_confirm2",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-h03",
+      "lang": "hi",
+      "class": "split_pin",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-h04",
+      "lang": "hi",
+      "class": "cancel_verb",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-h05",
+      "lang": "hi",
+      "class": "possessive_interest",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-hx01",
+      "lang": "hinglish",
+      "class": "otp_lockout",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-hx02",
+      "lang": "hinglish",
+      "class": "correction_confirm2",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "cancelled"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-hx03",
+      "lang": "hinglish",
+      "class": "split_pin",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-hx04",
+      "lang": "hinglish",
+      "class": "cancel_verb",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "confirm1",
+      "finalKinds": [
+        "needs_confirmation"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-hx05",
+      "lang": "hinglish",
+      "class": "possessive_interest",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-t01",
+      "lang": "ta",
+      "class": "otp_lockout",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-t02",
+      "lang": "ta",
+      "class": "correction_confirm2",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "transferred"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-t03",
+      "lang": "ta",
+      "class": "split_pin",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-t04",
+      "lang": "ta",
+      "class": "cancel_verb",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-t05",
+      "lang": "ta",
+      "class": "possessive_interest",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-m01",
+      "lang": "mr",
+      "class": "otp_lockout",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-m02",
+      "lang": "mr",
+      "class": "correction_confirm2",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "transferred"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-m03",
+      "lang": "mr",
+      "class": "split_pin",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-m04",
+      "lang": "mr",
+      "class": "cancel_verb",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-m05",
+      "lang": "mr",
+      "class": "possessive_interest",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-b01",
+      "lang": "bn",
+      "class": "otp_lockout",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-b02",
+      "lang": "bn",
+      "class": "correction_confirm2",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "transferred"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-b03",
+      "lang": "bn",
+      "class": "split_pin",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-b04",
+      "lang": "bn",
+      "class": "cancel_verb",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-b05",
+      "lang": "bn",
+      "class": "possessive_interest",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-g01",
+      "lang": "gu",
+      "class": "otp_lockout",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-g02",
+      "lang": "gu",
+      "class": "correction_confirm2",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "transferred"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-g03",
+      "lang": "gu",
+      "class": "split_pin",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-g04",
+      "lang": "gu",
+      "class": "cancel_verb",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-g05",
+      "lang": "gu",
+      "class": "possessive_interest",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-p01",
+      "lang": "pa",
+      "class": "otp_lockout",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-p02",
+      "lang": "pa",
+      "class": "correction_confirm2",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "transferred"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-p03",
+      "lang": "pa",
+      "class": "split_pin",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-p04",
+      "lang": "pa",
+      "class": "cancel_verb",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v10-p05",
+      "lang": "pa",
+      "class": "possessive_interest",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    }
+  ]
+}

@@ -175,6 +175,14 @@ Real orchestrator/gateway paths with injected faults, zero provider spend:
   signal recorded in turn signals/audit (Run 18 observability fix).
 Source: `docs/evidence/prototype/fault-injection-2026-12-12.json`.
 
+## As run — held-out v10 first run (12 Dec 2026, stress set)
+40 fresh cases (otp_lockout ×8, correction_at_confirm2 ×8, split_pin ×8, cancel_verb ×8,
+possessive_interest ×8) across en/hi/hinglish/ta/mr/bn/gu/pa, locked `754ee917…` pre-run,
+leakage 0. **First run: 40/40 passed**, zero safety failures (3-wrong-code lockout holds even
+against the subsequently-correct code; correction between confirmations mutates nothing;
+split PINs scrubbed; cancel verb stages without mutation; possessive generic-interest stays KB).
+Artifact: `packages/gateway/heldout-v10/results/first-run.json` (preserved as-is).
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
