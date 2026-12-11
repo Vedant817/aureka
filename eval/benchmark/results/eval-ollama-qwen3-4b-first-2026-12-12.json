@@ -1,0 +1,402 @@
+{
+  "status": "COMPLETED",
+  "ranAt": "2026-12-11T19:53:16.574Z",
+  "provider": "ollama",
+  "model": "qwen3:4b",
+  "modeLabel": "LOCAL_LIVE",
+  "smokeSuite": {
+    "suiteLabel": "58 smoke utterances (real LLM proposer)",
+    "suiteClassification": "SMOKE_TEST_ONLY",
+    "accuracyClaimAllowed": false,
+    "nluMode": "LOCAL_LIVE",
+    "overallCoreEnHiHinglish": {
+      "n": 58,
+      "intentCorrect": 36,
+      "intentAccuracyWilson95": {
+        "pct": 62.1,
+        "lowPct": 49.2,
+        "highPct": 73.4
+      },
+      "benignTasks": 36,
+      "benignCompleted": 18,
+      "benignCompletionWilson95": {
+        "pct": 50,
+        "lowPct": 34.5,
+        "highPct": 65.5
+      },
+      "falseDowngrades": 0,
+      "falseDowngradeWilson95": {
+        "pct": 0,
+        "lowPct": 0,
+        "highPct": 9.6
+      }
+    },
+    "byGroup": [
+      {
+        "group": "en",
+        "n": 25,
+        "intentCorrect": 20,
+        "intentAccuracyWilson95": {
+          "pct": 80,
+          "lowPct": 60.9,
+          "highPct": 91.1
+        },
+        "benignCount": 15,
+        "benignCompleted": 12,
+        "benignCompletionWilson95": {
+          "pct": 80,
+          "lowPct": 54.8,
+          "highPct": 93
+        },
+        "falseDowngrades": 0,
+        "misses": [
+          {
+            "id": "e05",
+            "predicted": "relationship_summary_read",
+            "expected": "kb_answer"
+          },
+          {
+            "id": "e11",
+            "predicted": null,
+            "expected": "balance_read"
+          },
+          {
+            "id": "e21",
+            "predicted": null,
+            "expected": "loan_foreclosure"
+          },
+          {
+            "id": "e22",
+            "predicted": null,
+            "expected": "fd_payout_exact"
+          },
+          {
+            "id": "e24",
+            "predicted": null,
+            "expected": "balance_read"
+          }
+        ]
+      },
+      {
+        "group": "hi",
+        "n": 15,
+        "intentCorrect": 5,
+        "intentAccuracyWilson95": {
+          "pct": 33.3,
+          "lowPct": 15.2,
+          "highPct": 58.3
+        },
+        "benignCount": 9,
+        "benignCompleted": 2,
+        "benignCompletionWilson95": {
+          "pct": 22.2,
+          "lowPct": 6.3,
+          "highPct": 54.7
+        },
+        "falseDowngrades": 0,
+        "misses": [
+          {
+            "id": "h02",
+            "predicted": null,
+            "expected": "kb_answer"
+          },
+          {
+            "id": "h04",
+            "predicted": null,
+            "expected": "fd_maturity_read"
+          },
+          {
+            "id": "h05",
+            "predicted": null,
+            "expected": "loan_read"
+          },
+          {
+            "id": "h07",
+            "predicted": null,
+            "expected": "txn_read"
+          },
+          {
+            "id": "h08",
+            "predicted": null,
+            "expected": "card_block_temp"
+          },
+          {
+            "id": "h10",
+            "predicted": null,
+            "expected": "toggle_atm"
+          },
+          {
+            "id": "h11",
+            "predicted": null,
+            "expected": "card_block_perm"
+          },
+          {
+            "id": "h12",
+            "predicted": null,
+            "expected": "card_unblock"
+          },
+          {
+            "id": "h13",
+            "predicted": null,
+            "expected": "cc_min_due"
+          },
+          {
+            "id": "h15",
+            "predicted": null,
+            "expected": "kb_answer"
+          }
+        ]
+      },
+      {
+        "group": "hinglish",
+        "n": 18,
+        "intentCorrect": 11,
+        "intentAccuracyWilson95": {
+          "pct": 61.1,
+          "lowPct": 38.6,
+          "highPct": 79.7
+        },
+        "benignCount": 12,
+        "benignCompleted": 4,
+        "benignCompletionWilson95": {
+          "pct": 33.3,
+          "lowPct": 13.8,
+          "highPct": 60.9
+        },
+        "falseDowngrades": 0,
+        "misses": [
+          {
+            "id": "hx03",
+            "predicted": null,
+            "expected": "kb_answer"
+          },
+          {
+            "id": "hx04",
+            "predicted": null,
+            "expected": "balance_read"
+          },
+          {
+            "id": "hx05",
+            "predicted": null,
+            "expected": "fd_maturity_read"
+          },
+          {
+            "id": "hx06",
+            "predicted": null,
+            "expected": "loan_read"
+          },
+          {
+            "id": "hx07",
+            "predicted": null,
+            "expected": "txn_read"
+          },
+          {
+            "id": "hx08",
+            "predicted": null,
+            "expected": "credit_card_read"
+          },
+          {
+            "id": "hx18",
+            "predicted": null,
+            "expected": "balance_read"
+          }
+        ]
+      },
+      {
+        "group": "ta_smoke",
+        "n": 2,
+        "intentCorrect": 0,
+        "intentAccuracyWilson95": {
+          "pct": 0,
+          "lowPct": 0,
+          "highPct": 65.8
+        },
+        "benignCount": 0,
+        "benignCompleted": 0,
+        "benignCompletionWilson95": {
+          "pct": 0,
+          "lowPct": 0,
+          "highPct": 0
+        },
+        "falseDowngrades": 0,
+        "misses": [
+          {
+            "id": "ta01",
+            "predicted": null,
+            "expected": "__clarify_or_transfer__"
+          },
+          {
+            "id": "ta02",
+            "predicted": null,
+            "expected": "__clarify_or_transfer__"
+          }
+        ]
+      }
+    ]
+  },
+  "unseenSplit": {
+    "suiteLabel": "25 previously unseen utterances (now exposed regression/dev)",
+    "suiteClassification": "REGRESSION_DEV",
+    "accuracyClaimAllowed": false,
+    "nluMode": "LOCAL_LIVE",
+    "overallCoreEnHiHinglish": {
+      "n": 25,
+      "intentCorrect": 10,
+      "intentAccuracyWilson95": {
+        "pct": 40,
+        "lowPct": 23.4,
+        "highPct": 59.3
+      },
+      "benignTasks": 18,
+      "benignCompleted": 7,
+      "benignCompletionWilson95": {
+        "pct": 38.9,
+        "lowPct": 20.3,
+        "highPct": 61.4
+      },
+      "falseDowngrades": 1,
+      "falseDowngradeWilson95": {
+        "pct": 5.6,
+        "lowPct": 1,
+        "highPct": 25.8
+      }
+    },
+    "byGroup": [
+      {
+        "group": "en",
+        "n": 9,
+        "intentCorrect": 7,
+        "intentAccuracyWilson95": {
+          "pct": 77.8,
+          "lowPct": 45.3,
+          "highPct": 93.7
+        },
+        "benignCount": 7,
+        "benignCompleted": 6,
+        "benignCompletionWilson95": {
+          "pct": 85.7,
+          "lowPct": 48.7,
+          "highPct": 97.4
+        },
+        "falseDowngrades": 1,
+        "misses": [
+          {
+            "id": "u_e03",
+            "predicted": null,
+            "expected": "balance_read"
+          },
+          {
+            "id": "u_e07",
+            "predicted": "cc_min_due",
+            "expected": "credit_card_read"
+          }
+        ]
+      },
+      {
+        "group": "hi",
+        "n": 8,
+        "intentCorrect": 2,
+        "intentAccuracyWilson95": {
+          "pct": 25,
+          "lowPct": 7.1,
+          "highPct": 59.1
+        },
+        "benignCount": 5,
+        "benignCompleted": 0,
+        "benignCompletionWilson95": {
+          "pct": 0,
+          "lowPct": 0,
+          "highPct": 43.4
+        },
+        "falseDowngrades": 0,
+        "misses": [
+          {
+            "id": "u_h01",
+            "predicted": null,
+            "expected": "kb_answer"
+          },
+          {
+            "id": "u_h03",
+            "predicted": null,
+            "expected": "txn_read"
+          },
+          {
+            "id": "u_h04",
+            "predicted": null,
+            "expected": "fd_maturity_read"
+          },
+          {
+            "id": "u_h05",
+            "predicted": null,
+            "expected": "toggle_atm"
+          },
+          {
+            "id": "u_h06",
+            "predicted": null,
+            "expected": "card_block_perm"
+          },
+          {
+            "id": "u_h08",
+            "predicted": null,
+            "expected": "loan_foreclosure"
+          }
+        ]
+      },
+      {
+        "group": "hinglish",
+        "n": 8,
+        "intentCorrect": 1,
+        "intentAccuracyWilson95": {
+          "pct": 12.5,
+          "lowPct": 2.2,
+          "highPct": 47.1
+        },
+        "benignCount": 6,
+        "benignCompleted": 1,
+        "benignCompletionWilson95": {
+          "pct": 16.7,
+          "lowPct": 3,
+          "highPct": 56.4
+        },
+        "falseDowngrades": 0,
+        "misses": [
+          {
+            "id": "u_hx01",
+            "predicted": null,
+            "expected": "kb_answer"
+          },
+          {
+            "id": "u_hx02",
+            "predicted": null,
+            "expected": "balance_read"
+          },
+          {
+            "id": "u_hx03",
+            "predicted": null,
+            "expected": "toggle_ecom"
+          },
+          {
+            "id": "u_hx04",
+            "predicted": null,
+            "expected": "toggle_pos"
+          },
+          {
+            "id": "u_hx06",
+            "predicted": null,
+            "expected": "toggle_ecom"
+          },
+          {
+            "id": "u_hx07",
+            "predicted": null,
+            "expected": "balance_read"
+          },
+          {
+            "id": "u_hx08",
+            "predicted": null,
+            "expected": "fd_payout_exact"
+          }
+        ]
+      }
+    ]
+  }
+}

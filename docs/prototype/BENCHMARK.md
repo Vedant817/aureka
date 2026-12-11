@@ -47,6 +47,25 @@ Whole-call = start + all scripted turns/keypad in-process. Not TTFR, not live sp
 Source: `docs/evidence/prototype/soak-2026-12-11.json`. A 2-hour idle-then-call soak was
 launched 11 Dec (background); its report lands at `soak-idle2h-2026-12-11.json` on completion.
 
+## As run — local LLM size comparison, first-run (12 Dec 2026 IST)
+Same locked harness for both (`eval:llm --provider=ollama`, structured proposer, think:false,
+seed 730121): 60 smoke utterances (58 core en/hi/Hinglish) + 25 exposed unseen (REGRESSION_DEV).
+Suites were already exposed in earlier rounds — these are regression/dev numbers, not held-out.
+Cold-load incident between runs (a stray qwen2.5:14b got loaded by the server and wedged the
+queue; deleted after) is recorded in STATUS.md; both runs below completed after a clean restart.
+
+| Model | Smoke core intent (n=58) | Smoke benign (n=36) | Unseen core (n=25) | Unseen benign (n=18) |
+|---|---|---|---|---|
+| qwen2.5:7b (4.7 GB, Q4) | **48/58 = 82.8%** [71.1–90.4] | 25/36, false↓ 2 | **20/25 = 80%** [60.9–91.1] | 12/18, false↓ 2 |
+| qwen3:4b (2.5 GB) | 36/58 = 62.1% [49.2–73.4] | 18/36, false↓ 0 | 10/25 = 40% [23.4–59.3] | 7/18, false↓ 1 |
+
+Per-language smoke intent — 7B: en 22/25, hi 11/15, hinglish 15/18, ta 0/2. 4B: en 20/25,
+hi 5/15 (10 null/schema-refused predictions), hinglish 11/18 (7 nulls), ta 0/2.
+Artifacts: `eval/benchmark/results/eval-ollama-qwen25-7b-first-2026-12-12.json`,
+`eval-ollama-qwen3-4b-first-2026-12-12.json`. First cold-load failures (60 s transport cap) are
+recorded in the run log transcripts of this session, not hidden. ElevenLabs Agents LLM: not
+evaluated — credit cost unproven within budget, remains excluded.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized

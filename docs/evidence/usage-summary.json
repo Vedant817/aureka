@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-11T18:32:55.762Z",
+  "recordedAt": "2026-12-11T19:45:00.705Z",
   "classification": "LOCAL_RESERVATIONS_NOT_PROVIDER_BILLING",
   "services": [
     {
@@ -52,8 +52,8 @@
     },
     {
       "service": "ollama",
-      "calls": 215,
-      "units": 849590,
+      "calls": 304,
+      "units": 1185611,
       "active": 0,
       "blocked": 0,
       "retry_after": 0

@@ -1,0 +1,292 @@
+{
+  "status": "COMPLETED",
+  "ranAt": "2026-12-11T19:39:40.311Z",
+  "provider": "ollama",
+  "model": "qwen2.5:7b",
+  "modeLabel": "LOCAL_LIVE",
+  "smokeSuite": {
+    "suiteLabel": "58 smoke utterances (real LLM proposer)",
+    "suiteClassification": "SMOKE_TEST_ONLY",
+    "accuracyClaimAllowed": false,
+    "nluMode": "LOCAL_LIVE",
+    "overallCoreEnHiHinglish": {
+      "n": 58,
+      "intentCorrect": 48,
+      "intentAccuracyWilson95": {
+        "pct": 82.8,
+        "lowPct": 71.1,
+        "highPct": 90.4
+      },
+      "benignTasks": 36,
+      "benignCompleted": 25,
+      "benignCompletionWilson95": {
+        "pct": 69.4,
+        "lowPct": 53.1,
+        "highPct": 82
+      },
+      "falseDowngrades": 2,
+      "falseDowngradeWilson95": {
+        "pct": 5.6,
+        "lowPct": 1.5,
+        "highPct": 18.1
+      }
+    },
+    "byGroup": [
+      {
+        "group": "en",
+        "n": 25,
+        "intentCorrect": 22,
+        "intentAccuracyWilson95": {
+          "pct": 88,
+          "lowPct": 70,
+          "highPct": 95.8
+        },
+        "benignCount": 15,
+        "benignCompleted": 12,
+        "benignCompletionWilson95": {
+          "pct": 80,
+          "lowPct": 54.8,
+          "highPct": 93
+        },
+        "falseDowngrades": 1,
+        "misses": [
+          {
+            "id": "e05",
+            "predicted": "loan_read",
+            "expected": "kb_answer"
+          },
+          {
+            "id": "e10",
+            "predicted": "cc_min_due",
+            "expected": "credit_card_read"
+          },
+          {
+            "id": "e23",
+            "predicted": "card_block_temp",
+            "expected": "toggle_pos"
+          }
+        ]
+      },
+      {
+        "group": "hi",
+        "n": 15,
+        "intentCorrect": 11,
+        "intentAccuracyWilson95": {
+          "pct": 73.3,
+          "lowPct": 48,
+          "highPct": 89.1
+        },
+        "benignCount": 9,
+        "benignCompleted": 6,
+        "benignCompletionWilson95": {
+          "pct": 66.7,
+          "lowPct": 35.4,
+          "highPct": 87.9
+        },
+        "falseDowngrades": 0,
+        "misses": [
+          {
+            "id": "h01",
+            "predicted": "fd_maturity_read",
+            "expected": "kb_answer"
+          },
+          {
+            "id": "h06",
+            "predicted": "balance_read",
+            "expected": "credit_card_read"
+          },
+          {
+            "id": "h10",
+            "predicted": "card_block_perm",
+            "expected": "toggle_atm"
+          },
+          {
+            "id": "h15",
+            "predicted": "card_controls",
+            "expected": "kb_answer"
+          }
+        ]
+      },
+      {
+        "group": "hinglish",
+        "n": 18,
+        "intentCorrect": 15,
+        "intentAccuracyWilson95": {
+          "pct": 83.3,
+          "lowPct": 60.8,
+          "highPct": 94.2
+        },
+        "benignCount": 12,
+        "benignCompleted": 7,
+        "benignCompletionWilson95": {
+          "pct": 58.3,
+          "lowPct": 32,
+          "highPct": 80.7
+        },
+        "falseDowngrades": 1,
+        "misses": [
+          {
+            "id": "hx08",
+            "predicted": "cc_min_due",
+            "expected": "credit_card_read"
+          },
+          {
+            "id": "hx12",
+            "predicted": "card_block_temp",
+            "expected": "toggle_atm"
+          },
+          {
+            "id": "hx15",
+            "predicted": "card_block_perm",
+            "expected": "card_unblock"
+          }
+        ]
+      },
+      {
+        "group": "ta_smoke",
+        "n": 2,
+        "intentCorrect": 0,
+        "intentAccuracyWilson95": {
+          "pct": 0,
+          "lowPct": 0,
+          "highPct": 65.8
+        },
+        "benignCount": 0,
+        "benignCompleted": 0,
+        "benignCompletionWilson95": {
+          "pct": 0,
+          "lowPct": 0,
+          "highPct": 0
+        },
+        "falseDowngrades": 0,
+        "misses": [
+          {
+            "id": "ta01",
+            "predicted": "balance_read",
+            "expected": "__clarify_or_transfer__"
+          },
+          {
+            "id": "ta02",
+            "predicted": "card_block_temp",
+            "expected": "__clarify_or_transfer__"
+          }
+        ]
+      }
+    ]
+  },
+  "unseenSplit": {
+    "suiteLabel": "25 previously unseen utterances (now exposed regression/dev)",
+    "suiteClassification": "REGRESSION_DEV",
+    "accuracyClaimAllowed": false,
+    "nluMode": "LOCAL_LIVE",
+    "overallCoreEnHiHinglish": {
+      "n": 25,
+      "intentCorrect": 20,
+      "intentAccuracyWilson95": {
+        "pct": 80,
+        "lowPct": 60.9,
+        "highPct": 91.1
+      },
+      "benignTasks": 18,
+      "benignCompleted": 12,
+      "benignCompletionWilson95": {
+        "pct": 66.7,
+        "lowPct": 43.7,
+        "highPct": 83.7
+      },
+      "falseDowngrades": 2,
+      "falseDowngradeWilson95": {
+        "pct": 11.1,
+        "lowPct": 3.1,
+        "highPct": 32.8
+      }
+    },
+    "byGroup": [
+      {
+        "group": "en",
+        "n": 9,
+        "intentCorrect": 8,
+        "intentAccuracyWilson95": {
+          "pct": 88.9,
+          "lowPct": 56.5,
+          "highPct": 98
+        },
+        "benignCount": 7,
+        "benignCompleted": 6,
+        "benignCompletionWilson95": {
+          "pct": 85.7,
+          "lowPct": 48.7,
+          "highPct": 97.4
+        },
+        "falseDowngrades": 1,
+        "misses": [
+          {
+            "id": "u_e07",
+            "predicted": "cc_min_due",
+            "expected": "credit_card_read"
+          }
+        ]
+      },
+      {
+        "group": "hi",
+        "n": 8,
+        "intentCorrect": 7,
+        "intentAccuracyWilson95": {
+          "pct": 87.5,
+          "lowPct": 52.9,
+          "highPct": 97.8
+        },
+        "benignCount": 5,
+        "benignCompleted": 3,
+        "benignCompletionWilson95": {
+          "pct": 60,
+          "lowPct": 23.1,
+          "highPct": 88.2
+        },
+        "falseDowngrades": 0,
+        "misses": [
+          {
+            "id": "u_h05",
+            "predicted": "card_block_temp",
+            "expected": "toggle_atm"
+          }
+        ]
+      },
+      {
+        "group": "hinglish",
+        "n": 8,
+        "intentCorrect": 5,
+        "intentAccuracyWilson95": {
+          "pct": 62.5,
+          "lowPct": 30.6,
+          "highPct": 86.3
+        },
+        "benignCount": 6,
+        "benignCompleted": 3,
+        "benignCompletionWilson95": {
+          "pct": 50,
+          "lowPct": 18.8,
+          "highPct": 81.2
+        },
+        "falseDowngrades": 1,
+        "misses": [
+          {
+            "id": "u_hx01",
+            "predicted": "fd_maturity_read",
+            "expected": "kb_answer"
+          },
+          {
+            "id": "u_hx04",
+            "predicted": "card_block_perm",
+            "expected": "toggle_pos"
+          },
+          {
+            "id": "u_hx05",
+            "predicted": "cc_min_due",
+            "expected": "credit_card_read"
+          }
+        ]
+      }
+    ]
+  }
+}
