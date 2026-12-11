@@ -574,6 +574,15 @@ export class OfflineDeterministicProposer implements LlmProposer {
       );
     }
 
+    // 6b. Generic interest-calculation questions are public KB topics, not personal
+    // reads: without a possessive marker they must not stage an OTP balance read.
+    if (
+      !/\b(my|mera|meri|mere)\b|मेरा|मेरी|मेरे/i.test(q) &&
+      /(interest.*(calculat|slab|how)|how.*interest|ब्याज.*(कैसे|किस हिसाब|स्लैब)|स्लैब के हिसाब)/i.test(q)
+    ) {
+      return emit('kb_answer', { chunk_id: 'fd_rates', query: corrected }, 0.9, { kbQuery: corrected });
+    }
+
     // 7. Personalised reads & coreference ("usse kitna milega?" -> FD, unless caller explicitly names another account)
     const explicitOtherAcct = /\b(loan|emi|savings|credit\s*card|debit\s*card)\b|लोन|ऋण|ईएमआई|क्रेडिट|बचत/i.test(q);
     if (
@@ -587,7 +596,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
       return emit('loan_read', {});
     }
 
-    if (/\b(transactions?|txn|statement|len-den|kharch)\b|लेन-देन/i.test(q)) {
+    if (/\b(transactions?|txn|statement|len-den|kharch)\b|लेन-देन|\b(recent\s+activity|account\s+activity|recent\s+transactions?)\b/i.test(q)) {
       return emit('txn_read', { account: /credit|क्रेडिट/.test(q) ? 'credit_card' : 'savings', count: 5 });
     }
 

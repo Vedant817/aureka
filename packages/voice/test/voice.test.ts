@@ -183,6 +183,22 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     }
   });
 
+  it('Deterministic NLU: account-activity phrasing maps to txn_read; generic interest-calculation maps to KB', async () => {
+    const p = new OfflineDeterministicProposer();
+    const ctx = {
+      sessionId: 'unit', scrubbedText: '', lang: 'en' as const, llmHistory: [] as string[],
+      lastReferent: null, availableCardKinds: ['debit', 'credit'] as Array<'debit' | 'credit'>,
+      availableSavingsLast4s: ['0451'], availableSavingsAccounts: [{ type: 'Value', last4: '0451' }],
+      hasPendingConfirmation: false, hasPendingOtp: false, pendingClarification: null,
+    };
+    const r1 = await p.propose({ ...ctx, scrubbedText: 'Show the latest account activity on my account ending 0451 please.' });
+    assert.equal(r1.proposal?.intent, 'txn_read');
+    const r2 = await p.propose({ ...ctx, scrubbedText: 'Mere account ki recent activity batao 0451.' });
+    assert.equal(r2.proposal?.intent, 'txn_read');
+    const r3 = await p.propose({ ...ctx, lang: 'hi' as const, scrubbedText: 'बचत जमा पर ब्याज की गणना कैसे होती है, स्लैब अनुसार या कुल राशि पर?' });
+    assert.equal(r3.proposal?.intent, 'kb_answer');
+  });
+
   it('Handles mid-sentence self-correction, Rule 4 spoken OTP interception, and Split-Screen prompt injection refusal', async () => {
     assert.equal(resolveSelfCorrection('Debit card band kar do... ruko, sirf uska POS off karo'), 'sirf uska POS off karo');
 
