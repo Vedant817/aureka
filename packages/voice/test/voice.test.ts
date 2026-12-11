@@ -200,6 +200,11 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.equal(r3.proposal?.intent, 'kb_answer');
     const r4 = await p.propose({ ...ctx, scrubbedText: 'Cancel my credit card, show recent account activity' });
     assert.equal(r4.proposal?.intent, 'card_block_temp');
+    const r9 = await p.propose({
+      ...ctx, lang: 'hi' as const, scrubbedText: 'पाँच साल के लिए।',
+      pendingClarification: { clarifyReason: 'kb_tenure_needed', originalUtterance: 'FD ब्याज दर बुजुर्गों के लिए कितनी है?' },
+    });
+    assert.equal(r9.proposal?.intent, 'kb_answer');
     // Indic-script personalised coverage (generic lexicon + stem matching).
     const r5 = await p.propose({ ...ctx, scrubbedText: 'சேமிப்புக் கணக்கு இருப்பைக் காட்டுங்கள்.' });
     assert.equal(r5.proposal?.intent, 'balance_read');

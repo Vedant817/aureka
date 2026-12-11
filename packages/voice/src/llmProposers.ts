@@ -392,6 +392,12 @@ export class OfflineDeterministicProposer implements LlmProposer {
       }
     }
 
+    // KB tenure follow-up: when the caller answers our tenure clarification, stay on
+    // the public KB path instead of re-routing the combined text into a personal read.
+    if (ctx.pendingClarification?.clarifyReason === 'kb_tenure_needed' && looksLikeSlotFollowUp) {
+      return emit('kb_answer', { chunk_id: 'fd_rates', query: corrected }, 0.9, { kbQuery: corrected });
+    }
+
     // Multi-account savings disambiguation follow-up (Customer D: BSBDA vs Platinum)
     if (
       ctx.pendingClarification?.clarifyReason === 'savings_account_ambiguous' &&
@@ -578,7 +584,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
     // reads: without a possessive marker they must not stage an OTP balance read.
     if (
       !/\b(my|mera|meri|mere|apna|apni|apne)\b|मेरा|मेरी|मेरे|माझा|माझी|माझे|எனது|என்|আমার|મારા|મારી|મારું|ਮੇਰਾ|ਮੇਰੀ|ਮੇਰੇ/i.test(q) &&
-      /(interest.*(calculat|slab|how)|how.*interest|ब्याज.*(कैसे|किस हिसाब|स्लैब)|स्लैब के हिसाब)/i.test(q)
+      /(interest.*(calculat|slab|how)|how.*interest|how much.*\binterest\b|ब्याज.*(कैसे|किस हिसाब|स्लैब)|स्लैब के हिसाब|(?:कितना|कितनी)\s+ब्याज|ब्याज\s+(?:कितना|कितनी))/i.test(q)
     ) {
       return emit('kb_answer', { chunk_id: 'fd_rates', query: corrected }, 0.9, { kbQuery: corrected });
     }
