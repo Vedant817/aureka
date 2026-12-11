@@ -688,7 +688,7 @@ export function App() {
       })()}
 
       {/* CONTROL STRIP: CALL CONTROLS + PROVIDER SWAP + KILL SWITCH */}
-      <div className="control-strip">
+      <section className="control-strip" aria-label="Call controls">
         <div className="control-group">
           <label className="inline-label">
             Caller:
@@ -897,10 +897,10 @@ export function App() {
             <RotateCcw size={13} /> Reset Bank
           </button>
         </div>
-      </div>
+      </section>
 
       {/* DEMO SCENARIOS BAR */}
-      <div className="scenario-bar">
+      <section className="scenario-bar" aria-label="Locked demo scenarios">
         <span className="scenario-label">
             Video surface is this browser. The phone frame is the caller. AU 0101 is simulated on this page. No separate app to install.
         </span>
@@ -937,7 +937,7 @@ export function App() {
         <button disabled={busy} onClick={() => void runScenario("stolen")}>
           Stolen Phone &rarr; 24x7 Hotlisting
         </button>
-      </div>
+      </section>
 
       {/* NAVIGATION TABS */}
       <nav className="tab-nav" aria-label="Workspace views">
