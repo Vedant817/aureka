@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-11T19:45:00.705Z",
+  "recordedAt": "2026-12-11T19:58:56.589Z",
   "classification": "LOCAL_RESERVATIONS_NOT_PROVIDER_BILLING",
   "services": [
     {
@@ -20,15 +20,15 @@
     },
     {
       "service": "elevenlabs",
-      "calls": 19,
-      "units": 973,
+      "calls": 43,
+      "units": 1808,
       "active": 0,
       "blocked": 0,
       "retry_after": 0
     },
     {
       "service": "elevenlabs_metadata",
-      "calls": 13,
+      "calls": 16,
       "units": 0,
       "active": 0,
       "blocked": 0,
@@ -52,8 +52,8 @@
     },
     {
       "service": "ollama",
-      "calls": 304,
-      "units": 1185611,
+      "calls": 406,
+      "units": 1564995,
       "active": 0,
       "blocked": 0,
       "retry_after": 0

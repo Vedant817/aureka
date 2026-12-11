@@ -66,6 +66,28 @@ Artifacts: `eval/benchmark/results/eval-ollama-qwen25-7b-first-2026-12-12.json`,
 recorded in the run log transcripts of this session, not hidden. ElevenLabs Agents LLM: not
 evaluated — credit cost unproven within budget, remains excluded.
 
+## As run — live voice E2E smoke (`scripts/live-voice-e2e.mjs`, 12 Dec 2026 IST)
+Real ElevenLabs Scribe ASR + Flash TTS through the orchestrator audio path; local
+qwen2.5:7b proposer; caller audio TTS-generated (2 reused benchmark WAVs). 11 audio turns:
+
+| Lang | Turns | ASR heard (exact-ish) | ASR ms range | Gateway outcome |
+|---|---|---|---|---|
+| en | 4 | 4/4 (correction sentence ASR-normalized) | 794–1,877 | KB clarify ✓; balance DENY ACCOUNT_NOT_FOUND; block→OTP ✓; correction at confirm stage safely DENIED (CONFIRMATION_NOT_AFFIRMATIVE), not executed |
+| hi | 3 | 3/3 | 568–901 | KB clarify ✓; balance DENY SCHEMA_REJECTED; foreclosure TRANSFER ✓ (ttsFirstByte 437 ms) |
+| hinglish | 2 | 2/2 ("byaj"→"average" known ASR error) | 883–1,156 | KB clarify ✓; balance DENY SCHEMA_REJECTED |
+| ta | 1 | 1/1 (tam detected) | 795 | balance DENY ACCOUNT_NOT_FOUND |
+| mr | 1 | 1/1 (mar detected, multilingual-v2 TTS gen) | 828 | balance DENY SUBJECT_UNRESOLVED |
+
+Whole-turn wall times 2.6–14.4 s (local 7B inference dominates; ASR itself ≤1.9 s).
+Diagnostic (text mode, same sentences, no ASR): bare balance asks are SCHEMA_REJECTED by the
+7B proposer; adding "account ending 0451" correctly stages scoped OTP. Deterministic offline
+NLU instead clarifies (soak-proven). No wrong data was ever disclosed — denials are safe failures.
+Ledger after: **43 calls, 1,808/2,000 units**. Per-language p95 at n≥20 and demo-v2 ElevenLabs
+narration (~1,400 units for ~250 words) are **BLOCKED(quota)** — only ~192 units remain.
+Barge-in over a live mic stream was not exercised (no streaming mic in this harness); the
+correction flow above ran as sequential audio turns and was safely refused at confirm stage.
+Source: `docs/evidence/prototype/live-voice-e2e-2026-12-12.json`.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized

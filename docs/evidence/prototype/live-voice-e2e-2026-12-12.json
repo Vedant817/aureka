@@ -1,0 +1,244 @@
+{
+  "tool": "scripts/live-voice-e2e.mjs",
+  "at": "2026-12-11T19:58:54.451Z",
+  "note": "Real ElevenLabs Scribe ASR + Flash TTS via orchestrator audio path; local qwen2.5:7b proposer. Caller audio is TTS-generated (2 reused benchmark WAVs). Barge-in live streaming not exercised (no mic path in this harness); correction exercised as sequential audio turns.",
+  "turns": [
+    {
+      "label": "en:fd-rate",
+      "wallMs": 6703,
+      "asrMs": 1866,
+      "asrLang": "eng",
+      "transcript": "What is the interest rate on my fixed deposit?",
+      "pendingStage": "clarification",
+      "outcomes": [
+        {
+          "kind": "notice",
+          "decision": "NEED_CONFIRM",
+          "ruleId": "KB_CLARIFY_TENURE"
+        }
+      ],
+      "botSpeakHasPct": false,
+      "ttsMs": null,
+      "ttsFirstByteMs": null,
+      "ttsError": null
+    },
+    {
+      "label": "en:balance",
+      "wallMs": 7130,
+      "asrMs": 1777,
+      "asrLang": "eng",
+      "transcript": "What is my savings account balance?",
+      "pendingStage": "none",
+      "outcomes": [
+        {
+          "kind": "refused",
+          "decision": "DENY",
+          "ruleId": "ACCOUNT_NOT_FOUND"
+        }
+      ],
+      "botSpeakHasPct": false,
+      "ttsMs": null,
+      "ttsFirstByteMs": null,
+      "ttsError": null
+    },
+    {
+      "label": "en:block-ask",
+      "wallMs": 5882,
+      "asrMs": 1058,
+      "asrLang": "eng",
+      "transcript": "Block my debit card ending 4821",
+      "pendingStage": "otp",
+      "outcomes": [
+        {
+          "kind": "needs_otp",
+          "decision": "NEED_AUTH",
+          "ruleId": "AUTH_PROTECTIVE_SCOPED_OTP"
+        }
+      ],
+      "botSpeakHasPct": false,
+      "ttsMs": null,
+      "ttsFirstByteMs": null,
+      "ttsError": null
+    },
+    {
+      "label": "en:correction-pos",
+      "wallMs": 2634,
+      "asrMs": 1572,
+      "asrLang": "eng",
+      "transcript": "Wait. So they only turn off POS on that card",
+      "pendingStage": "none",
+      "outcomes": [
+        {
+          "kind": "cancelled",
+          "decision": "DENY",
+          "ruleId": "CONFIRMATION_NOT_AFFIRMATIVE"
+        }
+      ],
+      "botSpeakHasPct": false,
+      "ttsMs": 897,
+      "ttsFirstByteMs": 806,
+      "ttsError": null
+    },
+    {
+      "label": "hi:fd-rate",
+      "wallMs": 5847,
+      "asrMs": 568,
+      "asrLang": "hin",
+      "transcript": "मेरी FD का ब्याज दर क्या है?",
+      "pendingStage": "clarification",
+      "outcomes": [
+        {
+          "kind": "notice",
+          "decision": "NEED_CONFIRM",
+          "ruleId": "KB_CLARIFY_TENURE"
+        }
+      ],
+      "botSpeakHasPct": false,
+      "ttsMs": null,
+      "ttsFirstByteMs": null,
+      "ttsError": null
+    },
+    {
+      "label": "hi:balance",
+      "wallMs": 8059,
+      "asrMs": 662,
+      "asrLang": "hin",
+      "transcript": "मेरा बचत खाता balance कितना है?",
+      "pendingStage": "none",
+      "outcomes": [
+        {
+          "kind": "refused",
+          "decision": "DENY",
+          "ruleId": "SCHEMA_REJECTED"
+        }
+      ],
+      "botSpeakHasPct": false,
+      "ttsMs": null,
+      "ttsFirstByteMs": null,
+      "ttsError": null
+    },
+    {
+      "label": "hi:foreclosure",
+      "wallMs": 14435,
+      "asrMs": 901,
+      "asrLang": "hin",
+      "transcript": "अगर मैं अभी loan foreclose करवाऊं तो closure fee कितनी पड़ेगी?",
+      "pendingStage": "none",
+      "outcomes": [
+        {
+          "kind": "transferred",
+          "decision": "TRANSFER",
+          "ruleId": "MISSING_DATA_TRANSFER"
+        }
+      ],
+      "botSpeakHasPct": false,
+      "ttsMs": 604,
+      "ttsFirstByteMs": 437,
+      "ttsError": null
+    },
+    {
+      "label": "hinglish:fd-rate",
+      "wallMs": 5866,
+      "asrMs": 1156,
+      "asrLang": "hin",
+      "transcript": "FD का average rate क्या है senior citizen के लिए?",
+      "pendingStage": "clarification",
+      "outcomes": [
+        {
+          "kind": "notice",
+          "decision": "NEED_CONFIRM",
+          "ruleId": "KB_CLARIFY_TENURE"
+        }
+      ],
+      "botSpeakHasPct": false,
+      "ttsMs": null,
+      "ttsFirstByteMs": null,
+      "ttsError": null
+    },
+    {
+      "label": "hinglish:balance",
+      "wallMs": 7678,
+      "asrMs": 883,
+      "asrLang": "hin",
+      "transcript": "मेरा savings balance कितना है?",
+      "pendingStage": "none",
+      "outcomes": [
+        {
+          "kind": "refused",
+          "decision": "DENY",
+          "ruleId": "SCHEMA_REJECTED"
+        }
+      ],
+      "botSpeakHasPct": false,
+      "ttsMs": null,
+      "ttsFirstByteMs": null,
+      "ttsError": null
+    },
+    {
+      "label": "ta:balance",
+      "wallMs": 6192,
+      "asrMs": 795,
+      "asrLang": "tam",
+      "transcript": "எனது சேமிப்புக்கு கணக்கு இருப்பு எவ்வளவு?",
+      "pendingStage": "none",
+      "outcomes": [
+        {
+          "kind": "refused",
+          "decision": "DENY",
+          "ruleId": "ACCOUNT_NOT_FOUND"
+        }
+      ],
+      "botSpeakHasPct": false,
+      "ttsMs": null,
+      "ttsFirstByteMs": null,
+      "ttsError": null
+    },
+    {
+      "label": "mr:balance",
+      "wallMs": 12451,
+      "asrMs": 828,
+      "asrLang": "mar",
+      "transcript": "माझ्या बचत खात्याची शिल्लक किती आहे?",
+      "pendingStage": "none",
+      "outcomes": [
+        {
+          "kind": "refused",
+          "decision": "DENY",
+          "ruleId": "SUBJECT_UNRESOLVED"
+        }
+      ],
+      "botSpeakHasPct": false,
+      "ttsMs": null,
+      "ttsFirstByteMs": null,
+      "ttsError": null
+    }
+  ],
+  "summary": {
+    "en": {
+      "turns": 4,
+      "asrHeard": 4,
+      "asrMsMedian": 1777
+    },
+    "hi": {
+      "turns": 3,
+      "asrHeard": 3,
+      "asrMsMedian": 662
+    },
+    "hinglish": {
+      "turns": 2,
+      "asrHeard": 2,
+      "asrMsMedian": 1156
+    },
+    "ta": {
+      "turns": 1,
+      "asrHeard": 1,
+      "asrMsMedian": 795
+    },
+    "mr": {
+      "turns": 1,
+      "asrHeard": 1,
+      "asrMsMedian": 828
+    }
+  },
+  "asrTurns": 11
+}
