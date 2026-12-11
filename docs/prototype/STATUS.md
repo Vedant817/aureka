@@ -42,6 +42,12 @@ Next step (Run 15, 12 Dec): (1) secrets allowlist → scan exit 0; (2) orchestra
 - BLOCKED(quota): Groq 99/100 calls used (see docs/STATUS.md ledger); NVIDIA/Ollama Round-3 first-runs logged (2/8 each) — report as-is.
 - BLOCKED(external): official AU pack (Excel/KBs/recordings) absent — assumed never arrives; synthetic + adapter path proceeds.
 
+## Needs Vedant
+- **Upload the submission zip himself before 20 Dec 23:59 IST**: `submission/AUreka-prototype.zip` (sha256 44230d448d90e4d4…, 31.61 MB). Nothing was submitted by the agent.
+- **Runtime LLM decision for finale**: NVIDIA free proposer is current config; local qwen2.5:7b first-run (82.8% smoke) beats qwen3:4b (62.1%) and needs no key at finale — recommend pre-pulling 7B at the venue or staying on NVIDIA. Either runs degraded-safe via deterministic fallback.
+- **Escalation-scoring review** (below): v3 h04/h49, v5 p62/p63, set-2 proxies need your ruling; not quietly fixed.
+- Browserbase sign-in: NOT needed (Kernel MCP covers verification); only if you want a second cloud browser.
+
 ## Flagged for Vedant (do not quietly fix)
 - Escalation-scoring: correct handoff counted as failure (set-2 proxies, v3 h04/h49, v5 p62/p63); invented card suffixes in test cases. Breakdowns in `docs/SCENARIO-LIVE-FIRST-RUN.md` / `docs/STATUS.md`.
 - Runtime LLM choice: currently NVIDIA free proposer selected; master goal requires Ollama 7–9B-quant vs 4B comparison (and no Sarvam/Gemini). Needs a recorded decision after first-run numbers.
