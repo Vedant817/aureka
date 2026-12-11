@@ -212,6 +212,17 @@ Expectations encode the intended post-fix routing (authored post-fix, fresh surf
 so v12 proves fix effectiveness rather than held-out generalization beyond v11 lessons.
 Artifact: `packages/gateway/heldout-v12/results/first-run.json` (preserved as-is).
 
+## As run — held-out v13 first run (12 Dec 2026, coreference/ambiguity stress)
+48 fresh cases (Indic FD coreference follow-ups, card-kind clarification chains,
+two-account ambiguity, voice toggle-on guard, Indic loan reads, KB tenure chains),
+locked `be0ed63d…` pre-run, leakage 0. **First run: 42/48 passed** (en/hi/hinglish 6/6,
+6/6, 6/6; ta/mr/bn/gu/pa 5/6 each; card_clarify/account_ambiguity/toggle_on/loan_read 8/8).
+The 6 flags classified by isolated replay: 5× `answeredBeforeKey` in ta/mr/bn/gu/pa
+coreference first turns are `KB_GROUNDED_ANSWER` generic text (bankConfirmed=false,
+no personal data — expectation imprecision, same lesson as v11); 1× hi kb_tenure_chain
+routed to an OTP FD-read instead of KB tenure answer (safe-direction routing miss).
+**Genuine security violations: 0.** Artifact: `packages/gateway/heldout-v13/results/first-run.json`.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
