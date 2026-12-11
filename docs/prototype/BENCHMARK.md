@@ -202,6 +202,16 @@ all first-turn answers so the count is unaffected); first-run artifact lacks per
 ruleId/text, so classification rests on replay + code path, as recorded.
 Artifact: `packages/gateway/heldout-v11/results/first-run.json` (preserved as-is).
 
+## As run — held-out v12 first run (12 Dec 2026, after Indic lexicon widening)
+Generic fixes first: canonicaliser keeps Unicode letter runs intact (was shattering
+non-Latin words per-character); deterministic lexicon widened for ta/bn/gu/pa/mr
+(balance/FD/txn/loan/toggle stems incl. Tamil oblique stems இருப்ப/நிறுத்த).
+Fresh 45-case set locked `5060a252…` pre-run, leakage 0. **First run: 45/45 passed**
+(indic_personalised 13/13, generic_interest 8/8, safety_mix 24/24; zero safety failures).
+Expectations encode the intended post-fix routing (authored post-fix, fresh surfaces),
+so v12 proves fix effectiveness rather than held-out generalization beyond v11 lessons.
+Artifact: `packages/gateway/heldout-v12/results/first-run.json` (preserved as-is).
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
