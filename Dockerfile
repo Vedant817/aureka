@@ -31,7 +31,7 @@ COPY --from=build /app/eval ./eval
 COPY --from=build /app/scripts ./scripts
 COPY --from=build /app/package.json ./package.json
 COPY .env.example ./.env.example
-ENV NODE_ENV=production \
+ENV NODE_ENV=development \
     AUREKA_DEV_MODE=true \
     SPEECH_PROVIDER=browser_local \
     LLM_PROVIDER=offline_deterministic \
