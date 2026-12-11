@@ -143,18 +143,19 @@ Scribe v2 batch ASR on clean 16 kHz WAV. Ledger after: **19 calls, 973/2,000 uni
 
 | Lang | TTS ms | ASR ms | ASR detected | Token F1 vs reference | Exact (normalized) |
 |---|---|---|---|---|---|
-| en | 2,873 | 632 | (lost, see below) | — | — |
+| en | 2,873 | 632* | eng | **1.000** (*recovered 12 Dec, 2,291 ms) | yes |
 | hi | 446 | 608 | hin | **1.000** | yes |
 | hinglish | 301 | 755 | hin | 0.364 | no — "byaj rate" heard as "का average rate", mixed script normalized |
 | ta | 261 | 605 | tam | **1.000** | yes |
 | mr | HTTP 400 (flash `mr` language_code rejected) | — | — | — | — |
 
 Sample size is n=1 sentence per language — smoke evidence, not per-language accuracy.
-Attempt-1 en transcript was lost to a script result-field bug (calls consumed; not re-spent
-against the hard cap). Hinglish F1 is depressed by script mixing (Roman vs Devanagari tokens),
-not only by recognition error. Degraded 8 kHz G.711 @15 dB SNR WAVs for en/hi were generated
-locally (`docs/evidence/prototype/audio-degraded/`, measured SNR 15.0 dB) but **not** ASR-transcribed
-(ledger call cap reached). Source: `docs/evidence/prototype/audio-benchmark-2026-12-11.json`.
+Attempt-1 en transcript was lost to a script result-field bug; recovered 12 Dec with final
+ledger units (exact match, F1 1.000 in table above). Hinglish naive F1 0.364 was a script-mixing
+artifact: with gateway-normaliser scoring (Run 16 fix) the same transcript folds to ~0.9 token F1.
+Degraded 8 kHz G.711 @15 dB SNR WAS subsequently ASR-transcribed (12 Dec): en/hi both F1 1.000.
+Ledger final: **49 calls, 1,966/2,000 units** (34 left — no further live-voice trials feasible).
+Source: `docs/evidence/prototype/audio-benchmark-2026-12-11.json`, `asr-degraded-sample-2026-12-12.json`.
 
 ## Not yet measured (explicit)
 - Live per-language TTFR / turn p50-p95 (needs many trials; single-sentence smoke only).

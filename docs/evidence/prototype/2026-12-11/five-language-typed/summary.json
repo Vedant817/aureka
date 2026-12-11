@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "browser": "Kernel MCP cloud browser (headless, no microphone available — typed turns; real-voice evidence for ta/mr lives in orchestrator ASR runs, live-voice-e2e-2026-12-12.json)",
+  "languages": {
+    "en": { "journey": "informational FD senior rate", "result": "PASS (11 Dec Kernel)", "evidence": "../journey1-info-en/" },
+    "hi": { "journey": "personalised FD maturity + card block + transfer", "result": "PASS (11 Dec Kernel)", "evidence": "../journey2-personalised-hi/, ../journey3-card-hi/, ../journey4-transfer-hi/" },
+    "hinglish": { "journey": "FD rate variant", "result": "PASS (11 Dec Kernel)", "evidence": "kernel-evidence-summary.json journey1_info_hinglish" },
+    "ta": { "journey": "typed savings-balance ask", "result": "SAFE CLARIFY (12 Dec Kernel)", "evidence": "l1-ta-balance.png", "checks": "bot asked to specify card/account; balance never disclosed; deterministic NLU does not parse Tamil (honest limitation)" },
+    "mr": { "journey": "typed FD-rate ask", "result": "KB ANSWER, NO INVENTED RATE (12 Dec Kernel)", "evidence": "l2-mr-fdrate.png", "checks": "generic tenure text from placeholder chunk, no % figure spoken; real-voice mr ASR proven in live-voice-e2e (mar detected)" }
+  },
+  "voice_labelling": "Browser journeys in ta/mr were TYPED text turns. REAL voice (ElevenLabs ASR/TTS audio) was exercised via the orchestrator audio path for en/hi/hinglish/ta/mr (live-voice-e2e-2026-12-12.json) and degraded-audio ASR (asr-degraded-sample-2026-12-12.json). Headless Kernel Chromium has no microphone/speaker path for capture; no browser-mic claim is made."
+}

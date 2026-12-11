@@ -11,8 +11,8 @@
       "units": 690
     },
     "finalAfter": {
-      "calls": 19,
-      "units": 973
+      "calls": 49,
+      "units": 1966
     },
     "hardCallCap": 20,
     "unitBudget": 2000
@@ -24,10 +24,12 @@
       "reference": "What is the interest rate on my fixed deposit?",
       "ttsMs": 2873,
       "ttsSource": "HTTP_BODY",
-      "asrMs": 632,
-      "error": "Cannot read properties of undefined (reading 'toLowerCase')",
-      "transcript": null,
-      "note": "Attempt 1: TTS+ASR calls consumed (ASR 632ms) but transcript lost to script result-field bug (heard.text vs heard.transcript); not re-spent due to ledger hard call cap."
+      "asrMs": 2291,
+      "transcript": "What is the interest rate on my fixed deposit?",
+      "langDetected": "eng",
+      "tokenF1": 1,
+      "exactNormalized": true,
+      "recoveredNote": "Transcript recovered 12 Dec with final ledger units (attempt-1 loss was script field bug)."
     },
     {
       "lang": "hi",
