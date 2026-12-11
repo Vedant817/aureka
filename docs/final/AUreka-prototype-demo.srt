@@ -1,0 +1,15 @@
+1
+00:00:00,00 --> 00:00:23,93
+AUreka. The language model proposes, a deterministic gateway decides, and the bank confirms. Speech only comes from verified results. This is the real prototype running in a cloud browser, in explicit degraded mode: deterministic understanding, typed input, no cloud model required.
+
+2
+00:00:35,00 --> 00:00:53,58
+Journey one, informational, in English. The caller asks for senior citizen fixed-deposit rates. The agent clarifies the tenure instead of guessing, then answers from the approved slab with its effective date. No figure is invented.
+
+3
+00:01:15,00 --> 00:01:40,52
+Journey two, personalised, in Hindi. A one-time code is staged by the gateway and entered on the secure keypad. The digits are never rendered anywhere on screen. After authentication, the fixed-deposit maturity is read, and the follow-up question reuses the same scoped context for an indicative payout, with a tax caveat.
+
+4
+00:02:05,00 --> 00:02:35,74
+Journey four, human transfer, in Hindi. Loan instalments are read after keypad authentication. The foreclosure fee is not in the approved data, so the agent refuses to invent it and warm-transfers to the loans team with a masked context packet. Journey three, the permanent card block with scoped OTP, irreversibility warning and two confirmations, is verified in the evidence pack alongside this recording.

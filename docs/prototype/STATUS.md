@@ -4,7 +4,7 @@ Last updated: 11 Dec 2026, ~17:25 IST · Last commit: `fc5f608` + clean-room evi
 Deadline: 20 Dec 2026 18:29 UTC (23:59 IST) · Internal freeze: 19 Dec 23:59 IST ·
 Full trace: [REQUIREMENTS-TRACE.md](REQUIREMENTS-TRACE.md) · Historical gates: `docs/STATUS.md` (strict gate still red, failures retained).
 
-Next step: (1) demo video attempt via Kernel screencast (timeboxed; fallback = demo script + screenshots, honestly labelled); (2) deck results slide update; (3) final full gate (`npm run verify` + leakage + secrets) and freeze checklist. 2h idle soak running in background (launched 11 Dec ~16:5x IST, report to `docs/evidence/prototype/soak-idle2h-2026-12-11.json` on completion ~18:5x IST).
+Next step: (1) final full gate (`npm run verify` + leakage + secrets) and freeze checklist; (2) collect 2h idle soak result (~18:57 IST); (3) Ollama 7–9B comparison only if installable without blocking freeze work (currently BLOCKED(tooling)).
 
 ## Done (verified locally unless noted)
 - [x] UC3 PDF re-read; REQUIREMENTS-TRACE.md + this STATUS.md created (11 Dec)
@@ -27,7 +27,7 @@ Next step: (1) demo video attempt via Kernel screencast (timeboxed; fallback = d
 - [x] Kernel cloud-browser evidence per flow under `docs/evidence/prototype/2026-12-11/<flow>/` (see above; HAR not captured — console/pageerror + screenshots + axe recorded in kernel-evidence-summary.json)
 - [ ] Jury UI polish (live call, lang tags, decision timeline, digit-free keypad, audit-chain viewer, analytics; WCAG 2.2 AA)
 - [x] Submission package (`fc5f608`): script-built `submission/AUreka-prototype.zip` (29.7 MB, forward-slash tar zip), clean-room unzip → npm ci → demo --check → build → serve (/ready green, bank 100/1742, KB 12) → Kernel home + axe **0 violations** from the unzipped build. Docker build+run verified (`f3820c4` fix). Demo script written (`docs/prototype/DEMO-SCRIPT.md`).
-- [ ] 3–4 min real-voice demo video; deck results slide (in progress)
+- [x] Demo video + deck results slide: `docs/final/AUreka-prototype-demo.mp4` (180 s, Kernel CDP screencast of real app journeys 1/2/4 + SAPI narration + SRT; journey 3 narrated with pointer to screenshot/API evidence — no live call audio exists in degraded mode, labelled honestly in script header). Deck slide 12 updated with measured figures (`2085699`), rebuilt+verified.
 - [ ] Per-commit gate: typecheck, lint, tests, `check:leakage`, secret scan, review pass (CodeRabbit/equivalent) → `docs/REVIEWS.md`
 
 ## BLOCKED
