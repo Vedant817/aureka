@@ -4,7 +4,7 @@ Last updated: 11 Dec 2026, ~17:20 IST · Last commit: `91000f0` ·
 Deadline: 20 Dec 2026 18:29 UTC (23:59 IST) · Internal freeze: 19 Dec 23:59 IST ·
 Full trace: [REQUIREMENTS-TRACE.md](REQUIREMENTS-TRACE.md) · Historical gates: `docs/STATUS.md` (strict gate still red, failures retained).
 
-Next step: (1) degraded-mode proof — deterministic-only (no LLM/TTS/ASR) completes all four journeys, live-mode banner in UI; (2) soak harness (200+ calls) + BENCHMARK.md; (3) Kernel tunnel + cloud-browser evidence.
+Next step: (1) audio benchmark — ElevenLabs TTS-generated calls (en/hi/Hinglish + ≥2 more langs) through ASR within ledger budget, honest accuracy; (2) docker build end-to-end; (3) submission zip + clean-room verify + demo video/script. 2h idle soak running in background (launched 11 Dec, report to `docs/evidence/prototype/soak-idle2h-2026-12-11.json`).
 
 ## Done (verified locally unless noted)
 - [x] UC3 PDF re-read; REQUIREMENTS-TRACE.md + this STATUS.md created (11 Dec)
@@ -19,10 +19,12 @@ Next step: (1) degraded-mode proof — deterministic-only (no LLM/TTS/ASR) compl
 - [x] KB rebuild (`5615ac9`): public AU pages fetched 2026-12-11 (FD general w.e.f. 1 Sep 2026, senior w.e.f. 10 Jun 2026, savings incremental slabs w.e.f. 1 Oct 2026, personal-loan terms, MF disclaimer), sourceUrl+fetchedAt per chunk persisted + cited; unconfirmed → placeholder refusal/transfer still tested. Review caught and fixed a misstated savings slab.
 - [x] Robustness core (`91000f0`): supervisor restart/backoff (`scripts/supervise.mjs`, `demo --supervise`, Docker CMD), global rejection/exception handlers keep serving, per-provider circuit breakers (quotaClient), /ready endpoint, Dockerfile + docker-compose.yml offline-first. Docker image build still to be run end-to-end (see below).
 - [ ] Degraded modes explicit in UI (no LLM / no TTS / no ASR) with live-mode banner; confirm deterministic-only completes 4 journeys
-- [ ] Audio benchmark: ElevenLabs TTS generated calls en/hi/Hinglish + ≥2 more Indian langs, noise/accent variants, honest ASR accuracy; TTFR/turn p50-p95 per lang, backend wait, cost/call → `docs/prototype/BENCHMARK.md`
+- [x] Degraded proof + banner + soak + BENCHMARK (`02c1134`, `c76266e`): soak 200/200 in degraded mode (p50 397ms/p95 895ms whole-call in-process, audit valid 2,700 entries); UI banner names live mode; `docs/prototype/BENCHMARK.md` written with first-run vs post-hoc kept apart. 2h idle soak launched in background 11 Dec.
+- [x] Kernel evidence (11 Dec): all 4 journeys + Hinglish variant driven manually in Kernel cloud browser via temporary cloudflared tunnel (session deleted, tunnel+server closed after). Screenshots + summary under `docs/evidence/prototype/2026-12-11/`; axe desktop 43 passes, 1 moderate `region` (8 nodes), 0 critical/serious; mobile 390px shot saved.
+- [ ] Audio benchmark: ElevenLabs TTS generated calls en/hi/Hinglish + ≥2 more Indian langs, noise/accent variants, honest ASR accuracy; TTFR/turn p50-p95 per lang, backend wait, cost/call → append to BENCHMARK.md
 - [ ] LLM free comparison first-run: Ollama 7–9B quant vs current 4B vs ElevenLabs Agents (only if credit cost proven ≤ budget); no Sarvam/Gemini runtime
 - [ ] Soak: 200+ scripted calls + 2h idle-then-call, zero crashes, memory bound; results saved
-- [ ] Kernel cloud-browser evidence per flow (screenshots/axe/console/HAR) under `docs/evidence/prototype/2026-12-11/<flow>/`
+- [x] Kernel cloud-browser evidence per flow under `docs/evidence/prototype/2026-12-11/<flow>/` (see above; HAR not captured — console/pageerror + screenshots + axe recorded in kernel-evidence-summary.json)
 - [ ] Jury UI polish (live call, lang tags, decision timeline, digit-free keypad, audit-chain viewer, analytics; WCAG 2.2 AA)
 - [ ] Submission package script + clean-dir unzip/run verify; demo script; 3–4 min real-voice demo video; deck results slide
 - [ ] Per-commit gate: typecheck, lint, tests, `check:leakage`, secret scan, review pass (CodeRabbit/equivalent) → `docs/REVIEWS.md`

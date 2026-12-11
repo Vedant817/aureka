@@ -1,0 +1,82 @@
+# AUreka Prototype Benchmark — 11 Dec 2026 IST
+
+Reproducible benchmark scope, assumptions, measurements, failures and limitations for the UC3
+prototype. Every figure is labelled **As run** (with source artifact) or **Target**. Historical
+first-run held-out numbers are kept separate in `docs/STATUS.md` and are not recomputed here.
+
+## Scope and assumptions
+- Hardware: Vedant's Windows PC (Node v26.12.1). No Indian-region hosted runner.
+- Degraded core runs use typed text input + deterministic NLU (`offline_deterministic`) +
+  `browser_local` speech — these measure the gateway/text core, **not** voice E2E latency.
+- Live cloud speech numbers are a single historical turn (n=1). No per-language live p95 exists yet.
+- Costs are internal reservation units from the project ledger (conservative), ₹0 actual spend.
+  ElevenLabs app budget: 2,000 units (`ELEVENLABS_CREDIT_BUDGET=2000`).
+
+## As run — deterministic text core latency (`npm run benchmark:latency`, 11 Dec 2026)
+20 trials, OFFLINE_DEV core only; harness itself flags live VAD→TTS as BLOCKED_NOT_RUN.
+
+| Stage | p50 | p95 |
+|---|---|---|
+| 8 kHz G.711 degrade | 24.16 ms | 30.89 ms |
+| NLU proposer (text) | 0.1 ms | 0.96 ms |
+| Gateway policy | 5.45 ms | 18.26 ms |
+| Audit SQLite INSERTs | 37.95 ms | 44.53 ms |
+| Audit anchor HMAC append | 1.24 ms | 2.41 ms |
+| Gateway+Audit total | 45.73 ms | 58.59 ms |
+| OTP bank SQLite read | 0.77 ms | 1.77 ms |
+| Deterministic text core (excl. VAD/ASR/TTS) | 46.37 ms | — |
+
+Source: `eval/benchmark/results/latency-latest.json` (regenerated 11 Dec 2026).
+
+## As run — soak / degraded journey completion (`scripts/soak.mjs`, 11 Dec 2026)
+200 scripted calls (50 each archetype), degraded mode, en+hi rotation. **200/200 passed**,
+audit chain valid over 2,700 entries, RSS max 121 MB (start 101 MB, end 53 MB after GC).
+
+| Journey archetype | n | p50 whole-call | p95 whole-call |
+|---|---|---|---|
+| info_kb | 50 | 261 ms | 504 ms |
+| personalised_fd | 50 | 326 ms | 543 ms |
+| card_perm_block | 50 | 575 ms | 1,057 ms |
+| human_transfer | 50 | 452 ms | 895 ms |
+| **All** | **200** | **397 ms** | **895 ms** (max 1,886 ms) |
+
+Whole-call = start + all scripted turns/keypad in-process. Not TTFR, not live speech.
+Source: `docs/evidence/prototype/soak-2026-12-11.json`. A 2-hour idle-then-call soak was
+launched 11 Dec (background); its report lands at `soak-idle2h-2026-12-11.json` on completion.
+
+## As run — one live cloud turn (historical, n=1)
+ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
+752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
+8 kHz notice turn — **not** p95, not a human call, not acceptance evidence.
+Source: `docs/STATUS.md` / `docs/TIMING-EVIDENCE.md` (pre-prototype round, retained as-is).
+
+## Not yet measured (explicit)
+- Live per-language TTFR / turn p50-p95 (en, hi, Hinglish + 2 more): **not run**. Needs
+  ElevenLabs TTS-generated call audio through ASR with the ledger budget; see STATUS.md.
+- ASR WER/entity accuracy per language: no recordings/gold transcripts exist (official pack absent).
+- Streaming latency: transport is buffered HTTP turns; 2.0 s end-to-end remains a **Target**.
+
+## Indicative cost per call (internal reservation units, free tiers, ₹0 spent)
+| Provider | Ledger as of 11 Dec 2026 | Units/call (avg) |
+|---|---|---|
+| ElevenLabs (Scribe+TTS) | 690 / 2,000 units, 10 calls used | ~69 units/call (conservative reservation, not provider credits) |
+| NVIDIA proposer (free prototype) | 65,758 units / 12 calls | ~5,480 units/call |
+| Groq proposer (free; 99/100 calls used) | 140,545 units / 99 calls | ~1,420 units/call |
+| Ollama local qwen3:4b | 849,590 units / 215 calls | ~3,950 units/call (local compute only) |
+
+Ledger source: `docs/STATUS.md` usage section (unchanged this round; no new cloud calls made
+during the 11 Dec prototype session except one pre-existing local ledger state).
+
+## Failures and limitations (as run)
+- Round-3 caller-model comparisons (first-run, retained): NVIDIA 2/8 languages pass + 6× >60 s
+  timeouts; Ollama qwen3:4b 2/8; Groq strict-schema 0/8 HTTP 400 first run. See `docs/STATUS.md`.
+- Strict security gate remains red on historical sets (v5: 4 unmet + 1 reported leak flag);
+  failures retained, never relabelled. Kernel UI evidence (11 Dec) is journey-level, not a
+  held-out accuracy claim.
+- Kernel preset-button automation hit the 60 s cell timeout once; journeys were then driven
+  manually with typed turns (evidence in `docs/evidence/prototype/2026-12-11/`).
+- 2-hour idle soak: pending completion (launched 11 Dec, background).
+
+## Targets (not measurements)
+End-to-end turn ≤2.0 s; barge-in onset ≤300 ms; ElevenLabs spend ≤2,000 units; soak ≤ documented
+RSS bound (observed max 121 MB at 200 calls in-process).
