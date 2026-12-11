@@ -177,11 +177,21 @@ export function answerKbQuery(
     };
   }
 
-  // Prefer an official rate chunk when answering an exact rate query with tenure
-  const best =
-    (ctx.product === 'fd' && asksExactRate
-      ? hits.find((h) => h.chunk.isOfficial)?.chunk
-      : undefined) ?? hits[0].chunk;
+  // Prefer an official rate chunk when answering an exact rate query with tenure.
+  // Segment match outranks generic score: a senior-citizen query must never be
+  // answered with the general slab (different figures).
+  const segmentChunk =
+    ctx.customerSegment === 'senior_citizen' && ctx.product === 'fd'
+      ? hits.find((h) => /senior/.test(h.chunk.id) || /senior citizen/i.test(h.chunk.docTitle))?.chunk
+      : undefined;
+  const bestHit =
+    hits.find((h) => h.chunk === segmentChunk) ??
+    (ctx.product === 'fd' && asksExactRate ? hits.find((h) => h.chunk.isOfficial) : undefined) ??
+    hits[0];
+  const best = bestHit.chunk;
+  const citation = best.sourceUrl
+    ? `${best.id} (${best.sourceUrl}, fetched ${best.fetchedAt ?? 'unknown'})`
+    : best.id;
 
   // Critical honesty rule: if caller asks for an exact numeric rate (e.g. "1 year senior citizen FD")
   // and ONLY the synthetic placeholder KB is loaded (no official Rates at a Glance PDF imported),
@@ -194,8 +204,8 @@ export function answerKbQuery(
       needsTransfer: true,
       transferDept: 'deposits',
       chunk: best,
-      score: hits[0].score,
-      citation: best.id,
+      score: bestHit.score,
+      citation,
       asOf: best.asOf,
       speak: { en, hi },
       validation: { ok: true, ungroundedNumbers: [] },
@@ -218,8 +228,8 @@ export function answerKbQuery(
       needsTransfer: true,
       transferDept: fallbackDept(ctx.product, best.category),
       chunk: best,
-      score: hits[0].score,
-      citation: best.id,
+      score: bestHit.score,
+      citation,
       asOf: best.asOf,
       speak: { en: safeEn, hi: safeHi },
       validation,
@@ -232,8 +242,8 @@ export function answerKbQuery(
   return {
     answered: true,
     chunk: best,
-    score: hits[0].score,
-    citation: best.id,
+    score: bestHit.score,
+    citation,
     asOf: best.asOf,
     transferDept,
     speak: { en, hi },

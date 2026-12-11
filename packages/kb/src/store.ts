@@ -36,9 +36,14 @@ export class SqliteKbStore {
         text TEXT NOT NULL,
         keywords_json TEXT NOT NULL,
         profile_dependent INTEGER NOT NULL,
-        sanitization_flags_json TEXT NOT NULL
+        sanitization_flags_json TEXT NOT NULL,
+        source_url TEXT,
+        fetched_at TEXT
       );
     `);
+    for (const col of ['source_url TEXT', 'fetched_at TEXT']) {
+      try { this.db.exec(`ALTER TABLE kb_chunks ADD COLUMN ${col}`); } catch { /* column already exists */ }
+    }
   }
 
   loadChunks(chunks: KbChunk[], provenance: KbProvenance): void {
@@ -48,8 +53,9 @@ export class SqliteKbStore {
       const ins = this.db.prepare(`
         INSERT INTO kb_chunks (
           id, category, doc_title, source_file, as_of, is_official,
-          text, keywords_json, profile_dependent, sanitization_flags_json
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          text, keywords_json, profile_dependent, sanitization_flags_json,
+          source_url, fetched_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
       for (const c of chunks) {
         ins.run(
@@ -63,6 +69,8 @@ export class SqliteKbStore {
           JSON.stringify(c.keywords),
           c.profileDependent ? 1 : 0,
           JSON.stringify(c.sanitizationFlags),
+          c.sourceUrl ?? null,
+          c.fetchedAt ?? null,
         );
       }
       this.db
@@ -95,6 +103,8 @@ export class SqliteKbStore {
       keywords: JSON.parse(String(r.keywords_json)) as string[],
       profileDependent: Boolean(r.profile_dependent),
       sanitizationFlags: JSON.parse(String(r.sanitization_flags_json)) as string[],
+      sourceUrl: r.source_url == null ? undefined : String(r.source_url),
+      fetchedAt: r.fetched_at == null ? undefined : String(r.fetched_at),
     }));
   }
 

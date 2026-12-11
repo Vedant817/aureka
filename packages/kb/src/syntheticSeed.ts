@@ -1,15 +1,17 @@
 import type { KbChunk, KbProvenance } from './types.ts';
+import { PUBLIC_KB_CHUNKS } from './publicSeed.ts';
 
 /**
  * SYNTHETIC / PLACEHOLDER KB SEED.
  * Contains ONLY structural product/card-mapping facts explicitly written in the UC3 problem
  * statement PDF and the qualitative placeholder descriptions from docs/eval/gateway/src/mockdata.ts.
  *
- * ZERO interest rates, fees, or charges are invented here. Exact rate queries refuse to invent
- * figures until vedant imports the official AU KBs (Rates at a Glance 23 Apr 2026, CASA+TD,
- * Assets, MF/HI/LI) using `npm run kb:load -- <path>`.
+ * ZERO interest rates, fees, or charges are invented here. Grounded figures come only from
+ * PUBLIC_KB_CHUNKS (public AU pages, fetched 2026-12-11, see publicSeed.ts) or from an official
+ * pack imported later via `npm run kb:load -- <path>`. Exact rate queries with no official/public
+ * chunk loaded still refuse and transfer rather than invent.
  */
-export const SYNTHETIC_KB_CHUNKS: KbChunk[] = [
+const PLACEHOLDER_KB_CHUNKS: KbChunk[] = [
   {
     id: 'fd_rates',
     category: 'rates_at_a_glance',
@@ -96,9 +98,16 @@ export const SYNTHETIC_KB_CHUNKS: KbChunk[] = [
   },
 ];
 
+/**
+ * Default loaded KB for the prototype: public-AU grounded chunks first (official,
+ * retriever prefers them for exact rates), then the qualitative placeholders.
+ * Still no invented figures: placeholder chunks contain zero rates/charges.
+ */
+export const SYNTHETIC_KB_CHUNKS: KbChunk[] = [...PUBLIC_KB_CHUNKS, ...PLACEHOLDER_KB_CHUNKS];
+
 export const SYNTHETIC_KB_PROVENANCE: KbProvenance = {
   sourceKind: 'SYNTHETIC_KB_SEED',
-  loadedAt: '2026-12-04T00:00:00.000Z',
+  loadedAt: '2026-12-11T00:00:00.000Z',
   chunkCount: SYNTHETIC_KB_CHUNKS.length,
   flaggedChunks: 0,
   categoriesPresent: ['rates_at_a_glance', 'casa_td', 'assets', 'mf_hi_li'],

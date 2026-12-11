@@ -5,6 +5,10 @@ export interface KbChunk {
   category: KbCategory;
   docTitle: string;
   sourceFile: string;
+  /** Public source URL this chunk was built from (prototype KB provenance). */
+  sourceUrl?: string;
+  /** Date (ISO) the public source was fetched. */
+  fetchedAt?: string;
   asOf: string;
   isOfficial: boolean;
   text: string;

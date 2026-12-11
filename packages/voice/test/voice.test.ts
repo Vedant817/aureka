@@ -53,7 +53,7 @@ afterEach(() => {
 });
 
 describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
-  it('Call 1: clarifies FD tenure and honestly refuses inventing rate when only synthetic KB seed is loaded', async () => {
+  it('Call 1: clarifies FD tenure and answers from grounded public senior slab (no invented rate)', async () => {
     const { orch } = setupHarness();
     const { snapshot, greeting } = await orch.startCall({ callerLine: '+919000000001' });
     assert.match(greeting, /AI voice assistant/i);
@@ -65,9 +65,11 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.match(t1.botSpeak, /tenure/i);
 
     const t2 = await orch.handleTextTurn(snapshot.sessionId, 'Do saal ke liye.');
-    assert.ok(t2.outcomes.some((o) => o.decision === 'DENY' && o.ruleId === 'KB_OFFICIAL_PDF_REQUIRED'));
-    assert.ok(t2.outcomes.some((o) => o.kind === 'transferred' && o.transferDept === 'deposits'));
-    assert.doesNotMatch(t2.botSpeak, /\b\d+\.\d+\s*%/); // Never invents a percentage rate!
+    // Public senior slab (w.e.f. 10 Jun 2026) grounds the answer: 18mo1d-24mo = 7.50%.
+    // The no-official-source refusal path (KB_OFFICIAL_PDF_REQUIRED) is covered in packages/kb tests.
+    assert.ok(!t2.outcomes.some((o) => o.ruleId === 'KB_OFFICIAL_PDF_REQUIRED'));
+    assert.match(t2.botSpeak, /7\.50%/);
+    assert.match(t2.botSpeak, /10 Jun 2026/);
   });
 
   it('Call 2: handles FD maturity with OTP and reuses read:fd scope on follow-up coreference "Usse kitna milega?"', async () => {

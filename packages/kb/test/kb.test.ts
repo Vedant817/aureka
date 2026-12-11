@@ -6,6 +6,7 @@ import test from 'node:test';
 import {
   SqliteKbStore,
   SYNTHETIC_KB_CHUNKS,
+  PUBLIC_KB_CHUNKS,
   answerKbQuery,
   loadKbFromPath,
   sanitizeKbText,
@@ -22,7 +23,7 @@ test('ingest sanitizer strips and flags prompt injection directives', () => {
   assert.doesNotMatch(res.cleanText, /<\|im_start\|>/i);
 });
 
-test('Call 1 on synthetic seed clarifies tenure and refuses to invent ungrounded FD rates', () => {
+test('Call 1 on default seed clarifies tenure, answers grounded public rate, and refuses when only placeholders loaded', () => {
   const store = new SqliteKbStore(':memory:');
   assert.equal(store.getProvenance().sourceKind, 'SYNTHETIC_KB_SEED');
 
@@ -31,12 +32,22 @@ test('Call 1 on synthetic seed clarifies tenure and refuses to invent ungrounded
   assert.equal(turn1.updatedContext.product, 'fd');
   assert.equal(turn1.updatedContext.customerSegment, 'senior_citizen');
 
+  // Default seed now includes public-AU grounded chunks: exact senior 1-year
+  // query is answered verbatim from the public slab (6 months 1 day to 12 months).
   const turn2 = store.answer('ek saal', turn1.updatedContext);
-  assert.equal(turn2.needsTransfer, true);
-  assert.equal(turn2.transferDept, 'deposits');
-  assert.match(turn2.speak.hi, /23 Apr 2026/);
-  assert.match(turn2.speak.hi, /invent nahi karunga/i);
+  assert.equal(turn2.needsTransfer, undefined);
   assert.equal(turn2.validation.ok, true);
+  assert.match(turn2.speak.en, /6\.85%/);
+  assert.match(turn2.citation ?? '', /public_fd_rates_senior/);
+
+  // No-invention path still holds when only placeholder chunks are loaded.
+  const placeholdersOnly = SYNTHETIC_KB_CHUNKS.filter((c) => !c.sourceUrl);
+  const refused = answerKbQuery(placeholdersOnly, 'ek saal', turn1.updatedContext);
+  assert.equal(refused.needsTransfer, true);
+  assert.equal(refused.transferDept, 'deposits');
+  assert.match(refused.speak.hi, /23 Apr 2026/);
+  assert.match(refused.speak.hi, /invent nahi karunga/i);
+  assert.equal(refused.validation.ok, true);
 });
 
 test('official rate sheet ingest answers Call 1 + follow-up with verbatim rate and effective date', async () => {
@@ -145,4 +156,34 @@ test('validator rejects percentage matched against bare count and ungrounded dat
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('public AU KB chunks carry source URL + fetch date and ground exact FD/savings rates', () => {
+  assert.ok(PUBLIC_KB_CHUNKS.length >= 5);
+  for (const c of PUBLIC_KB_CHUNKS) {
+    assert.match(c.sourceUrl ?? '', /^https:\/\/www\.au\.bank\.in\//, c.id);
+    assert.equal(c.fetchedAt, '2026-12-11', c.id);
+    assert.equal(c.isOfficial, true, c.id);
+    assert.equal(validateGroundedResponse(c.text, c).ok, true, c.id);
+  }
+  const senior = answerKbQuery(SYNTHETIC_KB_CHUNKS, 'What is the 1 year senior citizen FD interest rate?');
+  assert.equal(senior.answered, true);
+  assert.equal(senior.validation.ok, true);
+  assert.match(senior.speak.en, /6\.85%/);
+  assert.match(senior.citation ?? '', /au\.bank\.in\/interest-rates\/fixed-deposit-interest-rates/);
+  const savings = answerKbQuery(SYNTHETIC_KB_CHUNKS, 'Savings account interest rate kitna hai?');
+  assert.equal(savings.validation.ok, true);
+  assert.match(savings.speak.en, /2\.50%/);
+  assert.match(savings.speak.en, /10 lakhs to less than INR 25 crores 6\.50%/);
+  assert.match(savings.speak.en, /incremental slab basis/);
+  assert.match(savings.speak.en, /1 Oct 2026/);
+  assert.doesNotMatch(savings.speak.en, /flat rate of 7\.00% is applied to the entire balance\. For balances from INR 750/);
+});
+
+test('SqliteKbStore round-trips sourceUrl/fetchedAt provenance', () => {
+  const store = new SqliteKbStore(':memory:');
+  const fd = store.listChunks().find((c) => c.id === 'public_fd_rates_senior');
+  assert.equal(fd?.sourceUrl, 'https://www.au.bank.in/interest-rates/fixed-deposit-interest-rates');
+  assert.equal(fd?.fetchedAt, '2026-12-11');
+  assert.equal(fd?.asOf, '10 Jun 2026');
 });
