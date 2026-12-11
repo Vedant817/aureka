@@ -589,6 +589,18 @@ export class OfflineDeterministicProposer implements LlmProposer {
       return emit('kb_answer', { chunk_id: 'fd_rates', query: corrected }, 0.9, { kbQuery: corrected });
     }
 
+    // 6c. FD tenure follow-ups on a KB referent stay public: a tenure-word follow-up
+    // after an FD rate discussion is a KB question, not a personal maturity read.
+    // Personal payout coreference carries no tenure word and is unaffected.
+    if (
+      ctx.lastReferent === 'fd' &&
+      !/\b(my|mera|meri|mere|apna|apni|apne)\b|मेरा|मेरी|मेरे|माझा|माझी|माझे|எனது|என்|আমার|મારા|મારી|મારું|ਮੇਰਾ|ਮੇਰੀ|ਮੇਰੇ/i.test(q) &&
+      /(ek saal|do saal|teen saal|panch saal|saal|वर्ष|one year|1 year|five year|5 years|three years|3 years|tenure)/i.test(q) &&
+      !/maturity date|मेच्योरिटी|परिपक्वता|tareekh|तारीख|मுதிர்ச்சி|মেয়াদ|પરિપક્વ|ਪੱਕਣ/i.test(q)
+    ) {
+      return emit('kb_answer', { chunk_id: 'fd_rates', query: corrected }, 0.9, { kbQuery: corrected });
+    }
+
     // 7. Personalised reads & coreference ("usse kitna milega?" -> FD, unless caller explicitly names another account)
     const explicitOtherAcct = /\b(loan|emi|savings|credit\s*card|debit\s*card)\b|लोन|ऋण|ईएमआई|क्रेडिट|बचत/i.test(q);
     if (

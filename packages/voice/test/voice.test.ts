@@ -205,6 +205,14 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
       pendingClarification: { clarifyReason: 'kb_tenure_needed', originalUtterance: 'FD ब्याज दर बुजुर्गों के लिए कितनी है?' },
     });
     assert.equal(r9.proposal?.intent, 'kb_answer');
+    const r10 = await p.propose({
+      ...ctx, lastReferent: 'fd', scrubbedText: 'Ek saal ki muddat me kitna badhega?',
+    });
+    assert.equal(r10.proposal?.intent, 'kb_answer');
+    const r11 = await p.propose({
+      ...ctx, lastReferent: 'fd', scrubbedText: 'Is se kul kitna banega?',
+    });
+    assert.equal(r11.proposal?.intent, 'fd_maturity_read');
     // Indic-script personalised coverage (generic lexicon + stem matching).
     const r5 = await p.propose({ ...ctx, scrubbedText: 'சேமிப்புக் கணக்கு இருப்பைக் காட்டுங்கள்.' });
     assert.equal(r5.proposal?.intent, 'balance_read');
