@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-05T11:42:37.637Z",
+  "ranAt": "2026-12-11T16:42:05.308Z",
   "runLocation": "local-dev",
   "trials": 20,
   "baselineTextProviders": {
@@ -12,50 +12,50 @@
     "llmProvider": "offline_deterministic"
   },
   "modeLabel": "OFFLINE_DEV_CORE_ONLY",
-  "liveVadStatus": "BLOCKED",
-  "cloudStageStatus": "BLOCKED (PROVIDER_KEY_MISSING: SARVAM_API_KEY is not set for --live-vad audio E2E measurement.)",
+  "liveVadStatus": "NOT_REQUESTED",
+  "cloudStageStatus": "BLOCKED (Live cloud ASR/TTS (--live-vad with SARVAM_API_KEY + WAV clip) was not executed — offline text core cannot claim voice E2E latency)",
   "profileExplanation": {
     "whyGatewayWasAround22msWhileTurn1BankWas0ms": "Turn 1 issues an OTP and pauses before calling MockBank, so Turn-1 bankMs=0. Meanwhile, each turn appends 3-4 entries to the tamper-evident AuditLog, performing synchronous SQLite WAL disk INSERTs + external HMAC file appends (~20 ms total on NTFS), whereas in-memory gateway policy checks take <1 ms.",
     "whyLocalCoreIsNotVoiceE2E": "deterministicCoreE2e (~23 ms) measures only local NLU + Gateway + SQLite audit + in-memory turn assembly on text. True voice E2E (VAD end to first synthesized TTS audio byte) requires live cloud STT (saaras:v4) + LLM + cloud TTS (bulbul:v4-flash)."
   },
   "stagesMs": {
     "codecDegrade8kG711": {
-      "p50": 16.81,
-      "p95": 26.81
+      "p50": 24.16,
+      "p95": 30.89
     },
     "asr": "BLOCKED_MISSING_LIVE_AUDIO_OR_SARVAM_KEY",
     "nlu": {
-      "p50": 0.06,
-      "p95": 1.34
+      "p50": 0.1,
+      "p95": 0.96
     },
     "gatewayTotalIncludingAuditIo": {
-      "p50": 15.72,
-      "p95": 26.44
+      "p50": 45.73,
+      "p95": 58.59
     },
     "gatewayInMemoryPolicyOnly": {
-      "p50": 0.77,
-      "p95": 7.51
+      "p50": 5.45,
+      "p95": 18.26
     },
     "auditSqliteSyncPersist": {
-      "p50": 14.16,
-      "p95": 17.7
+      "p50": 37.95,
+      "p95": 44.53
     },
     "auditAnchorHmacAppend": {
-      "p50": 0.94,
-      "p95": 3.59
+      "p50": 1.24,
+      "p95": 2.41
     },
     "turn1UnauthedBank": {
       "p50": 0,
       "p95": 0
     },
     "turn2OtpVerifiedBankRead": {
-      "p50": 1.02,
-      "p95": 19.19
+      "p50": 0.77,
+      "p95": 1.77
     },
     "ttsFirstByte": "BLOCKED_MISSING_SARVAM_API_KEY",
     "deterministicCoreE2e": {
-      "p50": 16.9,
-      "p95": 28.1
+      "p50": 46.37,
+      "p95": 60.69
     },
     "liveVadEndToFirstTtsByte": "BLOCKED_NOT_RUN_OR_MISSING_KEY"
   },

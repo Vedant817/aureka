@@ -15,7 +15,7 @@ Latency/reliability/ops 10 · Innovation/demo 5. Demo must include ≥1 informat
 | Requirement | Code | Test | Evidence | Status |
 |---|---|---|---|---|
 | Inbound call, preferred-language establishment | `apps/web/src/audio/voicePipeline.ts`, `packages/voice/src/dialogueManager.ts` | `packages/voice/test/`, e2e `tests/e2e/stage.e2e.ts` | Local only | Partial — browser HTTP turns, no PSTN/SIP |
-| STT en/hi/Hinglish + code-mixed, accents/noise | ElevenLabs Scribe `packages/voice/src/elevenScribe.ts`; `eval/benchmark/telephony.ts` (8kHz/noise) | benchmark harness exists | No measured WER (recordings absent) | Partial — honest ASR accuracy still to measure on generated clips |
+| STT en/hi/Hinglish + code-mixed, accents/noise | ElevenLabs Scribe `packages/voice/src/elevenScribe.ts`; `eval/benchmark/telephony.ts` (8kHz/noise); `scripts/audio-benchmark.mjs` | TTS→ASR smoke 11 Dec: hi/ta token-F1 1.000, hinglish 0.364 (script mix), en transcript lost (script bug), mr TTS 400 | `docs/evidence/prototype/audio-benchmark-2026-12-11.json`; degraded WAVs in `audio-degraded/` (not ASR-spent, ledger cap) | Partial — n=1/lang smoke; no human-recording WER |
 | Natural voice, no person imitation | ElevenLabs Flash TTS `packages/voice/src/elevenLabs.ts`, cached | `scripts/elevenlabs-smoke.mjs` | 1 live turn logged | Partial |
 | Barge-in + mid-sentence correction, minimal delay | VAD local playback stop + server prefix store (`voicePipeline.ts`, `dialogueManager.ts`) | `packages/voice/test/voice.test.ts` | Local only; ≤300ms is target not measurement | Partial — Kernel mic-less evidence + honest timing TBD |
 

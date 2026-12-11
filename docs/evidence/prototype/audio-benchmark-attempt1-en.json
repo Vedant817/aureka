@@ -1,0 +1,46 @@
+{
+  "tool": "scripts/audio-benchmark.mjs",
+  "at": "2026-12-11T16:56:08.126Z",
+  "note": "TTS-generated sentences (not human speakers, not official recordings); Scribe v2 batch ASR on clean 16kHz WAV. Degraded 8kHz files generated locally for en/hi but not ASR-spent (ledger call cap).",
+  "ledger": {
+    "before": {
+      "calls": 10,
+      "units": 690
+    },
+    "after": {
+      "calls": 12,
+      "units": 765
+    }
+  },
+  "results": [
+    {
+      "lang": "en",
+      "reference": "What is the interest rate on my fixed deposit?",
+      "ttsMs": 2873,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 632,
+      "error": "Cannot read properties of undefined (reading 'toLowerCase')"
+    },
+    {
+      "lang": "hi",
+      "reference": "मेरी FD का ब्याज दर क्या है?",
+      "error": "BLOCKED_RATE: elevenlabs; no automatic retry."
+    },
+    {
+      "lang": "hinglish",
+      "reference": "FD ka byaj rate kya hai senior citizen ke liye?",
+      "error": "BLOCKED_RATE: elevenlabs; no automatic retry."
+    },
+    {
+      "lang": "ta",
+      "reference": "எனது FD வட்டி விகிதம் என்ன?",
+      "error": "BLOCKED_RATE: elevenlabs; no automatic retry."
+    },
+    {
+      "lang": "mr",
+      "reference": "माझा FD चा व्याज दर काय आहे?",
+      "error": "BLOCKED_RATE: elevenlabs; no automatic retry."
+    }
+  ],
+  "okCount": 0
+}

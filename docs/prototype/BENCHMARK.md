@@ -50,16 +50,34 @@ ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provi
 8 kHz notice turn — **not** p95, not a human call, not acceptance evidence.
 Source: `docs/STATUS.md` / `docs/TIMING-EVIDENCE.md` (pre-prototype round, retained as-is).
 
+## As run — TTS-generated audio → Scribe ASR (`scripts/audio-benchmark.mjs`, 11 Dec 2026)
+ElevenLabs Flash TTS sentences (not human speakers, not official recordings) transcribed by
+Scribe v2 batch ASR on clean 16 kHz WAV. Ledger after: **19 calls, 973/2,000 units** (hard call cap 20).
+
+| Lang | TTS ms | ASR ms | ASR detected | Token F1 vs reference | Exact (normalized) |
+|---|---|---|---|---|---|
+| en | 2,873 | 632 | (lost, see below) | — | — |
+| hi | 446 | 608 | hin | **1.000** | yes |
+| hinglish | 301 | 755 | hin | 0.364 | no — "byaj rate" heard as "का average rate", mixed script normalized |
+| ta | 261 | 605 | tam | **1.000** | yes |
+| mr | HTTP 400 (flash `mr` language_code rejected) | — | — | — | — |
+
+Sample size is n=1 sentence per language — smoke evidence, not per-language accuracy.
+Attempt-1 en transcript was lost to a script result-field bug (calls consumed; not re-spent
+against the hard cap). Hinglish F1 is depressed by script mixing (Roman vs Devanagari tokens),
+not only by recognition error. Degraded 8 kHz G.711 @15 dB SNR WAVs for en/hi were generated
+locally (`docs/evidence/prototype/audio-degraded/`, measured SNR 15.0 dB) but **not** ASR-transcribed
+(ledger call cap reached). Source: `docs/evidence/prototype/audio-benchmark-2026-12-11.json`.
+
 ## Not yet measured (explicit)
-- Live per-language TTFR / turn p50-p95 (en, hi, Hinglish + 2 more): **not run**. Needs
-  ElevenLabs TTS-generated call audio through ASR with the ledger budget; see STATUS.md.
-- ASR WER/entity accuracy per language: no recordings/gold transcripts exist (official pack absent).
+- Live per-language TTFR / turn p50-p95 (needs many trials; single-sentence smoke only).
+- ASR WER/entity accuracy on human speech: no recordings/gold transcripts exist (official pack absent).
 - Streaming latency: transport is buffered HTTP turns; 2.0 s end-to-end remains a **Target**.
 
 ## Indicative cost per call (internal reservation units, free tiers, ₹0 spent)
 | Provider | Ledger as of 11 Dec 2026 | Units/call (avg) |
 |---|---|---|
-| ElevenLabs (Scribe+TTS) | 690 / 2,000 units, 10 calls used | ~69 units/call (conservative reservation, not provider credits) |
+| ElevenLabs (Scribe+TTS) | 973 / 2,000 units, 19 calls used (11 Dec audio benchmark added 9 calls / 283 units ≈ 31 units/call) | ~51 units/call avg overall (conservative reservation, not provider credits) |
 | NVIDIA proposer (free prototype) | 65,758 units / 12 calls | ~5,480 units/call |
 | Groq proposer (free; 99/100 calls used) | 140,545 units / 99 calls | ~1,420 units/call |
 | Ollama local qwen3:4b | 849,590 units / 215 calls | ~3,950 units/call (local compute only) |
