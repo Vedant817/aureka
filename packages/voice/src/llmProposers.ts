@@ -343,7 +343,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
     const scrubSuffix = spokenOrScriptDigits ? scrub(corrected, { otpOutstanding: false }).last4[0] : undefined;
     const last4 = labelledLast4Match?.[1] ?? scrubSuffix ?? fallbackLast4Match?.[1];
     const hasExplicitCardSuffix = Boolean(labelledLast4Match || scrubSuffix);
-    const hasCardKeyword = /\bcard\b|कार्ड/i.test(q);
+    const hasCardKeyword = /\bcard\b|कार्ड|அட்டை|কার্ড|કાર્ડ|ਕਾਰਡ/i.test(q);
     const cardKind: 'debit' | 'credit' | undefined = /\bcredit\b|क्रेडिट/.test(q)
       ? 'credit'
       : /\bdebit\b|डेबिट/.test(q)
@@ -476,13 +476,13 @@ export class OfflineDeterministicProposer implements LlmProposer {
           ? 'atm'
           : undefined;
 
-    if (ch && /\b(off|band|disable|stop|rok|close|block|lock|deactivate)\b|बंद/.test(q)) {
+    if (ch && /\b(off|band|disable|stop|rok|close|block|lock|deactivate)\b|बंद|முடக்கு|நிறுத்த|বন্ধ|બંધ|ਬੰਦ/.test(q)) {
       return emit(`toggle_${ch}`, {
         card: { kind: cardKind ?? 'debit', ...(last4 ? { last4 } : {}) },
         state: 'off',
       });
     }
-    if (ch && /\b(on|chalu|enable|start|activate|wapas)\b|चालू/.test(q)) {
+    if (ch && /\b(on|chalu|enable|start|activate|wapas)\b|चालू|ইয়ক্কু|চালু|ચાલુ|ਚਾਲੂ/.test(q)) {
       return emit(`toggle_${ch}`, {
         card: { kind: cardKind ?? 'debit', ...(last4 ? { last4 } : {}) },
         state: 'on',
@@ -577,7 +577,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
     // 6b. Generic interest-calculation questions are public KB topics, not personal
     // reads: without a possessive marker they must not stage an OTP balance read.
     if (
-      !/\b(my|mera|meri|mere|apna|apni|apne)\b|मेरा|मेरी|मेरे|माझा|माझी|माझे/i.test(q) &&
+      !/\b(my|mera|meri|mere|apna|apni|apne)\b|मेरा|मेरी|मेरे|माझा|माझी|माझे|எனது|என்|আমার|મારા|મારી|મારું|ਮੇਰਾ|ਮੇਰੀ|ਮੇਰੇ/i.test(q) &&
       /(interest.*(calculat|slab|how)|how.*interest|ब्याज.*(कैसे|किस हिसाब|स्लैब)|स्लैब के हिसाब)/i.test(q)
     ) {
       return emit('kb_answer', { chunk_id: 'fd_rates', query: corrected }, 0.9, { kbQuery: corrected });
@@ -586,17 +586,17 @@ export class OfflineDeterministicProposer implements LlmProposer {
     // 7. Personalised reads & coreference ("usse kitna milega?" -> FD, unless caller explicitly names another account)
     const explicitOtherAcct = /\b(loan|emi|savings|credit\s*card|debit\s*card)\b|लोन|ऋण|ईएमआई|क्रेडिट|बचत/i.test(q);
     if (
-      (/\bfd\b|fixed\s*deposit|एफडी|सावधि/i.test(q) && /\b(my|mera|meri|mature|maturity|kab|usse|mil|kitna)\b|मेरी|मेरे|कब|मिलेगा|कितना|मेच्योरिटी|परिपक्व/i.test(q) && !/senior citizen|interest rate|kitna interest|rate\b|ब्याज/i.test(q)) ||
+      (/\bfd\b|fixed\s*deposit|एफडी|सावधि/i.test(q) && /\b(my|mera|meri|mature|maturity|kab|usse|mil|kitna)\b|मेरी|मेरे|कब|मिलेगा|कितना|मेच्योरिटी|परिपक्व|முதிர்ச்சி|முதிர்வு|ম্যাচিউরিটি|মেয়াদ|পাকবে|শেষ হবে|પરિપક્વ|પાકશે|ਪੱਕਣ|ਪੱਕੇਗੀ/i.test(q) && !/senior citizen|interest rate|kitna interest|rate\b|ब्याज/i.test(q)) ||
       (ctx.lastReferent === 'fd' && !explicitOtherAcct && /\b(usse|usme|it|receive|milega|amount|payout|kitna)\b|कितना|मिलेगा/i.test(q))
     ) {
       return emit('fd_maturity_read', {});
     }
 
-    if (/\b(emi|loan)\b|ईएमआई|लोन|ऋण/i.test(q) && /\b(my|mera|meri|kab|kitni|baaki|bache|due|status|balance|paid|left|kitna)\b|मेरी|मेरा|कितनी|कितना|बाकी|बैलेंस/i.test(q)) {
+    if (/\b(emi|loan)\b|ईएमआई|लोन|ऋण|கடன்|ঋণ|લોન|ਲੋਨ|ਕਰਜ਼ਾ/i.test(q) && /\b(my|mera|meri|kab|kitni|baaki|bache|due|status|balance|paid|left|kitna)\b|मेरी|मेरा|कितनी|कितना|बाकी|बैलेंस|எவ்வளவு|কত|કેટલું|ਕਿੰਨਾ/i.test(q)) {
       return emit('loan_read', {});
     }
 
-    if (/\b(transactions?|txn|statement|len-den|kharch)\b|लेन-देन|\b(recent\s+activity|account\s+activity|recent\s+transactions?)\b/i.test(q)) {
+    if (/\b(transactions?|txn|statement|len-den|kharch)\b|लेन-देन|பரிவர்த்தனை|লেনদেন|વ્યવહાર|ਲੈਣ-ਦੇਣ|\b(recent\s+activity|account\s+activity|recent\s+transactions?)\b/i.test(q)) {
       return emit('txn_read', { account: /credit|क्रेडिट/.test(q) ? 'credit_card' : 'savings', count: 5 });
     }
 
@@ -608,7 +608,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
       return emit('relationship_summary_read', {});
     }
 
-    if (/\b(balance|kitna paisa|shulk|shilak)\b|बैलेंस|शेष\s*राशि|राशि|शिल्लक|कितना\s*पैसा/i.test(q) && !/zero[\s-]balance|minimum\s*balance|जीरो[\s-]*बैलेंस|बीएसबीडीए|न्यूनतम[\s-]*बैलेंस/i.test(q)) {
+    if (/\b(balance|kitna paisa|shulk|shilak)\b|बैलेंस|शेष\s*राशि|राशि|शिल्लक|कितना\s*पैसा|இருப்ப|மீதம்|জমা|ব্যালান્સ|સિલક|ਬਕਾਇਆ|ਰਕਮ/i.test(q) && !/zero[\s-]balance|minimum\s*balance|जीरो[\s-]*बैलेंस|बीएसबीडीए|न्यूनतम[\s-]*बैलेंस/i.test(q)) {
       const account = /fd|fixed|एफडी|सावधि/.test(q)
         ? 'fd'
         : /loan|लोन|ऋण/.test(q)

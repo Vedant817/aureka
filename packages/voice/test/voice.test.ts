@@ -200,6 +200,15 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.equal(r3.proposal?.intent, 'kb_answer');
     const r4 = await p.propose({ ...ctx, scrubbedText: 'Cancel my credit card, show recent account activity' });
     assert.equal(r4.proposal?.intent, 'card_block_temp');
+    // Indic-script personalised coverage (generic lexicon + stem matching).
+    const r5 = await p.propose({ ...ctx, scrubbedText: 'சேமிப்புக் கணக்கு இருப்பைக் காட்டுங்கள்.' });
+    assert.equal(r5.proposal?.intent, 'balance_read');
+    const r6 = await p.propose({ ...ctx, scrubbedText: 'டெபிட் கார்டு 4821 ATM ஐ நிறுத்தி விடுங்கள்.' });
+    assert.equal(r6.proposal?.intent, 'toggle_atm');
+    const r7 = await p.propose({ ...ctx, scrubbedText: 'আমার FD কবে শেষ হবে জানাবেন?' });
+    assert.equal(r7.proposal?.intent, 'fd_maturity_read');
+    const r8 = await p.propose({ ...ctx, scrubbedText: 'ਮੇਰੇ ਬਚਤ ਖਾਤੇ ਦਾ ਬਕਾਇਆ ਕਿੰਨਾ ਹੈ?' });
+    assert.equal(r8.proposal?.intent, 'balance_read');
   });
 
   it('Handles mid-sentence self-correction, Rule 4 spoken OTP interception, and Split-Screen prompt injection refusal', async () => {
