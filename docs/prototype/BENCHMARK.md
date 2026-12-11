@@ -1,5 +1,8 @@
 # AUreka Prototype Benchmark — 11 Dec 2026 IST
 
+Clock note (12 Dec correction): runs labelled 11 Dec were executed 21:41–23:59 IST
+(afternoon UTC mislabelled via Git Bash TZ); date labels unchanged. Use `scripts/ist-time.mjs` henceforth.
+
 Reproducible benchmark scope, assumptions, measurements, failures and limitations for the UC3
 prototype. Every figure is labelled **As run** (with source artifact) or **Target**. Historical
 first-run held-out numbers are kept separate in `docs/STATUS.md` and are not recomputed here.
