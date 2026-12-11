@@ -132,6 +132,37 @@ function makeOrch(bank, llmProviderId = 'offline_deterministic') {
   delete process.env.AUREKA_USAGE_DB;
 }
 
+// E) Pure quota-blocked LLM path (seeded BLOCKED_QUOTA on ollama ledger -> fallback)
+{
+  const ledgerPath = path.join(dir, 'usage3.db');
+  process.env.AUREKA_USAGE_DB = ledgerPath;
+  const led = new UsageLedger(ledgerPath);
+  led.reserve('ollama', 10, 1000000, 1000);
+  led.finish('ollama', true, 60); // seeded 429-class quota block (no billing-proof preempt on local path)
+  led.close();
+  const bank = new SqliteMockBank(':memory:');
+  const orch = makeOrch(bank, 'ollama');
+  let directError = null;
+  try {
+    await orch['llm'].propose({ sessionId: 'probe', scrubbedText: 'hello', lang: 'en', llmHistory: [], lastReferent: null, availableCardKinds: ['debit', 'credit'], availableSavingsLast4s: [], availableSavingsAccounts: [], hasPendingConfirmation: false, hasPendingOtp: false, pendingClarification: null });
+  } catch (e) { directError = `${e?.code ?? ''} ${String(e?.message ?? e)}`.trim(); }
+  const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'hi', synthesizeGreeting: false });
+  let error = null; let r = null;
+  try {
+    r = await orch.handleTextTurn(snapshot.sessionId, 'Varisht nagrik ke liye fixed deposit par byaj rate kya hai?', { synthesizeTts: false });
+  } catch (e) { error = String(e?.message ?? e); }
+  results.quotaPureLlm = {
+    directProposerError: directError,
+    error,
+    pendingStage: r?.pendingStage ?? null,
+    llmMode: r?.llmProposal?.modeLabel ?? null,
+    signals: r?.signals ?? null,
+    outcomes: (r?.outcomes ?? []).map((o) => ({ kind: o.kind, ruleId: o.ruleId ?? null })),
+  };
+  bank.db.close();
+  delete process.env.AUREKA_USAGE_DB;
+}
+
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, JSON.stringify({ at: new Date().toISOString(), results }, null, 2));
 console.log(JSON.stringify(results, null, 2));

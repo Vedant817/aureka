@@ -1,8 +1,8 @@
 {
-  "at": "2026-12-11T21:40:48.077Z",
+  "at": "2026-12-11T21:46:41.107Z",
   "results": {
     "bankTimeoutBefore": {
-      "wallMs": 1613,
+      "wallMs": 1628,
       "outcomes": [
         {
           "kind": "unconfirmed",
@@ -14,7 +14,7 @@
       "botSpeak": "Abhi bank se yeh nahi mil paaya, isliye main andaza nahi lagaunga. Main colleague se jod sakta hoon. Kya main transfer karun?"
     },
     "bankTimeoutAfter": {
-      "wallMs": 1693,
+      "wallMs": 1681,
       "cardOpCalls": 1,
       "cardStatus": "TEMP_BLOCKED",
       "outcomes": [
@@ -40,6 +40,21 @@
     },
     "quotaBlockedAsr": {
       "error": "BLOCKED_QUOTA BLOCKED_QUOTA: elevenlabs; no automatic retry."
+    },
+    "quotaPureLlm": {
+      "directProposerError": "BLOCKED_QUOTA BLOCKED_QUOTA: ollama; no automatic retry.",
+      "error": null,
+      "pendingStage": "clarification",
+      "llmMode": "OFFLINE_DEV",
+      "signals": [
+        "llm_fallback_deterministic"
+      ],
+      "outcomes": [
+        {
+          "kind": "notice",
+          "ruleId": "KB_CLARIFY_TENURE"
+        }
+      ]
     }
   }
 }

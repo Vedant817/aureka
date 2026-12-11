@@ -170,6 +170,9 @@ Real orchestrator/gateway paths with injected faults, zero provider spend:
   Pure 429-quota reserve path is covered by breaker/ledger unit tests.
 - **Quota-blocked ASR**: `BLOCKED_QUOTA` surfaced as recorded error; process stays alive;
   typed-input degraded path is the documented fallback.
+- **Pure quota-blocked LLM (seeded ledger, local path)**: direct proposer throws
+  `BLOCKED_QUOTA`; turn falls back deterministically with `llm_fallback_deterministic`
+  signal recorded in turn signals/audit (Run 18 observability fix).
 Source: `docs/evidence/prototype/fault-injection-2026-12-12.json`.
 
 ## As run — one live cloud turn (historical, n=1)
