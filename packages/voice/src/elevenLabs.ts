@@ -57,6 +57,8 @@ export class ElevenLabsTtsProvider implements TtsProvider {
       // auto-detects language, instead of failing the turn.
       if (!response.ok && response.status === 400 && this.model === 'eleven_flash_v2_5') {
         await response.body?.cancel().catch(() => {});
+        // Respect the ledger's 1000 ms min-interval so the retry cannot self-block on BLOCKED_RATE.
+        if (!fixtureTransport(this.base)) await new Promise((r) => setTimeout(r, 1100));
         response = await doRequest('eleven_multilingual_v2');
       }
       if (!response.ok) throw new Error(`ElevenLabs TTS HTTP ${response.status}`);

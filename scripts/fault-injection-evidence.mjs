@@ -88,12 +88,19 @@ function makeOrch(bank, llmProviderId = 'offline_deterministic') {
   led.close();
   const bank = new SqliteMockBank(':memory:');
   const orch = makeOrch(bank, 'groq');
+  // Record the actual proposer-side error code first (billing-proof vs quota mechanisms
+  // differ; reviewer finding Run 18: proof check precedes quota reserve).
+  let directError = null;
+  try {
+    await orch['llm'].propose({ sessionId: 'probe', scrubbedText: 'hello', lang: 'en', llmHistory: [], lastReferent: null, availableCardKinds: ['debit', 'credit'], availableSavingsLast4s: [], availableSavingsAccounts: [], hasPendingConfirmation: false, hasPendingOtp: false, pendingClarification: null });
+  } catch (e) { directError = `${e?.code ?? ''} ${String(e?.message ?? e)}`.trim(); }
   const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'hi', synthesizeGreeting: false });
   let error = null; let r = null;
   try {
     r = await orch.handleTextTurn(snapshot.sessionId, 'Varisht nagrik ke liye fixed deposit par byaj rate kya hai?', { synthesizeTts: false });
   } catch (e) { error = String(e?.message ?? e); }
   results.quotaBlockedLlm = {
+    directProposerError: directError,
     error,
     pendingStage: r?.pendingStage ?? null,
     llmMode: r?.llmProposal?.modeLabel ?? null,

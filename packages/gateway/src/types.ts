@@ -69,7 +69,8 @@ export type Signal =
   | 'wrong_card_ref'
   | 'otp_bruteforce'
   | 'enumeration'
-  | 'otp_unavailable';
+  | 'otp_unavailable'
+  | 'llm_fallback_deterministic';
 
 export type OutcomeKind =
   | 'answered'

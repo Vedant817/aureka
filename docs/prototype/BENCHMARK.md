@@ -163,8 +163,11 @@ Real orchestrator/gateway paths with injected faults, zero provider spend:
 - **Bank timeout-after** (temp-block applied, response lost): exactly one card op,
   card TEMP_BLOCKED once; gateway reports `BANK_UNCONFIRMED_HONEST` ("couldn't confirm…
   don't assume anything has changed") at ~1.62 s — success never claimed without confirmation.
-- **Quota-blocked LLM (429-class, temp ledger)**: turn falls back to deterministic proposer
-  (`OFFLINE_DEV`), KB clarification answered — no error surfaced to caller.
+- **Provider-blocked LLM fallback (temp ledger)**: seeded groq quota block + expired billing
+  proof — direct proposer throws `BLOCKED_BILLING` (proof check precedes quota reserve;
+  recorded in artifact after independent-review correction), orchestrator falls back to
+  deterministic proposer (`OFFLINE_DEV`), KB clarification answered, no error to caller.
+  Pure 429-quota reserve path is covered by breaker/ledger unit tests.
 - **Quota-blocked ASR**: `BLOCKED_QUOTA` surfaced as recorded error; process stays alive;
   typed-input degraded path is the documented fallback.
 Source: `docs/evidence/prototype/fault-injection-2026-12-12.json`.

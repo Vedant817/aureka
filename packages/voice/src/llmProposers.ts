@@ -547,7 +547,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
       );
     }
 
-    if ((/\b(block|band|freeze|kho|lost|mil nahi|nahi mil)\b/i.test(q) || /ब्लॉक|खो/.test(q)) && (hasCardKeyword || hasExplicitCardSuffix)) {
+    if ((/\b(block|band|freeze|cancel|kho|lost|mil nahi|nahi mil)\b/i.test(q) || /ब्लॉक|खो/.test(q)) && (hasCardKeyword || hasExplicitCardSuffix)) {
       if (!cardKind && !last4 && ctx.availableCardKinds.length > 1) {
         return {
           proposal: null,
@@ -577,7 +577,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
     // 6b. Generic interest-calculation questions are public KB topics, not personal
     // reads: without a possessive marker they must not stage an OTP balance read.
     if (
-      !/\b(my|mera|meri|mere)\b|मेरा|मेरी|मेरे/i.test(q) &&
+      !/\b(my|mera|meri|mere|apna|apni|apne)\b|मेरा|मेरी|मेरे|माझा|माझी|माझे/i.test(q) &&
       /(interest.*(calculat|slab|how)|how.*interest|ब्याज.*(कैसे|किस हिसाब|स्लैब)|स्लैब के हिसाब)/i.test(q)
     ) {
       return emit('kb_answer', { chunk_id: 'fd_rates', query: corrected }, 0.9, { kbQuery: corrected });

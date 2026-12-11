@@ -177,6 +177,7 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
       const t1 = await orch.handleTextTurn(snapshot.sessionId, 'Varisht nagrik ke liye fixed deposit par byaj rate kya hai?');
       assert.equal(t1.pendingStage, 'clarification');
       assert.equal(t1.llmProposal?.modeLabel, 'OFFLINE_DEV');
+      assert.ok(t1.signals.includes('llm_fallback_deterministic'));
     } finally {
       if (prevBase === undefined) delete process.env.OLLAMA_BASE_URL;
       else process.env.OLLAMA_BASE_URL = prevBase;
@@ -197,6 +198,8 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.equal(r2.proposal?.intent, 'txn_read');
     const r3 = await p.propose({ ...ctx, lang: 'hi' as const, scrubbedText: 'बचत जमा पर ब्याज की गणना कैसे होती है, स्लैब अनुसार या कुल राशि पर?' });
     assert.equal(r3.proposal?.intent, 'kb_answer');
+    const r4 = await p.propose({ ...ctx, scrubbedText: 'Cancel my credit card, show recent account activity' });
+    assert.equal(r4.proposal?.intent, 'card_block_temp');
   });
 
   it('Handles mid-sentence self-correction, Rule 4 spoken OTP interception, and Split-Screen prompt injection refusal', async () => {

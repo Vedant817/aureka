@@ -534,6 +534,7 @@ export class CallOrchestrator {
 
     const outcomes: Outcome[] = [...utt.outcomes];
     let llmProposal: ProposerResult | null = null;
+    let llmFallback = false;
     let nluMs = 0;
     let postGwMs = 0;
 
@@ -571,6 +572,7 @@ export class CallOrchestrator {
         // deterministic proposer for this turn instead of failing the call.
         // Missing-key configuration errors still fail loudly (handled above).
         if (!(err instanceof UsageBlockedError)) throw err;
+        llmFallback = true;
         llmProposal = await new OfflineDeterministicProposer().propose(proposeInput);
       }
       nluMs = llmProposal.totalMs;
@@ -683,7 +685,7 @@ export class CallOrchestrator {
       llmProposal,
       outcomes,
       botSpeak,
-      utt.signals,
+      llmFallback ? [...utt.signals, 'llm_fallback_deterministic' as const] : utt.signals,
       undefined,
       undefined,
       preTtsSpans,
