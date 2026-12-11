@@ -669,6 +669,24 @@ export function App() {
         </div>
       </header>
 
+      {/* Live-mode banner: names every degraded provider/fallback currently in effect. */}
+      {(() => {
+        const degraded: string[] = [];
+        if (killSwitch !== "normal") degraded.push(`kill switch=${killSwitch}`);
+        const llmMode = providers?.llm.modeLabel ?? "OFFLINE_DEV";
+        if (!providers?.llm.available || llmMode === "OFFLINE_DEV" || providers?.llm.id === "offline_deterministic")
+          degraded.push("deterministic NLU + gateway (no cloud LLM)");
+        const speechMode = providers?.speech.modeLabel ?? "OFFLINE_DEV";
+        if (!providers?.speech.available || speechMode === "OFFLINE_DEV" || providers?.speech.id === "browser_local")
+          degraded.push("typed input + browser speech (no cloud ASR/TTS)");
+        if (!degraded.length) return null;
+        return (
+          <div className="error-banner" role="status" aria-label="Active degraded mode">
+            DEGRADED MODE ACTIVE: {degraded.join(" · ")}. All four MVP journeys still run on the deterministic gateway.
+          </div>
+        );
+      })()}
+
       {/* CONTROL STRIP: CALL CONTROLS + PROVIDER SWAP + KILL SWITCH */}
       <div className="control-strip">
         <div className="control-group">
