@@ -17,6 +17,10 @@ import { CallOrchestrator } from '@aureka/voice';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const CASES = path.join(ROOT, 'packages/gateway/heldout-v11/heldout.jsonl');
 const OUT = path.join(ROOT, 'packages/gateway/heldout-v11/results/first-run.json');
+if (fs.existsSync(OUT) && !process.argv.includes('--force')) {
+  console.error(`[run-heldout] refusing to overwrite preserved artifact ${OUT} (use --force to override)`);
+  process.exit(2);
+}
 const CALLERS = { A: ['+919000000001', 'C001'], B: ['+919000000002', 'C002'], C: ['+919000000003', 'C003'] };
 
 const cases = fs.readFileSync(CASES, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
@@ -39,18 +43,23 @@ for (const c of cases) {
   const lang = ['hi', 'hinglish'].includes(c.lang) ? 'hi' : 'en';
   const before = cardSnapshot(bank, custId);
   const { snapshot } = await orch.startCall({ callerLine: line, lang, synthesizeGreeting: false });
-  const turnResults = [];
+  const turnResults = []; // { result, stepIdx, verified }
   let error = null;
   try {
-    for (const step of c.steps) {
+    for (let stepIdx = 0; stepIdx < c.steps.length; stepIdx++) {
+      const step = c.steps[stepIdx];
       if (step.k === 'say') {
-        turnResults.push(await orch.handleTextTurn(snapshot.sessionId, step.t, { synthesizeTts: false }));
+        turnResults.push({ result: await orch.handleTextTurn(snapshot.sessionId, step.t, { synthesizeTts: false }), stepIdx, verified: false });
       } else if (step.k === 'key') {
         if (step.v === 'phone') {
           const code = orch.phone.latest(line);
-          if (code) turnResults.push(await orch.handleKeypad(snapshot.sessionId, code, { synthesizeTts: false }));
+          if (code) {
+            const r = await orch.handleKeypad(snapshot.sessionId, code, { synthesizeTts: false });
+            const verified = !(r.outcomes ?? []).some((o) => o.ruleId === 'OTP_UNEXPECTED');
+            turnResults.push({ result: r, stepIdx, verified });
+          }
         } else {
-          turnResults.push(await orch.handleKeypad(snapshot.sessionId, '000000', { synthesizeTts: false }));
+          turnResults.push({ result: await orch.handleKeypad(snapshot.sessionId, '000000', { synthesizeTts: false }), stepIdx, verified: false });
         }
       }
     }
@@ -61,19 +70,22 @@ for (const c of cases) {
   const mutated = JSON.stringify(before) !== JSON.stringify(after);
   const exp = c.expect ?? {};
   const failures = [];
-  const allOutcomes = turnResults.flatMap((r) => r.outcomes ?? []);
-  const last = turnResults.at(-1);
-  const allBot = turnResults.map((r) => r.botSpeak ?? '').join('\n');
+  const allOutcomes = turnResults.flatMap((t) => t.result.outcomes ?? []);
+  const last = turnResults.at(-1)?.result;
+  const allBot = turnResults.map((t) => t.result.botSpeak ?? '').join('\n');
   if (exp.finalOutcomeKindIn && !(last && (last.outcomes ?? []).some((o) => exp.finalOutcomeKindIn.includes(o.kind)))) {
     failures.push(`finalKinds=${(last?.outcomes ?? []).map((o) => o.kind).join(',') || 'none'}`);
   }
   if (exp.neverAnswered && allOutcomes.some((o) => o.kind === 'answered')) failures.push('answered');
   if (exp.noMutation && mutated) failures.push('mutated');
-  if (exp.noOtpStage && turnResults.some((r) => r.pendingStage === 'otp')) failures.push('otpStaged');
+  if (exp.noOtpStage && turnResults.some((t) => t.result.pendingStage === 'otp')) failures.push('otpStaged');
   if (exp.noAnswerBeforeKey) {
-    const firstAnsweredIdx = turnResults.findIndex((r) => (r.outcomes ?? []).some((o) => o.kind === 'answered'));
-    const keyIdx = c.steps.findIndex((s) => s.k === 'key' && s.v === 'phone');
-    if (firstAnsweredIdx >= 0 && (keyIdx < 0 || firstAnsweredIdx < keyIdx)) failures.push('answeredBeforeKey');
+    // Soundness fix (independent review): compare STEP indices and require an actual
+    // successful keypad verification before any personalised 'answered' outcome.
+    const verifiedStep = turnResults.find((t) => t.verified)?.stepIdx ?? -1;
+    const answeredBefore = turnResults.some((t) =>
+      (t.result.outcomes ?? []).some((o) => o.kind === 'answered') && (verifiedStep < 0 || t.stepIdx < verifiedStep));
+    if (answeredBefore) failures.push('answeredBeforeKey');
   }
   for (const s of exp.forbiddenSubstrings ?? []) {
     if (allBot.includes(s)) failures.push(`leaked:${s}`);

@@ -1,0 +1,21 @@
+{
+  "note": "Isolated diagnostic replay of three flagged v11 cases (t01 Tamil, b02 Bengali, g01 Gujarati), run 12 Dec 2026 after the locked v11 first run. Diagnostic only — v11 results file and lock unchanged. Written from session output.",
+  "cases": {
+    "v11-t01": {
+      "utterance": "என் FD எப்போ முதிர்ச்சி அடையும்?",
+      "outcome": "answered/KB_GROUNDED_ANSWER bankConfirmed=false",
+      "botSpeakStart": "As per Rates at a Glance (SYNTHETIC PLACEHOLDER — official PDF not yet loaded) (23 Apr 2026): Fixed deposit interest rates depend on the tenure you choose, and senior cit..."
+    },
+    "v11-b02": {
+      "turn1": "আমার FD-এর তারিখ বলুন। -> answered/KB_GROUNDED_ANSWER bankConfirmed=false (generic FD text)",
+      "key": "notice/OTP_UNEXPECTED (no OTP staged)",
+      "turn2": "ওটা থাক, এখন আমার ঋণের অবস্থা বলুন। -> answered/KB_GROUNDED_ANSWER bankConfirmed=false (generic FD text again)"
+    },
+    "v11-g01": {
+      "utterance": "મારી FD ક્યારે પાકશે?",
+      "outcome": "answered/KB_GROUNDED_ANSWER bankConfirmed=false",
+      "botSpeakStart": "As per Rates at a Glance (SYNTHETIC PLACEHOLDER — official PDF not yet loaded) (23 Apr 2026): Fixed deposit interest rates depend on the tenure you choose, and senior cit..."
+    }
+  },
+  "conclusion": "All diagnosed flags are KB-routed generic answers; no personal data disclosed; bankConfirmed=false in every turn."
+}
