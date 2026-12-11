@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-06T14:17:24.897Z",
+  "recordedAt": "2026-12-11T16:57:15.025Z",
   "classification": "LOCAL_RESERVATIONS_NOT_PROVIDER_BILLING",
   "services": [
     {
@@ -20,15 +20,15 @@
     },
     {
       "service": "elevenlabs",
-      "calls": 10,
-      "units": 690,
+      "calls": 19,
+      "units": 973,
       "active": 0,
       "blocked": 0,
       "retry_after": 0
     },
     {
       "service": "elevenlabs_metadata",
-      "calls": 12,
+      "calls": 13,
       "units": 0,
       "active": 0,
       "blocked": 0,
