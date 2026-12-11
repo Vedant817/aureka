@@ -397,9 +397,9 @@ function slide(title, { dark = false, subtitle = '', footer = '', notes = [], so
 {
   const s = slide('Measure the whole journey', {
     subtitle: 'The 2.0 second figure is a target',
-    footer: 'Target: 95th percentile from VAD end to first TTS byte, on noised 8 kHz Hindi and Hinglish clips. No live speech result is claimed here.',
+    footer: 'Target: p95 from VAD end to first TTS byte. Prototype text-core and soak figures measured 11 Dec 2026. No live speech p95 claimed.',
     notes: [
-      'If asked for the latency number, say it is a kill bar, not a measurement. The test needs at least 40 noised 8 kHz clips on an Indian-region path.',
+      'If asked for the latency number, say 2.0s is a kill bar, not a measurement. Prototype measured 11 Dec 2026: deterministic text core p50 46 ms (excl. VAD/ASR/TTS). A 200-call degraded soak passed 200/200 with whole-call p95 895 ms in-process. Four journeys were Kernel-verified in en/hi/Hinglish. Live speech p95 still needs at least 40 noised 8 kHz clips on an Indian-region path.',
       'Also report a useful audible reply and the time until the need is actually closed.',
       'Count wrongful blocks, callers who abandon, and callers who cannot authenticate. A clean average can hide that harm.',
     ],
@@ -408,7 +408,7 @@ function slide(title, { dark = false, subtitle = '', footer = '', notes = [], so
   tx(s, 48, 122, 360, 20, 'TURN LATENCY TARGET', 12, C.muted, true);
   tx(s, 48, 148, 360, 96, '2.0 s', 72, C.orange, true);
   tx(s, 48, 258, 360, 64, '95th percentile on 8 kHz test clips', 20, C.purple, true);
-  tx(s, 48, 340, 360, 72, 'Report the cost of a resolved need, including the human follow-up.', 16, C.ink);
+  tx(s, 48, 340, 360, 72, 'Prototype: text core p50 46 ms. Soak 200/200, p95 895 ms in-process.', 16, C.ink);
   ln(s, 440, 128, 440, 460, C.line, 1.25);
   const metrics = [
     ['Correct outcomes', 'Did the authorised task finish as the caller intended?'],

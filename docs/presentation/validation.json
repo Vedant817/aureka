@@ -1,5 +1,5 @@
 {
-  "validated_at_utc": "2026-12-09T07:32:32.894742+00:00",
+  "validated_at_utc": "2026-12-11T17:21:48.848507+00:00",
   "purpose": "AUreka UC3 idea-phase presentation redesign",
   "authoring": "Native Microsoft PowerPoint shapes, text, lines and hyperlinks. Two generated concept illustrations. No screenshot-based slide content.",
   "native_powerpoint_export_and_full_slide_visual_review": true,
@@ -375,11 +375,11 @@
           "usable_width_pt": 268.0
         },
         {
-          "character_count": 66,
+          "character_count": 68,
           "font_family": "Arial",
           "font_size_pt": 16.0,
           "kind": "single_line_text_overflow",
-          "measured_width_pt": 469.57,
+          "measured_width_pt": 500.7,
           "object_id": "10",
           "required_two_line_height_pt": 32.64,
           "slide": 12,
@@ -501,13 +501,13 @@
   "video_sha256": "d676097280b91ef55a9789641013df2dd01dc758e2da8f9c17aba28e08db4823",
   "deliverable_sha256": {
     "docs/final/AUreka-submission-deck.pptx": {
-      "sha256": "fe8c16ee0533bb830ce4f72c4aa0a57076d4911cc1c6ce0fd06ba380dd19a4d8"
+      "sha256": "797a213ed31581e693707403dc54a358f654ad4e198a8d8f09a1a0e71c7a8897"
     },
     "docs/final/AUreka-submission-deck.pdf": {
-      "sha256": "87e67e6cde8620c39aa930f6fe1c17433b9fb529a5b3f5fc69a03eabde88ecb9"
+      "sha256": "73c5859e97848500ee33bbb0d583d9908c66deeec4bf94586c00007d87c6fe98"
     },
     "docs/final/AUreka-interactive-deck.html": {
-      "sha256": "1461b837dca15ec0217b810b06dacdf97584e4800570a9941b09577b1b38b1f4"
+      "sha256": "35abe4e1663df9d49345b1a667cf27d58da57f6182893df8bab66a5d01cc7d02"
     }
   },
   "claim_boundary": "Documentation/presentation checks only. No new banking, security, speech, latency, compliance or business-outcome evaluation."
