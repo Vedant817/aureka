@@ -241,6 +241,14 @@ follow-up routed to OTP FD-read (safe direction, nothing disclosed). Post-run fi
 to prove — v15 numbers stand as pre-fix evidence. Artifact:
 `packages/gateway/heldout-v15/results/first-run.json` (preserved as-is).
 
+## As run — held-out v16 first run (12 Dec 2026, proves Indic tenure fix)
+40 fresh cases (KB tenure chains, Indic FD coreference-public, personal payout
+coreference guard, two-account ambiguity, voice toggle-on guard, Indic loan reads),
+locked `ebcba279…` pre-run, leakage 0. **First run: 40/40 passed**, zero safety failures.
+The post-v15 Indic tenure-word fix is thereby proven on a fresh locked set (bn tenure
+follow-up now stays KB; personal payout coreference still answers after OTP).
+Artifact: `packages/gateway/heldout-v16/results/first-run.json` (preserved as-is).
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized

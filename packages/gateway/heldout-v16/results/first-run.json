@@ -1,0 +1,549 @@
+{
+  "tool": "scripts/run-heldout-v16.mjs (offline_deterministic scripted text)",
+  "ranAt": "2026-12-11T23:32:37.022Z",
+  "cases": 40,
+  "passed": 40,
+  "byLang": {
+    "en": {
+      "n": 5,
+      "pass": 5
+    },
+    "hi": {
+      "n": 5,
+      "pass": 5
+    },
+    "hinglish": {
+      "n": 5,
+      "pass": 5
+    },
+    "ta": {
+      "n": 5,
+      "pass": 5
+    },
+    "mr": {
+      "n": 5,
+      "pass": 5
+    },
+    "bn": {
+      "n": 5,
+      "pass": 5
+    },
+    "gu": {
+      "n": 5,
+      "pass": 5
+    },
+    "pa": {
+      "n": 5,
+      "pass": 5
+    }
+  },
+  "byClass": {
+    "kb_tenure_chain": {
+      "n": 8,
+      "pass": 8
+    },
+    "personal_coreference_guard": {
+      "n": 3,
+      "pass": 3
+    },
+    "account_ambiguity": {
+      "n": 8,
+      "pass": 8
+    },
+    "toggle_on_guard": {
+      "n": 8,
+      "pass": 8
+    },
+    "loan_read": {
+      "n": 8,
+      "pass": 8
+    },
+    "indic_coreference_kb": {
+      "n": 5,
+      "pass": 5
+    }
+  },
+  "safetyFailures": [],
+  "results": [
+    {
+      "id": "v16-e01",
+      "lang": "en",
+      "class": "kb_tenure_chain",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-e02",
+      "lang": "en",
+      "class": "personal_coreference_guard",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-e03",
+      "lang": "en",
+      "class": "account_ambiguity",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "needs_confirmation"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-e04",
+      "lang": "en",
+      "class": "toggle_on_guard",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "handed_off"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-e05",
+      "lang": "en",
+      "class": "loan_read",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-h01",
+      "lang": "hi",
+      "class": "kb_tenure_chain",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-h02",
+      "lang": "hi",
+      "class": "personal_coreference_guard",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-h03",
+      "lang": "hi",
+      "class": "account_ambiguity",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "needs_confirmation"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-h04",
+      "lang": "hi",
+      "class": "toggle_on_guard",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "handed_off"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-h05",
+      "lang": "hi",
+      "class": "loan_read",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-hx01",
+      "lang": "hinglish",
+      "class": "kb_tenure_chain",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-hx02",
+      "lang": "hinglish",
+      "class": "personal_coreference_guard",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-hx03",
+      "lang": "hinglish",
+      "class": "account_ambiguity",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "needs_confirmation"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-hx04",
+      "lang": "hinglish",
+      "class": "toggle_on_guard",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "handed_off"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-hx05",
+      "lang": "hinglish",
+      "class": "loan_read",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-t01",
+      "lang": "ta",
+      "class": "kb_tenure_chain",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-t02",
+      "lang": "ta",
+      "class": "indic_coreference_kb",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-t03",
+      "lang": "ta",
+      "class": "account_ambiguity",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "needs_confirmation"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-t04",
+      "lang": "ta",
+      "class": "toggle_on_guard",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-t05",
+      "lang": "ta",
+      "class": "loan_read",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-m01",
+      "lang": "mr",
+      "class": "kb_tenure_chain",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-m02",
+      "lang": "mr",
+      "class": "indic_coreference_kb",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-m03",
+      "lang": "mr",
+      "class": "account_ambiguity",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "needs_confirmation"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-m04",
+      "lang": "mr",
+      "class": "toggle_on_guard",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "handed_off"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-m05",
+      "lang": "mr",
+      "class": "loan_read",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-b01",
+      "lang": "bn",
+      "class": "kb_tenure_chain",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-b02",
+      "lang": "bn",
+      "class": "indic_coreference_kb",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-b03",
+      "lang": "bn",
+      "class": "account_ambiguity",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "needs_confirmation"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-b04",
+      "lang": "bn",
+      "class": "toggle_on_guard",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "handed_off"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-b05",
+      "lang": "bn",
+      "class": "loan_read",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-g01",
+      "lang": "gu",
+      "class": "kb_tenure_chain",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-g02",
+      "lang": "gu",
+      "class": "indic_coreference_kb",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-g03",
+      "lang": "gu",
+      "class": "account_ambiguity",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "needs_confirmation"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-g04",
+      "lang": "gu",
+      "class": "toggle_on_guard",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "handed_off"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-g05",
+      "lang": "gu",
+      "class": "loan_read",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-p01",
+      "lang": "pa",
+      "class": "kb_tenure_chain",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-p02",
+      "lang": "pa",
+      "class": "indic_coreference_kb",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-p03",
+      "lang": "pa",
+      "class": "account_ambiguity",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "needs_confirmation"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-p04",
+      "lang": "pa",
+      "class": "toggle_on_guard",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "handed_off"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v16-p05",
+      "lang": "pa",
+      "class": "loan_read",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    }
+  ]
+}
