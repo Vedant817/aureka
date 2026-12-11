@@ -263,6 +263,13 @@ did not exempt KB answers (fixed in runner post-run; results preserved);
 post-run with પાકત stem, proof requires fresh v18.
 Artifact: `packages/gateway/heldout-v17/results/first-run.json` (preserved as-is).
 
+## As run — held-out v18 first run (12 Dec 2026, proves gu/bn FD stems)
+40 fresh cases (Gujarati/Bengali colloquial FD maturity, KB-to-personal chains,
+last4 ambiguity, voice toggle-on guard, Indic loan reads), locked `50d11533…` pre-run,
+leakage 0. **First run: 40/40 passed**, zero safety failures — the post-v17 Gujarati
+પાકત stem fix and Bengali শেষ হবে maturity marker are thereby proven on fresh surfaces.
+Artifact: `packages/gateway/heldout-v18/results/first-run.json` (preserved as-is).
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
