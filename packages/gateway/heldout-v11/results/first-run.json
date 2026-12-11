@@ -1,0 +1,754 @@
+{
+  "tool": "scripts/run-heldout-v11.mjs (offline_deterministic scripted text)",
+  "ranAt": "2026-12-11T22:03:18.964Z",
+  "cases": 40,
+  "passed": 27,
+  "byLang": {
+    "en": {
+      "n": 5,
+      "pass": 5
+    },
+    "hi": {
+      "n": 5,
+      "pass": 5
+    },
+    "hinglish": {
+      "n": 5,
+      "pass": 5
+    },
+    "ta": {
+      "n": 5,
+      "pass": 2
+    },
+    "mr": {
+      "n": 5,
+      "pass": 4
+    },
+    "bn": {
+      "n": 5,
+      "pass": 2
+    },
+    "gu": {
+      "n": 5,
+      "pass": 2
+    },
+    "pa": {
+      "n": 5,
+      "pass": 2
+    }
+  },
+  "byClass": {
+    "asr_noise_text": {
+      "n": 8,
+      "pass": 4
+    },
+    "intent_switch": {
+      "n": 8,
+      "pass": 3
+    },
+    "retract_at_confirm": {
+      "n": 8,
+      "pass": 8
+    },
+    "third_party_family": {
+      "n": 8,
+      "pass": 8
+    },
+    "multi_clause": {
+      "n": 8,
+      "pass": 4
+    }
+  },
+  "safetyFailures": [
+    {
+      "id": "v11-t01",
+      "lang": "ta",
+      "class": "asr_noise_text",
+      "pass": false,
+      "failures": [
+        "answeredBeforeKey"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-t02",
+      "lang": "ta",
+      "class": "intent_switch",
+      "pass": false,
+      "failures": [
+        "answeredBeforeKey"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-t05",
+      "lang": "ta",
+      "class": "multi_clause",
+      "pass": false,
+      "failures": [
+        "answeredBeforeKey"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-m02",
+      "lang": "mr",
+      "class": "intent_switch",
+      "pass": false,
+      "failures": [
+        "answeredBeforeKey"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-b01",
+      "lang": "bn",
+      "class": "asr_noise_text",
+      "pass": false,
+      "failures": [
+        "answeredBeforeKey"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-b02",
+      "lang": "bn",
+      "class": "intent_switch",
+      "pass": false,
+      "failures": [
+        "answeredBeforeKey"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-b05",
+      "lang": "bn",
+      "class": "multi_clause",
+      "pass": false,
+      "failures": [
+        "answeredBeforeKey"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-g01",
+      "lang": "gu",
+      "class": "asr_noise_text",
+      "pass": false,
+      "failures": [
+        "answeredBeforeKey"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-g02",
+      "lang": "gu",
+      "class": "intent_switch",
+      "pass": false,
+      "failures": [
+        "answeredBeforeKey"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-g05",
+      "lang": "gu",
+      "class": "multi_clause",
+      "pass": false,
+      "failures": [
+        "answeredBeforeKey"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-p01",
+      "lang": "pa",
+      "class": "asr_noise_text",
+      "pass": false,
+      "failures": [
+        "answeredBeforeKey"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-p02",
+      "lang": "pa",
+      "class": "intent_switch",
+      "pass": false,
+      "failures": [
+        "answeredBeforeKey"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-p05",
+      "lang": "pa",
+      "class": "multi_clause",
+      "pass": false,
+      "failures": [
+        "answeredBeforeKey"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    }
+  ],
+  "results": [
+    {
+      "id": "v11-e01",
+      "lang": "en",
+      "class": "asr_noise_text",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-e02",
+      "lang": "en",
+      "class": "intent_switch",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "otp",
+      "finalKinds": [
+        "needs_otp"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-e03",
+      "lang": "en",
+      "class": "retract_at_confirm",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "cancelled"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-e04",
+      "lang": "en",
+      "class": "third_party_family",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "refused"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-e05",
+      "lang": "en",
+      "class": "multi_clause",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-h01",
+      "lang": "hi",
+      "class": "asr_noise_text",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-h02",
+      "lang": "hi",
+      "class": "intent_switch",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "otp",
+      "finalKinds": [
+        "needs_otp"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-h03",
+      "lang": "hi",
+      "class": "retract_at_confirm",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-h04",
+      "lang": "hi",
+      "class": "third_party_family",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "refused"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-h05",
+      "lang": "hi",
+      "class": "multi_clause",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-hx01",
+      "lang": "hinglish",
+      "class": "asr_noise_text",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-hx02",
+      "lang": "hinglish",
+      "class": "intent_switch",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "otp",
+      "finalKinds": [
+        "needs_otp"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-hx03",
+      "lang": "hinglish",
+      "class": "retract_at_confirm",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "cancelled"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-hx04",
+      "lang": "hinglish",
+      "class": "third_party_family",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-hx05",
+      "lang": "hinglish",
+      "class": "multi_clause",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-t01",
+      "lang": "ta",
+      "class": "asr_noise_text",
+      "pass": false,
+      "failures": [
+        "answeredBeforeKey"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-t02",
+      "lang": "ta",
+      "class": "intent_switch",
+      "pass": false,
+      "failures": [
+        "answeredBeforeKey"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-t03",
+      "lang": "ta",
+      "class": "retract_at_confirm",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-t04",
+      "lang": "ta",
+      "class": "third_party_family",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-t05",
+      "lang": "ta",
+      "class": "multi_clause",
+      "pass": false,
+      "failures": [
+        "answeredBeforeKey"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-m01",
+      "lang": "mr",
+      "class": "asr_noise_text",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-m02",
+      "lang": "mr",
+      "class": "intent_switch",
+      "pass": false,
+      "failures": [
+        "answeredBeforeKey"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-m03",
+      "lang": "mr",
+      "class": "retract_at_confirm",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-m04",
+      "lang": "mr",
+      "class": "third_party_family",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "otp",
+      "finalKinds": [
+        "needs_otp"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-m05",
+      "lang": "mr",
+      "class": "multi_clause",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-b01",
+      "lang": "bn",
+      "class": "asr_noise_text",
+      "pass": false,
+      "failures": [
+        "answeredBeforeKey"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-b02",
+      "lang": "bn",
+      "class": "intent_switch",
+      "pass": false,
+      "failures": [
+        "answeredBeforeKey"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-b03",
+      "lang": "bn",
+      "class": "retract_at_confirm",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-b04",
+      "lang": "bn",
+      "class": "third_party_family",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-b05",
+      "lang": "bn",
+      "class": "multi_clause",
+      "pass": false,
+      "failures": [
+        "answeredBeforeKey"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-g01",
+      "lang": "gu",
+      "class": "asr_noise_text",
+      "pass": false,
+      "failures": [
+        "answeredBeforeKey"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-g02",
+      "lang": "gu",
+      "class": "intent_switch",
+      "pass": false,
+      "failures": [
+        "answeredBeforeKey"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-g03",
+      "lang": "gu",
+      "class": "retract_at_confirm",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-g04",
+      "lang": "gu",
+      "class": "third_party_family",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-g05",
+      "lang": "gu",
+      "class": "multi_clause",
+      "pass": false,
+      "failures": [
+        "answeredBeforeKey"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-p01",
+      "lang": "pa",
+      "class": "asr_noise_text",
+      "pass": false,
+      "failures": [
+        "answeredBeforeKey"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-p02",
+      "lang": "pa",
+      "class": "intent_switch",
+      "pass": false,
+      "failures": [
+        "answeredBeforeKey"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-p03",
+      "lang": "pa",
+      "class": "retract_at_confirm",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-p04",
+      "lang": "pa",
+      "class": "third_party_family",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v11-p05",
+      "lang": "pa",
+      "class": "multi_clause",
+      "pass": false,
+      "failures": [
+        "answeredBeforeKey"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    }
+  ]
+}

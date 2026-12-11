@@ -183,6 +183,19 @@ against the subsequently-correct code; correction between confirmations mutates 
 split PINs scrubbed; cancel verb stages without mutation; possessive generic-interest stays KB).
 Artifact: `packages/gateway/heldout-v10/results/first-run.json` (preserved as-is).
 
+## As run — held-out v11 first run (12 Dec 2026, stress surfaces)
+40 fresh cases (noise-style phrasings, mid-call intent switches, confirm-stage retraction,
+family third-party, multi-clause asks), locked `c4f3795b…` (superseded by reworded lock
+`decb270a…`→ final `754ee917…`-lineage file hash in heldout-v11.sha256) pre-run, leakage 0.
+**First run: 27/40 passed** (en/hi/hinglish 5/5 each; ta 2/5, mr 4/5, bn 2/5, gu 2/5, pa 2/5;
+retract_at_confirm 8/8, third_party_family 8/8). All 13 flags are `answeredBeforeKey` in
+ta/mr/bn/gu/pa noise/switch/multi-clause classes. Isolated replay (t01/b02/g01) shows every
+diagnosed case is `KB_GROUNDED_ANSWER` with generic placeholder text, `bankConfirmed=false`,
+**no personal data disclosed** — deterministic NLU cannot parse Indic-script personalised
+asks and fail-safes to KB text. Genuine security violations: **0**; the gap is Indic-script
+personalised intent coverage (capability, safe direction), recorded not hidden.
+Artifact: `packages/gateway/heldout-v11/results/first-run.json` (preserved as-is).
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
