@@ -1,10 +1,10 @@
 # AUreka Prototype STATUS — live checklist
 
-Last updated: 11 Dec 2026, ~17:20 IST · Last commit: `91000f0` ·
+Last updated: 11 Dec 2026, ~17:25 IST · Last commit: `fc5f608` + clean-room evidence ·
 Deadline: 20 Dec 2026 18:29 UTC (23:59 IST) · Internal freeze: 19 Dec 23:59 IST ·
 Full trace: [REQUIREMENTS-TRACE.md](REQUIREMENTS-TRACE.md) · Historical gates: `docs/STATUS.md` (strict gate still red, failures retained).
 
-Next step: (1) audio benchmark — ElevenLabs TTS-generated calls (en/hi/Hinglish + ≥2 more langs) through ASR within ledger budget, honest accuracy; (2) docker build end-to-end; (3) submission zip + clean-room verify + demo video/script. 2h idle soak running in background (launched 11 Dec, report to `docs/evidence/prototype/soak-idle2h-2026-12-11.json`).
+Next step: (1) demo video attempt via Kernel screencast (timeboxed; fallback = demo script + screenshots, honestly labelled); (2) deck results slide update; (3) final full gate (`npm run verify` + leakage + secrets) and freeze checklist. 2h idle soak running in background (launched 11 Dec ~16:5x IST, report to `docs/evidence/prototype/soak-idle2h-2026-12-11.json` on completion ~18:5x IST).
 
 ## Done (verified locally unless noted)
 - [x] UC3 PDF re-read; REQUIREMENTS-TRACE.md + this STATUS.md created (11 Dec)
@@ -26,7 +26,8 @@ Next step: (1) audio benchmark — ElevenLabs TTS-generated calls (en/hi/Hinglis
 - [ ] Soak: 200+ scripted calls + 2h idle-then-call, zero crashes, memory bound; results saved
 - [x] Kernel cloud-browser evidence per flow under `docs/evidence/prototype/2026-12-11/<flow>/` (see above; HAR not captured — console/pageerror + screenshots + axe recorded in kernel-evidence-summary.json)
 - [ ] Jury UI polish (live call, lang tags, decision timeline, digit-free keypad, audit-chain viewer, analytics; WCAG 2.2 AA)
-- [ ] Submission package script + clean-dir unzip/run verify; demo script; 3–4 min real-voice demo video; deck results slide
+- [x] Submission package (`fc5f608`): script-built `submission/AUreka-prototype.zip` (29.7 MB, forward-slash tar zip), clean-room unzip → npm ci → demo --check → build → serve (/ready green, bank 100/1742, KB 12) → Kernel home + axe **0 violations** from the unzipped build. Docker build+run verified (`f3820c4` fix). Demo script written (`docs/prototype/DEMO-SCRIPT.md`).
+- [ ] 3–4 min real-voice demo video; deck results slide (in progress)
 - [ ] Per-commit gate: typecheck, lint, tests, `check:leakage`, secret scan, review pass (CodeRabbit/equivalent) → `docs/REVIEWS.md`
 
 ## BLOCKED
