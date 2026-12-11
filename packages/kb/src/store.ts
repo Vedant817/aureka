@@ -17,6 +17,13 @@ export class SqliteKbStore {
     const row = this.db.prepare('SELECT COUNT(*) as cnt FROM kb_chunks').get() as { cnt: number };
     if (row.cnt === 0) {
       this.loadChunks(SYNTHETIC_KB_CHUNKS, SYNTHETIC_KB_PROVENANCE);
+    } else if (this.getProvenance().sourceKind === 'SYNTHETIC_KB_SEED') {
+      // Reseed a stale synthetic DB when the built-in seed chunk set has changed
+      // (e.g. public-AU chunks added). Officially-loaded KBs are never clobbered.
+      const existingIds = (this.db.prepare('SELECT id FROM kb_chunks').all() as { id: string }[])
+        .map((r) => r.id).sort().join(',');
+      const seedIds = SYNTHETIC_KB_CHUNKS.map((c) => c.id).sort().join(',');
+      if (existingIds !== seedIds) this.loadChunks(SYNTHETIC_KB_CHUNKS, SYNTHETIC_KB_PROVENANCE);
     }
   }
 

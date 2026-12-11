@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { SYNTHETIC_CUSTOMERS, SYNTHETIC_PROVENANCE } from './syntheticSeed.ts';
+import { generateSyntheticDataset } from './generator.ts';
 import type {
   BankCard,
   BankCardReq,
@@ -255,7 +256,10 @@ export class SqliteMockBank implements BankClient {
     this.initSchema();
     const existing = this.db.prepare('SELECT COUNT(*) as cnt FROM bank_customers').get() as { cnt: number };
     if (existing.cnt === 0) {
-      this.loadDataset(SYNTHETIC_CUSTOMERS, SYNTHETIC_PROVENANCE);
+      // Fresh DBs seed the full generated UC3-shaped dataset (100 customers / 1,742 txns,
+      // SIMULATED). SYNTHETIC_CUSTOMERS (C001-C004) are preserved verbatim inside it.
+      const generated = generateSyntheticDataset();
+      this.loadDataset(generated.customers, generated.provenance);
     }
   }
 
