@@ -1,11 +1,10 @@
 # AUreka Prototype STATUS — live checklist
 
-Last updated: 11 Dec 2026, 16:11 IST · Last commit: `aecfe21` (pushed, master in sync) ·
+Last updated: 11 Dec 2026, ~17:20 IST · Last commit: `91000f0` ·
 Deadline: 20 Dec 2026 18:29 UTC (23:59 IST) · Internal freeze: 19 Dec 23:59 IST ·
 Full trace: [REQUIREMENTS-TRACE.md](REQUIREMENTS-TRACE.md) · Historical gates: `docs/STATUS.md` (strict gate still red, failures retained).
 
-Next step: (1) seeded deterministic synthetic generator (100 customers / ~1,742 txns + edge cases)
-behind the existing official loader; then (2) public-AU KB rebuild with URL+fetch-date citations.
+Next step: (1) degraded-mode proof — deterministic-only (no LLM/TTS/ASR) completes all four journeys, live-mode banner in UI; (2) soak harness (200+ calls) + BENCHMARK.md; (3) Kernel tunnel + cloud-browser evidence.
 
 ## Done (verified locally unless noted)
 - [x] UC3 PDF re-read; REQUIREMENTS-TRACE.md + this STATUS.md created (11 Dec)
@@ -16,10 +15,9 @@ behind the existing official loader; then (2) public-AU KB rebuild with URL+fetc
 - [x] UI: 4 journeys local Edge E2E + axe 4-widths clean; explainer animation embedded in deck (aecfe21)
 - [x] Leakage check (4-gram+Jaccard, 6 locks) + secret scan wired as pre-commit
 
-## In progress / next (in order)
-- [ ] Synthetic generator: seeded, deterministic, 100 customers, ~1,742 txns, reserved fake mobiles, edge cases (dormant, overdue EMI, blocked card, multi-card, FD maturing soon), SIMULATED everywhere; fixture test for official adapter
-- [ ] KB rebuild from public AU pages (CASA/TD, loans, MF/insurance/3-in-1, rates) w/ source URL + fetch date/chunk; unconfirmed rate → check-and-report/transfer
-- [ ] Robustness: supervisor restart/backoff, global unhandled-rejection handler, per-provider circuit breakers + deterministic fallback, timeouts/retries+jitter audit, docker compose one-command, readiness endpoint
+- [x] Synthetic generator (`d113cac`): seeded deterministic, exactly 100 customers / 1,742 txns, reserved fake mobiles, forced edges (dormant C005, overdue EMI C006, temp-blocked C007, multiple cards C008, FD maturing soon C009, perm-blocked C010), UC3 single-debit-card conformance; multi-seed tests. Independent review NOT PASS -> all findings fixed. Official adapter fixture test pre-exists.
+- [x] KB rebuild (`5615ac9`): public AU pages fetched 2026-12-11 (FD general w.e.f. 1 Sep 2026, senior w.e.f. 10 Jun 2026, savings incremental slabs w.e.f. 1 Oct 2026, personal-loan terms, MF disclaimer), sourceUrl+fetchedAt per chunk persisted + cited; unconfirmed → placeholder refusal/transfer still tested. Review caught and fixed a misstated savings slab.
+- [x] Robustness core (`91000f0`): supervisor restart/backoff (`scripts/supervise.mjs`, `demo --supervise`, Docker CMD), global rejection/exception handlers keep serving, per-provider circuit breakers (quotaClient), /ready endpoint, Dockerfile + docker-compose.yml offline-first. Docker image build still to be run end-to-end (see below).
 - [ ] Degraded modes explicit in UI (no LLM / no TTS / no ASR) with live-mode banner; confirm deterministic-only completes 4 journeys
 - [ ] Audio benchmark: ElevenLabs TTS generated calls en/hi/Hinglish + ≥2 more Indian langs, noise/accent variants, honest ASR accuracy; TTFR/turn p50-p95 per lang, backend wait, cost/call → `docs/prototype/BENCHMARK.md`
 - [ ] LLM free comparison first-run: Ollama 7–9B quant vs current 4B vs ElevenLabs Agents (only if credit cost proven ≤ budget); no Sarvam/Gemini runtime

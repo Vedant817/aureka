@@ -26,13 +26,13 @@ Latency/reliability/ops 10 · Innovation/demo 5. Demo must include ≥1 informat
 
 ## Task 3 — KB QA (grounded, no invented rates)
 | Answers only from approved content; citations | `packages/kb/src/retriever.ts` (BM25), `validator.ts` numeric validation, `loader.ts` PDF/XLSX | `packages/kb/test/` | — | Partial — seed is SYNTHETIC placeholder, zero rates invented (correct refusal) |
-| KB from public AU pages w/ source URL + fetch date per chunk | **Missing** — rebuild from aubank.in (CASA/TD, loans, MF/insurance/3-in-1, rates) | — | — | Missing (next step) |
+| KB from public AU pages w/ source URL + fetch date per chunk | `packages/kb/src/publicSeed.ts` (fetched 2026-12-11 from au.bank.in interest-rates/FD/savings/personal-loan/MF pages; w.e.f. dates in asOf); `store.ts` persists source_url/fetched_at; retriever cites URL+fetched date | `packages/kb/test/kb.test.ts` public-chunk + store round-trip tests | Live pages re-fetched by independent reviewer 11 Dec (FD/loan/MF verbatim; savings chunk corrected to incremental slabs w.e.f. 1 Oct 2026) | Implemented |
 | Unconfirmed rate → check-and-transfer, never fabricate | Numeric validator + refusal templates | kb tests | Call 1 refusal screenshot | Implemented (local) |
 | Product recommendation, profile-dependent disclaimer | Retrieval templates | kb tests | — | Partial |
 
 ## Task 4 — Mock bank + journeys (SIMULATED)
 | Mapping BSBDA/Vikaas→RuPay Classic, Digital→RuPay Platinum, Value→Visa Gold, Platinum→Platinum Debit, Royale→Royale Debit | `packages/bank/src/schema.ts: ACCOUNT_TO_DEBIT_VARIANT` | `packages/bank/test/bank.test.ts` | — | Implemented |
-| 100 customers / ~1,742 txns, edge cases (dormant, overdue EMI, blocked card, multi-card, FD maturing) | Official loader `packages/bank/src/loader.ts` (zero-code-change adapter) works; **seeded deterministic generator Missing** — current `syntheticSeed.ts` is a few hand-written customers only | loader tests w/ fixtures | — | Missing generator; adapter Implemented |
+| 100 customers / ~1,742 txns, edge cases (dormant, overdue EMI, blocked card, multi-card, FD maturing) | `packages/bank/src/generator.ts` seeded deterministic (preserves C001–C004, generates C005–C100 to exactly 1,742 txns; CLI `--generate --seed=N`); official loader `loader.ts` zero-code-change adapter | `bank.test.ts` multi-seed edge/count/mapping tests (8/8); independent review NOT PASS -> fixed | CLI output 100/1742 on 11 Dec | Implemented |
 | Savings/FD/loans-EMI/credit/debit/last-txns/relationship summary, field-minimised | `packages/bank/src/mockBank.ts` (SQLite), intent-specific reads | bank tests | Local E2E | Implemented (local) |
 | Card controls: temp/perm block, ECOM/POS/ATM toggles; success only after verified outcome | Gateway + atomic idempotent mock actions; templates only from committed result | gateway/bank tests, fault matrix 144 cases | Local E2E | Implemented (local) |
 | SIMULATED label on every row/UI/voice surface | Provenance badges, `SYNTHETIC=true` | web tests | Screenshots local | Partial — audit every surface |
@@ -52,9 +52,9 @@ Latency/reliability/ops 10 · Innovation/demo 5. Demo must include ≥1 informat
 | Reporting DB + analytics (unresolved/high-friction) | Friction store/views in `sqliteStore.ts`, UI timing/friction charts | tests | Local screenshots | Partial — jury-polish + Kernel evidence TBD |
 
 ## Cross-cutting (master goal §§2–4)
-| One-command `npm run demo` / docker compose; fresh-clone `.env.example`-only | `scripts/demo.mjs`, compose **Missing** | demo `--check` | — | Partial |
-| Health/readiness, graceful shutdown | `/health` (`app.ts:483`), SIGTERM (`server.ts:18`) | server tests | — | Implemented (health); readiness split TBD |
-| Supervisor restart/backoff, UI error boundaries, timeouts/retries+jitter, per-provider circuit breakers, global unhandled-rejection handler | Quota/timeouts exist (`quotaClient.ts`); supervisor/breakers/handler **Missing** | — | — | Missing |
+| One-command `npm run demo` / docker compose; fresh-clone `.env.example`-only | `scripts/demo.mjs` (+`--supervise`), `Dockerfile`, `docker-compose.yml` (offline-first defaults) | demo `--check`; compose config validates; **docker image build not yet run** | — | Partial (build run pending) |
+| Health/readiness, graceful shutdown | `/health`, `/ready` (bank/kb/audit checks, 503 on failure), SIGTERM | server tests incl. /ready | — | Implemented |
+| Supervisor restart/backoff, UI error boundaries, timeouts/retries+jitter, per-provider circuit breakers, global unhandled-rejection handler | `scripts/supervise.mjs` (backoff+jitter, max restarts); `quotaClient.CircuitBreaker` (3 transport/5xx failures -> 60s open, half-open); global handlers in `server.ts` log + keep serving; timeouts in quotaFetch | `scripts/test/supervise.test.mjs`, voice tests | — | Implemented (server-side); UI error boundaries Partial |
 | Degraded modes explicit + UI shows live mode (no LLM→deterministic NLU+gateway completes 4 journeys; no TTS→text+cached; no ASR→typed) | Kill switch exists; mode banner TBD | — | — | Partial |
 | Soak: 200+ scripted calls, 2h idle-then-call, zero crashes, memory bound | **Missing** | — | — | Missing |
 | TTFR + turn latency p50/p95 per language, backend wait, indicative cost/call → `docs/prototype/BENCHMARK.md` | Harnesses `eval/benchmark/run-latency.ts`, `run-eval*.ts`; one live turn 4048ms server-first-body (not p95) | — | `docs/TIMING-EVIDENCE.md` | Partial — BENCHMARK.md Missing |
