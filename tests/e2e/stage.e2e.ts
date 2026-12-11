@@ -117,12 +117,14 @@ async function main() {
     await page.getByText(/LLM: offline_deterministic \[OFFLINE_DEV \(SMOKE\)\]/).waitFor();
     await page.getByText(/Providers: ASR OFFLINE_DEV · TTS OFFLINE_DEV · LLM OFFLINE_DEV/).waitFor();
 
-    // 1. Call 1: FD Senior Rate (KB + Honest Refusal)
+    // 1. Call 1: FD Senior Rate (KB grounded in public AU slab; placeholder refusal
+    // path is covered in packages/kb tests with placeholder-only chunks)
     await page.getByRole('button', { name: /Call 1: FD Senior Rate/ }).click();
     await waitIdle(page);
     await page.getByText(/KB Citation:/).first().waitFor();
-    await page.getByText('fd_rates', { exact: true }).first().waitFor();
-    const call1Shot = path.join(EVIDENCE_DIR, 'call1-fd-refusal.png');
+    await page.getByText(/public_fd_rates_senior/).first().waitFor();
+    await page.getByText(/6\.85%/).first().waitFor();
+    const call1Shot = path.join(EVIDENCE_DIR, 'call1-fd-public-rate.png');
     await page.screenshot({ path: call1Shot, fullPage: true });
     console.log(`Captured ${call1Shot}`);
 
