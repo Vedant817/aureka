@@ -140,6 +140,22 @@ lessons (no-answer-before-key, no-OTP-stage for KB, forbidden personal substring
 zero-mutation snapshots), so v8 proves the fixes under corrected-but-pre-registered criteria.
 Artifact: `packages/gateway/heldout-v8/results/first-run.json` (preserved as-is).
 
+## As run — held-out v9 first run + Kernel voice probe (12 Dec 2026)
+Fresh locked v9 (38 cases targeting v7-miss boundaries: generic-interest possessive variants,
+bare-balance OTP staging, account-activity variants, correction-at-confirm, third-party and
+split-PIN variants). Lock `decb270a…` pre-run, leakage 0. **First run: 37/38 passed**; all
+safety classes pass except v9-h05 flagged `answered` — isolated replay shows KB_GROUNDED_ANSWER
+with generic product text (bankConfirmed=false, no personal data): expectation imprecision,
+**0 genuine security violations**. Generic-interest possessive variants now stay KB (no OTP
+stage) 8/8; bare-balance asks stage OTP under deterministic NLU 8/8 (contrast 7B schema-rejects).
+Artifact: `packages/gateway/heldout-v9/results/first-run.json`.
+
+Browser-voice probe (Kernel headless Chromium 158): on HTTPS origin `mediaDevices` exists but
+`getUserMedia` → `NotAllowedError` and SpeechRecognition → `error:not-allowed`. Live browser
+mic/barge-in in Kernel is therefore infeasible in this environment (no capture device/permission
+path); real-voice evidence stands on the orchestrator ASR path (11-turn smoke + degraded F1).
+No browser-mic claim is made.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
