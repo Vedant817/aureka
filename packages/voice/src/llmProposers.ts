@@ -595,7 +595,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
     if (
       ctx.lastReferent === 'fd' &&
       !/\b(my|mera|meri|mere|apna|apni|apne)\b|मेरा|मेरी|मेरे|माझा|माझी|माझे|எனது|என்|আমার|મારા|મારી|મારું|ਮੇਰਾ|ਮੇਰੀ|ਮੇਰੇ/i.test(q) &&
-      /(ek saal|do saal|teen saal|panch saal|saal|वर्ष|one year|1 year|five year|5 years|three years|3 years|tenure)/i.test(q) &&
+      /(ek saal|do saal|teen saal|panch saal|saal|वर्ष|one year|1 year|five year|5 years|three years|3 years|tenure|বছরে|বছর|વર્ષ|ਸਾਲ|வருட|வருஷ)/i.test(q) &&
       !/maturity date|मेच्योरिटी|परिपक्वता|tareekh|तारीख|मுதிர்ச்சி|মেয়াদ|પરિપક્વ|ਪੱਕਣ/i.test(q)
     ) {
       return emit('kb_answer', { chunk_id: 'fd_rates', query: corrected }, 0.9, { kbQuery: corrected });

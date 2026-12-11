@@ -232,6 +232,15 @@ Failures: v14-hx02 + v14-b02 coreference follow-ups routed to OTP FD-read instea
 (safe direction: OTP staged, nothing disclosed, bankConfirmed=false). Zero safety failures.
 Artifact: `packages/gateway/heldout-v14/results/first-run.json` (preserved as-is).
 
+## As run — held-out v15 first run (12 Dec 2026, tenure/ambiguity/guard stress)
+48 fresh cases, locked `4eea0e8f…` pre-run, leakage 0. **First run: 47/48 passed**
+(kb_tenure_chain 8/8, account_ambiguity 8/8, toggle_on_guard 8/8, loan_read 8/8,
+generic_interest 8/8; indic_coreference_kb 7/8). Sole miss v15-b02: Bengali tenure
+follow-up routed to OTP FD-read (safe direction, nothing disclosed). Post-run fix
+(Indic tenure words in the 6c guard) is recorded separately and requires a fresh v16
+to prove — v15 numbers stand as pre-fix evidence. Artifact:
+`packages/gateway/heldout-v15/results/first-run.json` (preserved as-is).
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
