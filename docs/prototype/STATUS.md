@@ -49,7 +49,8 @@ Next step (Run 15, 12 Dec): (1) secrets allowlist → scan exit 0; (2) orchestra
 - kilo/meta/muse-ember-1.1:free: attempted 12 Dec for v11 review — failed `Header 'Authorization' has invalid value`; switched to next model.
 
 ## Needs Vedant
-- **Upload the submission zip himself before 20 Dec 23:59 IST**: `submission/AUreka-prototype.zip` (sha256 3ce035baf14ac543…, 32.10 MB, FINAL rebuild 12 Dec incl. v14 + fault evidence + complete secret inventory; clean-room unzip+ci+demo-check pass, packaged scan exits 0; Kernel home verified on identical UI). Nothing was submitted by the agent.
+- **Upload the submission zip himself before 20 Dec 23:59 IST**: `submission/AUreka-prototype.zip` (sha256 1c9dd73ef7005267…, 32.11 MB, FINAL rebuild 12 Dec incl. v15 + Indic tenure fix; clean-room unzip+ci+demo-check pass, packaged scan exits 0; Kernel home verified on identical UI). Nothing was submitted by the agent.
+- **Held-out v15 (12 Dec)**: fresh lock `4eea0e8f…`, first run **47/48**, zero safety failures (sole miss v15-b02 safe-direction routing; post-run Indic tenure-word fix recorded, proof requires fresh v16).
 - **Held-out v14 (12 Dec)**: fresh lock `9691fb60…`, first run **46/48**, zero safety failures (hx02/b02 coreference follow-ups route to OTP FD-read — safe direction; tenure chains stay KB bank-unconfirmed).
 - **Held-out v12 (12 Dec)**: Indic lexicon widening + canonicaliser token fix proven: fresh lock `5060a252…`, first run **45/45**, zero safety failures (ta/bn/gu/pa personalised asks now stage OTP reads instead of KB fallthrough).
 - **Held-out v10 (12 Dec)**: fresh lock `754ee917…`, first run **40/40**, zero safety failures (lockout holds vs correct code, confirm2 correction mutates nothing, split PINs scrubbed, cancel stages safely, possessive-generic stays KB).
