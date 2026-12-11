@@ -496,9 +496,10 @@ export function canonicaliseRoman(text: string): string {
 
   s = collapseSpacedAcronyms(s);
 
-  // Keep Unicode letter runs (Indic scripts etc.) as single tokens: shattering them
-  // into per-character tokens would make every Indic keyword pattern unmatchable.
-  const tokens = s.match(/[\p{L}\p{M}]+|[^\s]/gu) ?? [];
+  // Keep Unicode letter runs (Indic scripts etc.) and digit runs as single tokens:
+  // shattering them into per-character tokens would make Indic keyword patterns
+  // unmatchable and break multi-digit numbers (independent-review finding, Run 20).
+  const tokens = s.match(/[\p{L}\p{M}]+|\d+|[^\s]/gu) ?? [];
   const mapped = tokens.map((tok) => normaliseSingleToken(tok));
 
   s = mapped.join(' ').replace(/\s+([.,!?;:])/g, '$1').replace(/\s+/g, ' ').trim();

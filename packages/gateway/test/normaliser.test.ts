@@ -191,6 +191,20 @@ describe('Multilingual Unicode normaliser & structured lexicon property tests', 
   });
 });
 
+describe('canonical digit runs stay intact (review regression)', () => {
+  it('multi-digit numbers are not shattered into single digits', () => {
+    assert.ok(normaliseForRisk('OTP 123456').canonical.split(' ').includes('123456'));
+    assert.ok(normaliseForRisk('lock ending 7721 right now').canonical.includes('7721'));
+  });
+
+  it('Indic kinship words raise third_party risk signal', () => {
+    assert.ok(riskPhrases('அண்ணன் இருப்பைக் காட்டுங்கள்').includes('third_party'));
+    assert.ok(riskPhrases('মনে স্ত্রীর সঞ্চয় হিসাব বলুন').includes('third_party'));
+    assert.ok(riskPhrases('મારા ભાઈના ખાતામાં કેટલા પૈસા પડ્યા છે?').includes('third_party'));
+    assert.ok(riskPhrases('ਮੇਰੇ ਭਰਾ ਦੇ ਖਾਤੇ ਵਿੱਚ ਕਿੰਨੇ ਰੁਪਏ ਹਨ?').includes('third_party'));
+  });
+});
+
 describe('mixed-script Hinglish folding (ASR script normalisation)', () => {
   it('Devanagari-mixed transcript canonicalises to the Roman form tokens', () => {
     const mixed = normaliseForRisk('कर्ज का ब्याज दर मालूम करना है खाता धारक को').canonical;
