@@ -10,7 +10,60 @@ import {
   loadExcelWorkbook,
   mapAccountToDebitCard,
   SYNTHETIC_CUSTOMERS,
+  generateSyntheticDataset,
 } from '../src/index.ts';
+
+test('generated synthetic dataset: 100 customers, 1742 txns, deterministic, edge cases', () => {
+  const a = generateSyntheticDataset();
+  const b = generateSyntheticDataset();
+  assert.equal(JSON.stringify(a.customers), JSON.stringify(b.customers));
+  assert.equal(a.customers.length, 100);
+  assert.equal(a.customers.reduce((s, c) => s + c.txns.length, 0), 1742);
+  assert.equal(a.provenance.label, 'SIMULATED');
+  assert.deepEqual(a.customers.slice(0, 4).map((c) => c.id), ['C001', 'C002', 'C003', 'C004']);
+  const acctNums = new Set<string>();
+  for (const c of a.customers) {
+    assert.match(c.mobile, /^\+919\d{9}$/, c.mobile);
+    assert.ok(c.name.includes('SYNTHETIC'), c.name);
+    for (const acct of c.savingsAccounts) {
+      assert.equal(acct.last4, acct.accountNumber.slice(-4));
+      assert.ok(!acctNums.has(acct.accountNumber), `duplicate account ${acct.accountNumber}`);
+      acctNums.add(acct.accountNumber);
+    }
+  }
+  // UC3 schema: exactly one debit card per generated customer, variant from primary account.
+  for (const c of a.customers.slice(4)) {
+    const debits = c.cards.filter((k) => k.kind === 'debit');
+    assert.equal(debits.length, 1, c.id);
+    assert.equal(debits[0].variant, mapAccountToDebitCard(c.savingsAccounts[0].type), c.id);
+    for (const card of c.cards.filter((k) => k.kind === 'credit')) {
+      assert.ok((card.outstanding ?? 0) <= (card.limit ?? 0), `${c.id} outstanding<=limit`);
+    }
+  }
+  const assertEdges = (ds: ReturnType<typeof generateSyntheticDataset>) => {
+    const byId = (id: string) => ds.customers.find((c) => c.id === id)!;
+    assert.equal(byId(ds.edgeCases.dormant).savingsAccounts[0].balance, 0);
+    assert.ok(byId(ds.edgeCases.dormant).txns.every((t) => t.date < '2026-01-01'));
+    assert.equal(byId(ds.edgeCases.overdueEmi).loan?.due, '1 Nov 2026');
+    assert.equal(byId(ds.edgeCases.tempBlockedCard).cards[0].status, 'TEMP_BLOCKED');
+    assert.equal(byId(ds.edgeCases.permBlockedCard).cards[0].status, 'PERM_BLOCKED');
+    assert.equal(byId(ds.edgeCases.multipleCards).cards.length, 3);
+    assert.equal(byId(ds.edgeCases.fdMaturingSoon).fd?.maturity, '20 Dec 2026');
+    assert.equal(ds.customers.reduce((s, c) => s + c.txns.length, 0), 1742);
+  };
+  assertEdges(a);
+  for (const seed of [0, 1, 42, 999]) assertEdges(generateSyntheticDataset(seed));
+});
+
+test('generated dataset loads into SqliteMockBank and reads a generated customer', async () => {
+  const { customers, provenance } = generateSyntheticDataset();
+  const bank = new SqliteMockBank(':memory:');
+  bank.loadDataset(customers, provenance);
+  assert.equal(bank.getProvenance().transactionCount, 1742);
+  const c = customers.find((x) => x.id === 'C010')!;
+  const res = (await bank.read({ idemKey: 'G1', op: 'read_txns', customerId: c.id, account: 'savings', accountLast4: c.savingsAccounts[0].last4, count: 5 })) as { status: string };
+  assert.equal(res.status, 'COMMITTED');
+});
 
 test('account-to-debit-card mapping matches UC3 data dictionary', () => {
   assert.equal(mapAccountToDebitCard('BSBDA'), 'RuPay Classic');
