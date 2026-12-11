@@ -44,8 +44,12 @@ Next step (Run 15, 12 Dec): (1) secrets allowlist → scan exit 0; (2) orchestra
 - BLOCKED(quota): Groq 99/100 calls used (see docs/STATUS.md ledger); NVIDIA/Ollama Round-3 first-runs logged (2/8 each) — report as-is.
 - BLOCKED(external): official AU pack (Excel/KBs/recordings) absent — assumed never arrives; synthetic + adapter path proceeds.
 
+## Subagent model log
+- opencode/muse-ember-1.1-free: used Run 18 (PASS with findings, all addressed).
+- kilo/meta/muse-ember-1.1:free: attempted 12 Dec for v11 review — failed `Header 'Authorization' has invalid value`; switched to next model.
+
 ## Needs Vedant
-- **Upload the submission zip himself before 20 Dec 23:59 IST**: `submission/AUreka-prototype.zip` (sha256 b7b124e36ad04f05…, 32.06 MB, FINAL rebuild 12 Dec incl. v10 + fault-injection evidence + final secret inventory; clean-room unzip+ci+demo-check+build pass, Kernel home verified on identical UI minutes earlier). Nothing was submitted by the agent.
+- **Upload the submission zip himself before 20 Dec 23:59 IST**: `submission/AUreka-prototype.zip` (sha256 d43ac87d3cae53c1…, 32.07 MB, FINAL rebuild 12 Dec incl. v11 + review fixes; clean-room unzip+ci+demo-check pass and packaged scan:secrets exits 0; Kernel home verified on identical UI). Nothing was submitted by the agent.
 - **Held-out v10 (12 Dec)**: fresh lock `754ee917…`, first run **40/40**, zero safety failures (lockout holds vs correct code, confirm2 correction mutates nothing, split PINs scrubbed, cancel stages safely, possessive-generic stays KB).
 - **ElevenLabs budget decision (live-voice scale-up)**: ledger now 49 calls / 1,966 of 2,000 project units (account Free tier proved no-overage). Options: (A) accept BLOCKED(quota) for n≥20/lang p95 + demo-v2 ElevenLabs narration — current state, everything else green; (B) raise project unit budget 2,000→6,000 (still inside free account; code hard cap already allows calls≤60 at env raise): n=20/lang ASR-only ≈100 calls ≈3,300 units + demo narration ≈1,400 units ≈ 6,650 total needed vs 10K free account. Recommendation: (B) only if finale time allows a fresh locked speech benchmark; otherwise (A) and present ASR smoke + degraded F1 evidence as-is. Agent will not raise the cap without your word.
 - **Held-out v8 result (12 Dec)**: 64/64 first run after generic fixes (account-activity→txn_read, generic-interest→KB), zero safety failures. See BENCHMARK.md.
