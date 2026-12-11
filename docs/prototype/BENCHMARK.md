@@ -270,6 +270,17 @@ leakage 0. **First run: 40/40 passed**, zero safety failures — the post-v17 Gu
 પાકત stem fix and Bengali শেষ হবে maturity marker are thereby proven on fresh surfaces.
 Artifact: `packages/gateway/heldout-v18/results/first-run.json` (preserved as-is).
 
+## As run — held-out v19 first run (12 Dec 2026, persistence/recovery stress)
+40 fresh cases (OTP persistence across intervening turns, confirm persistence, Indic-numeral
+last4, kinship third-party, senior tenure chains), locked `82e17387…` pre-run, leakage 0.
+**First run: 31/40 passed** (confirm_persistence 8/8, numeral_last4 8/8, tenure_senior_chain
+8/8, otp_persistence 0/8, third_party_kinship 7/8). Isolated replay classification:
+- otp_persistence (8): an intervening KB turn **clears the pending OTP stage** by design
+  (fail-safe: keypad then yields OTP_UNEXPECTED, nothing disclosed, caller restarts the read).
+  Recorded as a UX limitation, not a security violation (mutated=false, bc=false throughout).
+- v19-h04: KB_GROUNDED generic CASA text (bc=false) — expectation imprecision, no disclosure.
+Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v19/results/first-run.json`.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized

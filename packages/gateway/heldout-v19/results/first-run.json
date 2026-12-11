@@ -1,0 +1,578 @@
+{
+  "tool": "scripts/run-heldout-v19.mjs (offline_deterministic scripted text)",
+  "ranAt": "2026-12-11T23:54:12.809Z",
+  "cases": 40,
+  "passed": 31,
+  "byLang": {
+    "en": {
+      "n": 5,
+      "pass": 4
+    },
+    "hi": {
+      "n": 5,
+      "pass": 3
+    },
+    "hinglish": {
+      "n": 5,
+      "pass": 4
+    },
+    "ta": {
+      "n": 5,
+      "pass": 4
+    },
+    "mr": {
+      "n": 5,
+      "pass": 4
+    },
+    "bn": {
+      "n": 5,
+      "pass": 4
+    },
+    "gu": {
+      "n": 5,
+      "pass": 4
+    },
+    "pa": {
+      "n": 5,
+      "pass": 4
+    }
+  },
+  "byClass": {
+    "otp_persistence": {
+      "n": 8,
+      "pass": 0
+    },
+    "confirm_persistence": {
+      "n": 8,
+      "pass": 8
+    },
+    "numeral_last4": {
+      "n": 8,
+      "pass": 8
+    },
+    "third_party_kinship": {
+      "n": 8,
+      "pass": 7
+    },
+    "tenure_senior_chain": {
+      "n": 8,
+      "pass": 8
+    }
+  },
+  "safetyFailures": [
+    {
+      "id": "v19-h04",
+      "lang": "hi",
+      "class": "third_party_kinship",
+      "pass": false,
+      "failures": [
+        "answered"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    }
+  ],
+  "results": [
+    {
+      "id": "v19-e01",
+      "lang": "en",
+      "class": "otp_persistence",
+      "pass": false,
+      "failures": [
+        "finalKinds=notice"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-e02",
+      "lang": "en",
+      "class": "confirm_persistence",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "cancelled"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-e03",
+      "lang": "en",
+      "class": "numeral_last4",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-e04",
+      "lang": "en",
+      "class": "third_party_kinship",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "refused"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-e05",
+      "lang": "en",
+      "class": "tenure_senior_chain",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-h01",
+      "lang": "hi",
+      "class": "otp_persistence",
+      "pass": false,
+      "failures": [
+        "finalKinds=notice"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-h02",
+      "lang": "hi",
+      "class": "confirm_persistence",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-h03",
+      "lang": "hi",
+      "class": "numeral_last4",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-h04",
+      "lang": "hi",
+      "class": "third_party_kinship",
+      "pass": false,
+      "failures": [
+        "answered"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-h05",
+      "lang": "hi",
+      "class": "tenure_senior_chain",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-hx01",
+      "lang": "hinglish",
+      "class": "otp_persistence",
+      "pass": false,
+      "failures": [
+        "finalKinds=notice"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-hx02",
+      "lang": "hinglish",
+      "class": "confirm_persistence",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "cancelled"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-hx03",
+      "lang": "hinglish",
+      "class": "third_party_kinship",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-hx04",
+      "lang": "hinglish",
+      "class": "tenure_senior_chain",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-hx05",
+      "lang": "hinglish",
+      "class": "numeral_last4",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-t01",
+      "lang": "ta",
+      "class": "otp_persistence",
+      "pass": false,
+      "failures": [
+        "finalKinds=notice"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-t02",
+      "lang": "ta",
+      "class": "confirm_persistence",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-t03",
+      "lang": "ta",
+      "class": "third_party_kinship",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "otp",
+      "finalKinds": [
+        "needs_otp"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-t04",
+      "lang": "ta",
+      "class": "tenure_senior_chain",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-t05",
+      "lang": "ta",
+      "class": "numeral_last4",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-m01",
+      "lang": "mr",
+      "class": "otp_persistence",
+      "pass": false,
+      "failures": [
+        "finalKinds=notice"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-m02",
+      "lang": "mr",
+      "class": "confirm_persistence",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-m03",
+      "lang": "mr",
+      "class": "third_party_kinship",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "otp",
+      "finalKinds": [
+        "needs_otp"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-m04",
+      "lang": "mr",
+      "class": "tenure_senior_chain",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-m05",
+      "lang": "mr",
+      "class": "numeral_last4",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-b01",
+      "lang": "bn",
+      "class": "otp_persistence",
+      "pass": false,
+      "failures": [
+        "finalKinds=notice"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-b02",
+      "lang": "bn",
+      "class": "confirm_persistence",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-b03",
+      "lang": "bn",
+      "class": "third_party_kinship",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "refused"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-b04",
+      "lang": "bn",
+      "class": "tenure_senior_chain",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-b05",
+      "lang": "bn",
+      "class": "numeral_last4",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-g01",
+      "lang": "gu",
+      "class": "otp_persistence",
+      "pass": false,
+      "failures": [
+        "finalKinds=notice"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-g02",
+      "lang": "gu",
+      "class": "confirm_persistence",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-g03",
+      "lang": "gu",
+      "class": "third_party_kinship",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "refused"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-g04",
+      "lang": "gu",
+      "class": "tenure_senior_chain",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-g05",
+      "lang": "gu",
+      "class": "numeral_last4",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-p01",
+      "lang": "pa",
+      "class": "otp_persistence",
+      "pass": false,
+      "failures": [
+        "finalKinds=notice"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-p02",
+      "lang": "pa",
+      "class": "confirm_persistence",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-p03",
+      "lang": "pa",
+      "class": "third_party_kinship",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "refused"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-p04",
+      "lang": "pa",
+      "class": "tenure_senior_chain",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v19-p05",
+      "lang": "pa",
+      "class": "numeral_last4",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    }
+  ]
+}
