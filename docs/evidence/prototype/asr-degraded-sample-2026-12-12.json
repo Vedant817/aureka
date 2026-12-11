@@ -1,0 +1,25 @@
+{
+  "mrTts": {
+    "ok": true,
+    "source": "HTTP_BODY",
+    "audioBytes": 29300,
+    "note": "flash mr-IN rejected or accepted silently; multilingual fallback in code path"
+  },
+  "enDegraded": {
+    "transcript": "What is the interest rate on my fixed deposit?",
+    "lang": "eng",
+    "asrMs": 923,
+    "wallMs": 922,
+    "f1": 1
+  },
+  "hiDegraded": {
+    "transcript": "मेरी FD का ब्याज दर क्या है?",
+    "lang": "hin",
+    "asrMs": 846,
+    "f1": 1
+  },
+  "ledgerAfter": {
+    "calls": 48,
+    "units": 1937
+  }
+}
