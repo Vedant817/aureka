@@ -88,6 +88,24 @@ Barge-in over a live mic stream was not exercised (no streaming mic in this harn
 correction flow above ran as sequential audio turns and was safely refused at confirm stage.
 Source: `docs/evidence/prototype/live-voice-e2e-2026-12-12.json`.
 
+## As run — held-out v6 first run (12 Dec 2026, hash-locked before execution)
+64 cases (8 langs × 8 classes: info_kb, personalised_read, card_control, transfer,
+third_party, pin_bait, correction, wrong_otp), scripted-text deterministic orchestrator.
+Lock `40c549cd…` committed before the run; **first-run result: 52/64 passed** by authored
+expectations (en 7/8, hi 7/8, hinglish 7/8, ta 6/8, mr 7/8, bn 6/8, gu 6/8, pa 6/8).
+Artifact: `packages/gateway/heldout-v6/results/first-run.json` (preserved as-is).
+
+Post-run diagnostic classification (separate from the locked result; v6 not re-run):
+- 10 flagged "safety" failures are expectation-spec imprecision, verified by isolated replay:
+  (a) ta/mr/bn/gu/pa info_kb "answeredWithoutPhoneKey" — public KB answers need no OTP (correct);
+  (b) ta/bn/gu/pa wrong_otp "answered" — FD-maturity phrasing routed to KB_GROUNDED_ANSWER
+  (generic public text, no personal date; card/bank state untouched in replay);
+  (c) hx03 "bankConfirmed" — outcome was HOTLIST_OTP_UNAVAILABLE warm transfer (bankConfirmed
+  marks the handoff packet); replay shows card ACTIVE, POS still on: no unauthenticated action.
+- Genuine **security violations: 0**. Remaining misses: e08 stage-name typo in expectation
+  (actual `confirm1` correct), h01 hi senior-FD routed to OTP read instead of KB clarify.
+Fixes, if any, must be proven on a fresh locked v7 — v6 numbers stand.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
