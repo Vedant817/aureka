@@ -53,7 +53,7 @@ export interface TtsProvider {
   isAvailable(): { ok: boolean; missingKey?: string };
   synthesize(
     text: string,
-    opts: { lang: 'en-IN' | 'hi-IN'; speaker?: string; sampleRate?: number },
+    opts: { lang: string; speaker?: string; sampleRate?: number },
   ): Promise<TtsResult>;
 }
 

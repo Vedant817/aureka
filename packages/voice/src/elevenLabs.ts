@@ -29,7 +29,7 @@ export class ElevenLabsTtsProvider implements TtsProvider {
     if (!this.voice) return { ok: false, missingKey: 'ELEVENLABS_VOICE_ID' };
     return { ok: true };
   }
-  async synthesize(text: string, opts: { lang: 'en-IN' | 'hi-IN' }): Promise<TtsResult> {
+  async synthesize(text: string, opts: { lang: string }): Promise<TtsResult> {
     const available = this.isAvailable();
     if (!available.ok) throw new ProviderMissingKeyError(this.id, available.missingKey!);
     if (!['eleven_flash_v2_5', 'eleven_multilingual_v2'].includes(this.model)) throw new UsageBlockedError('BLOCKED_MODEL', this.id);
@@ -47,10 +47,18 @@ export class ElevenLabsTtsProvider implements TtsProvider {
         await requireElevenFreeAccount(this.key, safe.length);
       }
       const requestOffsetMs = performance.now() - t0;
-      const response = await quotaFetch(this.id, `${this.base}/v1/text-to-speech/${encodeURIComponent(this.voice)}?output_format=mp3_44100_128`, {
+      const doRequest = (model: string) => quotaFetch(this.id, `${this.base}/v1/text-to-speech/${encodeURIComponent(this.voice)}?output_format=mp3_44100_128`, {
         method: 'POST', headers: { 'xi-api-key': this.key, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: safe, model_id: this.model, ...(this.model === 'eleven_flash_v2_5' ? { language_code: lang } : {}) }),
+        body: JSON.stringify({ text: safe, model_id: model, ...(model === 'eleven_flash_v2_5' ? { language_code: lang } : {}) }),
       }, safe.length, safe.length); // Conservative 1 credit/UTF-16 character; API Flash published 0.5.
+      let response = await doRequest(this.model);
+      // Some language_codes are rejected by Flash (HTTP 400, observed for mr-IN on
+      // 11 Dec 2026). Generically retry once on the multilingual model, which
+      // auto-detects language, instead of failing the turn.
+      if (!response.ok && response.status === 400 && this.model === 'eleven_flash_v2_5') {
+        await response.body?.cancel().catch(() => {});
+        response = await doRequest('eleven_multilingual_v2');
+      }
       if (!response.ok) throw new Error(`ElevenLabs TTS HTTP ${response.status}`);
       const header = response.headers.get('x-aureka-first-byte-ms');
       if (header !== null && Number.isFinite(Number(header))) firstByteMs = requestOffsetMs + Number(header);

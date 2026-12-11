@@ -41,6 +41,31 @@ test('ElevenLabs HTTP FIXTURE: headers/model/language, scrubbed body and hash ca
   } finally { await new Promise<void>((resolve) => server.close(() => resolve())); fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('ElevenLabs TTS HTTP FIXTURE: Flash 400 on unsupported language_code retries on multilingual model', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-eleven-mr-'));
+  const bodies: Record<string, unknown>[] = [];
+  const server = http.createServer((req, res) => {
+    let raw = ''; req.on('data', (c) => { raw += c; }); req.on('end', () => {
+      const body = JSON.parse(raw) as Record<string, unknown>;
+      bodies.push(body);
+      if (body.model_id === 'eleven_flash_v2_5') { res.writeHead(400, { 'content-type': 'application/json' }).end('{"detail":"unsupported language"}'); }
+      else { res.writeHead(200, { 'content-type': 'audio/mpeg' }).end('ID3-FIXTURE-MR-AUDIO'); }
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const port = (server.address() as { port: number }).port;
+    const adapter = new ElevenLabsTtsProvider({ apiKey: randomUUID(), voiceId: 'fixture-voice', baseUrl: `http://127.0.0.1:${port}`, cacheDir: dir });
+    const out = await adapter.synthesize('माझा बचत खात्याचा तपशील हवा आहे', { lang: 'mr-IN' });
+    assert.equal(out.modeLabel, 'FIXTURE');
+    assert.equal(bodies.length, 2);
+    assert.equal(bodies[0].model_id, 'eleven_flash_v2_5');
+    assert.equal(bodies[0].language_code, 'mr');
+    assert.equal(bodies[1].model_id, 'eleven_multilingual_v2');
+    assert.equal(bodies[1].language_code, undefined);
+  } finally { await new Promise<void>((resolve) => server.close(() => resolve())); fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('Pending keypad OTP rejects audio before any STT call, and TTS replay rejects caller/keypad text (FIXTURE)', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-privacy-'));
   const file = path.join(dir, 'test.db');

@@ -25,8 +25,16 @@ const CASES = [
   { lang: 'mr', ttsLang: 'mr-IN', text: 'माझा FD चा व्याज दर काय आहे?' },
 ];
 
+import { normaliseForRisk } from '@aureka/gateway';
+
+/**
+ * Tokenize through the same gateway normaliser the app applies to ASR transcripts
+ * (Devanagari->Roman fold + canonical banking vocabulary), so mixed-script ASR
+ * output is scored the way the gateway actually consumes it. (Run 15 fix for the
+ * Hinglish 0.364 artifact: naive tokenization counted script variants as errors.)
+ */
 function tokens(s) {
-  return s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+  return normaliseForRisk(s).canonical.split(/\s+/).filter(Boolean);
 }
 function tokenF1(ref, hyp) {
   const a = tokens(ref); const b = tokens(hyp);

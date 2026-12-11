@@ -190,3 +190,15 @@ describe('Multilingual Unicode normaliser & structured lexicon property tests', 
     assert.ok(count >= 50);
   });
 });
+
+describe('mixed-script Hinglish folding (ASR script normalisation)', () => {
+  it('Devanagari-mixed transcript canonicalises to the Roman form tokens', () => {
+    const mixed = normaliseForRisk('कर्ज का ब्याज दर मालूम करना है खाता धारक को').canonical;
+    const roman = normaliseForRisk('karz ka byaj dar malum karna hai khata dharak ko').canonical;
+    assert.ok(mixed.includes('interest'), mixed);
+    const mixedToks = mixed.split(' ');
+    const romanToks = roman.split(' ');
+    const hits = romanToks.filter((t) => mixedToks.includes(t)).length;
+    assert.ok(hits >= romanToks.length - 1, `${hits}/${romanToks.length}: ${mixed} vs ${roman}`);
+  });
+});
