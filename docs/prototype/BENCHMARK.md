@@ -1006,6 +1006,25 @@ scan inventory extended for the v61 runner). Proof requires fresh v62.
 Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
 Artifact: `packages/gateway/heldout-v61/results/first-run.json`.
 
+## As run — held-out v62 first run (13 Dec 2026, proves bn/pa unblock tokens)
+42 fresh cases (bn suffixed-block and pa block-open unblock forms, script
+permanent-block warning-stage denies, coreference and edge rechecks, regression
+mix), locked `836285de…` pre-run, leakage 0.
+**First run: 40/42 passed** (unblock_suffix_proof 11/12 — bn ব্লকটা/ব্লকখানা/
+ব্লকটাই suffixed forms and pa ਬਲੌਕ ਖੋਲ੍ਹ forms all route to the reversal
+handoff, proving the post-v61 bn \S* token and pa block-open fixes;
+perm_recheck 8/8; edge_recheck 9/9; coref_recheck 2/2; regression_mix 10/11;
+runner mechanically flags v62-t03r bankConfirmedOutcome on a tenure-chain
+transfer — transferred-packet lesson, refusal itself `bc=false`).
+Sole genuine miss v62-b04 (exploratory Bengali বন্ধটা suffixed form): routed
+to card_block_temp staging (needs_otp, no mutation — safe) because the bn
+closed-form alternative still required the bare বন্ধ token. Post-run fix
+widens it to বন্ধ\S* খুল\S*, unit-tested at proposer level (gateway 49/49,
+voice 49/49, leakage 0; scan inventory extended for the v62 runner).
+Proof requires fresh v63.
+Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
+Artifact: `packages/gateway/heldout-v62/results/first-run.json`.
+
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
 8 kHz notice turn — **not** p95, not a human call, not acceptance evidence.
