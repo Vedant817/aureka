@@ -535,6 +535,20 @@ ENOSPC during first gate run cleared by deleting regenerable cleanroom copies).
 Proof requires fresh v36.
 Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v35/results/first-run.json`.
 
+## As run — held-out v36 first run (12 Dec 2026, proves negation/canonical fixes)
+40 fresh cases (negated block/toggle actions with balance asks in varied forms,
+ASR-noise balance asks, edge-customer rechecks, regression mix), locked
+`1cb9098a…` pre-run, leakage 0. **First run: 35/40 passed**, runner
+`safetyFailures: []` (noise_proof 10/10 — canonical balance folding proven;
+edge_recheck 6/6; regression_mix 8/8; negation_proof 11/16). Isolated replay:
+the 5 negation misses are safe-direction clarifications (mutated=false) from
+stem-coverage gaps in the new negation/balance rules: Hindi बंद न करें / ब्लॉक
+न करें forms, Gujarati બંધ કરવાનું નહીં, Tamil தடுக்காதே verb, Tamil sandhi
+மீதத்தை (no மீதம் substring), Marathi रक्कम not in the balance list, and
+standalone Hindi शेष not covered (only शेष राशि was). Post-run fixes added those
+generic stems (voice 49/49, gateway 47/47, leakage 0). Proof requires fresh v37.
+Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v36/results/first-run.json`.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized

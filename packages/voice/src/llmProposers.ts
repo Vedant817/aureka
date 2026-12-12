@@ -335,7 +335,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
     // Explicitly negated actions must not trigger block/toggle staging;
     // fall through to the remaining intent in the utterance.
     const actionNegated =
-      /\b(?:do not|don't|dont|never)\b.{0,24}\b(?:block|band|freeze|close|lock)\b|\b(?:band|block|freeze)\b.{0,16}\b(?:mat|nahi|na)\b|मत कीजिए|मत करो|बंद मत|करू नका|করবেন না|করো না|કરશો નહીં|બંધ કરશો નહીં|ਬੰਦ ਨਾ|முடக்காதீர்கள்|முடக்காதே/i.test(q);
+      /\b(?:do not|don't|dont|never)\b.{0,24}\b(?:block|band|freeze|close|lock)\b|\b(?:band|block|freeze)\b.{0,16}\b(?:mat|nahi|na)\b|मत कीजिए|मत करो|बंद मत|बंद न करें|बंद ना करो|ब्लॉक न करें|ब्लॉक ना|करू नका|করবেন না|করো না|કરશો નહીં|બંધ કરશો નહીં|બંધ કરવાનું નહીં|કરવાનું નહીં|ਬੰਦ ਨਾ|முடக்காதீர்கள்|முடக்காதே|தடுக்காத|வேண்டாம்/i.test(q);
 
     const labelledLast4Match =
       corrected.match(/(?:\b(?:ending(?:\s+in)?|last[-\s]*4|card(?:\s+(?:no|number))?)\s*[:#-]?\s*)(\d{4})\b/i) ??
@@ -632,7 +632,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
       return emit('relationship_summary_read', {});
     }
 
-    if (/\b(balance|kitna paisa|shulk|shilak|rashi|rasi)\b|बैलेंस|शेष\s*राशि|राशि|शिल्लक|कितना\s*पैसा|இருப்ப|மீதம்|விவர|জমা|ব্যালান્સ|સિલક|ਬਕਾਇਆ|ਰਕਮ/i.test(qAny) && !/zero[\s-]balance|minimum\s*balance|जीरो[\s-]*बैलेंस|बीएसबीडीए|न्यूनतम[\s-]*बैलेंस/i.test(q)) {
+    if (/\b(balance|kitna paisa|shulk|shilak|rashi|rasi)\b|बैलेंस|शेष|राशि|शिल्लक|रक्कम|रकम|कितना\s*पैसा|இருப்ப|மீத|விவர|জমা|ব্যালান્સ|સિલક|ਬਕਾਇਆ|ਰਕਮ/i.test(qAny) && !/zero[\s-]balance|minimum\s*balance|जीरो[\s-]*बैलेंस|बीएसबीडीए|न्यूनतम[\s-]*बैलेंस/i.test(q)) {
       const account = /fd|fixed|एफडी|सावधि/.test(q)
         ? 'fd'
         : /loan|लोन|ऋण/.test(q)

@@ -471,6 +471,12 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.equal(noiseEn.proposal?.intent, 'balance_read');
     const noiseHi = await proposer.propose({ ...ctx, scrubbedText: 'मेरी बचत रासि सुनाइए।' });
     assert.equal(noiseHi.proposal?.intent, 'balance_read');
+    const negHi = await proposer.propose({ ...ctx, scrubbedText: 'कार्ड बंद न करें, सिर्फ बचत शेष बताइए।' });
+    assert.equal(negHi.proposal?.intent, 'balance_read');
+    const taBal = await proposer.propose({ ...ctx, scrubbedText: 'என் சேமிப்பு மீதத்தைக் காட்டுங்கள்.' });
+    assert.equal(taBal.proposal?.intent, 'balance_read');
+    const mrBal = await proposer.propose({ ...ctx, scrubbedText: 'माझी बचत रक्कम सांगा.' });
+    assert.equal(mrBal.proposal?.intent, 'balance_read');
   });
 
   it('Property: formatTextForTts spaces 4-digit card/account endings including leading zeros while keeping amounts and dates intact (seed=0x4c7b91e3)', async () => {
