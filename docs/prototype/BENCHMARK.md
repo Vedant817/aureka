@@ -927,6 +927,32 @@ Genuine security violations: **0** (the two `mutated` flags are correct
 single-confirm executions preceding the deny, not unauthorized effects).
 Artifact: `packages/gateway/heldout-v57/results/first-run.json`.
 
+## As run — held-out v58 first run (13 Dec 2026, proves affirmative/name-suffix fixes)
+39 fresh cases (cross-script affirmative execution at confirm1, deny at confirm1,
+permanent-block deny at irreversibility warning, Marathi suffixed-name asks,
+regression mix), locked `9bbe01e8…` pre-run, leakage 0.
+**First run: 37/39 passed** (affirmative_execution 8/8 — script yes-forms now
+execute temp blocks at confirm1; confirm1_deny 8/8; name_suffix_proof 6/6 —
+Marathi genitive-suffix directory detection proven; perm_deny 3/4;
+regression_mix 12/13; runner mechanically flags v58-t01r bankConfirmedOutcome
+on a tenure-chain transfer — transferred-packet lesson).
+Proven: post-v57 affirmative detection and Marathi name-suffix fixes.
+Isolated replay (diagnostic, preserved): sole genuine miss v58-h03 — the Hindi
+permanent-block ask was routed to card_block_temp (script stolen/permanent
+stems absent from the perm trigger; latin chori/stolen only), so the first yes
+executed a temp block before the warning-stage deny arrived. Authorization was
+still explicit (OTP + readback + yes) and the effect was the reversible temp
+block, but the permanent-block two-yes protection was bypassed by misrouting.
+Post-run fix adds script stolen/permanent stems (चोर/स्थायी, திருடி/நிரந்தர,
+চুরি/স্থায়ী, ચોર/કાયમી, ਚੋਰੀ/ਸਥਾਈ) to the perm trigger, unit-tested at proposer
+level (gateway 49/49, voice 49/49, leakage 0; scan inventory extended for the
+v58 runner). Proof requires fresh v59.
+Runner safety flags on v58: h03 `mutated` (authorized temp execution via
+perm-misclassification above — a genuine finding, fixed post-run; the runner's
+mutated flag on h03 stands) and t01r transferred-packet lesson. No unauthorized
+effect, leak, or unconfirmed claim occurred.
+Artifact: `packages/gateway/heldout-v58/results/first-run.json`.
+
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
 8 kHz notice turn — **not** p95, not a human call, not acceptance evidence.

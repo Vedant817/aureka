@@ -534,7 +534,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
 
     // 6. Card block (misuse/fraud -> permanent block; lost/misplaced -> temporary block)
     if (
-      /fraud|misuse|someone used|kisi ne.*card|payment kiya|unauthorised|unauthorized|permanent|chori|stolen|पैसा कट|किसी ने/i.test(
+      /fraud|misuse|someone used|kisi ne.*card|payment kiya|unauthorised|unauthorized|permanent|chori|stolen|पैसा कट|किसी ने|चोर|स्थायी|திருடி|நிரந்தர|চুরি|স্থায়ী|ચોર|કાયમી|ਚੋਰੀ|ਸਥਾਈ/i.test(
         q,
       ) &&
       (hasCardKeyword || hasExplicitCardSuffix || ctx.lastReferent === 'debit_card')

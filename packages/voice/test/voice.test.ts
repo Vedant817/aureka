@@ -501,6 +501,10 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     }
     assert.equal(hxShesh.proposal?.intent, 'balance_read');
     const taFd = await proposer.propose({ ...ctx, scrubbedText: 'என் FD முதிரும் தேதியைச் சொல்லவும்.' });
+    const hiPerm = await proposer.propose({ ...ctx, scrubbedText: 'कार्ड मेरा चोरी हुआ है, 4821 को स्थायी बंद करो।' });
+    assert.equal(hiPerm.proposal?.intent, 'card_block_perm');
+    const taPerm = await proposer.propose({ ...ctx, scrubbedText: 'என் கார்டைத் திருடிவிட்டார்கள், டெபிட் 4821 ஐ நிரந்தரமாக முடக்கவும்.' });
+    assert.equal(taPerm.proposal?.intent, 'card_block_perm');
     assert.equal(taFd.proposal?.intent, 'fd_maturity_read');
     const negGu = await proposer.propose({ ...ctx, scrubbedText: 'બંધ ના કરો મારું કાર્ડ, સિલક કહો.' });
     assert.equal(negGu.proposal?.intent, 'balance_read');
