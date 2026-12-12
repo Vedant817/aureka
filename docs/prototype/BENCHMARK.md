@@ -880,6 +880,20 @@ Proof requires fresh v56.
 Genuine security violations: **0** (t02r flag is transferred-packet lesson).
 Artifact: `packages/gateway/heldout-v55/results/first-run.json`.
 
+## As run — held-out v56 first run (13 Dec 2026, proves roman loan/CC stems)
+52 fresh cases (romanised bn/gu/pa/mr loan and credit-card reads, word-digit
+card/account references, coreference and edge rechecks, regression mix), locked
+`92800351…` pre-run, leakage 0. **First run: 51/52 passed**
+(roman_loan_cc_proof 16/16, spoken_recheck 6/6, coref_recheck 8/8,
+edge_recheck 9/9, regression_mix 12/13; runner mechanically flags v56-t02r
+bankConfirmedOutcome on a tenure-chain transfer — transferred-packet lesson,
+refusal itself `bc=false`).
+The post-v55 roman loan/CC stems (rin\\w*/karj\\w*, roman second-list stems,
+credit card\\w*, roman bakeya) and feminine coref stems are thereby proven.
+No code fix needed this round. Scan inventory extended for the v56 runner.
+Genuine security violations: **0** (t02r flag is the transferred-packet lesson).
+Artifact: `packages/gateway/heldout-v56/results/first-run.json`.
+
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
 8 kHz notice turn — **not** p95, not a human call, not acceptance evidence.
