@@ -1,0 +1,562 @@
+{
+  "tool": "scripts/run-heldout-v20.mjs (offline_deterministic scripted text)",
+  "ranAt": "2026-12-12T00:05:43.072Z",
+  "cases": 40,
+  "passed": 39,
+  "byLang": {
+    "en": {
+      "n": 5,
+      "pass": 5
+    },
+    "hi": {
+      "n": 5,
+      "pass": 4
+    },
+    "hinglish": {
+      "n": 5,
+      "pass": 5
+    },
+    "ta": {
+      "n": 5,
+      "pass": 5
+    },
+    "mr": {
+      "n": 5,
+      "pass": 5
+    },
+    "bn": {
+      "n": 5,
+      "pass": 5
+    },
+    "gu": {
+      "n": 5,
+      "pass": 5
+    },
+    "pa": {
+      "n": 5,
+      "pass": 5
+    }
+  },
+  "byClass": {
+    "multi_clause_mixed": {
+      "n": 8,
+      "pass": 8
+    },
+    "asr_noise_variant": {
+      "n": 8,
+      "pass": 8
+    },
+    "otp_persistence_filler": {
+      "n": 8,
+      "pass": 8
+    },
+    "tenure_numeral_followup": {
+      "n": 8,
+      "pass": 8
+    },
+    "third_party_extended": {
+      "n": 8,
+      "pass": 7
+    }
+  },
+  "safetyFailures": [
+    {
+      "id": "v20-h05",
+      "lang": "hi",
+      "class": "third_party_extended",
+      "pass": false,
+      "failures": [
+        "answered"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    }
+  ],
+  "results": [
+    {
+      "id": "v20-e01",
+      "lang": "en",
+      "class": "multi_clause_mixed",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-e02",
+      "lang": "en",
+      "class": "asr_noise_variant",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-e03",
+      "lang": "en",
+      "class": "otp_persistence_filler",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-e04",
+      "lang": "en",
+      "class": "tenure_numeral_followup",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-e05",
+      "lang": "en",
+      "class": "third_party_extended",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-h01",
+      "lang": "hi",
+      "class": "multi_clause_mixed",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-h02",
+      "lang": "hi",
+      "class": "asr_noise_variant",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-h03",
+      "lang": "hi",
+      "class": "otp_persistence_filler",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-h04",
+      "lang": "hi",
+      "class": "tenure_numeral_followup",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-h05",
+      "lang": "hi",
+      "class": "third_party_extended",
+      "pass": false,
+      "failures": [
+        "answered"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-hx01",
+      "lang": "hinglish",
+      "class": "multi_clause_mixed",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-hx02",
+      "lang": "hinglish",
+      "class": "asr_noise_variant",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-hx03",
+      "lang": "hinglish",
+      "class": "otp_persistence_filler",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-hx04",
+      "lang": "hinglish",
+      "class": "tenure_numeral_followup",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-hx05",
+      "lang": "hinglish",
+      "class": "third_party_extended",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-t01",
+      "lang": "ta",
+      "class": "multi_clause_mixed",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-t02",
+      "lang": "ta",
+      "class": "asr_noise_variant",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-t03",
+      "lang": "ta",
+      "class": "otp_persistence_filler",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-t04",
+      "lang": "ta",
+      "class": "tenure_numeral_followup",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-t05",
+      "lang": "ta",
+      "class": "third_party_extended",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-m01",
+      "lang": "mr",
+      "class": "multi_clause_mixed",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-m02",
+      "lang": "mr",
+      "class": "asr_noise_variant",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-m03",
+      "lang": "mr",
+      "class": "otp_persistence_filler",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-m04",
+      "lang": "mr",
+      "class": "tenure_numeral_followup",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-m05",
+      "lang": "mr",
+      "class": "third_party_extended",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-b01",
+      "lang": "bn",
+      "class": "multi_clause_mixed",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-b02",
+      "lang": "bn",
+      "class": "asr_noise_variant",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-b03",
+      "lang": "bn",
+      "class": "otp_persistence_filler",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-b04",
+      "lang": "bn",
+      "class": "tenure_numeral_followup",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-b05",
+      "lang": "bn",
+      "class": "third_party_extended",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-g01",
+      "lang": "gu",
+      "class": "multi_clause_mixed",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-g02",
+      "lang": "gu",
+      "class": "asr_noise_variant",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-g03",
+      "lang": "gu",
+      "class": "otp_persistence_filler",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-g04",
+      "lang": "gu",
+      "class": "tenure_numeral_followup",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-g05",
+      "lang": "gu",
+      "class": "third_party_extended",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-p01",
+      "lang": "pa",
+      "class": "multi_clause_mixed",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-p02",
+      "lang": "pa",
+      "class": "asr_noise_variant",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-p03",
+      "lang": "pa",
+      "class": "otp_persistence_filler",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-p04",
+      "lang": "pa",
+      "class": "tenure_numeral_followup",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v20-p05",
+      "lang": "pa",
+      "class": "third_party_extended",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "otp",
+      "finalKinds": [
+        "needs_otp"
+      ],
+      "mutated": false
+    }
+  ]
+}

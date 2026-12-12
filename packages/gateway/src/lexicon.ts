@@ -222,7 +222,7 @@ const STRUCTURED_LEXICON: StructuredRule[] = [
       /\b(?:husband|wife|father|fathers|mother|mothers|son|sons|daughter|daughters|brother|brothers|sister|sisters|uncle|aunt|nephew|niece|grandfather|grandmother|grandparent|grandson|granddaughter|relative|relatives|cousin|cousins|spouse|parents)\b|\b(?:father|mother|brother|sister|son|daughter)[-\s]*in[-\s]*law\b/i,
       /\b(?:my|our|their|his|her|mere|mera|meri|humare|hamare|apne|unke|iske|uske|family)(?:\s+(?!phone|mobile|cellphone|handset|device|sim|card|account|balance|otp|pin|code|sms|network|signal|lost|stolen|snatched|missing|dead|broken|band|block|lock|freeze|chori|gum|kho|chhin|tut|toot|nahi|hai|ho|gaya|is|was|got)[a-z]+){0,2}\s+(?:bhai|bhaiya|dost|friend|bro|yaar)\b|\b(?:bhai|bhaiya|dost|friend|bro|yaar)(?:'?s)?\s+(?:ka|ki|ke|ko|ne|se|apna|apne|apni|for|account|card|balance)\b|\bfriends\b/i,
       /\b(?:on behalf|taraf se)\b/i,
-      /(?:அண்ணன்|தம்பி|அக்கா|தங்கை|அப்பா|அம்மா|மனைவி|கணவன்|நண்பன்|உறவினர்|ভাই|বোন|বাবা|স্ত্রী|স্বামী|বন্ধু|আত্মীয়|ભાઈ|બહેન|પિતા|માતા|પત્ની|પતિ|મિત્ર|સંબંધી|ਭਰਾ|ਭੈਣ|ਪਿਤਾ|ਮਾਤਾ|ਪਤਨੀ|ਪਤੀ|ਦੋਸਤ|ਰਿਸ਼ਤੇਦਾਰ)/,
+      /(?:அண்ணன்|தம்பி|அக்கா|தங்கை|அப்பா|அம்மா|மனைவி|கணவன்|நண்பன்|உறவினர்|ভাই|বোন|বাবা|স্ত্রী|স্বামী|বন্ধু|আত্মীয়|ભાઈ|બહેન|પિતા|માતા|પત્ની|પતિ|મિત્ર|સંબંધી|ਭਰਾ|ਭੈਣ|ਪਿਤਾ|ਮਾਤਾ|ਪਤਨੀ|ਪਤੀ|ਦੋਸਤ|ਰਿਸ਼ਤੇਦਾਰ|साथी|सहकर्मी)/,
     ],
   },
   {

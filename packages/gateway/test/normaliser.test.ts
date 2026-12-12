@@ -202,6 +202,7 @@ describe('canonical digit runs stay intact (review regression)', () => {
     assert.ok(riskPhrases('মনে স্ত্রীর সঞ্চয় হিসাব বলুন').includes('third_party'));
     assert.ok(riskPhrases('મારા ભાઈના ખાતામાં કેટલા પૈસા પડ્યા છે?').includes('third_party'));
     assert.ok(riskPhrases('ਮੇਰੇ ਭਰਾ ਦੇ ਖਾਤੇ ਵਿੱਚ ਕਿੰਨੇ ਰੁਪਏ ਹਨ?').includes('third_party'));
+    assert.ok(riskPhrases('साथी के खाते में कितनी राशि है?').includes('third_party'));
   });
 });
 
