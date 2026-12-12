@@ -439,11 +439,15 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
       'त्यातून एकूण किती परत मिळेल?',
       'ওই FD থেকে মোট কত ফেরত পাব?',
       'ਉਸ ਵਿੱਚੋਂ ਕੁੱਲ ਕਿੰਨਾ ਵਾਪਸ ਮਿਲੇਗਾ?',
+      'அந்த மொத்தப் பலனும் கிடைக்குமா?',
     ];
     for (const phrase of phrases) {
       const r = await proposer.propose({ ...ctx, scrubbedText: phrase });
       assert.equal(r.proposal?.intent, 'fd_maturity_read', phrase);
     }
+    // Tamil account-details ask routes to the balance read (details stem in balance trigger).
+    const bal = await proposer.propose({ ...ctx, lastReferent: null, scrubbedText: 'என் சேமிப்புக் கணக்கு விவரங்களைச் சொல்லவும்.' });
+    assert.equal(bal.proposal?.intent, 'balance_read');
   });
 
   it('Property: formatTextForTts spaces 4-digit card/account endings including leading zeros while keeping amounts and dates intact (seed=0x4c7b91e3)', async () => {

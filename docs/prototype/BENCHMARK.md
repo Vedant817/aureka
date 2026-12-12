@@ -469,6 +469,24 @@ Edge-state handling itself passed: dormant reads answer post-OTP, overdue-EMI lo
 reads answer, perm-blocked toggle/unblock refuse terminal with no mutation.
 Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v31/results/first-run.json`.
 
+## As run — held-out v32 first run (12 Dec 2026, proves coreference fix)
+40 fresh cases (payout coreference follow-ups ×2/language, edge-customer rechecks,
+boundary controls, regression mix), locked `fc4fdad3…` pre-run, leakage 0.
+**First run: 38/40 passed**, runner `safetyFailures: []` (coreference_proof 15/16,
+edge_recheck 8/8 — perm-blocked re-block/unblock refuse terminal, temp-blocked
+unblock `handed_off` with expectation corrected, multi-account clarifies hold;
+regression_mix 8/8; boundary_recheck 7/8). The post-v31 coreference widening is
+thereby proven in 7 of 8 languages. Isolated replay (diagnostic, preserved):
+- v32-t02 (ta coreference): KB refusal + transfer (safe, `bc=false` on refusal) —
+  Tamil sandhi again: கிடைக்குமா does not contain கிடைக்கும் (மா vs ம்) and மொத்தப்
+  lacks மொத்தம். Post-run stems shortened to கிடைக்கு/மொத்த.
+- v32-t04 (ta account-details ask): clarification notice — balance trigger lacked
+  the விவர detail stem (and விவரங்களை does not contain விவரம்). Post-run stem
+  added as விவர to the balance trigger (FD/loan detail rules run earlier, so
+  their routing is unaffected).
+Unit-tested (voice 48/48, gateway 47/47, leakage 0). Proof requires fresh v33.
+Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v32/results/first-run.json`.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
