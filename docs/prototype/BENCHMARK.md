@@ -506,6 +506,15 @@ trigger; माहिती in the loan trigger. Unit-tested (voice 48/48, gatew
 leakage 0). Proof requires fresh v34.
 Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v33/results/first-run.json`.
 
+## As run — held-out v34 first run (12 Dec 2026, proves post-v33 fixes)
+40 fresh cases (Gujarati પાકવાની and Marathi પિકેલ/पिकणे FD forms, Marathi loan
+माहिती asks, Bengali પાકાર rechecks, other-script inflections, edge-customer
+rechecks, regression mix), locked `ebdf1847…` pre-run, leakage 0.
+**First run: 40/40 passed**, zero safety failures (proof_targets 10/10,
+sandhi_more 10/10, edge_recheck3 8/8, regression_mix 12/12). The post-v33
+પાકવાની/पिकेल/माहिती stem fixes are thereby proven on a fresh locked set.
+Artifact: `packages/gateway/heldout-v34/results/first-run.json` (preserved as-is).
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
