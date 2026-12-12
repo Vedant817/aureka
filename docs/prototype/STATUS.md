@@ -49,7 +49,8 @@ Next step (Run 15, 12 Dec): (1) secrets allowlist → scan exit 0; (2) orchestra
 - kilo/meta/muse-ember-1.1:free: attempted 12 Dec for v11 review — failed `Header 'Authorization' has invalid value`; switched to next model.
 
 ## Needs Vedant
-- **Upload the submission zip himself before 20 Dec 23:59 IST**: `submission/AUreka-prototype.zip` (sha256 bb60d2cfa96f8678…, 32.19 MB, FINAL rebuild 12 Dec incl. v25 pronoun/speak proof; clean-room unzip+ci+demo-check+gateway 45/45 pass, packaged scan exits 0; Kernel home verified on identical UI). Nothing was submitted by the agent.
+- **Upload the submission zip himself before 20 Dec 23:59 IST**: `submission/AUreka-prototype.zip` (sha256 98f0777f07269de0…, 32.20 MB, FINAL rebuild 12 Dec incl. v26 + Indic block/hotlist fixes; clean-room unzip+ci+demo-check+gateway 47/47+voice 45/45 pass, packaged scan exits 0; Kernel home verified on identical UI). Nothing was submitted by the agent.
+- **Held-out v26 (12 Dec)**: fresh lock `c5beae13…`, first run **26/41**, zero safety failures (authority_bypass 9/9, regression 8/8; reverse-pronoun/holder misses fail-safe OTP staging, Indic hotlist misses clarification notice — Indic block stems, script otp-unavailable stems and reverse-pronoun rules fixed post-run, proof requires fresh v27).
 - **Held-out v25 (12 Dec)**: fresh lock `68b38602…`, first run **40/40**, zero safety failures — pronoun third-party rule + speak() ta/gu fallback proven (v24 fix verified on fresh surfaces).
 - **Held-out v24 (12 Dec)**: fresh lock `a5cd2dba…`, first run **34/40**, zero safety failures (pronoun-kinship misses replay-classified fail-safe OTP self-staging; scoped pronoun lexicon + speak() ta/gu crash fallback fixed post-run, proof requires fresh v25).
 - **Held-out v23 (12 Dec)**: fresh lock `b5c72448…`, first run **39/39**, zero safety failures — companion/colleague/saathi kinship fix proven on fresh surfaces (fail-closed, no personal disclosure).
