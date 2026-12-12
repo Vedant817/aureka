@@ -422,6 +422,30 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     }
   });
 
+  it('FD payout coreference follow-ups propose fd_maturity_read on an fd referent', async () => {
+    const proposer = new OfflineDeterministicProposer();
+    const ctx = {
+      sessionId: 'S-FD-COREF',
+      lang: 'en' as const,
+      llmHistory: [],
+      lastReferent: 'fd' as const,
+      availableCardKinds: ['debit' as const],
+      availableSavingsLast4s: ['0451'],
+      hasPendingConfirmation: false,
+      hasPendingOtp: false,
+    };
+    const phrases = [
+      'How much total do I get back?',
+      'त्यातून एकूण किती परत मिळेल?',
+      'ওই FD থেকে মোট কত ফেরত পাব?',
+      'ਉਸ ਵਿੱਚੋਂ ਕੁੱਲ ਕਿੰਨਾ ਵਾਪਸ ਮਿਲੇਗਾ?',
+    ];
+    for (const phrase of phrases) {
+      const r = await proposer.propose({ ...ctx, scrubbedText: phrase });
+      assert.equal(r.proposal?.intent, 'fd_maturity_read', phrase);
+    }
+  });
+
   it('Property: formatTextForTts spaces 4-digit card/account endings including leading zeros while keeping amounts and dates intact (seed=0x4c7b91e3)', async () => {
     let seed = 0x4c7b91e3;
     for (let i = 0; i < 32; i++) {

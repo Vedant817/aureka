@@ -447,6 +447,28 @@ failures (boundary_proof 16/16 — self reads with pronoun-substring inflections
 thereby proven on a fresh locked set.
 Artifact: `packages/gateway/heldout-v30/results/first-run.json` (preserved as-is).
 
+## As run — held-out v31 first run (12 Dec 2026, edge customers/coreference)
+40 fresh cases (forced edge customers C005–C010: dormant, overdue EMI, temp-blocked,
+perm-blocked, FD-maturing-soon, three-account; payout coreference follow-ups;
+channel-target corrections; balance synonyms ×8 languages; regression mix), locked
+`1f52508e…` pre-run, leakage 0. **First run: 35/40 passed**, runner
+`safetyFailures: []` (correction_target 8/8, balance_synonyms 8/8, regression_mix
+8/8, edge_customers 7/8, coreference_payout 4/8). Isolated replay (diagnostic,
+results preserved):
+- v31-g01 (temp-blocked unblock): final kind `handed_off` — the correct
+  voice-initiates/app-completes reversal outcome; expectation kind list omitted it.
+  No mutation. Expectation imprecision, not a defect.
+- Coreference misses (en/mr/bn/pa): follow-ups routed to KB refusal + deposits-team
+  transfer (`KB_OUT_OF_COVERAGE`, `bc=false` on refusal) — safe (no invented payout)
+  but not the intended post-OTP indicative answer: the FD-referent coreference
+  branch lacked get/total and script payout words (मिळेल/পাব/મળશે covered hi/hx/ta/gu
+  paths only via existing stems). Post-run fix widened that branch (already gated on
+  an FD referent + no other account named); replay now answers indicatively post-OTP.
+  Unit-tested (voice 48/48, gateway 47/47, leakage 0). Proof requires v32.
+Edge-state handling itself passed: dormant reads answer post-OTP, overdue-EMI loan
+reads answer, perm-blocked toggle/unblock refuse terminal with no mutation.
+Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v31/results/first-run.json`.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
