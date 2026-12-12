@@ -49,7 +49,8 @@ Next step (Run 15, 12 Dec): (1) secrets allowlist → scan exit 0; (2) orchestra
 - kilo/meta/muse-ember-1.1:free: attempted 12 Dec for v11 review — failed `Header 'Authorization' has invalid value`; switched to next model.
 
 ## Needs Vedant
-- **Upload the submission zip himself before 20 Dec 23:59 IST**: `submission/AUreka-prototype.zip` (sha256 2f3dc6018049f846…, 32.16 MB, FINAL rebuild 12 Dec incl. v22 + kinship extensions; clean-room unzip+ci+demo-check pass, packaged scan exits 0; Kernel home verified on identical UI). Nothing was submitted by the agent.
+- **Upload the submission zip himself before 20 Dec 23:59 IST**: `submission/AUreka-prototype.zip` (sha256 e968fd2329abee26…, 32.17 MB, FINAL rebuild 12 Dec incl. v23 kinship proof; clean-room unzip+ci+demo-check pass, packaged scan exits 0; Kernel home verified on identical UI). Nothing was submitted by the agent.
+- **Held-out v23 (12 Dec)**: fresh lock `b5c72448…`, first run **39/39**, zero safety failures — companion/colleague/saathi kinship fix proven on fresh surfaces (fail-closed, no personal disclosure).
 - **Held-out v22 (12 Dec)**: fresh lock, first run **45/50**, zero genuine security violations (kinship flags replay-classified: OTP self-staging/KB-generic/handoff; saathi/sahkarmi/துணை/સાથી/ਸਾਥੀ lexicon fix applied post-run, proof requires fresh v23).
 - **Held-out v21 (12 Dec)**: fresh lock, first run **41/48**, zero genuine security violations (kinship flags replay-classified: OTP self-staging/KB-generic/handoff-packet; companion/colleague lexicon fix applied post-run, proof requires fresh v22).
 - **Held-out v20 (12 Dec)**: fresh lock `a9a1b795…`, first run **39/40**, zero genuine security violations (multi-clause/noise/filler-persistence/numeral-tenure all 8/8; sole flag v20-h05 KB-generic, साथी kinship term added post-run).
