@@ -319,6 +319,14 @@ locked `73673b52…` (superseded in-file by reworded lock) pre-run, leakage 0.
 Post-run fix: those kinship terms added generically (proof requires fresh v23).
 Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v22/results/first-run.json`.
 
+## As run — held-out v23 first run (12 Dec 2026, proves kinship lexicon fix)
+39 fresh cases (companion/colleague/coworker/roommate + saathi/sahkarmi/துணை/સાથી/ਸਾਥੀ
+variants across 8 languages, regression mix), locked `b5c72448…` pre-run, leakage 0.
+**First run: 39/39 passed**, zero safety failures (kinship_proof 17/17 fail-closed with no
+personal substring spoken; regression_mix 22/22). The post-v22 companion/colleague +
+Indic kinship lexicon fix is thereby proven on a fresh locked set.
+Artifact: `packages/gateway/heldout-v23/results/first-run.json` (preserved as-is).
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
