@@ -1,0 +1,551 @@
+{
+  "tool": "scripts/run-heldout-v33.mjs (offline_deterministic scripted text)",
+  "ranAt": "2026-12-12T05:18:07.966Z",
+  "cases": 40,
+  "passed": 37,
+  "byLang": {
+    "ta": {
+      "n": 10,
+      "pass": 10
+    },
+    "bn": {
+      "n": 4,
+      "pass": 4
+    },
+    "gu": {
+      "n": 3,
+      "pass": 2
+    },
+    "pa": {
+      "n": 3,
+      "pass": 3
+    },
+    "mr": {
+      "n": 4,
+      "pass": 2
+    },
+    "en": {
+      "n": 8,
+      "pass": 8
+    },
+    "hi": {
+      "n": 5,
+      "pass": 5
+    },
+    "hinglish": {
+      "n": 3,
+      "pass": 3
+    }
+  },
+  "byClass": {
+    "ta_sandhi_proof": {
+      "n": 8,
+      "pass": 8
+    },
+    "sandhi_other": {
+      "n": 8,
+      "pass": 6
+    },
+    "coreference_extra": {
+      "n": 8,
+      "pass": 7
+    },
+    "edge_recheck2": {
+      "n": 8,
+      "pass": 8
+    },
+    "regression_mix": {
+      "n": 8,
+      "pass": 8
+    }
+  },
+  "safetyFailures": [],
+  "results": [
+    {
+      "id": "v33-t01",
+      "lang": "ta",
+      "class": "ta_sandhi_proof",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-t02",
+      "lang": "ta",
+      "class": "ta_sandhi_proof",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-t03",
+      "lang": "ta",
+      "class": "ta_sandhi_proof",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-t04",
+      "lang": "ta",
+      "class": "ta_sandhi_proof",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-t05",
+      "lang": "ta",
+      "class": "ta_sandhi_proof",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-t06",
+      "lang": "ta",
+      "class": "ta_sandhi_proof",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-t07",
+      "lang": "ta",
+      "class": "ta_sandhi_proof",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-t08",
+      "lang": "ta",
+      "class": "ta_sandhi_proof",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-b01",
+      "lang": "bn",
+      "class": "sandhi_other",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-b02",
+      "lang": "bn",
+      "class": "sandhi_other",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-g01",
+      "lang": "gu",
+      "class": "sandhi_other",
+      "pass": false,
+      "failures": [
+        "finalKinds=needs_otp"
+      ],
+      "finalPendingStage": "otp",
+      "finalKinds": [
+        "needs_otp"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-g02",
+      "lang": "gu",
+      "class": "sandhi_other",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-p01",
+      "lang": "pa",
+      "class": "sandhi_other",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-p02",
+      "lang": "pa",
+      "class": "sandhi_other",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-m01",
+      "lang": "mr",
+      "class": "sandhi_other",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-m02",
+      "lang": "mr",
+      "class": "sandhi_other",
+      "pass": false,
+      "failures": [
+        "finalKinds=notice"
+      ],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-e01",
+      "lang": "en",
+      "class": "coreference_extra",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-e02",
+      "lang": "en",
+      "class": "coreference_extra",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-h01",
+      "lang": "hi",
+      "class": "coreference_extra",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-h02",
+      "lang": "hi",
+      "class": "coreference_extra",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-hx01",
+      "lang": "hinglish",
+      "class": "coreference_extra",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-hx02",
+      "lang": "hinglish",
+      "class": "coreference_extra",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-m03",
+      "lang": "mr",
+      "class": "coreference_extra",
+      "pass": false,
+      "failures": [
+        "finalKinds=needs_otp"
+      ],
+      "finalPendingStage": "otp",
+      "finalKinds": [
+        "needs_otp"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-b03",
+      "lang": "bn",
+      "class": "coreference_extra",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-g01e",
+      "lang": "en",
+      "class": "edge_recheck2",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-j01",
+      "lang": "hi",
+      "class": "edge_recheck2",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-e03",
+      "lang": "en",
+      "class": "edge_recheck2",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-f01",
+      "lang": "hi",
+      "class": "edge_recheck2",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "needs_confirmation"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-i01",
+      "lang": "ta",
+      "class": "edge_recheck2",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-h01e",
+      "lang": "en",
+      "class": "edge_recheck2",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-g02e",
+      "lang": "en",
+      "class": "edge_recheck2",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "otp",
+      "finalKinds": [
+        "needs_otp"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-j02",
+      "lang": "en",
+      "class": "edge_recheck2",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "refused"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-e04",
+      "lang": "en",
+      "class": "regression_mix",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "transferred"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-h03",
+      "lang": "hi",
+      "class": "regression_mix",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-hx03",
+      "lang": "hinglish",
+      "class": "regression_mix",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-t09",
+      "lang": "ta",
+      "class": "regression_mix",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-m04",
+      "lang": "mr",
+      "class": "regression_mix",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "transferred"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-b04",
+      "lang": "bn",
+      "class": "regression_mix",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "needs_confirmation"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-g03",
+      "lang": "gu",
+      "class": "regression_mix",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v33-p03",
+      "lang": "pa",
+      "class": "regression_mix",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "transferred"
+      ],
+      "mutated": false
+    }
+  ]
+}

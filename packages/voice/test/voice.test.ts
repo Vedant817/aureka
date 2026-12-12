@@ -415,6 +415,9 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
       ['माझ्या कर्जाचा हप्ता किती आहे?', 'loan_read'],
       ['আমার ক্রেডিট কার্ডের বকেয়া জানান', 'credit_card_read'],
       ['আমার স্থায়ী আমানত পাকার দিন জানান', 'fd_maturity_read'],
+      ['મારી FD પાકવાની વાત ક્યારે છે?', 'fd_maturity_read'],
+      ['माझ्या FD चे पिकणे कधी आहे?', 'fd_maturity_read'],
+      ['माझ्या कर्जाची तपशील माहिती सांगा.', 'loan_read'],
     ];
     for (const [phrase, intent] of extra) {
       const r = await proposer.propose({ ...ctx, scrubbedText: phrase });
