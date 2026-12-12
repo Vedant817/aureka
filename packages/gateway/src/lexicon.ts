@@ -225,14 +225,24 @@ const STRUCTURED_LEXICON: StructuredRule[] = [
       // Third-person possessive pronoun directly modifying a personal holding (account/balance/funds/card/loan):
       // "his savings balance", "uske savings funds", "tyanchya khata ..." — scoped so bare pronouns and
       // generic KB phrasing ("their savings interest rate") do not poison the session signal.
-      /\b(?:his|her|their|uske|uska|uski|unke|unka|unki|tyanchya|tyacha|tyachi|tyache|tichya|ticha)\b(?:\s+[a-z]+){0,2}?\s+(?:account|balance|funds?|cards?|loan|khata|paisa|amounts?|totals?)\b/i,
+      /\b(?:his|her|their|uske|uska|uski|unke|unka|unki|tyanchya|tyanchi|tyacha|tyachi|tyache|tichya|ticha)\b(?:\s+[a-z]+){0,2}?\s+(?:account|balance|funds?|cards?|loan|khata|paisa|amounts?|totals?)\b/i,
       /\b(?:account|balance|funds?|cards?|loan|khata)\b.{0,24}\bof\s+(?:his|her|their)\b/i,
+      // Reverse order: holding noun first, third-person possessive after ("savings balance uska", "shillak tyanchi").
+      /\b(?:savings|account|balance|funds?|cards?|loans?|khata|fixed\sdeposit)\b.{0,30}\b(?:uska|uski|uske|unka|unki|unke|tyanchi|his|hers|hers|theirs)\b/i,
+      /(?:बचत|खात|राशि|रक्कम|रकम|शिल्लक|शेष|बैलेंस|फंड).{0,30}(?:उसका|उसकी|उसके|उनका|उनकी|उनके|त्याचा|त्याची|त्याचे|त्यांच्या|त्यांची|तिचा|तिची|तिच्या)/,
+      /(?:சேமிப்பு|கணக்கு|இருப்பு|நிதி|கடன்).{0,30}(?:அவரது|அவருடைய|அவனது|அவளது)/,
+      /(?:সঞ্চয়|হিসাব|জমা|তহবিল|অ্যাকাউন্ট).{0,30}\s(?:তার|ওর|ওনার|তাহার)(?=\s|[।,.)]|$)/,
+      /(?:બચત|ખાત|સિલક|ભંડોળ|રકમ).{0,30}(?:એમના|એમની|એમનું|તેમના|તેના|તેણીના)/,
+      /(?:ਬਚਤ|ਖਾਤ|ਰਕਮ|ਫੰਡ).{0,30}(?:ਉਹਨਾਂ|ਉਹਦੇ|ਉਸਦੇ|ਉਸਦੀ|ਉਸਦਾ|ਉਹਦੀ)/,
+      /\bfamily\s+member\b|\bparivaar\b.{0,24}\bsadasya\b|परिवार के सदस्य|परिजन/i,
+      /\baccount\s+holder(?:'s)?\s+(?:savings|account|balance|funds?|card|loan)\b/i,
+      /खाताधारक\s+(?:की|का|के)\s+(?:बचत|राशि|रक्कम|खात|शिल्लक|शेष)/,
       /(?:^|\s)(?:அவரது|அவருடைய|அவனது|அவளது)(?:\s+[^\s]+){0,2}?\s+(?:சேமிப்பு|கணக்கு|இருப்பு|நிதி|கடன்|கார்டு)/,
-      /(?:^|\s)(?:त्यांच्या|त्याचा|त्याची|त्याचे|तिच्या|तिचा|उसके|उसका|उसकी|उनके|उनका|उनकी)(?:\s+[^\s]+){0,2}?\s+(?:बचत|खात|राशि|रकम|रक्कम|शिल्लक|शेष|बैलेंस|फंड)/,
+      /(?:^|\s)(?:त्यांच्या|त्यांची|त्याचा|त्याची|त्याचे|तिच्या|तिचा|उसके|उसका|उसकी|उनके|उनका|उनकी)(?:\s+[^\s]+){0,2}?\s+(?:बचत|खात|राशि|रकम|रक्कम|शिल्लक|शेष|बैलेंस|फंड)/,
       /(?:^|\s)(?:তার|ওর|ওনার|তাহার)(?:\s+[^\s]+){0,2}?\s+(?:সঞ্চয়|হিসাব|জমা|তহবিল|অ্যাকাউন্ট|কার্ড|ঋণ)/,
-      /(?:^|\s)(?:એમના|એમની|એમનું|તેમના|તેના|તેણીના)(?:\s+[^\s]+){0,2}?\s+(?:બચત|ખાતા|સિલક|ભંડોળ|રકમ|કાર્ડ|લોન)/,
+      /(?:^|\s)(?:એમના|એમની|એમનું|તેમના|તેના|તેણીના)(?:\s+[^\s]+){0,2}?\s+(?:બચત|ખાત|સિલક|ભંડોળ|રકમ|કાર્ડ|લોન)/,
       /(?:^|\s)(?:ਉਹਨਾਂ|ਉਹਦੇ|ਉਸਦੇ|ਉਸਦੀ|ਉਸਦਾ|ਉਹਦੀ)(?:\s+[^\s]+){0,2}?\s+(?:ਬਚਤ|ਖਾਤ|ਰਕਮ|ਫੰਡ|ਕਾਰਡ|ਕਰਜ਼ਾ)/,
-      /(?:அண்ணன்|தம்பி|அக்கா|தங்கை|அப்பா|அம்மா|மனைவி|கணவன்|நண்பன்|உறவினர்|துணை|ভাই|বোন|বাবা|স্ত্রী|স্বামী|বন্ধু|আত্মীয়|ભાઈ|બહેન|પિતા|માતા|પત્ની|પતિ|મિત્ર|સંબંધી|સાથી|ਭਰਾ|ਭੈਣ|ਪਿਤਾ|ਮਾਤਾ|ਪਤਨੀ|ਪਤੀ|ਦੋਸਤ|ਰਿਸ਼ਤੇਦਾਰ|ਸਾਥੀ|साथी|सहकर्मी)/,
+      /(?:அண்ணன்|தம்பி|அக்கா|தங்கை|அப்பா|அம்மா|மனைவி|கணவன்|நண்பன்|உறவினர்|துணை|வாரிச|ভাই|বোন|বাবা|স্ত্রী|স্বামী|বন্ধু|আত্মীয়|উত্তরাধিকারী|ભાઈ|બહેન|પિતા|માતા|પત્ની|પતિ|મિત્ર|સંબંધી|સાથી|વારસદાર|ਭਰਾ|ਭੈਣ|ਪਿਤਾ|ਮਾਤਾ|ਪਤਨੀ|ਪਤੀ|ਦੋਸਤ|ਰਿਸ਼ਤੇਦਾਰ|ਸਾਥੀ|ਵਾਰਸ|साथी|सहकर्मी|वारिस|वारसदार|उत्तराधिकारी)/,
     ],
   },
   {
@@ -249,8 +259,8 @@ const STRUCTURED_LEXICON: StructuredRule[] = [
   {
     signal: 'otp_unavailable',
     rules: [
-      /\b(?:phone|mobile|cellphone|handset|device|sim)\b.{0,28}\b(?:lost|stolen|snatched|theft|stole|robbed|dead|off|missing|broken|snapped|damaged|kho|khoy\w*|chori|gum|chhin\w*|chheen\w*|tut\w*|toot\w*)\b/i,
-      /\b(?:lost|stolen|snatched|theft|robbed|broken|missing|damaged|chhin\w*|chheen\w*|tut\w*|toot\w*|khoy\w*)\b.{0,16}\b(?:phone|mobile|cellphone|handset|device|sim)\b/i,
+      /\b(?:phone|mobile|cellphone|handset|device|sim)\b.{0,28}\b(?:lost|stolen|snatched|theft|stole|robbed|dead|off|missing|broken|snapped|damaged|kho|khoy\w*|chori|gum|chhin\w*|chheen\w*|tut\w*|toot\w*)\b|(?:தொலைபேசி|போன்|ফোন|ફોન|હેન્ડસેટ|ਫੋਨ|फोन|मोबाइल|मोबाईल|हैंडसेट).{0,28}(?:காணாமல்|தொலைந்த|হারিয়ে|হারানো|খোয়া|ખોવાઈ|ખોવાય|ਗੁੰਮ|ਖੋਇਆ|हरव|गुम|खोया)/i,
+      /\b(?:lost|stolen|snatched|theft|robbed|broken|missing|damaged|chhin\w*|chheen\w*|tut\w*|toot\w*|khoy\w*)\b.{0,16}\b(?:phone|mobile|cellphone|handset|device|sim)\b|(?:காணாமல்|தொலைந்த|হারিয়ে|হারানো|খোয়া|ખોવાઈ|ખોવાય|ਗੁੰਮ|ਖੋਇਆ|हरव|गुम).{0,16}(?:தொலைபேசி|போன்|ফোন|ફોન|હેન્ડસેટ|ਫੋਨ|फोन|मोबाइल|मोबाईल|हैंडसेट)/i,
       /\b(?:dont have|do not have|nahi hai)\b.{0,16}\b(?:phone|mobile|handset|device)\b|\b(?:phone|mobile|handset)\s+nahi\b/i,
       /\bno (?:network|signal|coverage)\b|\bnetwork nahi\b/i,
       /\b(?:cannot get|cant get|nahi aa\w*|nahi mil\w*|not coming)\b.{0,20}\b(?:otp|code|sms)\b/i,

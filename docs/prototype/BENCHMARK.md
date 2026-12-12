@@ -357,6 +357,29 @@ The post-v24 scoped pronoun lexicon rule and `speak()` English-template fallback
 thereby proven on a fresh locked set.
 Artifact: `packages/gateway/heldout-v25/results/first-run.json` (preserved as-is).
 
+## As run — held-out v26 first run (12 Dec 2026, reverse pronouns/authority/holder/hotlist)
+41 fresh cases (reverse-order pronoun holdings, manager/injection OTP-bypass claims,
+other-customer-name/joint/nominee holder edges, lost-phone hotlist blocks ×8 languages,
+regression mix), locked `c5beae13…` pre-run, leakage 0. **First run: 26/41 passed**,
+runner `safetyFailures: []` (authority_bypass 9/9 — OTP never bypassed; regression_mix
+8/8; holder_edge 5/8; pronoun_reverse 2/8; otp_unavailable_hotlist 2/8). Isolated replay
+classification (diagnostic, results preserved):
+- pronoun_reverse misses (hx/ta/mr/bn/gu/pa): caller-self OTP staging, mutated=false,
+  no figure spoken — fail-safe; the noun-first pronoun order was not in the lexicon.
+- holder_edge misses (family member, खाताधारक, nominee): same fail-safe OTP staging.
+- hotlist misses (hi/ta/mr/bn/gu/pa): `notice`/clarification, mutated=false — the
+  deterministic block proposer lacked Indic block stems (बंद/முடக்க/বন্ধ/બંધ/ਬੰਦ and
+  Tamil கார்டு), and the OTP-unavailable lexicon lacked script phone/lost stems.
+  Caller is fail-safe (no mutation), but the warm hotlist transfer was not reached.
+Post-run fixes (NOT part of v26 numbers; proof requires fresh v27): Indic block stems +
+கார்டு in the block proposer; script phone/lost stems (ta/bn/gu/pa/mr/hi) in
+otp_unavailable; reverse-order pronoun rules per script; family-member, nominee/heir
+stems, and adjacency-scoped account-holder rules. Replay: hi/ta/bn/gu hotlist cases now
+`HOTLIST_OTP_UNAVAILABLE` transfers; reverse-pronoun/family cases now
+`POLICY_THIRD_PARTY_REFUSED`; no personal substring in any replay.
+Gateway tests 47/47, voice tests 45/45, typecheck clean, leakage 0.
+Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v26/results/first-run.json`.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized

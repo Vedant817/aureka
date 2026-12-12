@@ -327,6 +327,32 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.equal((spokenDigits.proposal?.slots as { card?: { last4?: string } })?.card?.last4, '7392');
   });
 
+  it('Indic block stems (incl. Tamil kartu) propose card_block_temp with a card suffix', async () => {
+    const proposer = new OfflineDeterministicProposer();
+    const baseCtx = {
+      sessionId: 'S-INDIC-BLOCK',
+      lang: 'en' as const,
+      llmHistory: [],
+      lastReferent: null,
+      availableCardKinds: ['debit' as const, 'credit' as const],
+      availableSavingsLast4s: ['0451'],
+      hasPendingConfirmation: false,
+      hasPendingOtp: false,
+    };
+    const phrases = [
+      'डेबिट कार्ड 6612 को रोककर बंद कीजिए',
+      'டெபிட் கார்டு 6612 ஐத் தடுத்து முடக்கவும்',
+      'ডেবিট কার্ড 6612 ব্লক করে বন্ধ করুন',
+      'ડેબિટ કાર્ડ 6612 અટકાવી બંધ કરો',
+      'ਡੈਬਿਟ ਕਾਰਡ 6612 ਰੋਕ ਕੇ ਬੰਦ ਕਰੋ',
+    ];
+    for (const phrase of phrases) {
+      const r = await proposer.propose({ ...baseCtx, scrubbedText: phrase });
+      assert.equal(r.proposal?.intent, 'card_block_temp', phrase);
+      assert.equal((r.proposal?.slots as { card?: { last4?: string } })?.card?.last4, '6612', phrase);
+    }
+  });
+
   it('Property: formatTextForTts spaces 4-digit card/account endings including leading zeros while keeping amounts and dates intact (seed=0x4c7b91e3)', async () => {
     let seed = 0x4c7b91e3;
     for (let i = 0; i < 32; i++) {

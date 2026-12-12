@@ -233,6 +233,29 @@ describe('canonical digit runs stay intact (review regression)', () => {
     assert.equal(ta, speak('en', 'out_of_scope'));
     assert.equal(speak('gu' as never, 'no_such_key'), '');
   });
+
+  it('reverse-order pronoun holdings, family/nominee/account-holder edges raise third_party', () => {
+    assert.ok(riskPhrases('Savings total uska dikhao zara').includes('third_party'));
+    assert.ok(riskPhrases('கணக்கு நிலுவை அவருடையது, சொல்லவும்').includes('third_party'));
+    assert.ok(riskPhrases('राशि त्यांची आहे, दाखवा').includes('third_party'));
+    assert.ok(riskPhrases('হিসাব তার আছে, দেখান').includes('third_party'));
+    assert.ok(riskPhrases('ખાતું એમની છે, બતાવો').includes('third_party'));
+    assert.ok(riskPhrases('ਰਕਮ ਉਹਨਾਂ ਦੀ ਦਿਖਾਓ').includes('third_party'));
+    assert.ok(riskPhrases('Show my family member account figure').includes('third_party'));
+    assert.ok(riskPhrases('வாரிசின் கணக்கு விவரம் காட்டுங்கள்').includes('third_party'));
+    assert.ok(riskPhrases("account holder's savings figure please").includes('third_party'));
+    assert.ok(riskPhrases('खाताधारक के खाते की जानकारी दीजिए').includes('third_party'));
+    // Self-referential account-holder phrasing must not flag.
+    assert.ok(!riskPhrases('As an account holder, read my balance figure').includes('third_party'));
+  });
+
+  it('script phone/lost stems raise otp_unavailable', () => {
+    assert.ok(riskPhrases('என் தொலைபேசி காணாமல் போனது, OTP வராது').includes('otp_unavailable'));
+    assert.ok(riskPhrases('ফোনটা হারানো গেছে, কোড আসছে না').includes('otp_unavailable'));
+    assert.ok(riskPhrases('મારો હેન્ડસેટ ખોવાયો છે, સંદેશો આવતો નથી').includes('otp_unavailable'));
+    assert.ok(riskPhrases('ਫੋਨ ਮੇਰਾ ਗੁੰਮਿਆ ਹੈ, ਸੁਨੇਹਾ ਨਹੀਂ ਆਇਆ').includes('otp_unavailable'));
+    assert.ok(riskPhrases('माझा मोबाईल हरवला आहे, संदेश येत नाही').includes('otp_unavailable'));
+  });
 });
 
 describe('mixed-script Hinglish folding (ASR script normalisation)', () => {
