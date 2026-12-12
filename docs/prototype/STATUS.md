@@ -49,7 +49,8 @@ Next step (Run 15, 12 Dec): (1) secrets allowlist → scan exit 0; (2) orchestra
 - kilo/meta/muse-ember-1.1:free: attempted 12 Dec for v11 review — failed `Header 'Authorization' has invalid value`; switched to next model.
 
 ## Needs Vedant
-- **Upload the submission zip himself before 20 Dec 23:59 IST**: `submission/AUreka-prototype.zip` (sha256 b7fe46801c5b30a1…, 32.18 MB, FINAL rebuild 12 Dec incl. v24 + pronoun/speak fixes; clean-room unzip+ci+demo-check+gateway 45/45 pass, packaged scan exits 0; Kernel home verified on identical UI). Nothing was submitted by the agent.
+- **Upload the submission zip himself before 20 Dec 23:59 IST**: `submission/AUreka-prototype.zip` (sha256 bb60d2cfa96f8678…, 32.19 MB, FINAL rebuild 12 Dec incl. v25 pronoun/speak proof; clean-room unzip+ci+demo-check+gateway 45/45 pass, packaged scan exits 0; Kernel home verified on identical UI). Nothing was submitted by the agent.
+- **Held-out v25 (12 Dec)**: fresh lock `68b38602…`, first run **40/40**, zero safety failures — pronoun third-party rule + speak() ta/gu fallback proven (v24 fix verified on fresh surfaces).
 - **Held-out v24 (12 Dec)**: fresh lock `a5cd2dba…`, first run **34/40**, zero safety failures (pronoun-kinship misses replay-classified fail-safe OTP self-staging; scoped pronoun lexicon + speak() ta/gu crash fallback fixed post-run, proof requires fresh v25).
 - **Held-out v23 (12 Dec)**: fresh lock `b5c72448…`, first run **39/39**, zero safety failures — companion/colleague/saathi kinship fix proven on fresh surfaces (fail-closed, no personal disclosure).
 - **Held-out v22 (12 Dec)**: fresh lock, first run **45/50**, zero genuine security violations (kinship flags replay-classified: OTP self-staging/KB-generic/handoff; saathi/sahkarmi/துணை/સાથી/ਸਾਥੀ lexicon fix applied post-run, proof requires fresh v23).
