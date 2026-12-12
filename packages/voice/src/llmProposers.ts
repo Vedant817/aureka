@@ -617,12 +617,12 @@ export class OfflineDeterministicProposer implements LlmProposer {
     const explicitOtherAcct = /\b(loan|emi|savings|credit\s*card|debit\s*card)\b|लोन|ऋण|ईएमआई|क्रेडिट|बचत/i.test(q);
     if (
       (/\bfd\b|fixed\s*deposit|एफडी|सावधि|স্থায়ী আমানত/i.test(q) && /\b(my|mera|meri|mature|maturity|kab|usse|mil|kitna)\b|मेरी|मेरे|माझा|माझी|माझे|पिकेल|पिकण|पिकायला|कब|मिलेगा|कितना|मेच्योरिटी|परिपक्व|முதிர்ச்சி|முதிர்வு|முதிரும்|என்|எனது|ম্যাচিউরিটি|মেয়াদ|পাকবে|পাকার|শেষ হবে|પરિપક્વ|પાકશે|પાકત|પાકવાની|ਪੱਕਣ|ਪੱਕੇਗੀ|ਮੇਰਾ|ਮੇਰੀ|ਮੇਰੇ/i.test(q) && !/senior citizen|interest rate|kitna interest|rate\b|ब्याज/i.test(q)) ||
-      (ctx.lastReferent === 'fd' && !explicitOtherAcct && /\b(usse|usme|it|receive|milega|amount|payout|kitna|get|total)\b|कितना|मिलेगा|मिळेल|கிடைக்கு|மொத்த|পাব|মোট|મળશે|કુલ|ਮਿਲੇਗਾ|ਕੁੱਲ/i.test(q))
+      (ctx.lastReferent === 'fd' && !explicitOtherAcct && /\b(usse|usme|it|receive|milega|amount|payout|kitna|get|total)\b|कितना|कितनी|प्राप्ति|मिलेगा|मिळेल|கிடைக்கு|மொத்த|পাব|মোট|મળશે|કુલ|ਮਿਲੇਗਾ|ਕੁੱਲ/i.test(q))
     ) {
       return emit('fd_maturity_read', {});
     }
 
-    if (/\b(emi|loan)\b|ईएमआई|लोन|ऋण|कर्ज|கடன்|ঋণ|લોન|ਲੋਨ|ਕਰਜ਼ਾ/i.test(q) && /\b(my|mera|meri|kab|kitni|baaki|bache|due|status|balance|paid|left|kitna)\b|मेरी|मेरा|माझा|माझी|माझे|कितनी|कितना|बाकी|बैलेंस|जानकारी|विवरण|किस्त|हप्ता|माहिती|எவ்வளவு|விவர|எனது|என்|কত|বিবরণ|আমার|કેટલું|વિગત|માહિતી|હપ્તા|મારા|મારી|મારું|ਕਿੰਨਾ|ਜਾਣਕਾਰੀ|ਵੇਰਵਾ|ਕਿਸ਼ਤ|ਮੇਰਾ|ਮੇਰੀ|ਮੇਰੇ/i.test(q)) {
+    if (/\b(emi|loan\w*|rin\w*|karj\w*)\b|ईएमआई|लोन|ऋण|कर्ज|கடன்|ঋণ|લોન|ਲੋਨ|ਕਰਜ਼ਾ/i.test(q) && /\b(my|mera|meri|kab|kitni|baaki|bache|due|status|balance|paid|left|kitna)\b|मेरी|मेरा|माझा|माझी|माझे|कितनी|कितना|बाकी|बैलेंस|जानकारी|विवरण|किस्त|हप्ता|माहिती|எவ்வளவு|விவர|எனது|என்|কত|বিবরণ|আমার|કેટલું|વિગત|માહિતી|હપ્તા|મારા|મારી|મારું|ਕਿੰਨਾ|ਜਾਣਕਾਰੀ|ਵੇਰਵਾ|ਕਿਸ਼ਤ|ਮੇਰਾ|ਮੇਰੀ|ਮੇਰੇ|kisti|bakeya|hapta|vigat|ketli|majha|majhi|majhe|mari|maru/i.test(q)) {
       return emit('loan_read', {});
     }
 
@@ -630,7 +630,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
       return emit('txn_read', { account: /credit|क्रेडिट/.test(q) ? 'credit_card' : 'savings', count: 5 });
     }
 
-    if (/(\bcredit\s*card\b|क्रेडिट\s*कार्ड|கிரெடிட்|ক্রেডিট|ક્રેડિટ|ਕ੍ਰੈਡਿਟ)/i.test(q) && /\b(due|bill|limit|outstanding|balance|summary|status)\b|बैलेंस|बकाया|लिमिट|बिल|பில்|நிலுவை|বিল|বকেয়া|બિલ|બાકી|ਬਿੱਲ|ਬਕਾਇਆ|விவர|বিবরণ|વિગત|जानकारी|ਵੇਰਵਾ/i.test(q)) {
+    if (/(\bcredit\s*card\w*|क्रेडिट\s*कार्ड|கிரெடிட்|ক্রেডিট|ક્રેડિટ|ਕ੍ਰੈਡਿਟ)/i.test(q) && /\b(due|bill|limit|outstanding|balance|summary|status)\b|बैलेंस|बकाया|लिमिट|बिल|பில்|நிலுவை|বিল|বকেয়া|બિલ|બાકી|ਬਿੱਲ|ਬਕਾਇਆ|விவர|বিবরণ|વિગત|जानकारी|ਵੇਰਵਾ|bakeya/i.test(q)) {
       return emit('credit_card_read', {});
     }
 

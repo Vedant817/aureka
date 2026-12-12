@@ -392,6 +392,9 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
       'আমার ঋণের বিবরণ জানান',
       'મારી લોન વિગત દર્શાવો',
       'ਮੇਰੇ ਲੋਨ ਦਾ ਵੇਰਵਾ ਦੱਸੋ',
+      'Rin er kisti kobe pore?',
+      'Karj majha rakkam keti?',
+      'Loan mari hapta vigat mane batavo.',
     ];
     for (const phrase of loanPhrases) {
       const r = await proposer.propose({ ...ctx, scrubbedText: phrase });
@@ -402,6 +405,7 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
       'আমার ক্রেডিট কার্ড বিলের অঙ্ক জানান',
       'મારા ક્રેડિટ કાર્ડના બાકી બિલની રકમ કહો',
       'ਮੇਰੇ ਕ੍ਰੈਡਿਟ ਕਾਰਡ ਦੇ ਬਿੱਲ ਦੀ ਬਕਾਇਆ ਰਕਮ ਦੱਸੋ',
+      'Credit carder due koto ache?',
     ];
     for (const phrase of ccPhrases) {
       const r = await proposer.propose({ ...ctx, scrubbedText: phrase });
@@ -448,6 +452,7 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
       'ওই FD থেকে সব টাকা কবে ফেরত পাব?',
       'ਉਸ ਵਿੱਚੋਂ ਕੁੱਲ ਕਿੰਨਾ ਵਾਪਸ ਮਿਲੇਗਾ?',
       'அந்த மொத்தப் பலனும் கிடைக்குமா?',
+      'मोटी रकम कितनी प्राप्त होगी?',
     ];
     for (const phrase of phrases) {
       const r = await proposer.propose({ ...ctx, scrubbedText: phrase });

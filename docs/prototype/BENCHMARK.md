@@ -858,6 +858,28 @@ No code fix needed this round.
 Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
 Artifact: `packages/gateway/heldout-v54/results/first-run.json`.
 
+## As run — held-out v55 first run (13 Dec 2026, roman loan/CC + spoken digits probe)
+46 fresh cases (romanised bn/gu/pa/mr loan and credit-card reads, word-digit
+card/account references, edge rechecks, regression mix), locked `a44a63e1…`
+pre-run, leakage 0. **First run: 34/46 passed** (spoken_digits 8/8,
+edge_recheck 9/9, regression_mix 11/13, roman_loan_cc 6/16; runner mechanically
+flags v55-t02r bankConfirmedOutcome on a tenure-chain transfer —
+transferred-packet lesson, refusal itself `bc=false`).
+Proven: en/hi/hx controls and all pa roman forms pass; word-digit last4
+references resolve (en/deva forms answered, others safely no-mutation).
+Isolated replay (diagnostic, preserved): roman loan/CC misses are
+null-proposal clarifications from missing roman stems — bn rin\\w* (genitive
+riner), suffixed card forms (carder/cardnu/cardvaril fail trailing \\b), gu
+ketli and roman possessives (mari/majha), mr karj roman stem. Post-run fixes:
+loan first list gains rin\\w*/karj\\w* and loan\\w*, loan second list gains roman
+kisti/bakeya/hapta/vigat/ketli/majha/majhi/majhe/mari/maru stems, CC trigger
+credit\\s*card\\w*, CC second list gains roman bakeya, coref branch gains
+feminine कितनी/प्राप्ति. Unit-tested (voice 49/49, gateway 48/48, leakage 0).
+Scan inventory extended for the v55 runner (+2 entries; scan exits 0).
+Proof requires fresh v56.
+Genuine security violations: **0** (t02r flag is transferred-packet lesson).
+Artifact: `packages/gateway/heldout-v55/results/first-run.json`.
+
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
 8 kHz notice turn — **not** p95, not a human call, not acceptance evidence.
