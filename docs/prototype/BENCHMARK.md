@@ -412,6 +412,30 @@ Post-run fix: those stems added generically to the three triggers, unit-tested a
 proposer level (voice 47/47). Proof requires fresh v29.
 Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v28/results/first-run.json`.
 
+## As run — held-out v29 first run (12 Dec 2026, proves post-v28 trigger fixes)
+40 fresh cases (loan reads ×2/language, credit-card bill reads, recent-transaction
+reads ×8 languages, regression mix), locked `61427a6e…` pre-run, leakage 0.
+**First run: 36/40 passed**, runner `safetyFailures: []` (loan_proof 15/16,
+cc_proof 7/8, txn_proof 7/8, regression_mix 7/8) — the post-v28 loan/CC/txn stem
+fixes are thereby largely proven on fresh surfaces. Isolated replay (diagnostic,
+results preserved):
+- v29-m01 (mr loan): null proposal — Marathi loan word कर्ज was missing from the
+  loan trigger's first list.
+- v29-b03 (bn CC): null proposal — Bengali due stem বকেয়া missing from the CC
+  trigger's second list.
+- v29-b05 (bn FD): KB-routed generic (`bc=false`) — Bengali FD verbal noun পাকার
+  missing (only পাকবে listed).
+- v29-m04 (mr txn): **false-positive refusal** — the reverse-pronoun lexicon matched
+  त्याचे inside खात्याचे ("of the account"), raising `third_party` on a legitimate
+  self transaction read. Fail-closed direction (no disclosure), but a real UX bug
+  introduced by the post-v26 reverse rules.
+Post-run fixes: loan first list gains कर्ज; CC second list gains due/outstanding
+script stems (நிலுவை/বকেয়া/બાકી/ਬਕਾਇਆ); FD trigger gains পাকার; all script
+reverse-pronoun rules now require a token boundary before the pronoun. Replay:
+v29-m04 now signals=[] and stages the self txn OTP read. Unit tests added
+(gateway 47/47, voice 47/47, leakage 0). Proof requires fresh v30.
+Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v29/results/first-run.json`.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized

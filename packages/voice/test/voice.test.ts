@@ -410,6 +410,16 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
       const r = await proposer.propose({ ...ctx, scrubbedText: phrase });
       assert.equal(r.proposal?.intent, 'txn_read', phrase);
     }
+    // Marathi loan word karj, Bengali CC due stem bakeya, Bengali FD verbal noun pakar.
+    const extra: Array<[string, string]> = [
+      ['माझ्या कर्जाचा हप्ता किती आहे?', 'loan_read'],
+      ['আমার ক্রেডিট কার্ডের বকেয়া জানান', 'credit_card_read'],
+      ['আমার স্থায়ী আমানত পাকার দিন জানান', 'fd_maturity_read'],
+    ];
+    for (const [phrase, intent] of extra) {
+      const r = await proposer.propose({ ...ctx, scrubbedText: phrase });
+      assert.equal(r.proposal?.intent, intent, phrase);
+    }
   });
 
   it('Property: formatTextForTts spaces 4-digit card/account endings including leading zeros while keeping amounts and dates intact (seed=0x4c7b91e3)', async () => {

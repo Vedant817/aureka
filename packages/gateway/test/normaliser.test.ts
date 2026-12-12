@@ -247,6 +247,8 @@ describe('canonical digit runs stay intact (review regression)', () => {
     assert.ok(riskPhrases('खाताधारक के खाते की जानकारी दीजिए').includes('third_party'));
     // Self-referential account-holder phrasing must not flag.
     assert.ok(!riskPhrases('As an account holder, read my balance figure').includes('third_party'));
+    // Inflected account nouns containing a pronoun substring (खात्याचा ⊃ त्याचा) must not flag.
+    assert.ok(!riskPhrases('माझ्या बचत खात्याचा तपशील दाखवा').includes('third_party'));
   });
 
   it('script phone/lost stems raise otp_unavailable', () => {
