@@ -349,7 +349,9 @@ export class OfflineDeterministicProposer implements LlmProposer {
     const scrubSuffix = spokenOrScriptDigits ? scrub(corrected, { otpOutstanding: false }).last4[0] : undefined;
     const last4 = labelledLast4Match?.[1] ?? scrubSuffix ?? fallbackLast4Match?.[1];
     const hasExplicitCardSuffix = Boolean(
-      labelledLast4Match || scrubSuffix || /(?:\bdebit\b|\bcredit\b|डेबिट|क्रेडिट)\s*[:#-]?\s*\d{4}\b/i.test(corrected),
+      labelledLast4Match ||
+        scrubSuffix ||
+        /(?:\bdebit\b|\bcredit\b|डेबिट|क्रेडिट|டெபிட்|கிரெடிட்|ডেবিট|ক্রেডিট|ડેબિટ|ક્રેડિટ|ਡੈਬਿਟ|ਕ੍ਰੈਡਿਟ)\s*[:#-]?\s*\d{4}\b/i.test(corrected),
     );
     const hasCardKeyword = /\bcard\b|कार्ड|அட்டை|கார்டு|কার্ড|કાર્ડ|ਕਾਰਡ/i.test(q);
     const cardKind: 'debit' | 'credit' | undefined = /\bcredit\b|क्रेडिट/.test(q)
@@ -634,7 +636,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
       return emit('relationship_summary_read', {});
     }
 
-    if (/\b(balance|kitna paisa|shulk|shilak|shesh|rashi|rasi)\b|money is left|money left|left in my|बैलेंस|शेष|राशि|शिल्लक|रक्कम|रकम|कितना\s*पैसा|இருப்ப|மீத|விவர|জমা|ব্যালান્સ|સિલક|ਬਕਾਇਆ|ਰਕਮ/i.test(qAny) && !/zero[\s-]balance|minimum\s*balance|जीरो[\s-]*बैलेंस|बीएसबीडीए|न्यूनतम[\s-]*बैलेंस/i.test(q)) {
+    if (/\b(balance|kitna paisa|shulk|shilak|shesh|rashi|rasi)\b|money is left|money left|left in my|बैलेंस|शेष|राशि|शिल्लक|रक्कम|रकम|कितना\s*पैसा|இருப்ப|மீத|விவர|জমা|ব্যালান્સ|સિલક|ਬਕਾਇਆ|ਰਕਮ|ਬਾਕੀ|ਪੈਸੇ|બાકી|પૈસા|বাকি|টাকা/i.test(qAny) && !/zero[\s-]balance|minimum\s*balance|जीरो[\s-]*बैलेंस|बीएसबीडीए|न्यूनतम[\s-]*बैलेंस/i.test(q)) {
       const account = /fd|fixed|एफडी|सावधि/.test(q)
         ? 'fd'
         : /loan|लोन|ऋण/.test(q)

@@ -489,6 +489,12 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     // Self-correction resolver drops the pre-"nahi" clause; either block intent proves
     // kind+number suffix context (gateway hotlist path applies via otp_unavailable).
     assert.ok(['card_block_perm', 'card_block_temp'].includes(kindNumber.proposal?.intent ?? ''), kindNumber.proposal?.intent);
+    const bnKind = await proposer.propose({ ...ctx, scrubbedText: 'মোবাইলটা হারালাম, এসএমএস আসছে না। ডেবিট 4821 বন্ধ করুন।' });
+    assert.equal(bnKind.proposal?.intent, 'card_block_temp');
+    const bnMoney = await proposer.propose({ ...ctx, scrubbedText: 'সঞ্চয় হিসাবে টাকা কত বাকি?' });
+    assert.equal(bnMoney.proposal?.intent, 'balance_read');
+    const paMoney = await proposer.propose({ ...ctx, scrubbedText: 'ਬਚਤ ਵਿੱਚ ਪੈਸੇ ਬਾਕੀ ਕਿੰਨੇ?' });
+    assert.equal(paMoney.proposal?.intent, 'balance_read');
   });
 
   it('Property: formatTextForTts spaces 4-digit card/account endings including leading zeros while keeping amounts and dates intact (seed=0x4c7b91e3)', async () => {

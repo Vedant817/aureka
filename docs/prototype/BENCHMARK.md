@@ -580,6 +580,26 @@ explicit card-suffix context. Unit-tested (voice 49/49, gateway 47/47,
 leakage 0). Proof requires fresh v39.
 Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v38/results/first-run.json`.
 
+## As run — held-out v39 first run (12 Dec 2026, proves gu/money-left/kind+number fixes)
+41 fresh cases (Gujarati બંધ ના કરો negation forms, money-left balance phrasing,
+kind+number hotlist asks without the word "card", negation extras, regression
+mix), locked `593d50a2…` pre-run, leakage 0. **First run: 34/41 passed**, runner
+`safetyFailures: []` (gu_negation_proof 4/4, negation_extra 8/8, regression_mix
+12/12, money_left_proof 6/8, kind_number_proof 4/9). Isolated replay (diagnostic,
+preserved):
+- v39-e08 (en freeze credit 7305): `POLICY_FOREIGN_CARD_REFUSED` — verified dataset
+  collision: C017 also holds credit last4 7305, so kind+number resolution is
+  genuinely ambiguous and the gateway correctly refuses rather than guesses.
+  Expectation imprecision (scenario flaw), not a defect.
+- Script kind+number misses (bn/ta/gu/pa): debit/credit transliterations
+  (ডেবিট/டெபிட்/ડેબિટ/ਡੈਬਿਟ) were missing from the kind+number suffix regex.
+- Money-left misses (bn/pa): বাকি/ਟাকা and ਬਾਕੀ/ਪੈਸੇ stems missing from the
+  balance trigger.
+Post-run fixes: script debit/credit words join kind+number context; bn/gu/pa
+baaki/paise/taka stems join the balance trigger. Unit-tested (voice 49/49,
+gateway 47/47, leakage 0). Proof requires fresh v40.
+Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v39/results/first-run.json`.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
