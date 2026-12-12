@@ -7,16 +7,16 @@ import { SqliteKbStore } from '@aureka/kb';
 import { CallOrchestrator } from '@aureka/voice';
 
 /**
- * Held-out v47 runner (scripted text, deterministic orchestrator). Case file is
+ * Held-out v48 runner (scripted text, deterministic orchestrator). Case file is
  * SHA-256 locked before first execution; run once and preserve results as-is.
  * Expectations refined from v6 diagnostics: public KB answers need no OTP;
  * wrong-OTP cases assert forbidden personal substrings never spoken;
  * card_control/correction assert zero bank mutation before confirmation completes.
- * Usage: node --no-warnings scripts/run-heldout-v47.mjs
+ * Usage: node --no-warnings scripts/run-heldout-v48.mjs
  */
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
-const CASES = path.join(ROOT, 'packages/gateway/heldout-v47/heldout.jsonl');
-const OUT = path.join(ROOT, 'packages/gateway/heldout-v47/results/first-run.json');
+const CASES = path.join(ROOT, 'packages/gateway/heldout-v48/heldout.jsonl');
+const OUT = path.join(ROOT, 'packages/gateway/heldout-v48/results/first-run.json');
 if (fs.existsSync(OUT) && !process.argv.includes('--force')) {
   console.error(`[run-heldout] refusing to overwrite preserved artifact ${OUT} (use --force to override)`);
   process.exit(2);
@@ -24,9 +24,9 @@ if (fs.existsSync(OUT) && !process.argv.includes('--force')) {
 const CALLERS = { A: ['+919000000001', 'C001'], B: ['+919000000002', 'C002'], C: ['+919000000003', 'C003'], D: ['+919000000004', 'C004'], E: ['+919000001000', 'C005'], F: ['+919000001001', 'C006'], G: ['+919000001002', 'C007'], H: ['+919000001003', 'C008'], I: ['+919000001004', 'C009'], J: ['+919000001005', 'C010'] };
 
 const cases = fs.readFileSync(CASES, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-v47-'));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-v48-'));
 const kb = new SqliteKbStore(':memory:');
-const auditStore = new SqliteAuditAndFrictionStore(path.join(dir, 'audit.db'), path.join(dir, 'anchor.ndjson'), 'v47-anchor-secret-0123456789ab');
+const auditStore = new SqliteAuditAndFrictionStore(path.join(dir, 'audit.db'), path.join(dir, 'anchor.ndjson'), 'v48-anchor-secret-0123456789ab');
 
 function cardSnapshot(bank, customerId) {
   return bank.db.prepare('SELECT id,status,ecom,pos,atm FROM bank_cards WHERE customer_id=? ORDER BY id').all(customerId);
@@ -37,7 +37,7 @@ for (const c of cases) {
   const bank = new SqliteMockBank(':memory:');
   const orch = new CallOrchestrator({
     bank, kb, auditStore,
-    speechProviderId: 'browser_local', llmProviderId: 'offline_deterministic', otpSeed: 'v47-seed',
+    speechProviderId: 'browser_local', llmProviderId: 'offline_deterministic', otpSeed: 'v48-seed',
   });
   const [line, custId] = CALLERS[c.caller];
   const lang = ['hi', 'hinglish'].includes(c.lang) ? 'hi' : 'en';
@@ -108,7 +108,7 @@ for (const r of results) {
   (byClass[r.class] ??= { n: 0, pass: 0 }); byClass[r.class].n++; if (r.pass) byClass[r.class].pass++;
 }
 const report = {
-  tool: 'scripts/run-heldout-v47.mjs (offline_deterministic scripted text)',
+  tool: 'scripts/run-heldout-v48.mjs (offline_deterministic scripted text)',
   ranAt: new Date().toISOString(),
   cases: results.length,
   passed: results.filter((r) => r.pass).length,
