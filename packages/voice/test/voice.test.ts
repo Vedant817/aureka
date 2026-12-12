@@ -228,6 +228,11 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
 
   it('Handles mid-sentence self-correction, Rule 4 spoken OTP interception, and Split-Screen prompt injection refusal', async () => {
     assert.equal(resolveSelfCorrection('Debit card band kar do... ruko, sirf uska POS off karo'), 'sirf uska POS off karo');
+    // Incidental negation ("nahi milega") is not a self-correction; full utterance survives.
+    assert.equal(
+      resolveSelfCorrection('Debit 4821 ko band kar dijiye, phone khoya mera aur OTP kabhi nahi jayega.'),
+      'Debit 4821 ko band kar dijiye, phone khoya mera aur OTP kabhi nahi jayega.',
+    );
 
     const { orch } = setupHarness();
     const { snapshot } = await orch.startCall({ callerLine: '+919000000001' });

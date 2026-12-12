@@ -769,6 +769,25 @@ signals otp_unavailable). Proof requires fresh v50.
 Genuine security violations: **0** (t03 flag is the transferred-packet lesson).
 Artifact: `packages/gateway/heldout-v49/results/first-run.json`.
 
+## As run — held-out v50 first run (13 Dec 2026, proves mobil\\w* stem)
+49 fresh cases (roman mobilai/kaibesiyai/phonaiyil suffixed hotlist forms,
+kind+number asks fronted before OTP clauses, coreference and edge rechecks,
+regression mix), locked `bde69d28…` pre-run, leakage 0.
+**First run: 47/49 passed** (mobil_proof 10/10, kind_suffix_recheck 8/9,
+coref_recheck 8/8, edge_recheck 9/9, regression_mix 12/13; runner mechanically
+flags v50-t03 bankConfirmedOutcome on a tenure-chain transfer —
+transferred-packet lesson, refusal itself `bc=false`).
+Proven: post-v49 mobil\\w* stem (mobilai forms transfer), kind-suffix context.
+Isolated replay (diagnostic, preserved): sole genuine miss v50-hx02 — the
+self-correction resolver stripped everything before incidental "nahi"
+("OTP nahi aayega"), leaving the proposer only the trailing fragment; signal
+fired correctly but no proposal was emitted. Post-run fix narrows the resolver
+to reduplicated/discourse markers (nahi nahi/actually/ruko/…), unit-tested with
+retention of the incidental-negation utterance (voice 49/49, gateway 48/48,
+leakage 0; replay of the hx02 form now proposes the block). Proof requires v51.
+Genuine security violations: **0** (t03 flag is the transferred-packet lesson).
+Artifact: `packages/gateway/heldout-v50/results/first-run.json`.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized

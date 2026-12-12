@@ -59,7 +59,9 @@ export function detectLanguageHeuristic(text: string, fallback: Lang = 'en'): La
 
 /** Handles mid-sentence corrections like "Freeze my account... wait, only disable merchant swipe". */
 export function resolveSelfCorrection(text: string): string {
-  const parts = text.split(/(?:\.\.\.|,|;|\s)+(?:nahi\s+nahi|nahi|actually|sorry|ruko|wait|instead|matlab)\b[,:\s]*/i);
+  // Bare "nahi" is usually incidental negation ("OTP nahi aayega" = OTP won't come),
+  // not a self-correction marker; only reduplication/discourse markers split.
+  const parts = text.split(/(?:\.\.\.|,|;|\s)+(?:nahi\s+nahi|actually|sorry|ruko|wait|instead|matlab)\b[,:\s]*/i);
   const last = parts[parts.length - 1]?.trim();
   return last && last.length >= 3 ? last : text;
 }
