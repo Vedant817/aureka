@@ -453,6 +453,26 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.equal(bal.proposal?.intent, 'balance_read');
   });
 
+  it('negated block falls through to balance intent; canonical folding absorbs balance typos', async () => {
+    const proposer = new OfflineDeterministicProposer();
+    const ctx = {
+      sessionId: 'S-NEG-NOISE',
+      lang: 'en' as const,
+      llmHistory: [],
+      lastReferent: null,
+      availableCardKinds: ['debit' as const, 'credit' as const],
+      availableSavingsLast4s: ['0451'],
+      hasPendingConfirmation: false,
+      hasPendingOtp: false,
+    };
+    const neg = await proposer.propose({ ...ctx, scrubbedText: "Don't freeze the card please, say my balance." });
+    assert.equal(neg.proposal?.intent, 'balance_read');
+    const noiseEn = await proposer.propose({ ...ctx, scrubbedText: 'Check my savngs balanse please.' });
+    assert.equal(noiseEn.proposal?.intent, 'balance_read');
+    const noiseHi = await proposer.propose({ ...ctx, scrubbedText: 'मेरी बचत रासि सुनाइए।' });
+    assert.equal(noiseHi.proposal?.intent, 'balance_read');
+  });
+
   it('Property: formatTextForTts spaces 4-digit card/account endings including leading zeros while keeping amounts and dates intact (seed=0x4c7b91e3)', async () => {
     let seed = 0x4c7b91e3;
     for (let i = 0; i < 32; i++) {

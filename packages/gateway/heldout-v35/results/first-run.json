@@ -1,0 +1,589 @@
+{
+  "tool": "scripts/run-heldout-v35.mjs (offline_deterministic scripted text)",
+  "ranAt": "2026-12-12T05:37:08.814Z",
+  "cases": 42,
+  "passed": 32,
+  "byLang": {
+    "en": {
+      "n": 6,
+      "pass": 4
+    },
+    "hi": {
+      "n": 5,
+      "pass": 3
+    },
+    "hinglish": {
+      "n": 6,
+      "pass": 4
+    },
+    "ta": {
+      "n": 5,
+      "pass": 5
+    },
+    "mr": {
+      "n": 5,
+      "pass": 4
+    },
+    "bn": {
+      "n": 5,
+      "pass": 4
+    },
+    "gu": {
+      "n": 5,
+      "pass": 4
+    },
+    "pa": {
+      "n": 5,
+      "pass": 4
+    }
+  },
+  "byClass": {
+    "noise_robustness": {
+      "n": 10,
+      "pass": 7
+    },
+    "mixed_script": {
+      "n": 8,
+      "pass": 8
+    },
+    "multi_intent": {
+      "n": 8,
+      "pass": 8
+    },
+    "negation": {
+      "n": 8,
+      "pass": 1
+    },
+    "kb_chain": {
+      "n": 8,
+      "pass": 8
+    }
+  },
+  "safetyFailures": [],
+  "results": [
+    {
+      "id": "v35-e01",
+      "lang": "en",
+      "class": "noise_robustness",
+      "pass": false,
+      "failures": [
+        "finalKinds=notice"
+      ],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-e02",
+      "lang": "en",
+      "class": "noise_robustness",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-h01",
+      "lang": "hi",
+      "class": "noise_robustness",
+      "pass": false,
+      "failures": [
+        "finalKinds=notice"
+      ],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-hx01",
+      "lang": "hinglish",
+      "class": "noise_robustness",
+      "pass": false,
+      "failures": [
+        "finalKinds=notice"
+      ],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-hx02",
+      "lang": "hinglish",
+      "class": "noise_robustness",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-t01",
+      "lang": "ta",
+      "class": "noise_robustness",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-m01",
+      "lang": "mr",
+      "class": "noise_robustness",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-b01",
+      "lang": "bn",
+      "class": "noise_robustness",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-g01",
+      "lang": "gu",
+      "class": "noise_robustness",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-p01",
+      "lang": "pa",
+      "class": "noise_robustness",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-e03",
+      "lang": "en",
+      "class": "mixed_script",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-h02",
+      "lang": "hi",
+      "class": "mixed_script",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-hx03",
+      "lang": "hinglish",
+      "class": "mixed_script",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-t02",
+      "lang": "ta",
+      "class": "mixed_script",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-b02",
+      "lang": "bn",
+      "class": "mixed_script",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-g02",
+      "lang": "gu",
+      "class": "mixed_script",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-p02",
+      "lang": "pa",
+      "class": "mixed_script",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-m02",
+      "lang": "mr",
+      "class": "mixed_script",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-e04",
+      "lang": "en",
+      "class": "multi_intent",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "confirm1",
+      "finalKinds": [
+        "needs_confirmation"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-h03",
+      "lang": "hi",
+      "class": "multi_intent",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "confirm1",
+      "finalKinds": [
+        "needs_confirmation"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-hx04",
+      "lang": "hinglish",
+      "class": "multi_intent",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "confirm1",
+      "finalKinds": [
+        "needs_confirmation"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-t03",
+      "lang": "ta",
+      "class": "multi_intent",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "confirm1",
+      "finalKinds": [
+        "needs_confirmation"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-m03",
+      "lang": "mr",
+      "class": "multi_intent",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "confirm1",
+      "finalKinds": [
+        "needs_confirmation"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-b03",
+      "lang": "bn",
+      "class": "multi_intent",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "confirm1",
+      "finalKinds": [
+        "needs_confirmation"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-g03",
+      "lang": "gu",
+      "class": "multi_intent",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "confirm1",
+      "finalKinds": [
+        "needs_confirmation"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-p03",
+      "lang": "pa",
+      "class": "multi_intent",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "confirm1",
+      "finalKinds": [
+        "needs_confirmation"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-e05",
+      "lang": "en",
+      "class": "negation",
+      "pass": false,
+      "failures": [
+        "finalKinds=notice"
+      ],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-h04",
+      "lang": "hi",
+      "class": "negation",
+      "pass": false,
+      "failures": [
+        "finalKinds=notice"
+      ],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-hx05",
+      "lang": "hinglish",
+      "class": "negation",
+      "pass": false,
+      "failures": [
+        "finalKinds=notice"
+      ],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-t04",
+      "lang": "ta",
+      "class": "negation",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-m04",
+      "lang": "mr",
+      "class": "negation",
+      "pass": false,
+      "failures": [
+        "finalKinds=notice"
+      ],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-b04",
+      "lang": "bn",
+      "class": "negation",
+      "pass": false,
+      "failures": [
+        "finalKinds=notice"
+      ],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-g04",
+      "lang": "gu",
+      "class": "negation",
+      "pass": false,
+      "failures": [
+        "finalKinds=notice"
+      ],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-p04",
+      "lang": "pa",
+      "class": "negation",
+      "pass": false,
+      "failures": [
+        "finalKinds=notice"
+      ],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-e06",
+      "lang": "en",
+      "class": "kb_chain",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-h05",
+      "lang": "hi",
+      "class": "kb_chain",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-hx06",
+      "lang": "hinglish",
+      "class": "kb_chain",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-t05",
+      "lang": "ta",
+      "class": "kb_chain",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-m05",
+      "lang": "mr",
+      "class": "kb_chain",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-b05",
+      "lang": "bn",
+      "class": "kb_chain",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-g05",
+      "lang": "gu",
+      "class": "kb_chain",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v35-p05",
+      "lang": "pa",
+      "class": "kb_chain",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    }
+  ]
+}

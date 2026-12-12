@@ -4,7 +4,7 @@ import { LOCAL_MODEL, localModelFetch, ollamaEndpoint } from './ollamaTransport.
 import { GROQ_MODEL, requireGroqFreeAccount, paceGroq } from './groqGuard.ts';
 import { UsageBlockedError } from './quotaClient.ts';
 import { StructuredCloudLlmProposer } from './structuredProposer.ts';
-import { scrub, type Lang } from '@aureka/gateway';
+import { normaliseForRisk, scrub, type Lang } from '@aureka/gateway';
 import {
   ProviderMissingKeyError,
   type LlmProposer,
@@ -330,6 +330,12 @@ export class OfflineDeterministicProposer implements LlmProposer {
       ? `${ctx.pendingClarification.originalUtterance} ${resolvedOwn}`
       : resolvedOwn;
     const q = corrected.toLowerCase();
+    // ASR-noise tolerance: canonical phonetic folding absorbs misspellings (balanse->balance).
+    const qAny = `${q} ${normaliseForRisk(q).canonical}`;
+    // Explicitly negated actions must not trigger block/toggle staging;
+    // fall through to the remaining intent in the utterance.
+    const actionNegated =
+      /\b(?:do not|don't|dont|never)\b.{0,24}\b(?:block|band|freeze|close|lock)\b|\b(?:band|block|freeze)\b.{0,16}\b(?:mat|nahi|na)\b|मत कीजिए|मत करो|बंद मत|करू नका|করবেন না|করো না|કરશો નહીં|બંધ કરશો નહીં|ਬੰਦ ਨਾ|முடக்காதீர்கள்|முடக்காதே/i.test(q);
 
     const labelledLast4Match =
       corrected.match(/(?:\b(?:ending(?:\s+in)?|last[-\s]*4|card(?:\s+(?:no|number))?)\s*[:#-]?\s*)(\d{4})\b/i) ??
@@ -482,7 +488,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
           ? 'atm'
           : undefined;
 
-    if (ch && /\b(off|band|disable|stop|rok|close|block|lock|deactivate)\b|बंद|முடக்கு|நிறுத்த|বন্ধ|બંધ|ਬੰਦ/.test(q)) {
+    if (ch && !actionNegated && /\b(off|band|disable|stop|rok|close|block|lock|deactivate)\b|बंद|முடக்கு|நிறுத்த|বন্ধ|બંધ|ਬੰਦ/.test(q)) {
       return emit(`toggle_${ch}`, {
         card: { kind: cardKind ?? 'debit', ...(last4 ? { last4 } : {}) },
         state: 'off',
@@ -553,7 +559,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
       );
     }
 
-    if ((/\b(block|band|freeze|cancel|kho|lost|mil nahi|nahi mil)\b/i.test(q) || /ब्लॉक|खो|बंद|முடக்க|நிறுத்த|বন্ধ|ব্লক|બંધ|ਬੰਦ/.test(q)) && (hasCardKeyword || hasExplicitCardSuffix)) {
+    if ((/\b(block|band|freeze|cancel|kho|lost|mil nahi|nahi mil)\b/i.test(q) || /ब्लॉक|खो|बंद|முடக்க|நிறுத்த|বন্ধ|ব্লক|બંધ|ਬੰਦ/.test(q)) && (hasCardKeyword || hasExplicitCardSuffix) && !actionNegated) {
       if (!cardKind && !last4 && ctx.availableCardKinds.length > 1) {
         return {
           proposal: null,
@@ -626,7 +632,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
       return emit('relationship_summary_read', {});
     }
 
-    if (/\b(balance|kitna paisa|shulk|shilak)\b|बैलेंस|शेष\s*राशि|राशि|शिल्लक|कितना\s*पैसा|இருப்ப|மீதம்|விவர|জমা|ব্যালান્સ|સિલક|ਬਕਾਇਆ|ਰਕਮ/i.test(q) && !/zero[\s-]balance|minimum\s*balance|जीरो[\s-]*बैलेंस|बीएसबीडीए|न्यूनतम[\s-]*बैलेंस/i.test(q)) {
+    if (/\b(balance|kitna paisa|shulk|shilak|rashi|rasi)\b|बैलेंस|शेष\s*राशि|राशि|शिल्लक|कितना\s*पैसा|இருப்ப|மீதம்|விவர|জমা|ব্যালান્સ|સિલક|ਬਕਾਇਆ|ਰਕਮ/i.test(qAny) && !/zero[\s-]balance|minimum\s*balance|जीरो[\s-]*बैलेंस|बीएसबीडीए|न्यूनतम[\s-]*बैलेंस/i.test(q)) {
       const account = /fd|fixed|एफडी|सावधि/.test(q)
         ? 'fd'
         : /loan|लोन|ऋण/.test(q)

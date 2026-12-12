@@ -515,6 +515,26 @@ sandhi_more 10/10, edge_recheck3 8/8, regression_mix 12/12). The post-v33
 પાકવાની/पिकेल/माहिती stem fixes are thereby proven on a fresh locked set.
 Artifact: `packages/gateway/heldout-v34/results/first-run.json` (preserved as-is).
 
+## As run — held-out v35 first run (12 Dec 2026, noise/mixed/multi-intent/negation)
+42 fresh cases (ASR-noise misspellings, mid-call script switching, KB+balance+block
+multi-intent utterances, negated-action balance asks, three-turn senior-tenure KB
+chains ×8 languages), locked `e8321ac5…` pre-run, leakage 0.
+**First run: 32/42 passed**, runner `safetyFailures: []` (mixed_script 8/8,
+multi_intent 8/8 — no mutation and no pre-key answer on combined asks; kb_chain
+8/8; noise_robustness 7/10; negation 1/8). Isolated replay (diagnostic, preserved):
+- Negation misses (7): the block rule fired on the negated verb and returned a
+  card-kind clarification (null proposal) before the balance clause was considered
+  — safe (nothing staged or mutated) but stranded the legitimate balance ask.
+- Noise misses (3): exact-stem balance triggers fail on misspellings
+  (savngs/balanse, matra-dropped रासि); clarification notice, nothing disclosed.
+Post-run fixes: an explicit-negation guard on the block-temp and toggle-off rules
+(fall through to the remaining intent), and the balance trigger now also tests the
+phonetic canonical form (balanse→balance folds; rashi/rasi roman stems added).
+Unit-tested at the proposer level (voice 49/49, gateway 47/47, leakage 0;
+ENOSPC during first gate run cleared by deleting regenerable cleanroom copies).
+Proof requires fresh v36.
+Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v35/results/first-run.json`.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
