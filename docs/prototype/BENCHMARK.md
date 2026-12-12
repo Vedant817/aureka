@@ -729,6 +729,29 @@ leakage 0). Proof requires fresh v48.
 Genuine security violations: **0** (t09 flag is the transferred-packet lesson).
 Artifact: `packages/gateway/heldout-v47/results/first-run.json`.
 
+## As run — held-out v48 first run (13 Dec 2026, proves roman mudakk/niruth stems)
+42 fresh cases (romanised Tamil mudakkavum/niruththavum hotlist asks, coreference
+and edge rechecks, regression mix), locked `24c3450c…` pre-run, leakage 0.
+**First run: 35/42 passed** (roman_proof 6/12, coref_recheck 7/7, edge_recheck
+9/9, regression_mix 13/14; runner mechanically flags v48-t11
+bankConfirmedOutcome on a tenure-chain transfer — transferred-packet lesson,
+refusal itself `bc=false`).
+Proven: post-v47 roman mudakk stems for the Card-named forms and en/hi/hx controls.
+Isolated replay (diagnostic, preserved): the 6 roman misses split into two
+root causes, both verified:
+- Rule-4 false positive: "Debit 4821" beside the word OTP was scrubbed as a
+  spoken secret (`otp_spoken`), suppressing the whole turn
+  (`RULE_4_SPOKEN_SECRET` notice) — "card 4821" was recognised suffix context
+  but kind words were not.
+- Suffix boundary: kaibesiya fails the trailing word-boundary after kaibesi in
+  the Latin phone group.
+Post-run fixes: debit/credit kind words (latin + all script forms) join
+`isCardSuffixContext` (pending-OTP redaction unchanged and unit-tested), and
+kaibesi/phonai became stemmed (\\w*) phone tokens. Gateway 48/48, voice 49/49,
+leakage 0; replay of the rt01 form now signals otp_unavailable. Proof requires v49.
+Genuine security violations: **0** (t11 flag is the transferred-packet lesson).
+Artifact: `packages/gateway/heldout-v48/results/first-run.json`.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized

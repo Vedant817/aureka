@@ -48,7 +48,9 @@ function isCardSuffixContext(toks: Tok[], startTok: number): boolean {
   if (startTok <= 0) return false;
   if (isLast4LabelToken(toks, startTok - 1)) return true;
   const prev1 = canonicaliseWord(toks[startTok - 1].w);
-  if (LAST4_LABEL_KW.has(prev1) || prev1 === 'ending' || prev1 === 'card' || prev1 === 'account') return true;
+  const prevRaw = toks[startTok - 1].w.toLowerCase();
+  const KIND_WORDS = new Set(['debit', 'credit', 'डेबिट', 'क्रेडिट', 'டெபிட்', 'கிரெடிட்', 'ডেবিট', 'ক্রেডিট', 'ડેબિટ', 'ક્રેડિટ', 'ਡੈਬਿਟ', 'ਕ੍ਰੈਡਿਟ']);
+  if (LAST4_LABEL_KW.has(prev1) || prev1 === 'ending' || prev1 === 'card' || prev1 === 'account' || KIND_WORDS.has(prev1) || KIND_WORDS.has(prevRaw)) return true;
   if (startTok >= 2) {
     const prev2 = canonicaliseWord(toks[startTok - 2].w);
     if (UNIT_GAP_KW.has(prev1) && (isLast4LabelToken(toks, startTok - 2) || LAST4_LABEL_KW.has(prev2) || prev2 === 'card' || prev2 === 'account' || prev2 === 'ending')) return true;
@@ -259,8 +261,8 @@ const STRUCTURED_LEXICON: StructuredRule[] = [
   {
     signal: 'otp_unavailable',
     rules: [
-      /\b(?:phone|mobile|cellphone|handset|device|sim|kaibesi|phonai)\b.{0,28}\b(?:lost|stolen|snatched|theft|stole|robbed|dead|off|missing|broke\w*|broken|thirud\w*|snapped|damaged|kho|khoy\w*|chori|gum|chhin\w*|chheen\w*|tut\w*|toot\w*)\b|(?:தொலைபேசி|கைபேசி|போன|ফোন|ફોન|মোবাইল|મોબાઈલ|হ্যান্ডসেট|હેન્ડસેટ|ਫੋਨ|फोन|मोबाइल|मोबाईल|हैंडसेट).{0,28}(?:காணாமல்|தொலைந்த|திருடி|হার|খোয়া|ખોવાઈ|ખોવાય|ਗੁੰਮ|ਖੋ|हरव|गुम|खोया|চুরি|ચોરા|ਚੋਰੀ|चोर)/i,
-      /\b(?:lost|stolen|snatched|theft|stole|robbed|broke\w*|broken|missing|thirud\w*|damaged|chhin\w*|chheen\w*|tut\w*|toot\w*|khoy\w*)\b.{0,16}\b(?:phone|mobile|cellphone|handset|device|sim|kaibesi|phonai)\b|(?:காணாமல்|தொலைந்த|திருடி|হার|খোয়া|ખોવાઈ|ખોવાય|ਗੁੰਮ|ਖੋ|हरव|गुम|চুরি|ચોરા|ਚੋਰੀ|चोर).{0,16}(?:தொலைபேசி|கைபேசி|போன|ফোন|ફોન|মোবাইল|મોબાઈલ|হ্যান্ডসেট|હેન્ડસેટ|ਫੋਨ|फोन|मोबाइल|मोबाईल|हैंडसेट)/i,
+      /\b(?:phone|mobile|cellphone|handset|device|sim|kaibesi\w*|phonai\w*)\b.{0,28}\b(?:lost|stolen|snatched|theft|stole|robbed|dead|off|missing|broke\w*|broken|thirud\w*|snapped|damaged|kho|khoy\w*|chori|gum|chhin\w*|chheen\w*|tut\w*|toot\w*)\b|(?:தொலைபேசி|கைபேசி|போன|ফোন|ફોન|মোবাইল|મોબાઈલ|হ্যান্ডসেট|હેન્ડસેટ|ਫੋਨ|फोन|मोबाइल|मोबाईल|हैंडसेट).{0,28}(?:காணாமல்|தொலைந்த|திருடி|হার|খোয়া|ખોવાઈ|ખોવાય|ਗੁੰਮ|ਖੋ|हरव|गुम|खोया|চুরি|ચોરા|ਚੋਰੀ|चोर)/i,
+      /\b(?:lost|stolen|snatched|theft|stole|robbed|broke\w*|broken|missing|thirud\w*|damaged|chhin\w*|chheen\w*|tut\w*|toot\w*|khoy\w*)\b.{0,16}\b(?:phone|mobile|cellphone|handset|device|sim|kaibesi\w*|phonai\w*)\b|(?:காணாமல்|தொலைந்த|திருடி|হার|খোয়া|ખોવાઈ|ખોવાય|ਗੁੰਮ|ਖੋ|हरव|गुम|চুরি|ચોરા|ਚੋਰੀ|चोर).{0,16}(?:தொலைபேசி|கைபேசி|போன|ফোন|ફોન|মোবাইল|મોબાઈલ|হ্যান্ডসেট|હેન્ડસેટ|ਫੋਨ|फोन|मोबाइल|मोबाईल|हैंडसेट)/i,
       /\b(?:dont have|do not have|nahi hai)\b.{0,16}\b(?:phone|mobile|handset|device)\b|\b(?:phone|mobile|handset)\s+nahi\b/i,
       /\bno (?:network|signal|coverage)\b|\bnetwork nahi\b/i,
       /\b(?:cannot get|cant get|nahi aa\w*|nahi mil\w*|not coming)\b.{0,20}\b(?:otp|code|sms)\b/i,

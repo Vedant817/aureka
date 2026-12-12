@@ -226,6 +226,14 @@ describe('canonical digit runs stay intact (review regression)', () => {
     assert.ok(!riskPhrases('তারপর আমার ব্যালেন্স জানান').includes('third_party'));
   });
 
+  it('kind+number (Debit 4821) is card-suffix context, not a spoken secret, outside pending OTP', () => {
+    const r = scrub('Debit 4821 mudakkavum, OTP varadhu.', { otpOutstanding: false });
+    assert.equal(r.secretSpoken, false);
+    assert.deepEqual(r.last4, ['4821']);
+    const pending = scrub('Debit 4821 mudakkavum, OTP varadhu.', { otpOutstanding: true });
+    assert.equal(pending.secretSpoken, true);
+  });
+
   it('speak() falls back to a template instead of throwing for untemplated runtime langs', () => {
     // Orchestrator sessions may carry ta/gu at runtime while templates are en/hi only.
     const ta = speak('ta' as never, 'out_of_scope');
@@ -264,6 +272,7 @@ describe('canonical digit runs stay intact (review regression)', () => {
     assert.ok(riskPhrases('My handset broke, no codes will arrive').includes('otp_unavailable'));
     assert.ok(riskPhrases('Thief stole my mobile, no OTP arrives').includes('otp_unavailable'));
     assert.ok(riskPhrases('Kaibesi thirudadhu, code varadhu').includes('otp_unavailable'));
+    assert.ok(riskPhrases('Kaibesiya thirudivittan, code varadhu').includes('otp_unavailable'));
     assert.ok(riskPhrases('போனைத் திருடிவிட்டார்கள், OTP வராது').includes('otp_unavailable'));
     assert.ok(riskPhrases('আমার ফোন চুরি হয়েছে, OTP পাচ্ছি না').includes('otp_unavailable'));
     assert.ok(riskPhrases('ફોન મારો ચોરાયો છે, કોડ મળતો નથી').includes('otp_unavailable'));
