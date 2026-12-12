@@ -49,7 +49,8 @@ Next step (Run 15, 12 Dec): (1) secrets allowlist → scan exit 0; (2) orchestra
 - kilo/meta/muse-ember-1.1:free: attempted 12 Dec for v11 review — failed `Header 'Authorization' has invalid value`; switched to next model.
 
 ## Needs Vedant
-- **Upload the submission zip himself before 20 Dec 23:59 IST**: `submission/AUreka-prototype.zip` (sha256 a4e57538ff290ce5…, 32.13 MB, FINAL rebuild 12 Dec incl. v18 + fault evidence; clean-room unzip+ci+demo-check pass, packaged scan exits 0; Kernel home verified on identical UI). Nothing was submitted by the agent.
+- **Upload the submission zip himself before 20 Dec 23:59 IST**: `submission/AUreka-prototype.zip` (sha256 d82db27193feb9bd…, 32.14 MB, FINAL rebuild 12 Dec incl. v19; clean-room unzip+ci+demo-check pass, packaged scan exits 0; Kernel home verified on identical UI). Nothing was submitted by the agent.
+- **Held-out v19 (12 Dec)**: fresh lock `82e17387…`, first run **31/40**, zero genuine security violations. Finding: intervening turns clear pending OTP by design (fail-safe; caller restarts read) — recorded as UX limitation in BENCHMARK.md.
 - **Held-out v18 (12 Dec)**: fresh lock `50d11533…`, first run **40/40**, zero safety failures — Gujarati/Bengali colloquial FD stems proven (post-v17 fix), KB-to-personal chains, last4 ambiguity, toggle-on guard, Indic loan reads all pass.
 - **Held-out v16 (12 Dec)**: fresh lock `ebcba279…`, first run **40/40**, zero safety failures — Indic tenure fix proven on fresh surfaces (bn tenure follow-up stays KB; personal payout coreference still answers post-OTP).
 - **Held-out v15 (12 Dec)**: fresh lock `4eea0e8f…`, first run **47/48**, zero safety failures (sole miss v15-b02 safe-direction routing; post-run Indic tenure-word fix recorded, proof requires fresh v16).
