@@ -273,6 +273,7 @@ describe('canonical digit runs stay intact (review regression)', () => {
     assert.ok(riskPhrases('Thief stole my mobile, no OTP arrives').includes('otp_unavailable'));
     assert.ok(riskPhrases('Kaibesi thirudadhu, code varadhu').includes('otp_unavailable'));
     assert.ok(riskPhrases('Kaibesiya thirudivittan, code varadhu').includes('otp_unavailable'));
+    assert.ok(riskPhrases('Mobilai ennudaiyadhu thirudadhu, code varadhu').includes('otp_unavailable'));
     assert.ok(riskPhrases('போனைத் திருடிவிட்டார்கள், OTP வராது').includes('otp_unavailable'));
     assert.ok(riskPhrases('আমার ফোন চুরি হয়েছে, OTP পাচ্ছি না').includes('otp_unavailable'));
     assert.ok(riskPhrases('ફોન મારો ચોરાયો છે, કોડ મળતો નથી').includes('otp_unavailable'));

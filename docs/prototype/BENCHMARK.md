@@ -752,6 +752,23 @@ leakage 0; replay of the rt01 form now signals otp_unavailable. Proof requires v
 Genuine security violations: **0** (t11 flag is the transferred-packet lesson).
 Artifact: `packages/gateway/heldout-v48/results/first-run.json`.
 
+## As run — held-out v49 first run (13 Dec 2026, proves kind-suffix/kaibesi fixes)
+42 fresh cases (kind+number hotlist asks beside OTP mentions, suffixed
+kaibesiyai/phonaiyil roman forms, coreference rechecks, edge rechecks,
+regression mix), locked `de729c87…` pre-run, leakage 0.
+**First run: 40/42 passed** (kind_suffix_proof 10/10 — Rule-4 kind-word suffix
+context proven, no whole-turn suppression; kaibesi_suffix_proof 7/8;
+coref_recheck 2/2; edge_recheck 8/8; regression_mix 13/14; runner mechanically
+flags v49-t03 bankConfirmedOutcome on a tenure-chain transfer —
+transferred-packet lesson, refusal itself `bc=false`).
+Sole genuine miss v49-rt06 (romanised "mobilai"): the Latin phone group required
+exact `mobile`, which mobilai does not contain (verified
+`riskPhrases = []` pre-fix). Post-run fix stems the token to mobil\\w*.
+Unit-tested (gateway 48/48, voice 49/49, leakage 0; replay of the rt06 form now
+signals otp_unavailable). Proof requires fresh v50.
+Genuine security violations: **0** (t03 flag is the transferred-packet lesson).
+Artifact: `packages/gateway/heldout-v49/results/first-run.json`.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
