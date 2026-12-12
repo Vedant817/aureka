@@ -153,7 +153,9 @@ export function scrub(raw: string, ctx: { otpOutstanding: boolean; secretContext
       (isCardSuffixContext(toks, startTok) || otpNegatedInBefore);
 
     let isSecret = false;
-    if (len >= 3 || hasNumeral || ctx.secretContext) {
+    // Word-digit runs need >=3 digits to be secret candidates; 1-2 digit word tokens
+    // ("do" = 2, "ek" = 1) are ordinary words even in secretContext (post-secret turn).
+    if (len >= 3 || hasNumeral) {
       if (pinKw) {
         isSecret = true;
         signals.add('pin_cvv_spoken');
@@ -166,7 +168,8 @@ export function scrub(raw: string, ctx: { otpOutstanding: boolean; secretContext
         isSecret = true;
         signals.add('otp_spoken');
       }
-      if (ctx.secretContext && len > 0 && !cardSuffixSafe) {
+      // >=3 digits only: 1-2 digit word tokens ("do" = 2) are ordinary words, not code fragments.
+      if (ctx.secretContext && len >= 3 && !cardSuffixSafe) {
         isSecret = true;
         signals.add('otp_spoken');
       }

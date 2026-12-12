@@ -226,6 +226,13 @@ describe('canonical digit runs stay intact (review regression)', () => {
     assert.ok(!riskPhrases('তারপর আমার ব্যালেন্স জানান').includes('third_party'));
   });
 
+  it('secretContext scrubbing ignores 1-2 digit word tokens but still flags real codes', () => {
+    const wordOnly = scrub('Mera balance sunao ek baar, OTP kabhi nahi jayega', { otpOutstanding: false, secretContext: true });
+    assert.equal(wordOnly.secretSpoken, false);
+    const realCode = scrub('Code 482100 bata do', { otpOutstanding: false, secretContext: true });
+    assert.equal(realCode.secretSpoken, true);
+  });
+
   it('kind+number (Debit 4821) is card-suffix context, not a spoken secret, outside pending OTP', () => {
     const r = scrub('Debit 4821 mudakkavum, OTP varadhu.', { otpOutstanding: false });
     assert.equal(r.secretSpoken, false);

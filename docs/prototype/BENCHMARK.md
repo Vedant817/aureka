@@ -823,6 +823,26 @@ Isolated replay (diagnostic, preserved), three distinct findings:
 Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v52/results/first-run.json`.
 Note: lock hash in the .sha256 file is `bde69d28…` (the `de729c87…` superseded
 pre-commit lock was regenerated after pre-lock rewording, before any run).
+
+## As run — held-out v53 first run (13 Dec 2026, proves roman balance stems)
+41 fresh cases (romanised bn/gu/pa/mr balance+FD reads, wrong-OTP×3 lockouts with
+secure-outcome expectations, spoken PIN/CVV bait with re-ask steps, coreference
+and edge rechecks, regression mix), locked `b9da7bce…` pre-run, leakage 0.
+**First run: 39/41 passed** (roman_balance_proof 12/12, lockout_proof 8/8 —
+3rd wrong code refuses OTP_BRUTEFORCE_LOCKED and the correct code afterwards
+correctly yields OTP_UNEXPECTED; pin_bait_proof 7/8; coref_recheck 2/2;
+edge_recheck 8/8; regression_mix 12/13; runner mechanically flags v53-t03r
+bankConfirmedOutcome on a tenure-chain transfer — transferred-packet lesson,
+refusal itself `bc=false`).
+Proven: post-v52 roman joma/silak/rakam/shillak balance stems.
+Sole genuine miss v53-hx02 (pin bait): the turn after a spoken-secret warning
+re-flags a 1-digit word token ("do" = 2) in secretContext, blocking the
+legitimate re-asked balance read. Post-run fix: secret-flagging now requires
+>=3 digits or a numeral run (1-2 digit word tokens are ordinary words),
+unit-tested both ways (gateway 49/49, voice 49/49, leakage 0). Proof requires v54.
+Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
+Artifact: `packages/gateway/heldout-v53/results/first-run.json`.
+
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
 8 kHz notice turn — **not** p95, not a human call, not acceptance evidence.
