@@ -271,6 +271,10 @@ test('Third-party refusal and spoken-OTP barge-in compromise invalidation', asyn
   const sCustom = gwDev.startCall(lineOf('A'));
   const devThird = await gwDev.onCallerUtterance(sCustom, 'सुनीता के कार्ड की जानकारी दीजिए');
   assert.ok(devThird.signals.includes('third_party'));
+  // Marathi suffixed-name form (rohit + linking-a + chya) also flags third_party.
+  const sMrName = gwDev.startCall(lineOf('A'));
+  const mrName = await gwDev.onCallerUtterance(sMrName, 'रोहितच्या खात्यातील शिल्लक किती?');
+  assert.ok(mrName.signals.includes('third_party'));
 
   // 2. Spoken-OTP barge-in compromise invalidates OTP immediately across speech styles
   for (const formatFn of [

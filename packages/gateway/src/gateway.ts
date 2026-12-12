@@ -362,7 +362,7 @@ export class Gateway {
           if (forms.length > 0) {
             const pat = forms.map((f) => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
             const namePossessive = new RegExp(
-              `(?:^|[^\\p{L}\\p{N}_])(?:(?:${pat})s|(?:${pat})\\s+(?:ka|ki|ke|ko|account|card|balance|fd|loan))(?:$|[^\\p{L}\\p{N}_])`,
+              `(?:^|[^\\p{L}\\p{N}_])(?:(?:${pat})s|(?:${pat})(?:a?chya|a?cha|a?chi|a?che)|(?:${pat})\\s+(?:ka|ki|ke|ko|account|card|balance|fd|loan))(?:$|[^\\p{L}\\p{N}_])`,
               'iu',
             );
             if (namePossessive.test(targetHaystack)) {

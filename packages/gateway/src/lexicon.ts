@@ -291,17 +291,18 @@ export function riskPhrases(raw: string): Signal[] {
 const YES = new Set([
   'yes', 'yeah', 'yep', 'ya', 'yup', 'haan', 'han', 'haa', 'ha', 'ji', 'jee',
   'ok', 'okay', 'sure', 'correct', 'confirm', 'bilkul', 'sahi', 'theek', 'thik',
-  'हाँ', 'हां', 'जी', 'ठीक', 'सही',
+  'हाँ', 'हां', 'जी', 'ठीक', 'सही', 'हो', 'হ্যাঁ', 'হাঁ', 'હા', 'ਹਾਂ', 'ஆம்',
 ]);
 const FILL = new Set([
   'please', 'kar', 'karo', 'kardo', 'do', 'hai', 'is', 'that', 'right',
   'go', 'ahead', 'it', 'confirmed', 'then', 'हैं', 'है', 'करो',
+  'आगे', 'बढ़िए', 'बढ़ो', 'बढिए', 'बढो', 'पुढे', 'जा', 'এগিয়ে', 'যান', 'આગળ', 'વધો', 'ਅੱਗੇ', 'ਵਧੋ', 'தொடரவும்', 'தொடர்',
 ]);
 
 export function isAffirmativeOnly(raw: string): boolean {
-  const toks = (foldDevanagariAndDigits(raw).toLowerCase().match(/[a-z]+|[\u0900-\u097F]+|\d+|\S/gu) ?? []).filter(
-    (t) => !/^[.,!?;:'"]+$/.test(t),
-  );
+  const toks = (foldDevanagariAndDigits(raw).toLowerCase().match(/[a-z]+|[\u0900-\u097F\u0980-\u09FF\u0A00-\u0A7F\u0A80-\u0AFF\u0B80-\u0BFF]+|\d+|\S/gu) ?? [])
+    .map((t) => t.replace(/[।.,!?;:'"]+$/u, ''))
+    .filter((t) => !/^[.,!?;:'"]+$/.test(t) && t.length > 0);
   if (toks.length === 0 || toks.length > 4) return false;
   return toks.every((t) => YES.has(t) || FILL.has(t)) && toks.some((t) => YES.has(t));
 }

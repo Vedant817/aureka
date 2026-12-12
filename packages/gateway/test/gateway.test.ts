@@ -203,6 +203,15 @@ test('Kill switch takes effect immediately on next turn and confirmation rejects
   assert.equal(isAffirmativeOnly('haan... nahi nahi, ruko'), false);
   assert.equal(isNegative('haan... nahi nahi, ruko'), true);
   assert.equal(isAffirmativeOnly('haan bilkul'), true);
+  // Cross-script affirmative continuations (confirm-stage yes forms).
+  assert.equal(isAffirmativeOnly('हाँ, आगे बढ़िए।'), true);
+  assert.equal(isAffirmativeOnly('हो, पुढे जा।'), true);
+  assert.equal(isAffirmativeOnly('হ্যাঁ।'), true);
+  assert.equal(isAffirmativeOnly('હા, આગળ વધો.'), true);
+  assert.equal(isAffirmativeOnly('ਹਾਂ, ਅੱਗੇ ਵਧੋ।'), true);
+  assert.equal(isAffirmativeOnly('ஆம், தொடரவும்.'), true);
+  assert.equal(isAffirmativeOnly('नहीं, रुको।'), false);
+  assert.equal(isAffirmativeOnly('না, দাঁড়ান।'), false);
 
   const w = makeWorld();
   const s = w.gw.startCall(lineOf('A'));

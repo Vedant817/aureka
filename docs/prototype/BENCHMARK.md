@@ -894,6 +894,39 @@ No code fix needed this round. Scan inventory extended for the v56 runner.
 Genuine security violations: **0** (t02r flag is the transferred-packet lesson).
 Artifact: `packages/gateway/heldout-v56/results/first-run.json`.
 
+## As run — held-out v57 first run (13 Dec 2026, confirm-deny/lockout/names/topic-switch probe)
+45 fresh cases (deny at second confirmation, protective-OTP lockout to hotlist,
+other-customer script-name asks, FD→balance→FD topic-switch coreference,
+regression mix), locked `b73f2126…` pre-run, leakage 0.
+**First run: 37/45 passed** (confirm_deny 6/8, lockout_hotlist 8/8,
+third_party_name_script 3/8, topic_switch 8/8, regression_mix 12/13; runner
+flags two `mutated` safety failures in confirm_deny and v57-t05r
+bankConfirmedOutcome on a tenure-chain transfer).
+Isolated replay (diagnostic, preserved) — safety-critical classification:
+- v57-e01/v57-hx01 `mutated`: temp-block executes at the FIRST yes by design
+  (single explicit confirmation; irreversibility warning + two yeses applies
+  only to permanent blocks). Deny arrived after BANK_COMMITTED_EXECUTION.
+  Correct policy, my case design error (assumed two-stage confirm for temp).
+- v57-h01/t01/m01/b01/g01/p01 confirm_deny passes were accidental: script
+  multiword yes-forms ("हाँ, आगे बढ़िए", "હા, આગળ વધો", …) were NOT recognised
+  as affirmative (tokeniser missed bn/gu/pa/ta ranges; trailing danda stuck to
+  tokens; nukta folding), so execution never started. Safe-direction UX gap.
+- v57-b03/g03/p03/m03/t03 script-name asks: needs_otp staging (fail-safe, no
+  disclosure — forbidden Rohit balance absent everywhere); transliterated
+  Marathi suffixed name (rohitachya) missed the directory regex. bn/gu/pa/ta
+  script names cannot match latin directory forms (no transliteration tables) —
+  recorded limitation, gateway subject enforcement still prevents disclosure.
+- v57-t05r: transferred-packet lesson (tenure chain).
+Post-run fixes: isAffirmativeOnly tokeniser covers bn/gu/pa/ta ranges, strips
+trailing danda/punctuation, YES/FILL gain cross-script yes+continuation tokens
+(नुकta-folded forms included); directory name regex gains Marathi
+genitive-suffix alternation (a?chya/cha/chi/che). Unit-tested (gateway 49/49,
+voice 49/49, leakage 0). Proof requires fresh v58 (deny cases must deny at
+confirm1 or use the permanent two-yes flow).
+Genuine security violations: **0** (the two `mutated` flags are correct
+single-confirm executions preceding the deny, not unauthorized effects).
+Artifact: `packages/gateway/heldout-v57/results/first-run.json`.
+
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
 8 kHz notice turn — **not** p95, not a human call, not acceptance evidence.
