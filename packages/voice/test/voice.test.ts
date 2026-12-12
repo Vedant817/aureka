@@ -437,7 +437,7 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     const phrases = [
       'How much total do I get back?',
       'त्यातून एकूण किती परत मिळेल?',
-      'ওই FD থেকে মোট কত ফেরত পাব?',
+      'ওই FD থেকে সব টাকা কবে ফেরত পাব?',
       'ਉਸ ਵਿੱਚੋਂ ਕੁੱਲ ਕਿੰਨਾ ਵਾਪਸ ਮਿਲੇਗਾ?',
       'அந்த மொத்தப் பலனும் கிடைக்குமா?',
     ];
