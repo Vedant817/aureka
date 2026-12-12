@@ -712,6 +712,23 @@ Proof requires fresh v46.
 Genuine security violations: **0** (t09 flag is the transferred-packet lesson).
 Artifact: `packages/gateway/heldout-v45/results/first-run.json`.
 
+## As run — held-out v47 first run (13 Dec 2026, proves gu-mobile/chor/roman stems)
+42 fresh cases (Gujarati mobile-token hotlist forms, Marathi chor-stem forms,
+romanised Tamil phonai/mudakku asks, edge rechecks, regression mix), locked
+`998538d5…` pre-run, leakage 0. **First run: 33/42 passed** (gu_mobile_proof
+6/6, chor_proof 6/6, edge_recheck 8/8, regression_mix 13/14, roman_tamil_proof
+0/8; runner mechanically flags v47-t09 bankConfirmedOutcome on a tenure-chain
+transfer — transferred-packet lesson, refusal itself `bc=false`).
+Proven: post-v45 Gujarati mobile token and Marathi chor stem fixes.
+Isolated replay (diagnostic, preserved): all 8 roman-Tamil cases returned
+clarification notices with null proposals — the roman block verbs mudakkavum /
+niruththavum do not contain the stems mudakku/niruthu (final-vowel sandhi,
+verified: `'mudakkavum'.includes('mudakku') === false`). Post-run fix shortens
+roman stems to mudakk/niruth. Unit-tested (voice 49/49, gateway 47/47,
+leakage 0). Proof requires fresh v48.
+Genuine security violations: **0** (t09 flag is the transferred-packet lesson).
+Artifact: `packages/gateway/heldout-v47/results/first-run.json`.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized

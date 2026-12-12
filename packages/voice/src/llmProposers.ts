@@ -563,7 +563,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
       );
     }
 
-    if ((/\b(block|band|freeze|cancel|kho|lost|mil nahi|nahi mil)\b/i.test(q) || /ब्लॉक|खो|बंद|முடக்க|நிறுத்த|বন্ধ|ব্লক|બંધ|ਬੰਦ|mudakku|niruthu/.test(q)) && (hasCardKeyword || hasExplicitCardSuffix) && !actionNegated) {
+    if ((/\b(block|band|freeze|cancel|kho|lost|mil nahi|nahi mil)\b/i.test(q) || /ब्लॉक|खो|बंद|முடக்க|நிறுத்த|বন্ধ|ব্লক|બંધ|ਬੰਦ|mudakk|niruth/.test(q)) && (hasCardKeyword || hasExplicitCardSuffix) && !actionNegated) {
       if (!cardKind && !last4 && ctx.availableCardKinds.length > 1) {
         return {
           proposal: null,
