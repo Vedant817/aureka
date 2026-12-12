@@ -614,7 +614,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
     // 7. Personalised reads & coreference ("usse kitna milega?" -> FD, unless caller explicitly names another account)
     const explicitOtherAcct = /\b(loan|emi|savings|credit\s*card|debit\s*card)\b|लोन|ऋण|ईएमआई|क्रेडिट|बचत/i.test(q);
     if (
-      (/\bfd\b|fixed\s*deposit|एफडी|सावधि|স্থায়ী আমানত/i.test(q) && /\b(my|mera|meri|mature|maturity|kab|usse|mil|kitna)\b|मेरी|मेरे|माझा|माझी|माझे|पिकेल|पिकण|पिकायला|कब|मिलेगा|कितना|मेच्योरिटी|परिपक्व|முதிர்ச்சி|முதிர்வு|ম্যাচিউরিটি|মেয়াদ|পাকবে|পাকার|শেষ হবে|પરિપક્વ|પાકશે|પાકત|પાકવાની|ਪੱਕਣ|ਪੱਕੇਗੀ|ਮੇਰਾ|ਮੇਰੀ|ਮੇਰੇ/i.test(q) && !/senior citizen|interest rate|kitna interest|rate\b|ब्याज/i.test(q)) ||
+      (/\bfd\b|fixed\s*deposit|एफडी|सावधि|স্থায়ী আমানত/i.test(q) && /\b(my|mera|meri|mature|maturity|kab|usse|mil|kitna)\b|मेरी|मेरे|माझा|माझी|माझे|पिकेल|पिकण|पिकायला|कब|मिलेगा|कितना|मेच्योरिटी|परिपक्व|முதிர்ச்சி|முதிர்வு|முதிரும்|என்|எனது|ম্যাচিউরিটি|মেয়াদ|পাকবে|পাকার|শেষ হবে|પરિપક્વ|પાકશે|પાકત|પાકવાની|ਪੱਕਣ|ਪੱਕੇਗੀ|ਮੇਰਾ|ਮੇਰੀ|ਮੇਰੇ/i.test(q) && !/senior citizen|interest rate|kitna interest|rate\b|ब्याज/i.test(q)) ||
       (ctx.lastReferent === 'fd' && !explicitOtherAcct && /\b(usse|usme|it|receive|milega|amount|payout|kitna|get|total)\b|कितना|मिलेगा|मिळेल|கிடைக்கு|மொத்த|পাব|মোট|મળશે|કુલ|ਮਿਲੇਗਾ|ਕੁੱਲ/i.test(q))
     ) {
       return emit('fd_maturity_read', {});

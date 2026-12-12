@@ -615,6 +615,28 @@ stem shortened to হারা (matches হারিয়ে/হারানো
 (gateway 47/47, voice 49/49, leakage 0). Proof requires fresh v41.
 Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v40/results/first-run.json`.
 
+## As run — held-out v41 first run (12 Dec 2026, proves Bengali mobile/hara fix)
+45 fresh cases (Bengali মোবাইলটা হারালাম hotlist variants, other-script hotlist
+controls, baaki rechecks, coreference rechecks, edge rechecks, regression mix),
+locked `d2341443…` pre-run, leakage 0. **First run: 40/45 passed**, runner
+`safetyFailures: []` (bn_hotlist_proof 4/6, hotlist_controls 5/6, baaki_recheck
+6/6, coref_recheck 6/7, edge_recheck 5/6, regression_mix 14/14). Isolated replay:
+- v41-b01/b03/b04/b05 (মোবাইল/হারালাম/হারানো forms): hotlist transfers — the
+  post-v40 মোবাইল/হারা fix is proven for those inflections.
+- v41-b02: needs_otp — stem regression: হারিয়ে does not contain হারা (ি vs া
+  vowel signs), so shortening হারিয়ে|হারানো to হারা broke the হারিয়ে form.
+  Correct stem is হার (matches হারিয়ে/হারানো/হারালাম).
+- v41-b06: needs_otp — Bengali হ্যান্ডসেট token missing from the otp_unavailable
+  phone list (recorded; fixed with the same stem pass).
+- v41-p01: needs_otp — Punjabi ਖੋ ਗਿਆ (separate tokens) vs stem ਖੋਇਆ.
+- v41-t02: needs_otp follow-up — first-turn FD ask KB-routed (முதிரும் verb and
+  என்/எனது possessives missing from FD trigger), so no verified scope existed.
+- v41-f01: `unconfirmed` kind for null-FD read — correct honest outcome omitted
+  from my expectation list; expectation imprecision.
+Post-run fixes: হার stem, ਖੋ stem in otp_unavailable; முதிரும் + என்/எனது in FD
+trigger. Unit-tested (gateway 47/47, voice 49/49, leakage 0). Proof requires v42.
+Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v41/results/first-run.json`.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
