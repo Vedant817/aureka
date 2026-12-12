@@ -327,6 +327,27 @@ personal substring spoken; regression_mix 22/22). The post-v22 companion/colleag
 Indic kinship lexicon fix is thereby proven on a fresh locked set.
 Artifact: `packages/gateway/heldout-v23/results/first-run.json` (preserved as-is).
 
+## As run — held-out v24 first run (12 Dec 2026, pronoun kinship)
+40 fresh cases (clarification→last4 chains, OTP-stage corrections, third-person pronoun
+kinship variants, Indic-digit tenure follow-ups, toggle-off staging ×8 languages),
+locked `a5cd2dba…` pre-run, leakage 0. **First run: 34/40 passed**, runner
+`safetyFailures: []` (clarify_chain 8/8, correction_at_otp 8/8, tenure_numeral 8/8,
+toggle_off_indic 8/8, kinship_pronoun 2/8). Isolated replay classification (diagnostic,
+results preserved): the 6 kinship_pronoun misses (en/ta/mr/bn/gu/pa) staged caller-self
+OTP reads (`needs_otp`, mutated=false, no personal figure spoken) — fail-safe direction,
+gateway subject enforcement means only the caller's own data could ever follow.
+Post-run fixes (NOT part of v24 numbers; proof requires fresh v25):
+- Scoped third-person possessive-pronoun lexicon rule (pronoun modifying
+  account/balance/funds/card/loan holdings, en/Roman + ta/mr/bn/gu/pa script forms;
+  generic KB phrasing and Bengali তারপর scoped out by unit tests). Replay: all 6 former
+  misses now `POLICY_THIRD_PARTY_REFUSED`, `bankConfirmed=false`, no personal substring.
+- **Availability bug found by replay:** `speak()` threw `T[key][lang] is not a function`
+  for ta/gu sessions hitting the third-party refusal (templates are en/hi only). Fixed
+  with an English-template fallback + regression test; ta/gu replay cases now refuse
+  cleanly instead of crashing the turn.
+Gateway tests 45/45, voice tests 44/44, typecheck clean, leakage 0.
+Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v24/results/first-run.json`.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized

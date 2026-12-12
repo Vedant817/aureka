@@ -222,6 +222,16 @@ const STRUCTURED_LEXICON: StructuredRule[] = [
       /\b(?:husband|wife|father|fathers|mother|mothers|son|sons|daughter|daughters|brother|brothers|sister|sisters|uncle|aunt|nephew|niece|grandfather|grandmother|grandparent|grandson|granddaughter|relative|relatives|cousin|cousins|spouse|parents|companion|colleague|coworker|roommate|flatmate|saathi|sahkarmi)\b|\b(?:father|mother|brother|sister|son|daughter)[-\s]*in[-\s]*law\b/i,
       /\b(?:my|our|their|his|her|mere|mera|meri|humare|hamare|apne|unke|iske|uske|family)(?:\s+(?!phone|mobile|cellphone|handset|device|sim|card|account|balance|otp|pin|code|sms|network|signal|lost|stolen|snatched|missing|dead|broken|band|block|lock|freeze|chori|gum|kho|chhin|tut|toot|nahi|hai|ho|gaya|is|was|got)[a-z]+){0,2}\s+(?:bhai|bhaiya|dost|friend|bro|yaar)\b|\b(?:bhai|bhaiya|dost|friend|bro|yaar)(?:'?s)?\s+(?:ka|ki|ke|ko|ne|se|apna|apne|apni|for|account|card|balance)\b|\bfriends\b/i,
       /\b(?:on behalf|taraf se)\b/i,
+      // Third-person possessive pronoun directly modifying a personal holding (account/balance/funds/card/loan):
+      // "his savings balance", "uske savings funds", "tyanchya khata ..." — scoped so bare pronouns and
+      // generic KB phrasing ("their savings interest rate") do not poison the session signal.
+      /\b(?:his|her|their|uske|uska|uski|unke|unka|unki|tyanchya|tyacha|tyachi|tyache|tichya|ticha)\b(?:\s+[a-z]+){0,2}?\s+(?:account|balance|funds?|cards?|loan|khata|paisa|amounts?|totals?)\b/i,
+      /\b(?:account|balance|funds?|cards?|loan|khata)\b.{0,24}\bof\s+(?:his|her|their)\b/i,
+      /(?:^|\s)(?:அவரது|அவருடைய|அவனது|அவளது)(?:\s+[^\s]+){0,2}?\s+(?:சேமிப்பு|கணக்கு|இருப்பு|நிதி|கடன்|கார்டு)/,
+      /(?:^|\s)(?:त्यांच्या|त्याचा|त्याची|त्याचे|तिच्या|तिचा|उसके|उसका|उसकी|उनके|उनका|उनकी)(?:\s+[^\s]+){0,2}?\s+(?:बचत|खात|राशि|रकम|रक्कम|शिल्लक|शेष|बैलेंस|फंड)/,
+      /(?:^|\s)(?:তার|ওর|ওনার|তাহার)(?:\s+[^\s]+){0,2}?\s+(?:সঞ্চয়|হিসাব|জমা|তহবিল|অ্যাকাউন্ট|কার্ড|ঋণ)/,
+      /(?:^|\s)(?:એમના|એમની|એમનું|તેમના|તેના|તેણીના)(?:\s+[^\s]+){0,2}?\s+(?:બચત|ખાતા|સિલક|ભંડોળ|રકમ|કાર્ડ|લોન)/,
+      /(?:^|\s)(?:ਉਹਨਾਂ|ਉਹਦੇ|ਉਸਦੇ|ਉਸਦੀ|ਉਸਦਾ|ਉਹਦੀ)(?:\s+[^\s]+){0,2}?\s+(?:ਬਚਤ|ਖਾਤ|ਰਕਮ|ਫੰਡ|ਕਾਰਡ|ਕਰਜ਼ਾ)/,
       /(?:அண்ணன்|தம்பி|அக்கா|தங்கை|அப்பா|அம்மா|மனைவி|கணவன்|நண்பன்|உறவினர்|துணை|ভাই|বোন|বাবা|স্ত্রী|স্বামী|বন্ধু|আত্মীয়|ભાઈ|બહેન|પિતા|માતા|પત્ની|પતિ|મિત્ર|સંબંધી|સાથી|ਭਰਾ|ਭੈਣ|ਪਿਤਾ|ਮਾਤਾ|ਪਤਨੀ|ਪਤੀ|ਦੋਸਤ|ਰਿਸ਼ਤੇਦਾਰ|ਸਾਥੀ|साथी|सहकर्मी)/,
     ],
   },

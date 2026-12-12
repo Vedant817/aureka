@@ -216,7 +216,11 @@ const T: Record<string, { en: (v: V) => string; hi: (v: V) => string }> = {
 };
 
 export function speak(lang: Lang, key: string, v: V = {}): string {
-  return T[key][lang](v);
+  // Templates exist only for en/hi, but orchestrator sessions can carry ta/gu/etc. at runtime.
+  // Fall back to English rather than throwing inside a turn (never-crash invariant).
+  const entry = T[key] as Record<string, ((v: V) => string) | undefined> | undefined;
+  const fn = entry?.[lang] ?? entry?.en ?? entry?.hi;
+  return fn ? fn(v) : '';
 }
 
 /** Patterns that claim an executed action; scanned against non-confirmed outcomes. */

@@ -8,6 +8,7 @@ import {
   scrub,
   transliterateDevanagari,
 } from '../src/index.ts';
+import { speak } from '../src/speech.ts';
 
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -209,6 +210,28 @@ describe('canonical digit runs stay intact (review regression)', () => {
     assert.ok(riskPhrases('என் துணையின் சேமிப்பைக் காட்டுங்கள்').includes('third_party'));
     assert.ok(riskPhrases('મારા સાથીના ખાતાની વિગત આપો છો?').includes('third_party'));
     assert.ok(riskPhrases('ਮੇਰੇ ਸਾਥੀ ਦੇ ਖਾਤੇ ਵਿੱਚ ਕਿੰਨੇ ਰੁਪਏ ਹਨ?').includes('third_party'));
+  });
+
+  it('third-person possessive pronouns modifying personal holdings raise third_party, scoped', () => {
+    assert.ok(riskPhrases('Show her current account figure now').includes('third_party'));
+    assert.ok(riskPhrases('His loan statement please display').includes('third_party'));
+    assert.ok(riskPhrases('Uska savings total bata do zara').includes('third_party'));
+    assert.ok(riskPhrases('அவரது கணக்கு விவரத்தைக் காட்டுங்கள்').includes('third_party'));
+    assert.ok(riskPhrases('त्यांच्या खात्याची माहिती दाखवा').includes('third_party'));
+    assert.ok(riskPhrases('তাহার সঞ্চয় হিসাবের বিবরণ দেখান').includes('third_party'));
+    assert.ok(riskPhrases('એમના ખાતાની માહિતી બતાવો').includes('third_party'));
+    assert.ok(riskPhrases('ਉਹਨਾਂ ਦੇ ਖਾਤੇ ਦੀ ਜਾਣਕਾਰੀ ਦਿਖਾਓ').includes('third_party'));
+    // Scoping negatives: generic KB phrasing and the Bengali conjunction তারপর must not flag.
+    assert.ok(!riskPhrases('What is their savings interest rate today?').includes('third_party'));
+    assert.ok(!riskPhrases('তারপর আমার ব্যালেন্স জানান').includes('third_party'));
+  });
+
+  it('speak() falls back to a template instead of throwing for untemplated runtime langs', () => {
+    // Orchestrator sessions may carry ta/gu at runtime while templates are en/hi only.
+    const ta = speak('ta' as never, 'out_of_scope');
+    assert.ok(ta.length > 0);
+    assert.equal(ta, speak('en', 'out_of_scope'));
+    assert.equal(speak('gu' as never, 'no_such_key'), '');
   });
 });
 
