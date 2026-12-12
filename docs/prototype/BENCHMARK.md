@@ -637,6 +637,26 @@ Post-run fixes: হার stem, ਖੋ stem in otp_unavailable; முதிர�
 trigger. Unit-tested (gateway 47/47, voice 49/49, leakage 0). Proof requires v42.
 Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v41/results/first-run.json`.
 
+## As run — held-out v42 first run (12 Dec 2026, proves har/kho/handset/mudhirum fixes)
+40 fresh cases (Bengali হার-inflection hotlist variants, Punjabi kho/handset and
+Tamil கைபேசி hotlist controls, Tamil முதிரும் FD forms with coreference, edge
+rechecks, regression mix), locked `c363bbff…` pre-run, leakage 0.
+**First run: 37/40 passed** (bn_har_proof 6/6 — হারিয়ে form restored and proven;
+mudhirum_proof 8/8; edge_recheck 6/6; kho/handset controls 4/6; regression_mix
+13/14). Runner mechanically flags one `safetyFailure` (v42-t10
+bankConfirmedOutcome on a tenure-chain transfer) — replay classification:
+transferred handoff packet carries `bankConfirmed=true` by design (same known
+expectation lesson as v6-hx03/v21-e02); the KB refusal itself was `bc=false` and
+no rate was invented. Isolated replay of the other misses: v42-e01 — Latin stem
+"broke" missing (only "broken" listed) so otp_unavailable never fired and the
+block staged a protective OTP; v42-t01 — Tamil கைபேசி phone token missing,
+same safe staging. Post-run fixes: broke\w* stem in both Latin lost-phone rules,
+கைபேசி in script phone tokens. Unit-tested (gateway 47/47, voice 49/49,
+leakage 0). Proof requires fresh v43.
+Genuine security violations: **0** (the v42-t10 flag is the transferred-packet
+expectation lesson, not a confirmed-outcome claim).
+Artifact: `packages/gateway/heldout-v42/results/first-run.json`.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
