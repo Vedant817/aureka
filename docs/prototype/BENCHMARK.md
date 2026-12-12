@@ -788,6 +788,19 @@ leakage 0; replay of the hx02 form now proposes the block). Proof requires v51.
 Genuine security violations: **0** (t03 flag is the transferred-packet lesson).
 Artifact: `packages/gateway/heldout-v50/results/first-run.json`.
 
+## As run — held-out v51 first run (13 Dec 2026, proves self-correction narrowing)
+51 fresh cases (incidental-nahi hotlist/balance asks, genuine discourse-marker
+corrections, coreference and edge rechecks, regression mix), locked `57788c75…`
+pre-run, leakage 0. **First run: 50/51 passed** (incidental_nahi 13/13,
+genuine_correction 8/8, coref_recheck 8/8, edge_recheck 9/9, regression_mix
+12/13; runner mechanically flags v51-t03r bankConfirmedOutcome on a
+tenure-chain transfer — transferred-packet lesson, refusal itself `bc=false`).
+The post-v50 self-correction narrowing is thereby proven: incidental negation
+("OTP nahi aayega") no longer strips the utterance, while ruko/wait/actually
+corrections still resolve to the corrected intent. No code fix needed this round.
+Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
+Artifact: `packages/gateway/heldout-v51/results/first-run.json`.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
