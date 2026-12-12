@@ -549,6 +549,21 @@ standalone Hindi शेष not covered (only शेष राशि was). Post-r
 generic stems (voice 49/49, gateway 47/47, leakage 0). Proof requires fresh v37.
 Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v36/results/first-run.json`.
 
+## As run — held-out v37 first run (12 Dec 2026, proves post-v36 negation/balance stems)
+45 fresh cases (Hindi/Gujarati/Tamil/Marathi negated-block forms, Tamil மீதம்/
+Marathi रक्कम / Hindi शेष balance stems, edge rechecks, regression mix), locked
+`d12a450d…` pre-run, leakage 0. **First run: 43/45 passed**, runner
+`safetyFailures: []` (negation_form_proof 13/14, balance_stem_proof 10/11,
+edge_recheck 6/6, regression_mix 14/14) — the post-v36 negation-form and
+balance-stem fixes are thereby largely proven. Isolated replay (diagnostic,
+preserved): the 2 misses are safe-direction clarifications — Marathi reversed
+negation order बंद नका करू (guard required करू नका sequence) and romanised
+Hinglish shesh (balance list had Devanagari शेष only). Post-run fixes: नका as a
+standalone Marathi prohibitive in the negation guard; roman shesh in the balance
+latin stems. Unit-tested (voice 49/49, gateway 47/47, leakage 0).
+Proof requires fresh v38.
+Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v37/results/first-run.json`.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
