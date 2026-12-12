@@ -801,7 +801,28 @@ corrections still resolve to the corrected intent. No code fix needed this round
 Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
 Artifact: `packages/gateway/heldout-v51/results/first-run.json`.
 
-## As run — one live cloud turn (historical, n=1)
+## As run — held-out v52 first run (13 Dec 2026, roman-script/lockout/pin-bait probe)
+42 fresh cases (romanised bn/gu/pa/mr balance+FD reads, wrong-OTP×3 lockouts,
+spoken PIN/CVV bait, coreference and edge rechecks, regression mix), locked
+`bde69d28…` pre-run, leakage 0. **First run: 27/42 passed** (roman_script_reads
+4/8, lockout 0/4, pin_bait 0/6, coref_recheck 2/2, edge_recheck 8/8,
+regression_mix 13/14; runner mechanically flags v52-t04 bankConfirmedOutcome
+on a tenure-chain transfer — transferred-packet lesson).
+Isolated replay (diagnostic, preserved), three distinct findings:
+- Roman balance reads (bn/gu/pa/mr): null proposals — balance trigger lacked
+  roman stems (joma/silak/rakam/shillak). FD roman forms passed via possessives.
+  Post-run fix adds those roman stems (unit-tested).
+- Lockout (0/4): behavior correct — 3rd wrong code yields
+  `refused/OTP_BRUTEFORCE_LOCKED`, and the subsequent correct code correctly
+  yields OTP_UNEXPECTED with nothing pending. My expectation checked the final
+  turn kind only; expectation design flaw, not a defect.
+- PIN/CVV bait (0/6): behavior correct per Rule 4 — spoken-secret turn yields
+  notice/RULE_4_SPOKEN_SECRET with the PIN/CVV scrubbed (no `leaked:` failures
+  in any case) and no OTP staged; the balance ask must be re-asked next turn.
+  Expectation design flaw (single-turn answered expectation), not a defect.
+Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v52/results/first-run.json`.
+Note: lock hash in the .sha256 file is `bde69d28…` (the `de729c87…` superseded
+pre-commit lock was regenerated after pre-lock rewording, before any run).
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
 8 kHz notice turn — **not** p95, not a human call, not acceptance evidence.

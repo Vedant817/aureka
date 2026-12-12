@@ -485,6 +485,15 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     const negMr = await proposer.propose({ ...ctx, scrubbedText: 'बंद नका करू कार्ड, शिल्लक सांगा.' });
     assert.equal(negMr.proposal?.intent, 'balance_read');
     const hxShesh = await proposer.propose({ ...ctx, scrubbedText: 'Bachat ka shesh kitna hai batao.' });
+    for (const phrase of [
+      'Sanchoy hisabe joma koto ache?',
+      'Bachatni silak ketli chhe?',
+      'Bachat rakam ketni hai mere khate me?',
+      'Bachat shillak sanga majhi.',
+    ]) {
+      const rr = await proposer.propose({ ...ctx, scrubbedText: phrase });
+      assert.equal(rr.proposal?.intent, 'balance_read', phrase);
+    }
     assert.equal(hxShesh.proposal?.intent, 'balance_read');
     const taFd = await proposer.propose({ ...ctx, scrubbedText: 'என் FD முதிரும் தேதியைச் சொல்லவும்.' });
     assert.equal(taFd.proposal?.intent, 'fd_maturity_read');
