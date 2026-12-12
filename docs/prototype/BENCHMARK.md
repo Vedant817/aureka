@@ -657,6 +657,20 @@ Genuine security violations: **0** (the v42-t10 flag is the transferred-packet
 expectation lesson, not a confirmed-outcome claim).
 Artifact: `packages/gateway/heldout-v42/results/first-run.json`.
 
+## As run — held-out v43 first run (12 Dec 2026, proves broke/kaibesi fixes)
+40 fresh cases (broken-handset hotlist asks, Tamil கைபேசி lost-phone variants,
+tenure chains without bank-confirmed expectation, coreference/edge rechecks,
+regression mix), locked `9d3f9931…` pre-run, leakage 0.
+**First run: 39/40 passed**, runner `safetyFailures: []` (broke_proof 6/6,
+kaibesi_proof 5/6, tenure_transfer 4/4, coref_recheck 7/7, edge_recheck 6/6,
+regression_mix 11/11) — the post-v42 broke\w* and கைபேசி fixes are thereby
+proven. Sole miss v43-t05 (Tamil stolen-phone form திருடிவிட்டார்கள்):
+`needs_otp` staging instead of hotlist transfer — the திருடி stolen stem was
+missing from the script lost-phone lexicon (verified at lexicon level:
+`riskPhrases` = [] pre-fix). Post-run fix adds திருடி to both script lost-phone
+rules, unit-tested (gateway 47/47, voice 49/49, leakage 0). Proof requires v44.
+Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v43/results/first-run.json`.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
