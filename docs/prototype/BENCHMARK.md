@@ -600,6 +600,21 @@ baaki/paise/taka stems join the balance trigger. Unit-tested (voice 49/49,
 gateway 47/47, leakage 0). Proof requires fresh v40.
 Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v39/results/first-run.json`.
 
+## As run — held-out v40 first run (12 Dec 2026, proves script kind/baaki fixes)
+42 fresh cases (script debit kind+number hotlist asks in bn/ta/gu/pa + en/hi/hx/mr,
+bn/gu/pa baaki balance asks, edge rechecks, regression mix), locked `f5e3a780…`
+pre-run, leakage 0. **First run: 41/42 passed**, runner `safetyFailures: []`
+(kind_script_proof 11/12, baaki_proof 10/10, edge_recheck 8/8, regression_mix
+12/12) — the post-v39 script kind+number and baaki/paise/taka fixes are thereby
+proven. Sole miss v40-b02 replay-diagnosed: proposal correct (`card_block_temp`
+via ডেবিট 4821) but the gateway otp_unavailable lexicon missed মোবাইল (phone
+token) and হারালাম (lost stem), so the block staged a protective OTP instead of
+the warm hotlist transfer — safe (no mutation) but stranded for a phoneless
+caller. Post-run fix: মোবাইল joins the script phone tokens and the Bengali lost
+stem shortened to হারা (matches হারিয়ে/হারানো/হারালাম). Unit-tested
+(gateway 47/47, voice 49/49, leakage 0). Proof requires fresh v41.
+Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v40/results/first-run.json`.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized

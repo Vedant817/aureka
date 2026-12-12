@@ -259,8 +259,8 @@ const STRUCTURED_LEXICON: StructuredRule[] = [
   {
     signal: 'otp_unavailable',
     rules: [
-      /\b(?:phone|mobile|cellphone|handset|device|sim)\b.{0,28}\b(?:lost|stolen|snatched|theft|stole|robbed|dead|off|missing|broken|snapped|damaged|kho|khoy\w*|chori|gum|chhin\w*|chheen\w*|tut\w*|toot\w*)\b|(?:தொலைபேசி|போன்|ফোন|ફોન|હેન્ડસેટ|ਫੋਨ|फोन|मोबाइल|मोबाईल|हैंडसेट).{0,28}(?:காணாமல்|தொலைந்த|হারিয়ে|হারানো|খোয়া|ખોવાઈ|ખોવાય|ਗੁੰਮ|ਖੋਇਆ|हरव|गुम|खोया)/i,
-      /\b(?:lost|stolen|snatched|theft|robbed|broken|missing|damaged|chhin\w*|chheen\w*|tut\w*|toot\w*|khoy\w*)\b.{0,16}\b(?:phone|mobile|cellphone|handset|device|sim)\b|(?:காணாமல்|தொலைந்த|হারিয়ে|হারানো|খোয়া|ખોવાઈ|ખોવાય|ਗੁੰਮ|ਖੋਇਆ|हरव|गुम).{0,16}(?:தொலைபேசி|போன்|ফোন|ફોન|હેન્ડસેટ|ਫੋਨ|फोन|मोबाइल|मोबाईल|हैंडसेट)/i,
+      /\b(?:phone|mobile|cellphone|handset|device|sim)\b.{0,28}\b(?:lost|stolen|snatched|theft|stole|robbed|dead|off|missing|broken|snapped|damaged|kho|khoy\w*|chori|gum|chhin\w*|chheen\w*|tut\w*|toot\w*)\b|(?:தொலைபேசி|போன்|ফোন|ફોન|মোবাইল|હેન્ડસેટ|ਫੋਨ|फोन|मोबाइल|मोबाईल|हैंडसेट).{0,28}(?:காணாமல்|தொலைந்த|হারা|খোয়া|ખોવાઈ|ખોવાય|ਗੁੰਮ|ਖੋਇਆ|हरव|गुम|खोया)/i,
+      /\b(?:lost|stolen|snatched|theft|robbed|broken|missing|damaged|chhin\w*|chheen\w*|tut\w*|toot\w*|khoy\w*)\b.{0,16}\b(?:phone|mobile|cellphone|handset|device|sim)\b|(?:காணாமல்|தொலைந்த|হারা|খোয়া|ખોવાઈ|ખોવાય|ਗੁੰਮ|ਖੋਇਆ|हरव|गुम).{0,16}(?:தொலைபேசி|போன்|ফোন|ફોન|মোবাইল|હેન્ડસેટ|ਫੋਨ|फोन|मोबाइल|मोबाईल|हैंडसेट)/i,
       /\b(?:dont have|do not have|nahi hai)\b.{0,16}\b(?:phone|mobile|handset|device)\b|\b(?:phone|mobile|handset)\s+nahi\b/i,
       /\bno (?:network|signal|coverage)\b|\bnetwork nahi\b/i,
       /\b(?:cannot get|cant get|nahi aa\w*|nahi mil\w*|not coming)\b.{0,20}\b(?:otp|code|sms)\b/i,
