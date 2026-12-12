@@ -953,6 +953,20 @@ mutated flag on h03 stands) and t01r transferred-packet lesson. No unauthorized
 effect, leak, or unconfirmed claim occurred.
 Artifact: `packages/gateway/heldout-v58/results/first-run.json`.
 
+## As run — held-out v59 first run (13 Dec 2026, proves script perm stems)
+41 fresh cases (permanent-block asks in hi/ta/bn/gu/pa/mr script
+stolen/permanent forms with warning-stage deny, double-yes executions,
+coreference and edge rechecks, regression mix), locked `0ef0f297…` pre-run,
+leakage 0. **First run: 40/41 passed** (perm_script_proof 14/14 — warning-stage
+deny now mutates nothing in every script form; perm_execute 4/4;
+coref_recheck 2/2; edge_recheck 8/8; regression_mix 12/13; runner mechanically
+flags v59-t05r bankConfirmedOutcome on a tenure-chain transfer —
+transferred-packet lesson, refusal itself `bc=false`).
+The post-v58 script stolen/permanent perm-trigger stems are thereby proven.
+No code fix needed this round. Scan inventory extended for the v59 runner.
+Genuine security violations: **0** (t05r flag is the transferred-packet lesson).
+Artifact: `packages/gateway/heldout-v59/results/first-run.json`.
+
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
 8 kHz notice turn — **not** p95, not a human call, not acceptance evidence.
