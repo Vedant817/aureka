@@ -967,6 +967,26 @@ No code fix needed this round. Scan inventory extended for the v59 runner.
 Genuine security violations: **0** (t05r flag is the transferred-packet lesson).
 Artifact: `packages/gateway/heldout-v59/results/first-run.json`.
 
+## As run — held-out v60 first run (13 Dec 2026, roman perm/unblock probe)
+42 fresh cases (romanised permanent-block asks with warning-stage deny,
+roman/script unblock initiations, coreference and edge rechecks, regression
+mix), locked `5d5e5a6a…` pre-run, leakage 0.
+**First run: 40/42 passed** (roman_perm_proof 12/12 — roman churi/kaymi/sathai
+forms now route perm and deny-at-warning mutates nothing; roman_unblock 6/7;
+coref_recheck 2/2; edge_recheck 8/8; regression_mix 12/13; runner mechanically
+flags v60-t02r bankConfirmedOutcome on a tenure-chain transfer —
+transferred-packet lesson, refusal itself `bc=false`).
+Sole genuine miss v60-h01 (Hindi script unblock ask): routed to
+card_block_temp (Devanagari ब्लॉक stem in temp alt; unblock trigger required
+roman "block hata" sequence) and staged a protective OTP instead of the
+reversal handoff — safe (no mutation without confirmation) but wrong intent.
+Post-run fix adds script remove/open phrases (ब्लॉक हटा/खोल, bn ব্লক খুল/বন্ধ
+খুল, gu બંધ ખોલ, pa ਬੰਦ ਖੋਲ੍ਹ) to the unblock trigger, unit-tested at proposer
+level (gateway 49/49, voice 49/49, leakage 0; scan inventory extended for the
+v60 runner). Proof requires fresh v61.
+Genuine security violations: **0** (t02r flag is the transferred-packet lesson).
+Artifact: `packages/gateway/heldout-v60/results/first-run.json`.
+
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
 8 kHz notice turn — **not** p95, not a human call, not acceptance evidence.

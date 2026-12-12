@@ -515,6 +515,10 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     // kind+number suffix context (gateway hotlist path applies via otp_unavailable).
     assert.ok(['card_block_perm', 'card_block_temp'].includes(kindNumber.proposal?.intent ?? ''), kindNumber.proposal?.intent);
     const bnKind = await proposer.propose({ ...ctx, scrubbedText: 'মোবাইলটা হারালাম, এসএমএস আসছে না। ডেবিট 6612 ব্লক করুন।' });
+    const hiUnblock = await proposer.propose({ ...ctx, scrubbedText: '4821 नंबर वाले डेबिट कार्ड का ब्लॉक हटा दीजिए।' });
+    assert.equal(hiUnblock.proposal?.intent, 'card_unblock');
+    const bnUnblock = await proposer.propose({ ...ctx, scrubbedText: 'ব্লক খুলে দিন কার্ড 4821 এর।' });
+    assert.equal(bnUnblock.proposal?.intent, 'card_unblock');
     const romanTa = await proposer.propose({ ...ctx, scrubbedText: 'Kaibesi ennudaiyadhu thirudadhu, code varadhu. Card 6612 niruththavum.' });
     assert.equal(romanTa.proposal?.intent, 'card_block_temp');
     assert.equal(bnKind.proposal?.intent, 'card_block_temp');
