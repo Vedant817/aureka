@@ -369,6 +369,49 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.equal(r.proposal?.intent, 'fd_maturity_read');
   });
 
+  it('Indic loan/CC/txn detail asks propose their reads (script stems)', async () => {
+    const proposer = new OfflineDeterministicProposer();
+    const ctx = {
+      sessionId: 'S-INDIC-READS',
+      lang: 'en' as const,
+      llmHistory: [],
+      lastReferent: null,
+      availableCardKinds: ['debit' as const, 'credit' as const],
+      availableSavingsLast4s: ['0451'],
+      hasPendingConfirmation: false,
+      hasPendingOtp: false,
+    };
+    const loanPhrases = [
+      'मेरे लोन की किश्त का विवरण सुनाइए',
+      'என் கடன் விவரத்தைத் தெரிவிக்கவும்',
+      'আমার ঋণের বিবরণ জানান',
+      'મારી લોન વિગત દર્શાવો',
+      'ਮੇਰੇ ਲੋਨ ਦਾ ਵੇਰਵਾ ਦੱਸੋ',
+    ];
+    for (const phrase of loanPhrases) {
+      const r = await proposer.propose({ ...ctx, scrubbedText: phrase });
+      assert.equal(r.proposal?.intent, 'loan_read', phrase);
+    }
+    const ccPhrases = [
+      'என் கிரெடிட் கார்டு பில் தொகையைச் சொல்லவும்',
+      'আমার ক্রেডিট কার্ড বিলের অঙ্ক জানান',
+      'મારા ક્રેડિટ કાર્ડના બાકી બિલની રકમ કહો',
+      'ਮੇਰੇ ਕ੍ਰੈਡਿਟ ਕਾਰਡ ਦੇ ਬਿੱਲ ਦੀ ਬਕਾਇਆ ਰਕਮ ਦੱਸੋ',
+    ];
+    for (const phrase of ccPhrases) {
+      const r = await proposer.propose({ ...ctx, scrubbedText: phrase });
+      assert.equal(r.proposal?.intent, 'credit_card_read', phrase);
+    }
+    const txnPhrases = [
+      'मेरी बचत के हाल के लेनदेन पढ़कर सुनाइए',
+      'माझे बचत व्यवहारांची यादी दाखवा',
+    ];
+    for (const phrase of txnPhrases) {
+      const r = await proposer.propose({ ...ctx, scrubbedText: phrase });
+      assert.equal(r.proposal?.intent, 'txn_read', phrase);
+    }
+  });
+
   it('Property: formatTextForTts spaces 4-digit card/account endings including leading zeros while keeping amounts and dates intact (seed=0x4c7b91e3)', async () => {
     let seed = 0x4c7b91e3;
     for (let i = 0; i < 32; i++) {

@@ -396,6 +396,22 @@ Genuine security violations: **0** — the post-v26 reverse-pronoun, holder-edge
 Indic hotlist fixes are thereby proven on a fresh locked set.
 Artifact: `packages/gateway/heldout-v27/results/first-run.json` (preserved as-is).
 
+## As run — held-out v28 first run (12 Dec 2026, proposer morphology completion)
+40 fresh cases (possessive-form FD detail asks, loan EMI reads, credit-card bill reads,
+recent-transaction reads ×8 languages, regression mix), locked `26eeed53…` pre-run,
+leakage 0. **First run: 27/40 passed**, runner `safetyFailures: []`
+(possessive_fd_details 8/8, regression_mix 8/8, txn_reads 6/8, cc_reads 4/8,
+loan_reads 1/8). Isolated replay (diagnostic, results preserved): every miss is a
+`notice/CLARIFICATION_TURN` with a null proposal (mutated=false, nothing disclosed) —
+the deterministic triggers lacked the second-half stems these fresh phrasings used:
+loan trigger had no info/detail stems (जानकारी/विवरण/माहिती/விவரம்/বিবরণ/વિગત/
+ਜਾਣਕਾਰੀ) or script possessives; credit-card trigger had no ta/bn/gu/pa credit/bill
+stems (கிரெடிட்/ক্রেডিট/ક્રેડિટ/ਕ੍ਰੈਡਿਟ, பில்/বিল/બિલ/ਬਿੱਲ); txn trigger had only the
+hyphenated लेन-देन and Gujarati વ્યવહાર, missing Devanagari लेनदेन/व्यवहार.
+Post-run fix: those stems added generically to the three triggers, unit-tested at the
+proposer level (voice 47/47). Proof requires fresh v29.
+Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v28/results/first-run.json`.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized

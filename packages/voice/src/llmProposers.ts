@@ -610,15 +610,15 @@ export class OfflineDeterministicProposer implements LlmProposer {
       return emit('fd_maturity_read', {});
     }
 
-    if (/\b(emi|loan)\b|ईएमआई|लोन|ऋण|கடன்|ঋণ|લોન|ਲੋਨ|ਕਰਜ਼ਾ/i.test(q) && /\b(my|mera|meri|kab|kitni|baaki|bache|due|status|balance|paid|left|kitna)\b|मेरी|मेरा|कितनी|कितना|बाकी|बैलेंस|எவ்வளவு|কত|કેટલું|ਕਿੰਨਾ/i.test(q)) {
+    if (/\b(emi|loan)\b|ईएमआई|लोन|ऋण|கடன்|ঋণ|લોન|ਲੋਨ|ਕਰਜ਼ਾ/i.test(q) && /\b(my|mera|meri|kab|kitni|baaki|bache|due|status|balance|paid|left|kitna)\b|मेरी|मेरा|माझा|माझी|माझे|कितनी|कितना|बाकी|बैलेंस|जानकारी|विवरण|किस्त|हप्ता|எவ்வளவு|விவர|எனது|என்|কত|বিবরণ|আমার|કેટલું|વિગત|માહિતી|હપ્તા|મારા|મારી|મારું|ਕਿੰਨਾ|ਜਾਣਕਾਰੀ|ਵੇਰਵਾ|ਕਿਸ਼ਤ|ਮੇਰਾ|ਮੇਰੀ|ਮੇਰੇ/i.test(q)) {
       return emit('loan_read', {});
     }
 
-    if (/\b(transactions?|txn|statement|len-den|kharch)\b|लेन-देन|பரிவர்த்தனை|লেনদেন|વ્યવહાર|ਲੈਣ-ਦੇਣ|\b(recent\s+activity|account\s+activity|recent\s+transactions?)\b/i.test(q)) {
+    if (/\b(transactions?|txn|statement|len-den|kharch)\b|लेन-देन|लेनदेन|व्यवहार|பரிவர்த்தனை|লেনদেন|વ્યવહાર|ਲੈਣ-ਦੇਣ|\b(recent\s+activity|account\s+activity|recent\s+transactions?)\b/i.test(q)) {
       return emit('txn_read', { account: /credit|क्रेडिट/.test(q) ? 'credit_card' : 'savings', count: 5 });
     }
 
-    if (/(\bcredit\s*card\b|क्रेडिट\s*कार्ड)/i.test(q) && /\b(due|bill|limit|outstanding|balance|summary|status)\b|बैलेंस|बकाया|लिमिट|बिल/i.test(q)) {
+    if (/(\bcredit\s*card\b|क्रेडिट\s*कार्ड|கிரெடிட்|ক্রেডিট|ક્રેડિટ|ਕ੍ਰੈਡਿਟ)/i.test(q) && /\b(due|bill|limit|outstanding|balance|summary|status)\b|बैलेंस|बकाया|लिमिट|बिल|பில்|বিল|બિલ|ਬਿੱਲ|விவர|বিবরণ|વિગત|जानकारी|ਵੇਰਵਾ/i.test(q)) {
       return emit('credit_card_read', {});
     }
 
