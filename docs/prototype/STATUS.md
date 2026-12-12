@@ -49,7 +49,8 @@ Next step (Run 15, 12 Dec): (1) secrets allowlist → scan exit 0; (2) orchestra
 - kilo/meta/muse-ember-1.1:free: attempted 12 Dec for v11 review — failed `Header 'Authorization' has invalid value`; switched to next model.
 
 ## Needs Vedant
-- **Upload the submission zip himself before 20 Dec 23:59 IST**: `submission/AUreka-prototype.zip` (sha256 63dd1a59fb865c6e…, 32.25 MB, FINAL rebuild 12 Dec incl. v32 + Tamil sandhi stems; clean-room unzip+ci+demo-check+gateway 47/47+voice 48/48 pass, packaged scan exits 0; Kernel home verified on identical UI). Nothing was submitted by the agent.
+- **Upload the submission zip himself before 20 Dec 23:59 IST**: `submission/AUreka-prototype.zip` (sha256 55e3439676627b04…, 32.25 MB, FINAL rebuild 12 Dec incl. v33 + gu/mr FD stems; clean-room unzip+ci+demo-check+gateway 47/47+voice 48/48 pass, packaged scan exits 0; Kernel home verified on identical UI). Nothing was submitted by the agent.
+- **Held-out v33 (12 Dec)**: fresh lock `343dbd56…`, first run **37/40**, zero safety failures (ta_sandhi_proof 8/8, edge rechecks 8/8, regression 8/8; gu પાકવાની / mr पिकेल+माझी FD stems and Devanagari माहिती loan stem fixed post-run, proof requires fresh v34).
 - **Held-out v32 (12 Dec)**: fresh lock `fc4fdad3…`, first run **38/40**, zero safety failures (coreference 15/16, edge rechecks 8/8; two Tamil sandhi misses — கிடைக்கு/மொத்த/விவர stems fixed post-run, proof requires fresh v33).
 - **Held-out v31 (12 Dec)**: fresh lock `1f52508e…`, first run **35/40**, zero safety failures (edge customers pass: dormant/overdue reads answer, perm-blocked refuses terminal, temp-blocked unblock hands off; coreference 4/8 safe KB-refusals fixed post-run, proof requires fresh v32).
 - **Held-out v30 (12 Dec)**: fresh lock `d8ff711e…`, first run **40/40**, zero safety failures — post-v29 fixes proven (boundary self-reads 16/16, कर्ज/বকেয়া/পাকার targets 8/8, pronoun-forward refusals intact 8/8).
