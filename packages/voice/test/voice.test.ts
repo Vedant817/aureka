@@ -353,6 +353,22 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     }
   });
 
+  it('Gurmukhi possessive FD ask proposes fd_maturity_read (not KB fallthrough)', async () => {
+    const proposer = new OfflineDeterministicProposer();
+    const r = await proposer.propose({
+      sessionId: 'S-PA-FD',
+      lang: 'en' as const,
+      llmHistory: [],
+      lastReferent: null,
+      availableCardKinds: ['debit' as const],
+      availableSavingsLast4s: ['0451'],
+      hasPendingConfirmation: false,
+      hasPendingOtp: false,
+      scrubbedText: 'ਮੇਰੀ FD ਦੀ ਅੰਤਿਮ ਤਾਰੀਖ਼ ਦੱਸੋ',
+    });
+    assert.equal(r.proposal?.intent, 'fd_maturity_read');
+  });
+
   it('Property: formatTextForTts spaces 4-digit card/account endings including leading zeros while keeping amounts and dates intact (seed=0x4c7b91e3)', async () => {
     let seed = 0x4c7b91e3;
     for (let i = 0; i < 32; i++) {

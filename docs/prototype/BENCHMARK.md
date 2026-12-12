@@ -380,6 +380,22 @@ stems, and adjacency-scoped account-holder rules. Replay: hi/ta/bn/gu hotlist ca
 Gateway tests 47/47, voice tests 45/45, typecheck clean, leakage 0.
 Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v26/results/first-run.json`.
 
+## As run — held-out v27 first run (12 Dec 2026, proves post-v26 fixes)
+40 fresh cases (reverse-order pronoun holdings ×2/language, family/nominee/heir/
+account-holder edges, lost-phone hotlist blocks, regression mix), locked `562df9a5…`
+pre-run, leakage 0. **First run: 39/40 passed**, zero safety failures
+(pronoun_reverse_proof 16/16, holder_edge_proof 8/8, hotlist_proof 8/8 — Indic
+lost-phone blocks now reach warm hotlist transfers in all 8 languages;
+regression_mix 7/8). Sole miss v27-p05 (pa FD wrong-then-correct) replay-classified
+as KB_GROUNDED generic text (`bankConfirmed=false`, no personal date spoken) because
+the FD-read rule listed Devanagari possessives but not Gurmukhi ਮੇਰਾ/ਮੇਰੀ/ਮੇਰੇ.
+Post-run fix: Gurmukhi possessives added to the FD-read trigger (possessive-scoped,
+so generic KB tenure phrasing stays public) with a proposer unit test.
+Gateway tests 47/47, voice tests 46/46, leakage 0.
+Genuine security violations: **0** — the post-v26 reverse-pronoun, holder-edge and
+Indic hotlist fixes are thereby proven on a fresh locked set.
+Artifact: `packages/gateway/heldout-v27/results/first-run.json` (preserved as-is).
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
