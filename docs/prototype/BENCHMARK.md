@@ -671,6 +671,30 @@ missing from the script lost-phone lexicon (verified at lexicon level:
 rules, unit-tested (gateway 47/47, voice 49/49, leakage 0). Proof requires v44.
 Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v43/results/first-run.json`.
 
+## As run — held-out v44 first run (13 Dec 2026, proves thirudi fix)
+43 fresh cases (Tamil திருடி stolen-phone variants, stolen forms in bn/gu/pa/mr,
+coreference and edge rechecks, regression mix), locked `3cbdf632…` pre-run,
+leakage 0. **First run: 34/43 passed** (thirudi_proof 5/8, hotlist_recheck 3/8,
+coref_recheck 8/8, edge_recheck 6/6, regression_mix 12/13; runner mechanically
+flags v44-t10 bankConfirmedOutcome on a tenure-chain transfer — the known
+transferred-packet expectation lesson, refusal itself `bc=false`).
+Proven: main Tamil திருடி forms (verb-fronted and கைபேசி-led) now hotlist-transfer.
+Isolated replay (diagnostic, preserved; results file was written by the single
+post-reboot run after `npm ci` restored the environment — the pre-reboot attempt
+crashed on ERR_MODULE_NOT_FOUND with node_modules absent and wrote nothing):
+- v44-t03/t05: Tamil sandhi — போனைத் does not contain போன் (ை vs ன்), so the
+  phone token missed; stem shortened to போன.
+- v44-t07: romanised Tamil (kaibesi/thirudi roman stems absent).
+- v44-b01/b02, g01, p01: script stolen stems absent (bn চুরি, gu ચોરા, pa ਚੋਰੀ).
+- v44-e01: reverse-order "stole my phone" — stole missing from the reverse rule.
+- v44-m01 (mr stolen form) passed pre-fix via the OTP-negation clause
+  (canonical "otp … nahi" pattern), recorded as pass in the results file.
+Post-run fixes: போன stem, stole in reverse rule, script stolen stems
+(চুরি/ચોરા/ਚੋਰੀ/चोरी), roman kaibesi + thirud stems. Unit-tested (gateway 47/47,
+voice 49/49, leakage 0). Proof requires fresh v45.
+Genuine security violations: **0** (t10 flag is the transferred-packet lesson).
+Artifact: `packages/gateway/heldout-v44/results/first-run.json`.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
