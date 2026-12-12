@@ -564,6 +564,22 @@ latin stems. Unit-tested (voice 49/49, gateway 47/47, leakage 0).
 Proof requires fresh v38.
 Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v37/results/first-run.json`.
 
+## As run — held-out v38 first run (12 Dec 2026, proves naka/shesh fixes)
+43 fresh cases (Marathi नका negation orders, romanised shesh balance asks,
+balance synonyms, edge rechecks, regression mix), locked `a5dd3f88…` pre-run,
+leakage 0. **First run: 40/43 passed**, runner `safetyFailures: []`
+(naka_shesh_proof 12/13, balance_more 7/8, edge_recheck 8/8, regression_mix
+13/14) — the post-v37 नका and roman-shesh fixes are thereby proven. Isolated
+replay (diagnostic, preserved): the 3 misses are safe-direction clarifications —
+Gujarati બંધ ના કરો negation form, English "money left" balance phrasing, and a
+Hinglish hotlist ask naming the card by kind+number only ("Debit 4821", no word
+"card") which the block context check missed (the self-correction resolver also
+strips the pre-"nahi" chori clause by design). Post-run fixes: બંધ ના કરો in the
+negation guard, money-left phrasing in the balance trigger, kind+number as
+explicit card-suffix context. Unit-tested (voice 49/49, gateway 47/47,
+leakage 0). Proof requires fresh v39.
+Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v38/results/first-run.json`.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized

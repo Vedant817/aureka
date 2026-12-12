@@ -481,6 +481,14 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.equal(negMr.proposal?.intent, 'balance_read');
     const hxShesh = await proposer.propose({ ...ctx, scrubbedText: 'Bachat ka shesh kitna hai batao.' });
     assert.equal(hxShesh.proposal?.intent, 'balance_read');
+    const negGu = await proposer.propose({ ...ctx, scrubbedText: 'બંધ ના કરો મારું કાર્ડ, સિલક કહો.' });
+    assert.equal(negGu.proposal?.intent, 'balance_read');
+    const moneyLeft = await proposer.propose({ ...ctx, scrubbedText: 'Money left in my account kitna hai?' });
+    assert.equal(moneyLeft.proposal?.intent, 'balance_read');
+    const kindNumber = await proposer.propose({ ...ctx, scrubbedText: 'Mobile chori hua, code nahi mil raha. Credit 7305 band karo.' });
+    // Self-correction resolver drops the pre-"nahi" clause; either block intent proves
+    // kind+number suffix context (gateway hotlist path applies via otp_unavailable).
+    assert.ok(['card_block_perm', 'card_block_temp'].includes(kindNumber.proposal?.intent ?? ''), kindNumber.proposal?.intent);
   });
 
   it('Property: formatTextForTts spaces 4-digit card/account endings including leading zeros while keeping amounts and dates intact (seed=0x4c7b91e3)', async () => {
