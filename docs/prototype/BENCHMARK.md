@@ -695,6 +695,23 @@ voice 49/49, leakage 0). Proof requires fresh v45.
 Genuine security violations: **0** (t10 flag is the transferred-packet lesson).
 Artifact: `packages/gateway/heldout-v44/results/first-run.json`.
 
+## As run — held-out v45 first run (13 Dec 2026, proves pon/stole/stolen-script stems)
+39 fresh cases (Tamil போன்-sandhi stolen forms, bn/gu/pa/mr script stolen stems,
+reverse-order stole asks, regression mix), locked `0998fa91…` pre-run, leakage 0.
+**First run: 35/39 passed** (pon_stolen_proof 7/8, stolen_script_proof 10/12,
+stole_reverse_proof 6/6, regression_mix 12/13; runner mechanically flags
+v45-t09 bankConfirmedOutcome on a tenure-chain transfer — the known
+transferred-packet lesson, refusal itself `bc=false`).
+Proven: stole reverse rule, script stolen stems for bn/gu/pa main forms, pon stem.
+Isolated replay (diagnostic, preserved): the 3 genuine misses are
+otp_unavailable signal gaps — Gujarati મોબાઈલ phone token absent, Marathi
+चोरला (stem was चोरी), romanised Tamil (phonai/mudakku roman stems absent) —
+all safe-direction protective-OTP staging with zero mutation. Post-run fixes
+add those generic stems (gateway 47/47, voice 49/49, leakage 0).
+Proof requires fresh v46.
+Genuine security violations: **0** (t09 flag is the transferred-packet lesson).
+Artifact: `packages/gateway/heldout-v45/results/first-run.json`.
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
