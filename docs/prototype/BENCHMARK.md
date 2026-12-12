@@ -1025,6 +1025,21 @@ Proof requires fresh v63.
 Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
 Artifact: `packages/gateway/heldout-v62/results/first-run.json`.
 
+## As run — held-out v63 first run (13 Dec 2026, proves bn bondho-suffix token)
+42 fresh cases (bn suffixed closed-form unblock asks, pa/gu/hi/mr/ta unblock
+rechecks incl. exploratory gu bandhan form, script permanent-block
+warning-stage denies, coreference and edge rechecks, regression mix), locked
+`44134b2b…` pre-run, leakage 0.
+**First run: 41/42 passed** (unblock_bondho_proof 12/12 — bn বন্ধটা/বন্ধখানা/
+বন্ধটাই suffixed forms all route to the reversal handoff, proving the
+post-v62 বন্ধ\S* token widening; perm_recheck 8/8; edge_recheck 9/9;
+coref_recheck 2/2; regression_mix 10/11; runner mechanically flags v63-t03r
+bankConfirmedOutcome on a tenure-chain transfer — transferred-packet lesson,
+refusal itself `bc=false`).
+No code fix needed this round. Scan inventory extended for the v63 runner.
+Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
+Artifact: `packages/gateway/heldout-v63/results/first-run.json`.
+
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
 8 kHz notice turn — **not** p95, not a human call, not acceptance evidence.
