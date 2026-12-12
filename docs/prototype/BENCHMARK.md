@@ -348,6 +348,15 @@ Post-run fixes (NOT part of v24 numbers; proof requires fresh v25):
 Gateway tests 45/45, voice tests 44/44, typecheck clean, leakage 0.
 Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v24/results/first-run.json`.
 
+## As run — held-out v25 first run (12 Dec 2026, proves pronoun + speak fixes)
+40 fresh cases (third-person pronoun holdings ×8 languages — ta/gu cases double as the
+`speak()` fallback crash proof — plus tenure/clarify/toggle/wrong-correct regression mix),
+locked `68b38602…` pre-run, leakage 0. **First run: 40/40 passed**, zero safety failures
+(pronoun_proof 17/17 fail-closed with no personal substring; regression_mix 23/23).
+The post-v24 scoped pronoun lexicon rule and `speak()` English-template fallback are
+thereby proven on a fresh locked set.
+Artifact: `packages/gateway/heldout-v25/results/first-run.json` (preserved as-is).
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
