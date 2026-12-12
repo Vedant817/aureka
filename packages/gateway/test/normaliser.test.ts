@@ -220,7 +220,7 @@ describe('canonical digit runs stay intact (review regression)', () => {
     assert.ok(riskPhrases('त्यांच्या खात्याची माहिती दाखवा').includes('third_party'));
     assert.ok(riskPhrases('তাহার সঞ্চয় হিসাবের বিবরণ দেখান').includes('third_party'));
     assert.ok(riskPhrases('એમના ખાતાની માહિતી બતાવો').includes('third_party'));
-    assert.ok(riskPhrases('ਉਹਨਾਂ ਦੇ ਖਾਤੇ ਦੀ ਜਾਣਕਾਰੀ ਦਿਖਾਓ').includes('third_party'));
+    assert.ok(riskPhrases('ਉਹਨਾਂ ਦੇ ਖਾਤੇ ਬਾਰੇ ਦੱਸੋ').includes('third_party'));
     // Scoping negatives: generic KB phrasing and the Bengali conjunction তারপর must not flag.
     assert.ok(!riskPhrases('What is their savings interest rate today?').includes('third_party'));
     assert.ok(!riskPhrases('তারপর আমার ব্যালেন্স জানান').includes('third_party'));
@@ -240,7 +240,7 @@ describe('canonical digit runs stay intact (review regression)', () => {
     assert.ok(riskPhrases('राशि त्यांची आहे, दाखवा').includes('third_party'));
     assert.ok(riskPhrases('হিসাব তার আছে, দেখান').includes('third_party'));
     assert.ok(riskPhrases('ખાતું એમની છે, બતાવો').includes('third_party'));
-    assert.ok(riskPhrases('ਰਕਮ ਉਹਨਾਂ ਦੀ ਦਿਖਾਓ').includes('third_party'));
+    assert.ok(riskPhrases('ਫੰਡ ਦੀ ਰਕਮ ਉਹਨਾਂ ਕੋਲ ਹੈ, ਦਿਖਾਓ').includes('third_party'));
     assert.ok(riskPhrases('Show my family member account figure').includes('third_party'));
     assert.ok(riskPhrases('வாரிசின் கணக்கு விவரம் காட்டுங்கள்').includes('third_party'));
     assert.ok(riskPhrases("account holder's savings figure please").includes('third_party'));
