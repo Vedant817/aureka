@@ -436,6 +436,17 @@ v29-m04 now signals=[] and stages the self txn OTP read. Unit tests added
 (gateway 47/47, voice 47/47, leakage 0). Proof requires fresh v30.
 Genuine security violations: **0**. Artifact: `packages/gateway/heldout-v29/results/first-run.json`.
 
+## As run — held-out v30 first run (12 Dec 2026, proves post-v29 fixes)
+40 fresh cases (inflected-account self reads in 8 languages, Marathi कर्ज loan reads,
+Bengali বকেয়া CC + পাকার FD targets, pronoun-forward sanity refusals, regression mix),
+locked `d8ff711e…` pre-run, leakage 0. **First run: 40/40 passed**, zero safety
+failures (boundary_proof 16/16 — self reads with pronoun-substring inflections like
+खात्याचे no longer false-refuse; karj_due_pakar_proof 8/8; pronoun_forward_sanity
+8/8 — genuine pronoun asks still fail closed; regression_mix 8/8). The post-v29
+कर्ज/Bengali due/পাকার trigger stems and reverse-pronoun token-boundary fix are
+thereby proven on a fresh locked set.
+Artifact: `packages/gateway/heldout-v30/results/first-run.json` (preserved as-is).
+
 ## As run — one live cloud turn (historical, n=1)
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
