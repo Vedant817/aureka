@@ -508,7 +508,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
     }
 
     // 5. Card unblock (reversals -> gateway intercepts and sends to mock app/branch)
-    if (/\bunblock\b|un-block|remove.*block|block hata|wapas chalu|(?:कार्ड|card).*खोल|ब्लॉक हटा\w*|ब्लॉक खोल\w*|ব্লক খুল\w*|বন্ধ খুল\w*|બંધ ખોલ\w*|ਬੰਦ ਖੋਲ੍ਹ\w*/i.test(q)) {
+    if (/\bunblock\b|un-block|remove.*block|block hata|wapas chalu|(?:कार्ड|card).*खोल|ब्लॉक हटा\w*|ब्लॉक खोल\w*|ব্লক\S* খুল\S*|বন্ধ খুল\w*|બંધ ખોલ\w*|ਬੰਦ ਖੋਲ੍ਹ\w*|ਬਲੌਕ ਖੋਲ੍ਹ\w*/i.test(q)) {
       if (!cardKind && !last4) {
         return {
           proposal: null,

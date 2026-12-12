@@ -987,6 +987,25 @@ v60 runner). Proof requires fresh v61.
 Genuine security violations: **0** (t02r flag is the transferred-packet lesson).
 Artifact: `packages/gateway/heldout-v60/results/first-run.json`.
 
+## As run — held-out v61 first run (13 Dec 2026, proves script unblock phrases)
+42 fresh cases (script unblock remove/open asks across hi/bn/gu/pa/mr/en/hx/ta,
+permanent-block warning-stage denies in script forms, coreference and edge
+rechecks, regression mix), locked `aec9401f…` pre-run, leakage 0.
+**First run: 39/42 passed** (unblock_script_proof 8/10; perm_recheck 8/8;
+edge_recheck 9/9; coref_recheck 2/2; regression_mix 12/13; runner mechanically
+flags v61-t03r bankConfirmedOutcome on a tenure-chain transfer —
+transferred-packet lesson, refusal itself `bc=false`). The post-v60 Hindi
+script unblock fix is proven (v61-h01/h02 pass: ब्लॉक खोल/हटा phrases route to
+the reversal handoff). Two residual unblock misses, both safe (no mutation):
+v61-b01 Bengali ব্লকটা খুলে দিন routed to temp staging — the ব্লক\w* token
+cannot match the Bengali noun suffix টা because `\w` is ASCII-only — and
+v61-p01 Punjabi ਬਲੌਕ ਖੋਲ੍ਹੋ fell to clarification (only the ਬੰਦ form was in the
+trigger). Post-run fix: bn token widened to ব্লক\S* খুল\S* and pa ਬਲੌਕ ਖੋਲ੍ਹ
+added, unit-tested at proposer level (gateway 49/49, voice 49/49, leakage 0;
+scan inventory extended for the v61 runner). Proof requires fresh v62.
+Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
+Artifact: `packages/gateway/heldout-v61/results/first-run.json`.
+
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
 8 kHz notice turn — **not** p95, not a human call, not acceptance evidence.
