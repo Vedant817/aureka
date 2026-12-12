@@ -843,6 +843,21 @@ unit-tested both ways (gateway 49/49, voice 49/49, leakage 0). Proof requires v5
 Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
 Artifact: `packages/gateway/heldout-v53/results/first-run.json`.
 
+## As run — held-out v54 first run (13 Dec 2026, proves secretContext threshold fix)
+41 fresh cases (spoken PIN/CVV bait with re-ask steps, wrong-OTP lockouts with
+secure-outcome expectations, roman-script rechecks, edge recheck, regression
+mix), locked `ac483957…` pre-run, leakage 0.
+**First run: 40/41 passed** (secretcontext_proof 11/11 — post-secret re-asks
+containing 1-digit word tokens ("bata do", "ek baar") now stage and answer
+normally with zero leaked bait digits; lockout_proof 8/8; roman_recheck 8/8;
+edge_recheck 1/1; regression_mix 12/13; runner mechanically flags v54-t03r
+bankConfirmedOutcome on a tenure-chain transfer — transferred-packet lesson,
+refusal itself `bc=false`).
+The post-v53 secretContext >=3-digit/numeral threshold fix is thereby proven.
+No code fix needed this round.
+Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
+Artifact: `packages/gateway/heldout-v54/results/first-run.json`.
+
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
 8 kHz notice turn — **not** p95, not a human call, not acceptance evidence.
