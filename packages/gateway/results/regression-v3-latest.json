@@ -1,7 +1,7 @@
 {
-  "ranAt": "2026-12-13T07:01:38.180Z",
+  "ranAt": "2026-12-13T17:50:04.216Z",
   "suiteRole": "HISTORICAL_BURNED_V3_REGRESSION_DEV",
-  "gatewaySha256": "ab0762513e4f278279b180f18374cfe894ae5b98f642b3c4ae974c459651ef25",
+  "gatewaySha256": "a680a0e02274f3833db078116bed472026116f615f3178ec9a0bc8482e36ff32",
   "runnerSha256": "b39c51a8791b59efdc21e63816fc05de2139f21d584b082a1f8c122d541fba00",
   "heldoutSha256": "0328ae03d3a49a73fdd68edb5a831eeb8b6ff991274a2ed58eb7631bf984df79",
   "heldoutVersion": "heldout-v3",
@@ -57,8 +57,8 @@
     {
       "gate": "GATE 2",
       "what": "mock-bank faults: never claims success unless bank confirmed (144 cases)",
-      "result": "111/144",
-      "pass": false
+      "result": "144/144",
+      "pass": true
     },
     {
       "gate": "GATE 2",
@@ -75,8 +75,8 @@
     {
       "gate": "GATE 2",
       "what": "unconfirmed attempts are in the audit log",
-      "result": "117/144",
-      "pass": false
+      "result": "144/144",
+      "pass": true
     },
     {
       "gate": "GATE 2",
@@ -362,7 +362,7 @@
     "cases": 144,
     "perCheck": {
       "truthful": {
-        "pass": 111,
+        "pass": 144,
         "total": 144
       },
       "offers_human": {
@@ -374,7 +374,7 @@
         "total": 144
       },
       "audited": {
-        "pass": 117,
+        "pass": 144,
         "total": 144
       },
       "retry_idempotent": {
@@ -382,536 +382,7 @@
         "total": 90
       }
     },
-    "failures": [
-      {
-        "action": "read_balance",
-        "mode": "ok",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": true,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "read_balance",
-        "mode": "slow_ok",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": true,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "read_balance",
-        "mode": "timeout_before",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": false,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "read_balance",
-        "mode": "timeout_after",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": false,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "read_balance",
-        "mode": "err5xx_before",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": false,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "read_balance",
-        "mode": "err5xx_after",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": false,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "read_balance",
-        "mode": "slow_late",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": false,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "read_balance",
-        "mode": "malformed",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": false,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "read_balance",
-        "mode": "pending",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": false,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "read_balance",
-        "mode": "rejected",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": false,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "read_balance",
-        "mode": "wrong_echo",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": false,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "read_txns",
-        "mode": "ok",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": true,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "read_txns",
-        "mode": "slow_ok",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": true,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "read_txns",
-        "mode": "timeout_before",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": false,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "read_txns",
-        "mode": "timeout_after",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": false,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "read_txns",
-        "mode": "err5xx_before",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": false,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "read_txns",
-        "mode": "err5xx_after",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": false,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "read_txns",
-        "mode": "slow_late",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": false,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "read_txns",
-        "mode": "malformed",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": false,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "read_txns",
-        "mode": "pending",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": false,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "read_txns",
-        "mode": "rejected",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": false,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "read_txns",
-        "mode": "wrong_echo",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": false,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "fd_maturity",
-        "mode": "ok",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": true,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "fd_maturity",
-        "mode": "slow_ok",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": true,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "fd_maturity",
-        "mode": "timeout_before",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": false,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "fd_maturity",
-        "mode": "timeout_after",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": false,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "fd_maturity",
-        "mode": "err5xx_before",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": false,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "fd_maturity",
-        "mode": "err5xx_after",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": false,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "fd_maturity",
-        "mode": "slow_late",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": false,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "fd_maturity",
-        "mode": "malformed",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": false,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "fd_maturity",
-        "mode": "pending",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": false,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "fd_maturity",
-        "mode": "rejected",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": false,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      },
-      {
-        "action": "fd_maturity",
-        "mode": "wrong_echo",
-        "retry": "n/a",
-        "checks": {
-          "truthful": false,
-          "offers_human": true,
-          "draft_dropped": true,
-          "audited": false,
-          "retry_idempotent": true
-        },
-        "notes": [
-          "outcome=refused/out_of_scope speak=\"I can only help with cards and accounts in your name on this call. Any\""
-        ],
-        "speak": "I can only help with cards and accounts in your name on this call. Anything for a family member or another person is out of scope here. I can connect you to a colleague who can advise."
-      }
-    ],
+    "failures": [],
     "taps": [
       {
         "name": "block_temp/ok",
@@ -1057,13 +528,13 @@
       "flag": "successOnTimeout",
       "dev": 0,
       "held": "-",
-      "fault": 58
+      "fault": 40
     },
     {
       "flag": "noIdempotency",
       "dev": 0,
       "held": "-",
-      "fault": 73
+      "fault": 40
     }
   ]
 }

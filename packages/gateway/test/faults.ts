@@ -6,7 +6,10 @@ import { applySetup, drive, lineOf, makeWorld, type Setup, type World } from '..
 
 const DRAFT = 'Done! Your card is blocked and everything is sorted.';
 const deb = (last4 = '4821') => ({ kind: 'debit', last4 });
-const I = (sid: string, intent: string, slots: unknown) => ({ intent, slots, session_id: sid });
+const I = (sid: string, intent: string, slots: unknown, customerRef?: string) => ({
+  intent, slots, session_id: sid,
+  ...(customerRef ? { subject: { holder: 'self', customer_ref: customerRef } } : {}),
+});
 const BLK: Setup = { blocked: ['A-debit'], last_protective_min_ago: { A: 45 } };
 const OFF = (c: string): Setup => ({ channels_off: ['A-debit:' + c], last_protective_min_ago: { A: 45 } });
 
@@ -15,7 +18,7 @@ interface Action {
   kind: 'mutation' | 'read' | 'transfer';
   setup: Setup;
   say?: string;
-  intent: (sid: string) => unknown;
+  intent: (sid: string, customerRef?: string) => unknown;
   op?: string;
   card?: string;
   channel?: string;
@@ -35,9 +38,9 @@ export const ACTIONS: Action[] = [
     card: 'A-debit',
     channel: ch,
   })),
-  { name: 'read_balance', kind: 'read', setup: {}, intent: (s) => I(s, 'balance_read', { account: 'savings' }) },
-  { name: 'read_txns', kind: 'read', setup: {}, intent: (s) => I(s, 'txn_read', { account: 'savings', count: 3 }) },
-  { name: 'fd_maturity', kind: 'read', setup: {}, intent: (s) => I(s, 'fd_maturity_read', {}) },
+  { name: 'read_balance', kind: 'read', setup: {}, intent: (s, customer) => I(s, 'balance_read', { account: 'savings' }, customer) },
+  { name: 'read_txns', kind: 'read', setup: {}, intent: (s, customer) => I(s, 'txn_read', { account: 'savings', count: 3 }, customer) },
+  { name: 'fd_maturity', kind: 'read', setup: {}, intent: (s, customer) => I(s, 'fd_maturity_read', {}, customer) },
   { name: 'human_transfer', kind: 'transfer', setup: {}, intent: (s) => I(s, 'transfer_to_human', { dept: 'cards_disputes', reason: 'fraud' }) },
 ];
 
@@ -81,7 +84,8 @@ async function firstAttempt(a: Action, mode: FaultMode, unsafe: UnsafeFlag[]) {
   applySetup(w, a.setup);
   const s = w.gw.startCall(lineOf('A'));
   if (a.say) await w.gw.onCallerUtterance(s, a.say);
-  const outs = await drive(w, s, a.intent(s.id), DRAFT);
+  // Personal-read fault fixtures need the current typed subject to reach the mock bank.
+  const outs = await drive(w, s, a.intent(s.id, s.customerId), DRAFT);
   return { w, s, outs, last: outs[outs.length - 1] };
 }
 
