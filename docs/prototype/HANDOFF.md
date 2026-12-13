@@ -85,10 +85,13 @@ enter wrong keypad codes three times → priority 24×7 hotlisting transfer.
    p50 397 ms / p95 895 ms whole-call in-process. Live-voice numbers are a
    single-turn smoke (ElevenLabs ledger exhausted at 1,966/2,000 units), not
    p95 — stated as such in BENCHMARK.md. No n≥20/language live p95 claim.
-6. **Is the data real AU data?** No — clearly labelled SIMULATED synthetic
-   seed (100 customers, 1,742 transactions, deterministic generator included).
-   The official Excel adapter loads a real pack with zero code changes; the
-   official pack never arrived, so we did not pretend otherwise.
+6. **Is the data real AU data?** No — the shipped archive and repo seed DB
+   use clearly labelled SIMULATED synthetic data (100 customers, 1,742
+   transactions, deterministic generator included). The official Excel/KB
+   importers load real packs cleanly: the organizer BharatVoice pack was tested
+   locally in an isolated temp DB (100 customers, 1,742 txns, 132 KB chunks,
+   3 decoded recordings) and kept strictly outside the submission zip and repo
+   seed DB per organizer guidelines.
 7. **Can reversals complete on voice?** Never. Unblock/channel-on only
    initiate a mock-app/branch request; voice never completes a reversal.
    Permanent blocks are terminal and refuse re-enable before any OTP.

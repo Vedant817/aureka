@@ -1,0 +1,59 @@
+{
+  "tool": "scripts/soak.mjs",
+  "startedAt": "2026-12-13T19:33:19.504Z",
+  "finishedAt": "2026-12-13T19:33:43.368Z",
+  "mode": {
+    "speechProviderId": "browser_local",
+    "llmProviderId": "offline_deterministic",
+    "note": "explicit degraded mode: typed input, deterministic NLU + gateway, no cloud LLM/TTS/ASR"
+  },
+  "calls": 200,
+  "idleSecondsBeforeFirstCall": 0,
+  "succeeded": 200,
+  "failures": [],
+  "byKind": [
+    {
+      "kind": "info_kb",
+      "count": 50,
+      "ok": 50,
+      "p50ms": 67,
+      "p95ms": 78
+    },
+    {
+      "kind": "personalised_fd",
+      "count": 50,
+      "ok": 50,
+      "p50ms": 81,
+      "p95ms": 97
+    },
+    {
+      "kind": "card_perm_block",
+      "count": 50,
+      "ok": 50,
+      "p50ms": 147,
+      "p95ms": 169
+    },
+    {
+      "kind": "human_transfer",
+      "count": 50,
+      "ok": 50,
+      "p50ms": 119,
+      "p95ms": 135
+    }
+  ],
+  "turnLatencyMs": {
+    "p50": 97,
+    "p95": 158,
+    "max": 180
+  },
+  "memory": {
+    "rssStartMB": 93,
+    "rssMaxMB": 150,
+    "rssEndMB": 149
+  },
+  "auditChain": {
+    "ok": true,
+    "entries": 2700
+  },
+  "valid": true
+}
