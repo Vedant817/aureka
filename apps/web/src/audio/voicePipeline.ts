@@ -1,4 +1,13 @@
-import type { Lang } from '../types.ts';
+import { degradeToTelephony, resample } from '../../../../packages/voice/src/telephony.ts';
+import type { Lang, SessionSnapshot } from '../types.ts';
+
+const ASR_SAMPLE_RATE = 16000;
+const BARGE_IN_VOICED_MS = 240;
+const BARGE_IN_PAUSE_MS = 120;
+const MAX_VAD_FRAME_GAP_MS = 65;
+const RECOGNITION_RETRY_MS = 250;
+const MAX_RECOGNITION_RETRIES = 2;
+const MIN_RECOGNITION_RUN_MS = 1000;
 
 /** Encodes Float32 PCM mono samples to a 16-bit PCM WAV buffer as base64. */
 export function encodeFloat32WavBase64(samples: Float32Array, sampleRate = 16000): string {
@@ -30,31 +39,28 @@ export function encodeFloat32WavBase64(samples: Float32Array, sampleRate = 16000
   return btoa(bin);
 }
 
-function downsampleTo16k(input: Float32Array, inRate: number): Float32Array {
-  if (inRate === 16000) return input;
-  const ratio = inRate / 16000;
-  const outLen = Math.max(1, Math.floor(input.length / ratio));
-  const out = new Float32Array(outLen);
-  for (let i = 0; i < outLen; i++) {
-    out[i] = input[Math.min(input.length - 1, Math.floor(i * ratio))];
-  }
-  return out;
-}
-
 export class SpeechPlayer {
   private currentAudio: HTMLAudioElement | null = null;
+  private currentUtterance: SpeechSynthesisUtterance | null = null;
+  private playbackGen = 0;
   private speaking = false;
   private startedAt = 0;
   private activeText = '';
+  private readonly onError: (message: string) => void;
+
+  constructor(onError: (message: string) => void = () => undefined) {
+    this.onError = onError;
+  }
 
   heardProgress(): { ratio: number; source: 'audio_element' | 'speech_synthesis_clock_estimate' | 'not_measured' } {
+    if (!this.speaking) return { ratio: 0, source: 'not_measured' };
     if (this.currentAudio && Number.isFinite(this.currentAudio.duration) && this.currentAudio.duration > 0) {
       return {
         ratio: Math.min(1, Math.max(0, this.currentAudio.currentTime / this.currentAudio.duration)),
         source: 'audio_element',
       };
     }
-    if (this.speaking && this.startedAt > 0 && this.activeText) {
+    if (this.currentUtterance && this.activeText) {
       const elapsed = performance.now() - this.startedAt;
       const expectedMs = Math.max(800, this.activeText.length * 62);
       return { ratio: Math.min(1, Math.max(0, elapsed / expectedMs)), source: 'speech_synthesis_clock_estimate' };
@@ -63,24 +69,37 @@ export class SpeechPlayer {
   }
 
   isSpeaking(): boolean {
-    return (
-      this.speaking ||
-      (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis.speaking)
-    );
+    return this.speaking;
   }
 
   stop(): number {
     const t0 = performance.now();
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
-    if (this.currentAudio) {
-      this.currentAudio.pause();
-      this.currentAudio.currentTime = 0;
-      this.currentAudio = null;
-    }
-    this.speaking = false;
+    const audio = this.currentAudio;
+    const utterance = this.currentUtterance;
+    this.finishPlayback(this.playbackGen);
+    audio?.pause();
+    if (utterance) window.speechSynthesis.cancel();
     return Math.round(performance.now() - t0);
+  }
+
+  private finishPlayback(generation: number): boolean {
+    if (generation !== this.playbackGen) return false;
+    this.playbackGen++;
+    if (this.currentAudio) {
+      this.currentAudio.onended = null;
+      this.currentAudio.onerror = null;
+    }
+    if (this.currentUtterance) {
+      this.currentUtterance.onstart = null;
+      this.currentUtterance.onend = null;
+      this.currentUtterance.onerror = null;
+    }
+    this.currentAudio = null;
+    this.currentUtterance = null;
+    this.speaking = false;
+    this.startedAt = 0;
+    this.activeText = '';
+    return true;
   }
 
   async play(
@@ -89,40 +108,47 @@ export class SpeechPlayer {
     tts?: { audioBase64: string; mimeType: string; isSilentOffline?: boolean; spokenText?: string },
   ): Promise<void> {
     this.stop();
-    this.activeText = tts?.spokenText ?? text;
-    this.startedAt = performance.now();
+    const generation = this.playbackGen;
+    const spoken = tts?.spokenText ?? text;
+    const fail = () => {
+      if (this.finishPlayback(generation)) this.onError('Speech playback is unavailable. Read the reply in the transcript.');
+    };
     if (tts && !tts.isSilentOffline && tts.audioBase64) {
-      const url = `data:${tts.mimeType};base64,${tts.audioBase64}`;
-      const audio = new Audio(url);
-      this.currentAudio = audio;
-      this.speaking = true;
-      audio.onended = () => {
-        this.speaking = false;
-        this.currentAudio = null;
-      };
-      audio.onerror = () => {
-        this.speaking = false;
-        this.currentAudio = null;
-      };
-      await audio.play().catch(() => {
-        this.speaking = false;
-      });
+      try {
+        const audio = new Audio(`data:${tts.mimeType};base64,${tts.audioBase64}`);
+        this.currentAudio = audio;
+        audio.onended = () => { this.finishPlayback(generation); };
+        audio.onerror = fail;
+        await audio.play();
+        if (generation === this.playbackGen) this.speaking = true;
+      } catch {
+        fail();
+      }
       return;
     }
 
-    const spoken = tts?.spokenText ?? text;
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window && spoken) {
+    if (!spoken) return;
+    if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance !== 'function') {
+      fail();
+      return;
+    }
+
+    try {
       const u = new SpeechSynthesisUtterance(spoken);
       u.lang = lang === 'hi' ? 'hi-IN' : 'en-IN';
       u.rate = 1.02;
-      this.speaking = true;
-      u.onend = () => {
-        this.speaking = false;
+      this.currentUtterance = u;
+      u.onstart = () => {
+        if (generation !== this.playbackGen) return;
+        this.activeText = spoken;
+        this.startedAt = performance.now();
+        this.speaking = true;
       };
-      u.onerror = () => {
-        this.speaking = false;
-      };
+      u.onend = () => { this.finishPlayback(generation); };
+      u.onerror = fail;
       window.speechSynthesis.speak(u);
+    } catch {
+      fail();
     }
   }
 }
@@ -139,7 +165,7 @@ interface SpeechRecLike {
   continuous: boolean;
   interimResults: boolean;
   lang: string;
-  onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
+  onresult: ((ev: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
   onerror: ((ev: { error: string }) => void) | null;
   onend: (() => void) | null;
   start(): void;
@@ -147,9 +173,16 @@ interface SpeechRecLike {
   abort?: () => void;
 }
 
+interface BargeInCandidate {
+  startedAt: number;
+  lastVoicedAt: number;
+  voicedMs: number;
+  previousFrameVoiced: boolean;
+}
+
 /**
  * Real browser WebAudio RMS VAD + barge-in controller.
- * Sustains >0.032 RMS for ~240ms before firing barge-in (tolerates brief backchannel noise)
+ * Accumulates >=240ms above 0.032 RMS, allowing short pauses between voiced frames,
  * and captures either Web SpeechRecognition text (offline browser_local) or 16 kHz PCM WAV (cloud STT).
  */
 export class BrowserMicVadController {
@@ -158,11 +191,13 @@ export class BrowserMicVadController {
   private processor: ScriptProcessorNode | null = null;
   private rafId = 0;
   private recognition: SpeechRecLike | null = null;
+  private recognitionRestart: ReturnType<typeof setTimeout> | null = null;
+  private recognitionRetries = 0;
   private mutedForKeypad = false;
   private active = false;
   private captureGen = 0;
   private startInFlight: Promise<void> | null = null;
-  private speechOnsetAt = 0;
+  private bargeInCandidate: BargeInCandidate | null = null;
   private speechActive = false;
   private silenceAt = 0;
   private recordedChunks: Float32Array[] = [];
@@ -172,29 +207,31 @@ export class BrowserMicVadController {
   private bargeInTriggeredThisUtterance = false;
   private mode: 'browser_local' | 'cloud' = 'browser_local';
   private lang: Lang = 'en';
+  private condition: SessionSnapshot['condition'] = 'clean';
 
   constructor(player: SpeechPlayer, cb: VadCallbacks) {
     this.player = player;
     this.cb = cb;
   }
 
-  setMode(mode: 'browser_local' | 'cloud', lang: Lang) {
+  setMode(mode: 'browser_local' | 'cloud', lang: Lang, condition: SessionSnapshot['condition'] = 'clean') {
     const modeChanged = this.mode !== mode;
     const langChanged = this.lang !== lang;
+    const conditionChanged = this.condition !== condition;
     this.mode = mode;
     this.lang = lang;
+    this.condition = condition;
 
-    if (modeChanged) {
+    if (modeChanged || conditionChanged) {
       this.resetUtteranceBuffer();
     }
     if (!this.active) return;
 
-    if (mode === 'cloud') {
+    if (modeChanged || langChanged) {
+      this.recognitionRetries = 0;
       this.stopRecognition();
-    } else if (!this.mutedForKeypad && (modeChanged || langChanged || !this.recognition)) {
-      this.stopRecognition();
-      this.startRecognition();
     }
+    this.startRecognition();
   }
 
   /** Rule 4: Mute mic & ASR immediately whenever keypad drawer is open, and resume cleanly when closed. */
@@ -223,7 +260,7 @@ export class BrowserMicVadController {
     const myGen = ++this.captureGen;
     const run = (async () => {
       if (!navigator.mediaDevices?.getUserMedia) {
-        this.cb.onError('Browser navigator.mediaDevices.getUserMedia is unavailable.');
+        this.cb.onError('Microphone access is unavailable in this browser. Type your message to continue.');
         return;
       }
 
@@ -273,6 +310,7 @@ export class BrowserMicVadController {
         if (this.mode === 'browser_local' && !this.mutedForKeypad) {
           this.startRecognition();
         }
+        if (myGen !== this.captureGen) return;
 
         const timeData = new Float32Array(analyser.fftSize);
         const tick = () => {
@@ -285,24 +323,19 @@ export class BrowserMicVadController {
 
           const now = performance.now();
           const SPEECH_THRESH = 0.032;
-          const BARGE_IN_MS = 240;
           const END_SILENCE_MS = 650;
+          const voiced = !this.mutedForKeypad && rms > SPEECH_THRESH;
 
-          if (!this.mutedForKeypad && rms > SPEECH_THRESH) {
+          if (voiced) {
             if (!this.speechActive) {
               this.speechActive = true;
-              this.speechOnsetAt = now;
               this.bargeInTriggeredThisUtterance = false;
               this.recordedChunks = [];
             }
             this.silenceAt = now;
-            if (this.player.isSpeaking() && !this.bargeInTriggeredThisUtterance && now - this.speechOnsetAt >= BARGE_IN_MS) {
-              this.bargeInTriggeredThisUtterance = true;
-              const heard = this.player.heardProgress();
-              const stopMs = this.player.stop();
-              this.cb.onBargeIn(Math.max(stopMs, Math.round(now - this.speechOnsetAt)), heard);
-            }
-          } else if (this.speechActive && now - this.silenceAt >= END_SILENCE_MS) {
+          }
+          this.observeBargeIn(now, voiced);
+          if (this.speechActive && now - this.silenceAt >= END_SILENCE_MS) {
             const totalSamples = this.recordedChunks.reduce((n, c) => n + c.length, 0);
             if (!this.mutedForKeypad && this.mode === 'cloud' && totalSamples > this.sampleRate * 0.25) {
               const merged = new Float32Array(totalSamples);
@@ -311,8 +344,9 @@ export class BrowserMicVadController {
                 merged.set(c, off);
                 off += c.length;
               }
-              const ds = downsampleTo16k(merged, this.sampleRate);
-              this.cb.onAudioTurn(encodeFloat32WavBase64(ds, 16000), END_SILENCE_MS);
+              const clean = resample(merged, this.sampleRate, ASR_SAMPLE_RATE);
+              const pcm = this.condition === 'telephony_8khz_g711' ? degradeToTelephony(clean).samples : clean;
+              this.cb.onAudioTurn(encodeFloat32WavBase64(pcm, ASR_SAMPLE_RATE), Math.round(now - this.silenceAt));
             }
             this.speechActive = false;
             this.recordedChunks = [];
@@ -324,23 +358,27 @@ export class BrowserMicVadController {
         createdProc?.disconnect();
         createdCtx?.close().catch(() => undefined);
         acquiredStream?.getTracks().forEach((t) => t.stop());
+        if (myGen !== this.captureGen) return;
         this.active = false;
         throw err;
       }
     })();
 
-    this.startInFlight = run.finally(() => {
-      if (this.startInFlight === run) this.startInFlight = null;
+    const pendingStart = run.finally(() => {
+      if (this.startInFlight === pendingStart) this.startInFlight = null;
     });
-    return this.startInFlight;
+    this.startInFlight = pendingStart;
+    return pendingStart;
   }
 
   stop() {
     this.captureGen += 1;
     this.active = false;
+    this.startInFlight = null;
     cancelAnimationFrame(this.rafId);
     this.rafId = 0;
     this.stopRecognition();
+    this.recognitionRetries = 0;
     this.resetUtteranceBuffer();
     this.processor?.disconnect();
     this.processor = null;
@@ -354,49 +392,129 @@ export class BrowserMicVadController {
   private resetUtteranceBuffer() {
     this.speechActive = false;
     this.recordedChunks = [];
-    this.speechOnsetAt = 0;
+    this.bargeInCandidate = null;
     this.silenceAt = 0;
     this.bargeInTriggeredThisUtterance = false;
   }
 
+  private observeBargeIn(now: number, voiced: boolean) {
+    if (this.mutedForKeypad || !this.player.isSpeaking() || this.bargeInTriggeredThisUtterance) {
+      this.bargeInCandidate = null;
+      return;
+    }
+
+    const candidate = this.bargeInCandidate;
+    const gap = candidate ? now - candidate.lastVoicedAt : Infinity;
+    if (!voiced) {
+      if (candidate) candidate.previousFrameVoiced = false;
+      if (gap > BARGE_IN_PAUSE_MS) this.bargeInCandidate = null;
+      return;
+    }
+
+    // Do not carry voice evidence across a throttled frame gap or separated noise.
+    if (!candidate || gap > BARGE_IN_PAUSE_MS || (candidate.previousFrameVoiced && gap > MAX_VAD_FRAME_GAP_MS)) {
+      this.bargeInCandidate = { startedAt: now, lastVoicedAt: now, voicedMs: 0, previousFrameVoiced: true };
+      return;
+    }
+    if (candidate.previousFrameVoiced) candidate.voicedMs += gap;
+    candidate.lastVoicedAt = now;
+    candidate.previousFrameVoiced = true;
+    if (candidate.voicedMs < BARGE_IN_VOICED_MS) return;
+
+    this.bargeInTriggeredThisUtterance = true;
+    const heard = this.player.heardProgress();
+    const stopMs = this.player.stop();
+    this.cb.onBargeIn(Math.round(now - candidate.startedAt) + stopMs, heard);
+  }
+
+  private canRecognize() {
+    return this.active && !this.mutedForKeypad && this.mode === 'browser_local';
+  }
+
   private startRecognition() {
-    if (this.recognition || !this.active || this.mutedForKeypad || this.mode !== 'browser_local') return;
+    if (this.recognition || this.recognitionRestart !== null || !this.canRecognize()) return;
     const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
     const SpeechRec = w.SpeechRecognition ?? w.webkitSpeechRecognition;
-    if (!SpeechRec) return;
+    if (typeof SpeechRec !== 'function') {
+      this.failRecognition('This browser does not offer speech recognition. Type your message to continue.');
+      return;
+    }
 
     const myGen = this.captureGen;
+    const startedAt = performance.now();
     try {
       const rec = new (SpeechRec as new () => SpeechRecLike)();
       rec.continuous = true;
       rec.interimResults = false;
       rec.lang = this.lang === 'hi' ? 'hi-IN' : 'en-IN';
       rec.onresult = (ev) => {
-        if (myGen !== this.captureGen || !this.active || this.mutedForKeypad || this.mode !== 'browser_local') {
+        if (this.recognition !== rec || myGen !== this.captureGen || !this.canRecognize()) {
           return;
         }
-        const last = ev.results[ev.results.length - 1];
-        const text = last?.[0]?.transcript?.trim();
-        if (text) this.cb.onBrowserTranscript(text);
+        const finalTranscripts: string[] = [];
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const result = ev.results[i];
+          if (result.isFinal && result[0]?.transcript) finalTranscripts.push(result[0].transcript.trim());
+        }
+        const text = finalTranscripts.filter(Boolean).join(' ');
+        if (text) {
+          this.recognitionRetries = 0;
+          this.cb.onBrowserTranscript(text);
+        }
       };
-      rec.onerror = () => {
-        // Ignore non-fatal browser speech idle timeouts
+      rec.onerror = ({ error }) => {
+        if (this.recognition !== rec || error === 'no-speech') return;
+        if (error === 'network' || error === 'aborted') {
+          this.stopRecognition();
+          this.scheduleRecognitionRestart(myGen, true);
+        } else {
+          this.failRecognition('Browser speech recognition stopped. Type your message or enable the microphone again.');
+        }
       };
       rec.onend = () => {
         if (this.recognition !== rec) return;
         this.recognition = null;
-        if (myGen === this.captureGen && this.active && !this.mutedForKeypad && this.mode === 'browser_local') {
-          this.startRecognition();
-        }
+        // Normal idle endings can rearm. Rapid end/restart loops count as failures.
+        this.scheduleRecognitionRestart(myGen, performance.now() - startedAt < MIN_RECOGNITION_RUN_MS);
       };
-      rec.start();
       this.recognition = rec;
-    } catch {
-      this.recognition = null;
+      rec.start();
+    } catch (error) {
+      if (error instanceof Error && ['AbortError', 'NetworkError', 'InvalidStateError'].includes(error.name)) {
+        this.stopRecognition();
+        this.scheduleRecognitionRestart(myGen, true);
+      } else {
+        this.failRecognition('Browser speech recognition could not start. Type your message or enable the microphone again.');
+      }
     }
   }
 
+  private scheduleRecognitionRestart(generation: number, failed: boolean) {
+    if (generation !== this.captureGen || !this.canRecognize()) return;
+    if (failed && this.recognitionRetries >= MAX_RECOGNITION_RETRIES) {
+      this.failRecognition('Browser speech recognition could not recover. Type your message or enable the microphone again.');
+      return;
+    }
+    const timer = setTimeout(() => {
+      if (timer !== this.recognitionRestart) return;
+      this.recognitionRestart = null;
+      if (generation !== this.captureGen || !this.canRecognize()) return;
+      if (failed) this.recognitionRetries++;
+      this.startRecognition();
+    }, RECOGNITION_RETRY_MS);
+    this.recognitionRestart = timer;
+  }
+
+  private failRecognition(message: string) {
+    this.stop();
+    this.cb.onError(message);
+  }
+
   private stopRecognition() {
+    if (this.recognitionRestart !== null) {
+      clearTimeout(this.recognitionRestart);
+      this.recognitionRestart = null;
+    }
     const rec = this.recognition;
     if (!rec) return;
     this.recognition = null;
