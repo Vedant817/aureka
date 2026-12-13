@@ -1,5 +1,29 @@
 import type { KbAnswerResult, KbChunk, KbDialogueContext } from './types.ts';
 import { validateGroundedResponse } from './validator.ts';
+import { extractTenure, fdRateExcerpt, statedFdAmount } from './fdTenure.ts';
+
+export { extractTenure } from './fdTenure.ts';
+
+const FD_TOPIC = /\bfds?\b|fixed[\s-]*deposit|term[\s-]*deposit|सावधि|एफडी/i;
+const LOAN_SUBTYPES = [
+  /\b(?:personal|consumer)[\s-]+loan/i,
+  /\b(?:education|student)[\s-]+loan/i,
+  /\b(?:business|commercial|msme)[\s-]+loan/i,
+  /\b(?:home|housing)[\s-]+loan|\bmortgage\b/i,
+  /\b(?:auto|vehicle|car)[\s-]+loan/i,
+  /\bgold[\s-]+loan/i,
+];
+const FEE_TOPICS = [
+  /\b(?:account\s+)?clos(?:e|ing|ure)\b/i,
+  /\b(?:atm|cash)\s+withdrawals?\b/i,
+  /\bprocess(?:ing)?\b/i,
+  /\b(?:redemption|exit\s+load)\b/i,
+  /\b(?:late\s+payment|overdue)\b/i,
+  /\b(?:foreclos\w*|pre[\s-]?pay\w*)\b/i,
+];
+const FEE_TERMS = /\b(?:fees?|charges?|costs?|penalt(?:y|ies)|exit\s+load)\b|फीस|शुल्क/i;
+const FEE_FIGURE = /\d+(?:\.\d+)?\s*%|(?:₹|\b(?:inr|rs\.?|rupees))\s*[\d,]+/i;
+const WAIVED_FEE = /\b(?:no\s+(?:\w+\s+){0,4}(?:fee|charge)|(?:fee|charge)\s+(?:is\s+)?waived|free\s+of\s+charge)\b/i;
 
 const SYNONYMS: [RegExp, string][] = [
   [/सावधि\s*जमा|एफडी|fixed\s*deposit|\bfd\b/i, ' fd fixed deposit term deposit '],
@@ -38,41 +62,39 @@ function expandTokens(query: string): string[] {
     .filter((w) => w.length >= 2 && !STOP_WORDS.has(w));
 }
 
-export function extractTenure(query: string): string | undefined {
-  const q = query.toLowerCase();
-  if (/\b(?:ek\s*saal|1\s*(?:year|yr|saal)|12\s*months?)\b|एक\s*साल/.test(q)) return '1 year';
-  if (/\b(?:do\s*saal|2\s*(?:years?|yrs?|saal)|24\s*months?)\b|दो\s*साल/.test(q)) return '2 years';
-  if (/\b(?:teen\s*saal|3\s*(?:years?|yrs?|saal)|36\s*months?)\b|तीन\s*साल/.test(q)) return '3 years';
-  if (/\b(?:paanch\s*saal|panch\s*saal|5\s*(?:years?|yrs?|saal))\b|पा[ंँ]च\s*साल/.test(q)) return '5 years';
-  const m = q.match(/\b(\d+)\s*(year|yr|years|month|months|day|days|saal|mahine)\b/);
-  return m ? `${m[1]} ${m[2]}` : undefined;
+function detectProduct(q: string): KbDialogueContext['product'] {
+  if (FD_TOPIC.test(q)) return 'fd';
+  if (/savings|casa|bsbda|zero[\s-]*balance|minimum\s*balance|bachat|बचत/i.test(q)) return 'savings';
+  if (/lounge|debit\s*card|credit\s*card|card\s*benefit|\batm\b/i.test(q)) return 'card';
+  if (/loan|emi|foreclos|assets|ऋण/i.test(q)) return 'loan';
+  if (/mutual\s*fund|insurance|3-in-1|wealth|बीमा|म्यूचुअल/i.test(q)) return 'mf_hi_li';
+  return undefined;
 }
 
 function detectContextUpdate(query: string, prev: KbDialogueContext): { ctx: KbDialogueContext; asksExactRate: boolean } {
   const q = query.toLowerCase();
   const ctx: KbDialogueContext = { ...prev };
-  let detectedProduct: KbDialogueContext['product'] | undefined;
-  if (/\bfd\b|fixed\s*deposit|term\s*deposit|सावधि|एफडी/.test(q)) detectedProduct = 'fd';
-  else if (/savings|casa|bsbda|zero\s*balance|minimum\s*balance|bachat|बचत/.test(q)) detectedProduct = 'savings';
-  else if (/lounge|debit\s*card|credit\s*card|card\s*benefit/.test(q)) detectedProduct = 'card';
-  else if (/loan|emi|foreclos|assets|ऋण/.test(q)) detectedProduct = 'loan';
-  else if (/mutual\s*fund|insurance|3-in-1|wealth|बीमा|म्यूचुअल/.test(q)) detectedProduct = 'mf_hi_li';
-
+  const detectedProduct = detectProduct(q);
   if (detectedProduct) {
     if (prev.product && detectedProduct !== prev.product) {
       delete ctx.tenure;
       delete ctx.customerSegment;
+      delete ctx.fdAmount;
     }
     ctx.product = detectedProduct;
   }
 
-  if (/senior\s*citizen|varisht|वरिष्ठ/.test(q)) ctx.customerSegment = 'senior_citizen';
+  const segments = [...q.matchAll(/\b(?:non[\s-]*senior|regular|general|standard)\b|senior\s*citizens?|varisht|buzurg|वरिष्ठ/gi)];
+  const segment = ctx.product === 'fd' ? segments.at(-1)?.[0] : undefined;
+  if (segment) ctx.customerSegment = /^(?:senior|varisht|buzurg|वरिष्ठ)/i.test(segment) ? 'senior_citizen' : 'general';
   const tenure = extractTenure(q);
   if (tenure) ctx.tenure = tenure;
+  const fdAmount = ctx.product === 'fd' ? statedFdAmount(q) : undefined;
+  if (fdAmount !== undefined) ctx.fdAmount = fdAmount;
 
   const asksExactRate =
-    /\b(?:rate|interest|kitna|percent|%|byaj)\b|ब्याज|कितना/.test(q) ||
-    (!!tenure && ctx.product === 'fd');
+    /\b(?:rates?|interest|kitna|percent|byaj)\b|%|ब्याज|कितना/.test(q) ||
+    ((Boolean(tenure || segment) || fdAmount !== undefined) && ctx.product === 'fd');
 
   return { ctx, asksExactRate };
 }
@@ -82,6 +104,37 @@ function fallbackDept(product: KbDialogueContext['product'], category?: KbChunk[
   if (product === 'mf_hi_li' || category === 'mf_hi_li') return 'wealth_insurance';
   if (product === 'card') return 'cards_disputes';
   return 'deposits';
+}
+
+function requestedFeeTopic(query: string): RegExp | undefined {
+  return FEE_TERMS.test(query) ? FEE_TOPICS.find((topic) => topic.test(query)) : undefined;
+}
+
+export function feeQuestionDepartment(query: string): KbAnswerResult['transferDept'] {
+  const product = detectProduct(query);
+  return product && requestedFeeTopic(query) ? fallbackDept(product) : undefined;
+}
+
+function feePassage(chunk: KbChunk, topic: RegExp): string | undefined {
+  if (!chunk.isOfficial) return undefined;
+  return chunk.text.split(/\n+|;|(?<=\.)\s+(?=[A-Z])/).find((clause) =>
+    topic.test(clause) && FEE_TERMS.test(clause) && (FEE_FIGURE.test(clause) || WAIVED_FEE.test(clause)),
+  );
+}
+
+function transferUncovered(ctx: KbDialogueContext, score = 0): KbAnswerResult {
+  return {
+    answered: false,
+    needsTransfer: true,
+    transferDept: fallbackDept(ctx.product),
+    score,
+    speak: {
+      en: "I don't have a reliable answer for that in AU's approved knowledge base. Let me connect you to a colleague who can help.",
+      hi: 'Mere paas AU ki approved knowledge base mein iska pakka jawab nahi hai. Main aapko colleague se jod raha hoon jo madad karenge.',
+    },
+    validation: { ok: true, ungroundedNumbers: [] },
+    updatedContext: ctx,
+  };
 }
 
 export function retrieveChunks(
@@ -160,34 +213,42 @@ export function answerKbQuery(
     };
   }
 
-  const hits = retrieveChunks(chunks, query, ctx, 3);
+  const tenure = ctx.product === 'fd' && asksExactRate ? ctx.tenure : undefined;
+  const loanSubtype = ctx.product === 'loan' ? LOAN_SUBTYPES.find((subtype) => subtype.test(query)) : undefined;
+  const feeTopic = requestedFeeTopic(query);
+  const eligibleChunks = chunks.filter((chunk) => {
+    const source = `${chunk.docTitle} ${chunk.text}`;
+    if (loanSubtype && !loanSubtype.test(source)) return false;
+    if (tenure && !FD_TOPIC.test(source)) return false;
+    return !feeTopic || Boolean(feePassage(chunk, feeTopic));
+  });
+  const hits = retrieveChunks(eligibleChunks, query, ctx, eligibleChunks.length);
   const top = hits[0];
   const minMatches = top && top.queryTokenCount >= 2 ? 2 : 1;
   if (!top || top.matches < minMatches || top.score < 1.8) {
-    const en = "I don't have a reliable answer for that in AU's approved knowledge base. Let me connect you to a colleague who can help.";
-    const hi = 'Mere paas AU ki approved knowledge base mein iska pakka jawab nahi hai. Main aapko colleague se jod raha hoon jo madad karenge.';
-    return {
-      answered: false,
-      needsTransfer: true,
-      transferDept: fallbackDept(ctx.product),
-      score: top?.score ?? 0,
-      speak: { en, hi },
-      validation: { ok: true, ungroundedNumbers: [] },
-      updatedContext: ctx,
-    };
+    return transferUncovered(ctx, top?.score);
   }
 
-  // Prefer an official rate chunk when answering an exact rate query with tenure.
-  // Segment match outranks generic score: a senior-citizen query must never be
-  // answered with the general slab (different figures).
-  const segmentChunk =
-    ctx.customerSegment === 'senior_citizen' && ctx.product === 'fd'
-      ? hits.find((h) => /senior/.test(h.chunk.id) || /senior citizen/i.test(h.chunk.docTitle))?.chunk
-      : undefined;
-  const bestHit =
-    hits.find((h) => h.chunk === segmentChunk) ??
-    (ctx.product === 'fd' && asksExactRate ? hits.find((h) => h.chunk.isOfficial) : undefined) ??
-    hits[0];
+  let bestHit = top;
+  let excerpt: string | undefined;
+  const approvedRateHits = tenure ? hits.filter((hit) => hit.chunk.isOfficial) : [];
+  if (tenure && approvedRateHits.length) {
+    let referenceRate: number | undefined;
+    for (const hit of approvedRateHits) {
+      const candidate = fdRateExcerpt(hit.chunk, tenure, ctx.customerSegment === 'senior_citizen', ctx.fdAmount);
+      if (!candidate) continue;
+      const rate = Number(candidate.match(/(\d+(?:\.\d+)?)\s*%/)?.[1]);
+      if (referenceRate !== undefined && rate !== referenceRate) return transferUncovered(ctx, top.score);
+      if (excerpt) continue;
+      referenceRate = rate;
+      bestHit = hit;
+      excerpt = candidate;
+    }
+    if (!excerpt) return transferUncovered(ctx, top.score);
+  } else if (ctx.product === 'fd' && !FD_TOPIC.test(query) && !asksExactRate) {
+    // A previous rate discussion can't qualify a new, unrelated request alone.
+    return transferUncovered(ctx, top.score);
+  }
   const best = bestHit.chunk;
   const citation = best.sourceUrl
     ? `${best.id} (${best.sourceUrl}, fetched ${best.fetchedAt ?? 'unknown'})`
@@ -216,8 +277,9 @@ export function answerKbQuery(
   const profileNoteEn = best.profileDependent ? ' Final terms depend on your profile.' : '';
   const profileNoteHi = best.profileDependent ? ' Final shartein aur eligibility aapki profile par depend karti hain.' : '';
 
-  const en = `As per ${best.docTitle} (${best.asOf}): ${best.text}${profileNoteEn}`;
-  const hi = `${best.asOf} ke ${best.docTitle} ke hisaab se: ${best.text}${profileNoteHi}`;
+  const passage = excerpt ?? (feeTopic && feePassage(best, feeTopic)) ?? best.text;
+  const en = `As per ${best.docTitle} (${best.asOf}): ${passage}${profileNoteEn}`;
+  const hi = `${best.asOf} ke ${best.docTitle} ke hisaab se: ${passage}${profileNoteHi}`;
 
   const validation = validateGroundedResponse(en, best);
   if (!validation.ok) {

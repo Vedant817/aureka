@@ -180,6 +180,91 @@ test('public AU KB chunks carry source URL + fetch date and ground exact FD/savi
   assert.doesNotMatch(savings.speak.en, /flat rate of 7\.00% is applied to the entire balance\. For balances from INR 750/);
 });
 
+test('FD quotes select one applicable published slab and follow the latest segment and tenure', () => {
+  const store = new SqliteKbStore(':memory:');
+  try {
+    const noLength = store.answer('Could I compare the rates on FDs?');
+    assert.equal(noLength.needsClarification, true);
+    const shortTerm = store.answer('For two weeks', noLength.updatedContext);
+    assert.match(shortTerm.speak.en, /7 days to 1 month 15 days 3\.50%/);
+
+    const senior = store.answer('Could a senior citizen see interest on an FD held for twenty months?');
+    assert.equal(senior.chunk?.id, 'public_fd_rates_senior');
+    assert.match(senior.speak.en, /18 months 1 day to 24 months 7\.50%/);
+    assert.match(senior.speak.en, /below INR 3 crore/);
+    assert.equal((senior.speak.en.match(/%/g) ?? []).length, 1);
+
+    const regular = store.answer('Use the regular customer rate instead.', senior.updatedContext);
+    assert.equal(regular.chunk?.id, 'public_fd_rates_general');
+    assert.match(regular.speak.en, /18 months 1 day to 24 months 7\.00%/);
+    assert.equal(regular.updatedContext.customerSegment, 'general');
+
+    const revised = store.answer('What about a 12-month term?', regular.updatedContext);
+    assert.match(revised.speak.en, /6 months 1 day to 12 months 6\.35%/);
+    const revisedHi = store.answer('अवधि १२ महीने', regular.updatedContext);
+    assert.match(revisedHi.speak.hi, /6 months 1 day to 12 months 6\.35%/);
+
+    for (const query of [
+      'Can a four-day FD earn interest?',
+      'Quote interest for an FD held for 131 months.',
+      'Which FD rate applies to INR 4 crore over 15 months?',
+      'Which FD rate applies at 45 days?',
+    ]) {
+      const answer = store.answer(query);
+      assert.equal(answer.needsTransfer, true, query);
+      assert.equal(answer.transferDept, 'deposits', query);
+      assert.doesNotMatch(answer.speak.en, /\d(?:\.\d+)?\s*%/, query);
+    }
+
+    const needsTenure = store.answer('Depositing Rs 6 crore into a fixed deposit, which interest applies?');
+    assert.equal(needsTenure.needsClarification, true);
+    assert.equal(store.answer('A 14-month FD term', needsTenure.updatedContext).needsTransfer, true);
+  } finally {
+    store.db.close();
+  }
+});
+
+test('discordant approved FD rows remain unquoted when the KB gives no precedence', () => {
+  const previous = {
+    ...PUBLIC_KB_CHUNKS[0], id: 'rates_older', docTitle: 'FD terms (draft fixture)',
+    text: 'Regular fixed deposit for 11 months earns 6.30% per annum.', sourceUrl: undefined,
+  };
+  const revised = {
+    ...previous, id: 'rates_revised', docTitle: 'FD terms (revised fixture)',
+    text: 'Regular fixed deposit for 11 months earns 5.85% per annum.',
+  };
+  const answer = answerKbQuery([previous, revised], 'Quote interest on an eleven-month fixed deposit.');
+  assert.equal(answer.needsTransfer, true);
+  assert.doesNotMatch(answer.speak.en, /\d+(?:\.\d+)?%/);
+});
+
+test('specific fee questions require applicable coverage, with approved prose as a positive control', () => {
+  for (const [query, department] of [
+    ['Does closing a savings account incur a closure fee?', 'deposits'],
+    ['How large is the processing charge on a business loan?', 'loans'],
+    ['Would mutual fund redemption involve a fee?', 'wealth_insurance'],
+    ['What does an education loan charge in interest?', 'loans'],
+  ]) {
+    const answer = answerKbQuery(SYNTHETIC_KB_CHUNKS, query);
+    assert.equal(answer.answered, false, query);
+    assert.equal(answer.needsTransfer, true, query);
+    assert.equal(answer.transferDept, department, query);
+  }
+
+  const importedLoanFee = {
+    ...PUBLIC_KB_CHUNKS[3],
+    id: 'imported_business_loan_fee',
+    docTitle: 'Business loan charges',
+    text: 'Business loan terms. The processing fee is INR 810 for this product.',
+    keywords: ['business loan', 'processing fee'],
+    sourceUrl: undefined,
+  };
+  const supported = answerKbQuery([...SYNTHETIC_KB_CHUNKS, importedLoanFee], 'How large is the processing charge on a business loan?');
+  assert.equal(supported.answered, true);
+  assert.equal(supported.chunk?.id, importedLoanFee.id);
+  assert.match(supported.speak.en, /INR 810/);
+});
+
 test('SqliteKbStore round-trips sourceUrl/fetchedAt provenance', () => {
   const store = new SqliteKbStore(':memory:');
   const fd = store.listChunks().find((c) => c.id === 'public_fd_rates_senior');
