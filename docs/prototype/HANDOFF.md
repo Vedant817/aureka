@@ -1,7 +1,6 @@
 # AUreka Prototype — Handoff for Vedant (13 Dec 2026)
 
-Everything executable is done or explicitly BLOCKED in `docs/prototype/STATUS.md`.
-Remaining steps are yours only: upload, and three recorded decisions.
+Check `docs/prototype/STATUS.md` for the latest verified bundle, remaining checks and owner decisions.
 
 ## 1. Upload to HackerEarth (exact steps)
 
@@ -15,10 +14,8 @@ Remaining steps are yours only: upload, and three recorded decisions.
    (source, README with Win/macOS/Linux/Docker run instructions,
    `.env.example`, synthetic data + generator, seed DB, BENCHMARK /
    REQUIREMENTS-TRACE / KNOWN-LIMITATIONS / SECURITY / ARCHITECTURE docs).
-4. Submit before **20 Dec 2026, 23:59 IST**. Internal freeze was 19 Dec 23:59 IST;
-   the freeze gate (full `npm run verify` + zip rebuild + clean-room) was executed
-   at the current head — re-run it only if code changes again.
-5. The agent never submitted anything on HackerEarth and never will.
+4. Submit before **20 Dec 2026, 23:59 IST**. Internal freeze is 19 Dec 23:59 IST.
+   The strict historical gate results and latest clean-room checks are tracked in `STATUS.md`.
 
 Zip hygiene audit (13 Dec): no `.env` file (only `.env.example`), no API keys
 (repo secret scan exits 0; test-only fake fixtures are inventoried in
@@ -27,8 +24,7 @@ paths inside the archive.
 
 ## 2. Two-minute live demo script
 
-Run first: unzip → `npm ci` → `cp .env.example .env` (offline defaults work
-with no keys) → `npm run demo` → open http://127.0.0.1:3001.
+Unzip, run `npm ci` and `npm run demo`, then open http://127.0.0.1:3001. The defaults work without keys.
 The banner will show DEGRADED MODE (deterministic NLU + gateway, browser
 speech) — that is intentional and still completes all four journeys.
 Fastest reliable path: the preset buttons under "Regression/dev demos"

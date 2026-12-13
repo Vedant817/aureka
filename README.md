@@ -4,15 +4,13 @@
 
 AU Small Finance Bank × HackerEarth, Use Case 3. **The LLM proposes; a deterministic TypeScript gateway decides; the simulated bank confirms.** Current acceptance is incomplete: local browser workflows work, but strict regression gates remain red. Never treat a green unit suite as a passed security gate.
 
-Current providers are **Groq GPT-OSS 120B** for proposals and **ElevenLabs Scribe v2 / Flash v2.5** for speech. Real provider requests have completed on Free accounts with persistent caps. NVIDIA's supplied key remains an optional, unused backup; no measured “best NVIDIA model” claim is made. Sarvam/Gemini adapters are optional, off by default and unused. Ollama qwen3:4b is an explicit local option, never an automatic fallback.
+The checked-in configuration runs **deterministic dialogue** and **typed input or browser speech** without API keys. Cloud providers are opt-in and use the existing account and project quota guards. See [prototype status](docs/prototype/STATUS.md) for measured provider results and the remaining acceptance work.
 
 ## Run locally
 
 Requires Node >=22.18, npm and a browser. Windows PowerShell: `Copy-Item .env.example .env`; Linux/macOS: `cp .env.example .env`. **Preserve an existing .env** and keep credentials local. Install with `npm ci`. For live configuration follow [Groq setup](docs/GROQ.md) and [ElevenLabs onboarding](docs/ELEVENLABS.md), including actual Free/no-overage verification. Never supply keys in chat.
 
 ```sh
-# Only after the account owner confirms Free/no paid billing:
-npm run groq:confirm-free -- --free-no-paid-billing
 npm run demo -- --check
 npm run demo
 # Strict server secrets instead of local generated dev secrets:
@@ -21,7 +19,7 @@ npm run demo -- --strict
 
 `npm run demo:replay` re-executes the locked journeys through the gateway with the network model off and writes a labelled recording to `docs/evidence/recorded-replay/latest.json`. The model card is [docs/MODEL-CARD.md](docs/MODEL-CARD.md). The prototype privacy note is [docs/DPIA-NOTE.md](docs/DPIA-NOTE.md). Neither document is a certification.
 
-Open http://127.0.0.1:3001. Record the judge video from this page. The caller pane is the phone; the AU 0101 queue on the same page is the mock app. Do not install a second mobile app. The visual reference is the Paper file [AUreka video stage](https://app.paper.design/file/01M95QVJQMF7C31QMFCGNC7GXP). The launcher builds the UI and fails clearly on missing selected-provider configuration. Free proof expires; caps and quota circuits persist across restarts and must not be reset to squeeze in another run. For an explicit rule/browser demo choose `LLM_PROVIDER=offline_deterministic` and `SPEECH_PROVIDER=browser_local` locally. Browser speech may use its vendor's cloud; OFFLINE_DEV is not an air-gap guarantee. See the [five-minute runbook](docs/DEMO-RUNBOOK.md).
+Open http://127.0.0.1:3001. The caller pane is the simulated phone, and the AU 0101 queue on the same page is the mock app. The launcher builds the UI. The sample configuration uses `LLM_PROVIDER=offline_deterministic` and `SPEECH_PROVIDER=browser_local`. If you enable a cloud provider, the launcher checks its configuration and the runtime enforces its Free proof and persistent budget. Browser speech may use the browser vendor's cloud. See the [five-minute runbook](docs/DEMO-RUNBOOK.md).
 
 ## Architecture and boundaries
 
@@ -29,7 +27,7 @@ Browser mic → VAD-completed WAV → Scribe → deterministic secret scrubber �
 
 The gateway enforces caller-ID plus intent-scoped keypad OTP, strict holder/customer binding for personal reads, owned account/card resolution, permanent-block terminal state, explicit readback and two confirmations, and app/branch-only reversals. New proposals and interruptions revoke unfinished authority. A model misclassifying a referent remains a semantic risk; structured declarations are not perfect language understanding. A spoken secret before mute can already have reached ASR. [Privacy limits](docs/KNOWN-LIMITATIONS.md) are explicit.
 
-Speech currently exchanges full turns and buffers audio before browser delivery; this is **not streaming speech acceptance**. Audit is SQLite SHA-256 plus a separate local HMAC anchor, not independent WORM storage. Human transfers, core bank, caller-ID, SMS delivery and app/branch approvals are **SIMULATED/MOCK**. Default data and KB are labelled synthetic; official AU assets have not been loaded. See the [architecture diagram and complete idea-claim table](docs/ARCHITECTURE.md).
+Speech exchanges full turns and buffers audio before browser delivery. The optional G.711 condition applies an 8 kHz simulated telephone channel to captured cloud-mic audio. Browser speech recognition uses the browser's own capture path. Audit is SQLite SHA-256 plus a separate local HMAC anchor. Human transfers, core bank, caller-ID, SMS delivery and app/branch approvals are **SIMULATED/MOCK**. The default KB combines public references and synthetic placeholders. The supplied BharatVoice workbook and KB documents can also be imported into an isolated local database. See the [architecture diagram and complete idea-claim table](docs/ARCHITECTURE.md).
 
 ## Evidence, with frozen runs separated from regression
 
@@ -56,7 +54,7 @@ npm run verify              # all local stages; intentionally nonzero while gate
 npm run scan:secrets
 npm run check:leakage       # 4-gram + token Jaccard; all six input locks
 npm run bank:load -- "/absolute/path/Customer_Master.xlsx"
-npm run kb:load -- "/absolute/path/au-kb-folder"
+npm run kb:load -- "/absolute/path/au-kb-folder" --official
 npm run eval:llm -- --provider=groq --require-live --output-dir=data/new-groq-regression
 npm run benchmark:eval
 npm run benchmark:latency -- --live-vad
@@ -66,4 +64,4 @@ Recordings and gold `transcripts.json` belong in ignored `eval/benchmark/clips/p
 
 The latest [status](docs/STATUS.md) gives exact checks and remaining failures. Dependency audit is seven moderate production-transitive findings, zero high/critical, with scoped reachability analysis—not a clean-audit claim. Leakage allow-list: three justified entries, zero unexplained hits. [Audit](docs/DEPENDENCY-AUDIT.md), [allow-list](docs/LEAKAGE-ALLOWLIST.md), [submission checklist for 9 December](docs/SUBMISSION-CHECKLIST.md).
 
-AU's Customer_Master/transactions workbook, approved KBs, recordings and gold transcripts remain **BLOCKED**. Human mic/barge-in acceptance, native-speaker review, official-data speech accuracy/latency and a fully passed strict security gate remain unfinished. The adapters and live smoke do not establish them.
+The supplied workbook, three KB documents, historical rate PDF, and three recordings have been inspected locally. The browser demo and submission ZIP use the synthetic bank and public/placeholder KB. Gold transcripts, human mic acceptance, native-speaker review, speech accuracy and latency on the supplied recordings, and a fully passed strict gate remain open. [Prototype status](docs/prototype/STATUS.md)

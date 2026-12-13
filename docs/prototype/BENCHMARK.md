@@ -1340,3 +1340,9 @@ during the 11 Dec prototype session except one pre-existing local ledger state).
 ## Targets (not measurements)
 End-to-end turn ≤2.0 s; barge-in onset ≤300 ms; ElevenLabs spend ≤2,000 units; soak ≤ documented
 RSS bound (observed max 121 MB at 200 calls in-process).
+
+## 13 Dec continuation soak and audio intake
+
+The in-process degraded-mode soak completed 200/200 synthetic calls, with 50 per journey and a valid 2,700-entry audit chain. Whole-call p50 was 110 ms and p95 was 159 ms. Peak RSS was 142 MB. This run used typed input, deterministic dialogue and the mock bank. It measured neither speech latency nor human task completion. [As-run JSON](../evidence/prototype/soak-2026-12-13-hardening.json)
+
+All three supplied M4A recordings decoded locally and converted to mono 16 kHz PCM. Duration rounded to the nearest second was 128, 198 and 191 seconds. The shared G.711 path also produced output for all three. The bundle supplied no human-checked reference transcripts, and no audio was sent to a speech provider during intake.

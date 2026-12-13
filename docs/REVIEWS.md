@@ -339,3 +339,9 @@ Findings and dispositions (fixed generically in `5b0c4f9`, unit-tested):
 4. **Medium** — bare `રકમ` also stole public FD minimum/interest questions. Fix: removed from the general alternation; dedicated guarded clause (savings/account token + possessive, no FD/interest/minimum markers) with a public-FD negative test.
 
 Post-fix: gateway 49/49, voice 54/54, server 11/11, web 10/10, typecheck clean, leakage 0. Fixes are post-hoc relative to all held-out sets; current checks (not held-out proof) re-run at the freeze gate below.
+
+## Cycle 19 — prototype repair and supplied-pack intake
+
+Three native agents independently checked the call flow, voice lifecycle, and launch and archive paths. The free OpenCode review completed after the Meta route failed at provider startup. The review led to bounded recognition retries, short-pause VAD, interrupted playback reporting, idempotent call closure, a runtime-source archive guard, and grounded FD follow-up checks. Gateway outcomes already committed remain visible after a playback interruption. Session-scoped keypad delivery has a two-call regression fixture.
+
+The supplied workbook then exposed missing compact column aliases and a plural EMI request that fell through to clarification. Both were fixed through the standard import and call paths. The supplied KB imported four documents. Amount-band and segment labels in the historical rates PDF could not be matched reliably to a numeric quote from the extracted text, so those requests transferred. The earlier held-out files and first-run results were preserved.

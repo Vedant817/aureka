@@ -1,13 +1,23 @@
 # AUreka Prototype STATUS — live checklist
 
-Last updated: 13 Dec 2026 IST · Last commit: `b6280fb` (this docs update follows) ·
+Last updated: 13 Dec 2026 IST.
 Clock correction (12 Dec): 11 Dec timestamps recorded via Git Bash `TZ=Asia/Kolkata` were UTC
 (the env var is ignored there), mislabelled IST. Corrected: session ran **21:41 IST 11 Dec →
 00:27 IST 12 Dec** (UTC+05:30). Helper: `scripts/ist-time.mjs` (Intl Asia/Kolkata) + test — use it for all future timestamps. Date-only labels (11 Dec) were unaffected.
 Deadline: 20 Dec 2026 18:29 UTC (23:59 IST) · Internal freeze: 19 Dec 23:59 IST ·
 Full trace: [REQUIREMENTS-TRACE.md](REQUIREMENTS-TRACE.md) · Historical gates: `docs/STATUS.md` (strict gate still red, failures retained).
 
-Final state (13 Dec, post-v74): every checklist item is done or BLOCKED with reason (see BLOCKED section; sole unchecked box = demo video v2, BLOCKED(quota)). Freeze gate EXECUTED at current head (repeat 4 post-v74). Remaining steps are Vedant-only BLOCKED(decision) items (upload / ElevenLabs budget / escalation rulings / runtime-LLM choice), BLOCKED(tooling) Kernel re-proof (cloudflared absent), and BLOCKED(quota) live-voice scale-up. Repeat freeze gate at the 19 Dec freeze only if code changes after 13 Dec.
+## 13 Dec continuation
+
+- The keyless launcher and Docker sample select deterministic dialogue and browser speech. The source archive includes SHA-256s, and the extracted copy can scan its own source without Git metadata.
+- Calls keep their resume state through transient reload failures and expire or close on the server. Mic restart, barge-in, language sync and cloud-mic G.711 simulation have device-free regression coverage. Official recordings, human acoustic acceptance and streaming STT/TTS remain open.
+- The KB selects an applicable grounded FD slab and routes unsupported or personal fee questions. Reset restores seeded card/channel states. Handoff packets belong to the originating call, and the console reports a mock transfer separately from bank execution.
+- The current degraded-mode soak completed 200/200 in-process calls with all four journey types. The local fault harness had supplied obsolete read proposals that stopped before reaching the mock bank. With typed caller ownership supplied by the fixture, all 144 fault cases and 90 idempotency assertions passed. The frozen files and their original results are unchanged.
+- The organizer supplied the BharatVoice pack during this pass. The normal workbook importer loaded 100 customers and 1,742 transactions into an isolated SQLite database. The KB importer loaded 132 chunks from three DOCX files and the dated 23 Apr 2026 PDF. All three M4A recordings decoded locally and passed 16 kHz WAV and G.711 preparation. The supplied documents, audio and imported database stay outside the source archive.
+- The G01–G18 roadmap in the idea document still requires AU's operational owners, policy, service commitments and representative acceptance data. Mock transfers provide a simulated connection and reference. Receiving-team acceptance, operational case ownership and resolution remain unverified.
+- `npm run test:gateway` still returns nonzero for retained dev/v3/v4/v5 regression expectations. Preserve the original runs and hashes. The upload and provider decisions below still require the owner.
+
+The entries below include earlier verification and artifacts by date.
 
 ## Done (verified locally unless noted)
 - [x] UC3 PDF re-read; REQUIREMENTS-TRACE.md + this STATUS.md created (11 Dec)
@@ -42,7 +52,7 @@ Final state (13 Dec, post-v74): every checklist item is done or BLOCKED with rea
 - BLOCKED(tooling): `ollama` not installed on this PC (11 Dec probe) — needed for local LLM comparison; install or record fallback. **[Resolved 12 Dec: Ollama 0.40.21 installed via winget; qwen3:4b + qwen2.5:7b pulled; comparison done.]**
 - BLOCKED(tooling/billing): `cloudflared` absent; Kernel sessions via tunnel only while testing, close after; do not start if billing uncertain. Browserbase BLOCKED(auth) (owner sign-in + Free/no-card confirm pending) — zero sessions so far.
 - BLOCKED(quota): Groq 99/100 calls used (see docs/STATUS.md ledger); NVIDIA/Ollama Round-3 first-runs logged (2/8 each) — report as-is.
-- BLOCKED(external): official AU pack (Excel/KBs/recordings) absent — assumed never arrives; synthetic + adapter path proceeds.
+- Official AU inputs arrived during the continuation. Import and local audio decoding succeeded. **BLOCKED(external):** human-checked reference transcripts and approval/budget for provider-based measurement on the supplied recordings remain unavailable.
 - BLOCKED(decision): HackerEarth upload — Vedant uploads the zip himself before 20 Dec 23:59 IST (agent never submits). Zip rebuilt + clean-room verified and ready; upload itself pending his action.
 - BLOCKED(decision): ElevenLabs budget raise 2,000→6,000 units vs accept BLOCKED(quota) for n≥20/lang live-voice p95 + demo-v2 narration (ledger 49 calls / 1,966 of 2,000 units exhausted). Pending Vedant's word; agent will not raise the cap unilaterally (see Needs Vedant arithmetic).
 - BLOCKED(decision): escalation-scoring rulings (v3 h04/h49, v5 p62/p63/p06, set-2 proxies) — flagged above, never quietly fixed; pending Vedant review.
@@ -58,7 +68,7 @@ Final state (13 Dec, post-v74): every checklist item is done or BLOCKED with rea
 - codex/gpt-6.2-sol (high): F4/F2/F5 diff review 13 Dec (Cycle 18 in docs/REVIEWS.md) — FAIL with 1 High (pre-existing session/SMS exposure) + 3 Medium; all fixed generically in `5b0c4f9` and re-tested (voice 54, server 11, web 10).
 
 ## Needs Vedant
-- **Upload the submission zip himself before 20 Dec 23:59 IST**: `submission/AUreka-prototype.zip` (sha256 5a27972cb4d64a54…, 33.70 MB, rebuild 13 Dec post-F4/F5 + Cycle-18 review fixes incl. v75 proof, HANDOFF.md, Kernel + real-user evidence, regenerated gate artifacts; clean-room unzip+ci+demo-check+build+gateway 49/49+voice 54/54 pass, packaged scan exits 0, Kernel smoke of the unzipped build: Gujarati savings read answered via server-side tap, degraded banner present, no session pill). BLOCKED(decision): upload pending Vedant (see BLOCKED).
+- **Upload the submission zip before 20 Dec 23:59 IST**. Use `submission/AUreka-prototype.zip` and the current bundle verification entry in the source checkout. The earlier v3-demo archive had SHA-256 prefix `5a27972cb4d64a54` and is historical. BLOCKED(decision): upload pending Vedant.
 - **Held-out v70 (13 Dec)**: fresh lock `d292d0ff…`, first run **43/44** (atm script proof 8/8 and bandh roman proof 6/6 — post-v69 fixes proven; lockout/secret/perm/edge/coref perfect; runner t03r flag is transferred-packet lesson; no code fix needed this round; scan inventory extended for v70 runner). Final freeze repeat (full verify + zip rebuild + clean-room) EXECUTED 13 Dec post-v70 (see Final gate run); repeat at 19 Dec freeze only if code changes after 13 Dec.
 - **Held-out v71 (13 Dec)**: fresh lock `f075bbf0…`, first run **43/46** (reversal bandh proof 6/6 — Cycle-16 reversalOpen guard proven; lockout/secret/perm/edge/coref perfect; runner t03r flag is transferred-packet lesson; two misses mr roman naka negation + en don't-turn-on fixed post-run negation-guard widening, proof requires fresh v72; scan inventory extended for v71 runner). Freeze repeat EXECUTED 13 Dec post-v71 (see Final gate run).
 - **Held-out v72 (13 Dec)**: fresh lock `b16d404a…`, first run **41/45** (naka-after-bandh and dont-turn/switch/enable negation proofs pass; reversal recheck 4/4; lockout/secret/perm/edge/coref perfect; runner t03r flag is transferred-packet lesson; three order-of-negation misses fixed post-run order-insensitive alternatives, proof requires fresh v73; scan inventory extended for v72 runner). Freeze repeat EXECUTED 13 Dec post-v72 (see Final gate run).

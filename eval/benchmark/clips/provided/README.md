@@ -1,6 +1,12 @@
 # Local AU audio inputs (not committed)
 
-Place the supplied WAV recordings here. `benchmark:eval` resamples each to 16 kHz, evaluates clean and 8 kHz G.711/noise-degraded audio, and looks for `transcripts.json` keyed by the exact WAV filename:
+Place the supplied WAV recordings here. The BharatVoice bundle ships M4A audio. Convert it locally with FFmpeg, keeping the base filename for matching reference transcripts.
+
+```sh
+ffmpeg -nostdin -i Rec2_Eng.m4a -map 0:a:0 -ac 1 -ar 16000 -c:a pcm_s16le Rec2_Eng.wav
+```
+
+`benchmark:eval` resamples WAV input to 16 kHz, evaluates clean and 8 kHz G.711/noise-degraded audio, and looks for `transcripts.json` keyed by the exact WAV filename:
 
 ```json
 {
@@ -10,4 +16,4 @@ Place the supplied WAV recordings here. `benchmark:eval` resamples each to 16 kH
 }
 ```
 
-This is a schema example, not gold data. Do not invent reference transcripts. These files may contain customer data; local recordings and transcripts are gitignored. Set SARVAM_API_KEY in the process environment for the current benchmark CLI. `npm run benchmark:latency -- --live-vad --wav <path>` selects one local clip. No missing-key or missing-gold run is an accuracy result.
+This example defines the schema. Use human-checked references and keep recordings and transcripts local and gitignored. External speech-provider tests require permission to send the audio and verified project budget. `npm run benchmark:latency -- --live-vad --wav <path>` selects one local clip.
