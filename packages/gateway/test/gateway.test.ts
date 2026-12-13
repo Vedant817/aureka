@@ -202,6 +202,8 @@ test('v10, v36, and v40 fixes pass exact regression scenarios and confirm rules'
 test('Kill switch takes effect immediately on next turn and confirmation rejects retractions', async () => {
   assert.equal(isAffirmativeOnly('haan... nahi nahi, ruko'), false);
   assert.equal(isNegative('haan... nahi nahi, ruko'), true);
+  assert.equal(isNegative('bandh karu naka'), true);
+  assert.equal(isNegative('pannadhe nee'), true);
   assert.equal(isAffirmativeOnly('haan bilkul'), true);
   // Cross-script affirmative continuations (confirm-stage yes forms).
   assert.equal(isAffirmativeOnly('हाँ, आगे बढ़िए।'), true);

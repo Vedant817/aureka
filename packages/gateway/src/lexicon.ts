@@ -308,7 +308,7 @@ export function isAffirmativeOnly(raw: string): boolean {
 }
 
 export function isNegative(raw: string): boolean {
-  return /\b(no|nahi|nahin|nope|mat|stop|cancel|wait|ruko|don'?t|won'?t|refuse)\b|नहीं|मत/i.test(
+  return /\b(no|nahi|nahin|nope|mat|naka|pannadhe|vendam|stop|cancel|wait|ruko|don'?t|won'?t|refuse)\b|नहीं|मत/i.test(
     foldDevanagariAndDigits(raw),
   );
 }

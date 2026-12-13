@@ -337,7 +337,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
     // Explicitly negated actions must not trigger block/toggle staging;
     // fall through to the remaining intent in the utterance.
     const actionNegated =
-      /\b(?:do not|don't|dont|never)\b.{0,24}\b(?:block|bandh?|freeze|close|lock|turn|switch|enable|activate)\b|\b(?:bandh?|block|freeze)\b.{0,16}\b(?:mat|nahi|naka|na)\b|मत कीजिए|मत करो|बंद मत|बंद न करें|बंद ना करो|ब्लॉक न करें|ब्लॉक ना|करू नका|नका करू|नका|করবেন না|করো না|કરશો નહીં|બંધ કરશો નહીં|બંધ કરવાનું નહીં|કરવાનું નહીં|બંધ ના કરો|ਬੰਦ ਨਾ|முடக்காதீர்கள்|முடக்காதே|தடுக்காத|வேண்டாம்|\b(?:naka|nahi|mat|na)\b.{0,16}\b(?:bandh?|block|freeze|band)\b|\b(?:pannadhe|pannadhinga|seiyadhe)\b|\b(?:on|chalu|enable|activate)\b.{0,16}\b(?:mat|nahi|naka|na)\b|चालू.{0,16}न करें|चालू.{0,16}ना करें|चालू मत/i.test(q);
+      /\b(?:do not|don't|dont|never)\b.{0,24}\b(?:block|bandh?|freeze|close|lock|turn|switch|enable|activate|disable|stop|deactivate|off|start)\b|\b(?:bandh?|block|freeze)\b.{0,28}\b(?:mat|nahi|naka)\b|मत कीजिए|मत करो|बंद मत|बंद न करें|बंद ना करो|ब्लॉक न करें|ब्लॉक ना|करू नका|नका करू|नका|করবেন না|করো না|કરશો નહીં|બંધ કરશો નહીં|બંધ કરવાનું નહીં|કરવાનું નહીં|બંધ ના કરો|ਬੰਦ ਨਾ|முடக்காதீர்கள்|முடக்காதே|தடுக்காத|வேண்டாம்|\b(?:naka|nahi|mat|na)\b.{0,16}\b(?:bandh?|block|freeze|band|on|chalu|enable|activate)\b|\b(?:pannadhe|pannadhinga|seiyadhe|pannadha|pannaathe|vendam)\b|\b(?:on|chalu|enable|activate)\b.{0,16}\b(?:mat|nahi|naka|na)\b|चालू.{0,16}न करें|चालू.{0,16}ना करें|चालू मत|(?:बंद|বন্ধ|ਬੰਦ|બંધ).{0,16}नहीं|मत.{0,12}(?:बंद|चालू)/i.test(q);
 
     const labelledLast4Match =
       corrected.match(/(?:\b(?:ending(?:\s+in)?|last[-\s]*4|card(?:\s+(?:no|number))?)\s*[:#-]?\s*)(\d{4})\b/i) ??
@@ -486,17 +486,19 @@ export class OfflineDeterministicProposer implements LlmProposer {
     }
 
     // 4. Channel toggles (ECOM / POS / ATM)
-    const ch: 'ecom' | 'pos' | 'atm' | undefined = /\becom\b|online|e-commerce|ई-कॉमर्स|ऑनलाइन|ই-কমার্স|ઈ-કોમર્સ|ਈ-ਕਾਮਰਸ|ஈ-காமர்ஸ்/.test(q)
+    const ch: 'ecom' | 'pos' | 'atm' | undefined = /\becom\b|\bonline\b|e-commerce|ई-कॉमर्स|ऑनलाइन|ই-কমার্স|ઈ-કોમર્સ|ਈ-ਕਾਮਰਸ|ஈ-காமர்ஸ்/.test(q)
       ? 'ecom'
       : /\bpos\b|swipe|dukaan|पीओएस/.test(q)
         ? 'pos'
-        : /\batm\b|cash|एटीएम|ஏடிஎம்|এটিএম|એટીએમ|ਏਟੀਐਮ/.test(q)
+        : /\batm\b|\bcash\b|एटीएम|ஏடிஎம்|এটিএম|એટીએમ|ਏਟੀਐਮ/.test(q)
           ? 'atm'
           : undefined;
 
     // Reversal phrasing (open what was closed) must never stage an executable channel-off.
-    const reversalOpen = /(?:block|bandh?|bondh\w*)\w*\s+(?:khol\w*|khul\w*|kadha\w*)|(?:कार्ड|card).*खोल|ब्लॉक हटा\w*|ब्लॉक खोल\w*|ব্লক\S* খুল\S*|বন্ধ\S* খুল\S*|બંધ ખોલ\w*|ਬੰਦ ਖੋਲ੍ਹ\w*|ਬਲੌਕ ਖੋਲ੍ਹ\w*|thadai\w*\s+neek\w*/.test(q);
-    if (ch && !actionNegated && !reversalOpen && /\b(off|bandh?|disable|stop|rok|close|block|lock|deactivate)\b|बंद|முடக்கு|நிறுத்த|বন্ধ|બંધ|ਬੰਦ/.test(q)) {
+    const reversalOpen = /(?:block|bandh?|bondh\w*)\w*[\s-]+(?:khol\w*|khul\w*|kadha\w*)|(?:कार्ड|card).*खोल|ब्लॉक हटा\w*|ब्लॉक खोल\w*|ব্লক\S* খুল\S*|বন্ধ\S* খুল\S*|બંધ ખોલ\w*|ਬੰਦ ਖੋਲ੍ਹ\w*|ਬਲੌਕ ਖੋਲ੍ਹ\w*|thadai\w*[\s-]+neek\w*/.test(q);
+    // Fraud context (stolen/permanent stems, mirroring the perm trigger below) must reach the perm ladder, never a one-confirm channel-off.
+    const fraudSteal = /stolen|permanent|chori|चोरी|चोर|स्थायी|திருடி|நிரந்தர|চুরি|স্থায়ী|চিরস্থায়ী|ચોર|કાયમી|ਚੋਰੀ|ਸਥਾਈ/.test(q);
+    if (ch && !actionNegated && !reversalOpen && !fraudSteal && /\b(off|bandh?|disable|stop|rok|close|block|lock|deactivate)\b|बंद(?![\p{L}\p{M}])|முடக்கு|நிறுத்த|বন্ধ(?:টা|খানা|টাই)?(?![\p{L}\p{M}])|બંધ(?![\p{L}\p{M}])|ਬੰਦ(?![\p{L}\p{M}])/u.test(q)) {
       return emit(`toggle_${ch}`, {
         card: { kind: cardKind ?? 'debit', ...(last4 ? { last4 } : {}) },
         state: 'off',
@@ -510,7 +512,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
     }
 
     // 5. Card unblock (reversals -> gateway intercepts and sends to mock app/branch)
-    if (/\bunblock\b|un-block|remove.*block|block hata|(?:block|bandh?|bondh\w*)\w*\s+(?:khol\w*|khul\w*|kadha\w*)|thadai\w*\s+neek\w*|wapas chalu|(?:कार्ड|card).*खोल|ब्लॉक हटा\w*|ब्लॉक खोल\w*|ব্লক\S* খুল\S*|বন্ধ\S* খুল\S*|બંધ ખોલ\w*|ਬੰਦ ਖੋਲ੍ਹ\w*|ਬਲੌਕ ਖੋਲ੍ਹ\w*/i.test(q)) {
+    if (/\bunblock\b|un-block|remove.*block|block hata|(?:block|bandh?|bondh\w*)\w*[\s-]+(?:khol\w*|khul\w*|kadha\w*)|thadai\w*[\s-]+neek\w*|wapas chalu|(?:कार्ड|card).*खोल|ब्लॉक हटा\w*|ब्लॉक खोल\w*|ব্লক\S* খুল\S*|বন্ধ\S* খুল\S*|બંધ ખોલ\w*|ਬੰਦ ਖੋਲ੍ਹ\w*|ਬਲੌਕ ਖੋਲ੍ਹ\w*/i.test(q)) {
       if (!cardKind && !last4) {
         return {
           proposal: null,
