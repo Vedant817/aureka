@@ -2,22 +2,25 @@ import 'dotenv/config';
 import { spawnSync, spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createLlmProposer, createSpeechProviders, checkLocalModel } from '@aureka/voice';
+import { createLlmProposer, createSpeechProviders, checkLocalModel, ElevenLabsTtsProvider } from '@aureka/voice';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const strict = process.argv.includes('--strict');
 const speech = process.env.SPEECH_PROVIDER || process.env.AUREKA_SPEECH_PROVIDER || 'browser_local';
 const llm = process.env.LLM_PROVIDER || process.env.AUREKA_LLM_PROVIDER || 'offline_deterministic';
+const ttsOverride = process.env.TTS_PROVIDER;
 const errors = [];
 if (!['elevenlabs', 'sarvam', 'openai_compatible', 'browser_local'].includes(speech)) errors.push('Unknown SPEECH_PROVIDER. See .env.example.');
 if (!['groq', 'nvidia', 'ollama', 'sarvam', 'gemini', 'anthropic', 'openai_compatible', 'offline_deterministic'].includes(llm)) errors.push('Unknown LLM_PROVIDER. See .env.example.');
+if (ttsOverride && ttsOverride !== 'elevenlabs') errors.push('TTS_PROVIDER must be elevenlabs or empty. See .env.example.');
 if (llm === 'ollama') {
   const probe = await checkLocalModel();
   if (!probe.ok) errors.push(`LLM: ${probe.reason}; start local Ollama and pull qwen3:4b. No cloud fallback.`);
 }
 if (!errors.length) {
   const providers = createSpeechProviders(speech);
-  for (const [role, adapter] of [['ASR', providers.stt], ['TTS', providers.tts], ['LLM', createLlmProposer(llm)]]) {
+  const tts = ttsOverride ? new ElevenLabsTtsProvider() : providers.tts;
+  for (const [role, adapter] of [['ASR', providers.stt], ['TTS', tts], ['LLM', createLlmProposer(llm)]]) {
     const available = adapter.isAvailable();
     if (!available.ok) errors.push(`${role}: configure ${available.missingKey} locally, or explicitly choose an offline provider in .env.`);
   }
@@ -32,7 +35,8 @@ if (errors.length) {
   console.error('DEMO BLOCKED:\n' + errors.join('\n'));
   process.exit(2);
 }
-console.log(`AUreka ${strict ? 'strict' : 'local dev'} demo: speech=${speech}, llm=${llm}. Bank/OTP/app/transfer are SIMULATED/MOCK.`);
+const mode = `speech=${speech}, llm=${llm}${ttsOverride && ttsOverride !== speech ? `, tts=${ttsOverride}` : ''}`;
+console.log(`AUreka ${strict ? 'strict' : 'local dev'} demo: ${mode}. Bank/OTP/app/transfer are SIMULATED/MOCK.`);
 console.log('Offline providers are rule/browser based. Cloud connectivity remains unverified until a real request succeeds.');
 if (process.argv.includes('--check')) process.exit(0);
 if (!process.env.npm_execpath) throw new Error('Use npm run demo.');

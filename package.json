@@ -13,18 +13,18 @@
     "eval/*"
   ],
   "scripts": {
-    "dev": "npm --workspace @aureka/server run dev",
+    "dev": "node --no-warnings --watch apps/server/src/server.ts --dev",
     "dev:web": "npm --workspace @aureka/web run dev",
     "build": "npm --workspace @aureka/web run build",
-    "start": "npm --workspace @aureka/server run start",
+    "start": "node --no-warnings apps/server/src/server.ts",
     "typecheck": "npm --workspaces --if-present run typecheck",
     "check:leakage": "node --no-warnings scripts/check-leakage.mjs",
     "test": "npm --workspace @aureka/bank run test && npm --workspace @aureka/kb run test && npm --workspace @aureka/audit run test && npm --workspace @aureka/gateway run test && npm --workspace @aureka/voice run test && npm --workspace @aureka/server run test && npm --workspace @aureka/web run test",
     "test:gateway": "node scripts/run-checks.mjs gateway",
     "test:e2e": "node --no-warnings tests/e2e/stage.e2e.ts",
-    "bank:load": "node packages/bank/src/cli.ts",
-    "kb:load": "node packages/kb/src/cli.ts",
-    "verify-chain": "node packages/audit/src/verifyCli.ts",
+    "bank:load": "node --env-file-if-exists=.env packages/bank/src/cli.ts",
+    "kb:load": "node --env-file-if-exists=.env packages/kb/src/cli.ts",
+    "verify-chain": "node --env-file-if-exists=.env packages/audit/src/verifyCli.ts",
     "benchmark:eval": "node --no-warnings eval/benchmark/run-eval.ts",
     "eval:llm": "node --no-warnings eval/benchmark/run-eval-llm.ts",
     "benchmark:latency": "node --no-warnings eval/benchmark/run-latency.ts",
@@ -46,6 +46,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@types/node": "^22.15.0",
+    "jszip": "^3.10.2",
     "playwright-core": "1.65.2",
     "typescript": "^5.9.0"
   },

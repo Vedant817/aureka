@@ -3,6 +3,9 @@ services:
     build: .
     ports:
       - "3001:3001"
+    env_file:
+      - path: .env
+        required: false
     environment:
       # Offline-first defaults: deterministic NLU + gateway complete all four
       # MVP journeys with zero keys. Override SPEECH_PROVIDER / LLM_PROVIDER
@@ -10,6 +13,11 @@ services:
       SPEECH_PROVIDER: ${SPEECH_PROVIDER:-browser_local}
       LLM_PROVIDER: ${LLM_PROVIDER:-offline_deterministic}
       AUREKA_DEV_MODE: "true"
+      HOST: 0.0.0.0
+      PORT: "3001"
+      AUREKA_DB_PATH: /app/data/aureka.db
+      AUREKA_USAGE_DB: /app/data/provider-usage.db
+      AUREKA_ANCHOR_PATH: /app/data/audit-anchor.ndjson
     volumes:
       - aureka-data:/app/data
     restart: unless-stopped

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -28,6 +28,8 @@ export function candidates(text, file = '') {
         const index = lineAt(match.index);
         const line = lines[index];
         const value = kind === 'SECRET_LITERAL' ? match[2] : match[0];
+        // Archive manifest path entries are filenames. Specific provider/key patterns still apply.
+        if (kind === 'SECRET_LITERAL' && file === 'SOURCE-MANIFEST.json' && /^\s*"path": "[^"\\]+",?\s*$/.test(line)) continue;
         if (kind === 'SECRET_LITERAL' && /^\$\{[\w.]+\}$/.test(value)) continue; // A template expression is not a fixed credential.
         if (kind === 'SECRET_LITERAL' && (value.length < 8 || /^[A-Z_]+(?:KEY|TOKEN|SECRET|SEED)$/.test(value))) continue;
         if (kind === 'SECRET_LITERAL' && /^(?:utf8|hex|sha256|base64|Bearer |KEY|UNKNOWN|normal|[./]|\s*$)$/.test(value)) continue;
@@ -41,15 +43,37 @@ export function candidates(text, file = '') {
   return hits;
 }
 
-export function scanTracked() {
-  const files = execFileSync('git', ['ls-files', '-z'], { cwd: root }).toString().split('\0').filter(Boolean);
-  const inventoryPath = path.join(root, 'scripts/test-only-secrets.json');
+const GENERATED_DIRS = new Set(['node_modules', 'dist', 'build', 'data', 'coverage', 'test-results', 'playwright-report']);
+
+function* archiveFiles(base, relative = '') {
+  for (const entry of fs.readdirSync(path.join(base, relative), { withFileTypes: true })) {
+    const file = relative ? `${relative}/${entry.name}` : entry.name;
+    if (entry.isDirectory() && !GENERATED_DIRS.has(entry.name)) yield* archiveFiles(base, file);
+    if (entry.isFile()) yield file;
+  }
+}
+
+export function scanSource(base = root) {
+  base = fs.realpathSync(base);
+  const checkout = fs.existsSync(path.join(base, '.git'));
+  const files = checkout
+    ? [...new Set(execFileSync('git', ['ls-files', '-z'], { cwd: base, encoding: 'utf8' }).split('\0').filter(Boolean))]
+    : [...archiveFiles(base)];
+  const inventoryPath = path.join(base, 'scripts/test-only-secrets.json');
   const inventory = fs.existsSync(inventoryPath) ? JSON.parse(fs.readFileSync(inventoryPath, 'utf8')) : [];
   const findings = [];
+  const credentialFiles = [];
   let testOnlyMatches = 0;
   let publicArtifactMatches = 0;
   for (const file of files) {
-    const bytes = fs.readFileSync(path.join(root, file));
+    const source = path.join(base, file);
+    if (!fs.lstatSync(source, { throwIfNoEntry: false })?.isFile() || path.relative(source, fs.realpathSync(source)) !== '') continue;
+    const name = path.posix.basename(file);
+    if (name === '.anchor-dev-secret' || name === '.env' || (name.startsWith('.env.') && name !== '.env.example')) {
+      credentialFiles.push(file);
+      continue;
+    }
+    const bytes = fs.readFileSync(source);
     if (bytes.includes(0)) continue; // Binary assets are not decoded as text.
     for (const hit of candidates(bytes.toString('utf8'), file)) {
       // Explicit fingerprint+file exceptions apply ONLY to generic test literals, never provider tokens/private keys.
@@ -59,11 +83,27 @@ export function scanTracked() {
       else findings.push({ file, ...hit });
     }
   }
-  const keyFiles = files.filter((f) => /(?:^|\/)\.anchor-dev-secret$/.test(f));
-  const ignored = execFileSync('git', ['check-ignore', '--no-index', 'data/.anchor-dev-secret', '.anchor-dev-secret', 'tmp/.anchor-dev-secret'], { cwd: root }).toString().trim().split(/\r?\n/);
-  const result = { check: 'scan:secrets', trackedFiles: files.length, testOnlyMatches, publicArtifactMatches, findings, anchorKeyTracked: keyFiles, anchorKeyIgnored: ignored.length === 3, note: 'Heuristic tracked-text scan; values are never printed. Digest evidence is permitted; TEST_ONLY literals use exact file+fingerprint exceptions.' };
-  console.log(JSON.stringify(result, null, 2));
-  if (findings.length || keyFiles.length || !result.anchorKeyIgnored) process.exitCode = 1;
+  const anchorPaths = ['data/.anchor-dev-secret', '.anchor-dev-secret', 'tmp/.anchor-dev-secret'];
+  const ignored = checkout
+    ? spawnSync('git', ['check-ignore', '--no-index', ...anchorPaths], { cwd: base, encoding: 'utf8' })
+    : null;
+  return {
+    check: 'scan:secrets',
+    scope: checkout ? 'tracked-checkout' : 'extracted-source',
+    trackedFiles: checkout ? files.length : null,
+    archiveFiles: checkout ? null : files.length,
+    testOnlyMatches,
+    publicArtifactMatches,
+    findings,
+    credentialFiles,
+    anchorKeyTracked: checkout ? credentialFiles.filter((file) => path.posix.basename(file) === '.anchor-dev-secret') : [],
+    anchorKeyIgnored: ignored === null ? null : ignored.status === 0 && ignored.stdout.trim().split(/\r?\n/).length === anchorPaths.length,
+    note: 'Heuristic text scan. Credential values are never printed. TEST_ONLY literals use exact file and fingerprint exceptions.',
+  };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) scanTracked();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const result = scanSource();
+  console.log(JSON.stringify(result, null, 2));
+  if (result.findings.length || result.credentialFiles.length || result.anchorKeyIgnored === false) process.exitCode = 1;
+}

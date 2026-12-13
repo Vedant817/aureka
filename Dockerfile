@@ -42,5 +42,5 @@ ENV NODE_ENV=development \
     AUREKA_ANCHOR_PATH=/app/data/audit-anchor.ndjson
 VOLUME ["/app/data"]
 EXPOSE 3001
-HEALTHCHECK --interval=15s --timeout=5s --retries=5 CMD wget -qO- http://127.0.0.1:3001/health >/dev/null || exit 1
+HEALTHCHECK --interval=15s --timeout=5s --retries=5 CMD wget -qO- "http://127.0.0.1:${PORT:-3001}/ready" >/dev/null || exit 1
 CMD ["node", "--no-warnings", "scripts/supervise.mjs", "--", "node", "--no-warnings", "apps/server/src/server.ts", "--dev"]

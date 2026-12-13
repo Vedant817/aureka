@@ -1,8 +1,10 @@
 import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 /**
  * Minimal process supervisor: restarts a crashed child with exponential backoff
- * + jitter, up to `maxRestarts` within the window, then gives up loudly.
+ * + jitter, up to `maxRestarts`, then gives up loudly.
  * Usage: node scripts/supervise.mjs [--max-restarts=N] -- <command...> [args...]
  * A clean exit (code 0) is never restarted.
  */
@@ -36,7 +38,8 @@ export function supervise({ cmd, maxRestarts = 10, spawnFn = spawn, delayFn = (m
   const start = () => {
     child = spawnFn(cmd[0], cmd.slice(1), { stdio: 'inherit', env: process.env });
     child.on('error', (err) => log.error?.(`[supervisor] spawn error: ${err.message}`));
-    child.on('exit', async (code, signal) => {
+    child.on('close', async (code, signal) => {
+      child = null;
       if (stopping) { process.exit(typeof code === 'number' ? code : 0); return; }
       if (code === 0) { process.exit(0); return; }
       if (signal === 'SIGINT' || signal === 'SIGTERM') { process.exit(0); return; }
@@ -58,7 +61,7 @@ export function supervise({ cmd, maxRestarts = 10, spawnFn = spawn, delayFn = (m
   return { stop: () => { stopping = true; child?.kill('SIGTERM'); } };
 }
 
-const isMain = process.argv[1] && import.meta.url === new URL(`file://${process.argv[1].replaceAll('\\', '/')}`).href;
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 if (isMain) {
   try {
     const { cmd, maxRestarts } = parseSuperviseArgs(process.argv.slice(2));

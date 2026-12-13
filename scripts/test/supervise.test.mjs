@@ -1,5 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { computeBackoff, parseSuperviseArgs } from '../supervise.mjs';
 import { CircuitBreaker } from '@aureka/voice';
 
@@ -22,6 +25,18 @@ test('supervisor arg parsing validates command and max-restarts', () => {
   assert.throws(() => parseSuperviseArgs([]));
   assert.throws(() => parseSuperviseArgs(['--max-restarts=abc', '--', 'node']));
   assert.throws(() => parseSuperviseArgs(['--bogus', '--', 'node']));
+});
+
+test('A missing child executable is retried and exits unsuccessfully', () => {
+  const script = fileURLToPath(new URL('../supervise.mjs', import.meta.url));
+  const nonexistent = path.join(script, 'not-an-executable');
+  const result = spawnSync(process.execPath, [script, '--max-restarts=1', '--', nonexistent], {
+    encoding: 'utf8', timeout: 5_000,
+  });
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /spawn error/);
+  assert.match(result.stderr, /restart 1\/1/);
+  assert.match(result.stderr, /giving up after 1 restarts/);
 });
 
 test('circuit breaker opens after consecutive failures, half-opens after cooldown, closes on success', () => {

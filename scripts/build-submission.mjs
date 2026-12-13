@@ -1,65 +1,59 @@
-import { spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { pipeline } from 'node:stream/promises';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import JSZip from 'jszip';
 
 /**
  * Builds submission/AUreka-prototype.zip: source + run instructions (root README),
  * .env.example, synthetic generator + seed DB dump, BENCHMARK / REQUIREMENTS-TRACE /
  * KNOWN-LIMITATIONS / SECURITY / ARCHITECTURE docs. Deterministic file list; secrets,
  * node_modules, .git and live DBs are excluded (a fresh seed DB is generated inside).
- * Usage: node scripts/build-submission.mjs
+ * Run from a source checkout with npm run submission:build.
  */
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const STAGE_PARENT = path.join(ROOT, 'submission', 'build');
-const STAGE = path.join(STAGE_PARENT, 'AUreka-prototype');
 const ZIP = path.join(ROOT, 'submission', 'AUreka-prototype.zip');
+const ZIP_DATE = new Date(Date.UTC(2000, 0, 1));
+const MANIFEST = 'SOURCE-MANIFEST.json';
 
-fs.rmSync(STAGE, { recursive: true, force: true });
-fs.mkdirSync(STAGE, { recursive: true });
-
-const EXCLUDE_DIRS = new Set(['.git', 'node_modules', 'dist', 'build', '.t3', 'submission', 'tmp']);
-const EXCLUDE_FILES = new Set(['.env']);
+const EXCLUDE_DIRS = new Set(['.git', 'node_modules', 'dist', 'build', '.t3', 'submission', 'tmp', 'data']);
 // Judge package stays lean: research corpora, pitch-video builds and large media
 // remain in the repo but are not needed to run the prototype.
-const EXCLUDE_PREFIXES = ['docs/research/raw', 'docs/pdf-work', 'docs/extra', 'docs/presentation/video', 'docs/presentation/build', 'docs/presentation/renders'];
-const EXCLUDE_FILENAMES = new Set(['AUreka-interactive-deck.html']);
-function excluded(rel) {
-  const posix = rel.split(path.sep).join('/');
-  return EXCLUDE_PREFIXES.some((p) => posix.startsWith(p)) || posix.endsWith('.mp4');
-}
-function copyTree(src, dst, relBase = '') {
-  fs.mkdirSync(dst, { recursive: true });
-  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
-    if (EXCLUDE_DIRS.has(entry.name) || EXCLUDE_FILES.has(entry.name) || EXCLUDE_FILENAMES.has(entry.name)) continue;
-    const rel = relBase ? `${relBase}/${entry.name}` : entry.name;
-    if (excluded(rel)) continue;
-    const s = path.join(src, entry.name);
-    const d = path.join(dst, entry.name);
-    if (entry.isDirectory()) copyTree(s, d, rel);
-    else if (entry.isFile()) fs.copyFileSync(s, d);
+const EXCLUDE_PREFIXES = ['docs/research/raw', 'docs/pdf-work', 'docs/extra', 'docs/presentation/video', 'docs/presentation/renders'];
+const EXCLUDE_FILENAMES = new Set(['AUreka-interactive-deck.html', '.env', '.anchor-dev-secret', MANIFEST]);
+const PROVIDED_CLIPS = 'eval/benchmark/clips/provided/';
+
+export function submissionSourceFiles(root) {
+  const checkout = fs.realpathSync(root);
+  if (!fs.existsSync(path.join(checkout, '.git'))) {
+    throw new Error('Build the submission from the Git source checkout.');
   }
+  const tracked = execFileSync('git', ['ls-files', '--cached', '-z'], { cwd: checkout, encoding: 'utf8' });
+  return [...new Set(tracked.split('\0').filter(Boolean))].sort().filter((file) => {
+    const parts = file.split('/');
+    const name = parts.pop();
+    if (parts.some((part) => EXCLUDE_DIRS.has(part)) || EXCLUDE_FILENAMES.has(name)) return false;
+    if (name.startsWith('.env.') && name !== '.env.example') return false;
+    if (EXCLUDE_PREFIXES.some((prefix) => file.startsWith(prefix + '/')) || /\.mp4$/i.test(name)) return false;
+    if (file.startsWith(PROVIDED_CLIPS) && file !== PROVIDED_CLIPS + 'README.md') return false;
+
+    const source = path.join(checkout, file);
+    const entry = fs.lstatSync(source, { throwIfNoEntry: false });
+    return entry?.isFile() && path.relative(source, fs.realpathSync(source)) === '';
+  });
 }
 
-// Source (whole repo minus exclusions)
-copyTree(ROOT, STAGE);
-// Drop live data dir contents (audit txt dumps, DBs, caches); a fresh seed DB replaces them below.
-const stageData = path.join(STAGE, 'data');
-if (fs.existsSync(stageData)) {
-  for (const name of fs.readdirSync(stageData)) fs.rmSync(path.join(stageData, name), { recursive: true, force: true });
-}
-// Prototype package docs at the package root (judge-facing names unchanged)
-for (const [src, dst] of [
+const ROOT_DOCS = [
   ['docs/prototype/BENCHMARK.md', 'BENCHMARK.md'],
   ['docs/prototype/REQUIREMENTS-TRACE.md', 'REQUIREMENTS-TRACE.md'],
   ['docs/prototype/SECURITY.md', 'SECURITY.md'],
   ['docs/KNOWN-LIMITATIONS.md', 'KNOWN-LIMITATIONS.md'],
   ['docs/ARCHITECTURE.md', 'ARCHITECTURE.md'],
-]) {
-  fs.copyFileSync(path.join(ROOT, src), path.join(STAGE, dst));
-}
+];
 // Judge README (run instructions) — written by the package builder, not the repo README.
-fs.writeFileSync(path.join(STAGE, 'README.md'), `# AUreka — UC3 Multilingual Inbound Voice Agent (prototype submission)
+const JUDGE_README = `# AUreka — UC3 Multilingual Inbound Voice Agent (prototype submission)
 
 Deterministic policy gateway voice agent: the LLM only proposes a typed intent,
 a TypeScript gateway authorizes/refuses/transfers, and a SIMULATED mock bank confirms
@@ -68,14 +62,14 @@ before anything is spoken as done. All bank data and OTP delivery are SIMULATED/
 ## Quick start (no keys needed — offline degraded mode)
 Requires Node >= 22.18.
 
-    npm install
+    npm ci
     npm run demo            # builds web UI, starts server on http://127.0.0.1:3001
     # supervised (auto-restart with backoff):  npm run demo -- --supervise
 
 Open http://127.0.0.1:3001 — the banner shows the live mode (deterministic NLU + gateway,
 typed input). Start a call, type a turn, use preset buttons Call 1-4 for the four journeys.
 
-## Docker (one command)
+## Docker (Compose 2.24+)
     docker compose up --build
 Then open http://127.0.0.1:3001 (same offline-first defaults).
 
@@ -103,24 +97,54 @@ Sarvam/Gemini adapters exist in code but are off by default and unused in the de
 BENCHMARK.md (measurements, first-run vs post-hoc kept apart) · REQUIREMENTS-TRACE.md
 (UC3 requirement -> code/test/evidence) · SECURITY.md (RBI/DPDP mapping) ·
 KNOWN-LIMITATIONS.md · ARCHITECTURE.md · docs/prototype/STATUS.md (live checklist).
+SOURCE-MANIFEST.json records the base Git commit and SHA-256 of each other archive file.
 
 Prototype deadline context: HackerEarth UC3, freeze 19 Dec 2026 23:59 IST.
-`);
+`;
 
-// Fresh seed DB dump inside the package (generated, SIMULATED)
-const seedDb = path.join(STAGE, 'data', 'aureka.db');
-fs.mkdirSync(path.dirname(seedDb), { recursive: true });
-const bankCli = spawnSync(process.execPath, ['--no-warnings', 'packages/bank/src/cli.ts', '--generate'], {
-  cwd: STAGE, env: { ...process.env, AUREKA_DB_PATH: seedDb }, encoding: 'utf8',
-});
-if (bankCli.status !== 0) throw new Error(`seed DB generation failed:\n${bankCli.stderr ?? bankCli.stdout}`);
-console.log(bankCli.stdout.trim().split('\n').slice(0, 3).join('\n'));
+export async function buildSubmission(outputFile = ZIP) {
+  const zip = new JSZip();
+  const fileOptions = { date: ZIP_DATE, createFolders: false };
+  const files = new Map();
+  const addFile = (name, contents) => {
+    zip.file(name, contents, fileOptions);
+    files.set(name, createHash('sha256').update(contents).digest('hex'));
+  };
+  const sourceFiles = submissionSourceFiles(ROOT);
+  const baseCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
+  for (const file of sourceFiles) addFile(file, fs.readFileSync(path.join(ROOT, file)));
+  for (const [source, destination] of ROOT_DOCS) addFile(destination, fs.readFileSync(path.join(ROOT, source)));
+  addFile('README.md', JUDGE_README);
 
-// Zip with forward-slash paths on every platform (bsdtar ships with Windows 10+ and
-// all macOS/Linux). Contents sit at the archive root next to README.md.
-fs.rmSync(ZIP, { force: true });
-const tarBin = process.platform === 'win32' ? path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
-const zipResult = spawnSync(tarBin, ['-a', '-cf', '../AUreka-prototype.zip', '-C', 'AUreka-prototype', '.'], { cwd: STAGE_PARENT, encoding: 'utf8' });
-if (zipResult.status !== 0) throw new Error(`zip failed: ${zipResult.stderr ?? zipResult.stdout}`);
-const sizeMB = (fs.statSync(ZIP).size / 1048576).toFixed(2);
-console.log(`Built ${ZIP} (${sizeMB} MB) from ${STAGE}`);
+  // Generate the seed and write the archive beside the destination so a failed build
+  // keeps the last verified archive intact. Only this build's temp files are removed.
+  const output = path.resolve(outputFile);
+  fs.mkdirSync(path.dirname(output), { recursive: true });
+  const tempDir = fs.mkdtempSync(path.join(path.dirname(output), '.aureka-package-'));
+  const seedDb = path.join(tempDir, 'aureka.db');
+  const pendingZip = path.join(tempDir, 'AUreka-prototype.zip');
+  try {
+    execFileSync(process.execPath, ['--no-warnings', 'packages/bank/src/cli.ts', '--generate'], {
+      cwd: ROOT, env: { ...process.env, AUREKA_DB_PATH: seedDb }, stdio: ['ignore', 'ignore', 'inherit'],
+    });
+    addFile('data/aureka.db', fs.readFileSync(seedDb));
+    zip.file(MANIFEST, JSON.stringify({
+      baseCommit,
+      description: 'Tracked working tree and generated submission files. Hashes describe the exact archived bytes.',
+      files: [...files.keys()].sort().map((name) => ({ path: name, sha256: files.get(name) })),
+    }, null, 2) + '\n', fileOptions);
+    await pipeline(
+      zip.generateNodeStream({ compression: 'DEFLATE', streamFiles: true }),
+      fs.createWriteStream(pendingZip, { flags: 'wx' }),
+    );
+    fs.renameSync(pendingZip, output);
+  } finally {
+    for (const file of fs.readdirSync(tempDir)) fs.unlinkSync(path.join(tempDir, file));
+    fs.rmdirSync(tempDir);
+  }
+  console.log(`Built ${output} (${(fs.statSync(output).size / 1048576).toFixed(2)} MB)`);
+}
+
+if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
+  await buildSubmission();
+}
