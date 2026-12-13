@@ -626,6 +626,15 @@ export class OfflineDeterministicProposer implements LlmProposer {
       return emit('fd_maturity_read', {});
     }
 
+    if (
+      ctx.lastReferent === 'credit_card' &&
+      !explicitOtherAcct &&
+      !/\b(uska|iski|uske|unka|inko|inhe|his|her|hers|their)\b/i.test(q) &&
+      /\b(it|amount|bill|due|outstanding|kitna|usme|total|minimum)\b|कितना|कितनी|राशि|रक्कम|रकम/i.test(q)
+    ) {
+      return emit('credit_card_read', {});
+    }
+
     if (/\b(emi|loan\w*|rin\w*|karj\w*)\b|ईएमआई|लोन|ऋण|कर्ज|கடன்|ঋণ|લોન|ਲੋਨ|ਕਰਜ਼ਾ/i.test(q) && /\b(my|mera|meri|kab|kitni|baaki|bache|due|status|balance|paid|left|kitna)\b|मेरी|मेरा|माझा|माझी|माझे|कितनी|कितना|बाकी|बैलेंस|जानकारी|विवरण|किस्त|हप्ता|माहिती|எவ்வளவு|விவர|எனது|என்|কত|বিবরণ|আমার|કેટલું|વિગત|માહિતી|હપ્તા|મારા|મારી|મારું|ਕਿੰਨਾ|ਜਾਣਕਾਰੀ|ਵੇਰਵਾ|ਕਿਸ਼ਤ|ਮੇਰਾ|ਮੇਰੀ|ਮੇਰੇ|kisti|bakeya|hapta|vigat|ketli|majha|majhi|majhe|mari|maru/i.test(q)) {
       return emit('loan_read', {});
     }

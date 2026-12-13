@@ -600,6 +600,10 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.equal(taThadaiScript.proposal?.intent, 'card_unblock');
     const mrBandhanScript = await proposer.propose({ ...ctx, scrubbedText: 'कार्ड 6612 चे बंधन काढून टाका.' });
     assert.equal(mrBandhanScript.proposal?.intent, 'card_unblock');
+    const ccCoref = await proposer.propose({ ...ctx, lastReferent: 'credit_card', scrubbedText: 'Amount kitna hoga?' });
+    assert.equal(ccCoref.proposal?.intent, 'credit_card_read');
+    const ccCorefPronoun = await proposer.propose({ ...ctx, lastReferent: 'credit_card', scrubbedText: 'Uska amount kitna hoga?' });
+    assert.notEqual(ccCorefPronoun.proposal?.intent, 'credit_card_read');
     const romanTa = await proposer.propose({ ...ctx, scrubbedText: 'Kaibesi ennudaiyadhu thirudadhu, code varadhu. Card 6612 niruththavum.' });
     assert.equal(romanTa.proposal?.intent, 'card_block_temp');
     assert.equal(bnKind.proposal?.intent, 'card_block_temp');
