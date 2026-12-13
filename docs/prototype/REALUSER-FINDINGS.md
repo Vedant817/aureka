@@ -60,6 +60,57 @@ on screen and no state changes server-side (401 verified in server logs).
 Left as-is; recorded so a judge demo does not mistake it for a dead control.
 Operator-token flow itself is unchanged.
 
+### F4 (fixed, `d9fbf22`) — Sticky third-party signal poisoned later self-reads
+Repro (ru-fix.jpg): after "What is my credit card bill?" answered ₹12,400,
+"Uska amount kitna hoga?" → `POLICY_THIRD_PARTY_REFUSED` (acceptable: never
+answered as a read), but the next self-read "What is my savings balance?"
+stayed `POLICY_THIRD_PARTY_REFUSED` even after a page reload. Root cause: the
+lexicon flags the anaphoric pronoun `uska`, and `third_party` lived in the
+sticky session `signals` set, so one pronoun refusal blocked every later read.
+Fix (generic, no lexicon change): the third-party refusal now fires on the
+**current turn's** signal (`turnSignals`, recomputed per utterance) or on
+**sticky `strongThirdParty`** evidence only — another customer's directory
+name invoked on the call (`customer_directory` match). Genuine third-party
+asks still refuse on their own turn. Regression test in
+`packages/voice/test/voice.test.ts` (F4). Live re-proof (13 Dec 12:0x IST,
+Kernel): CC read ₹12,400 → `uska` follow-up not answered (clarification) →
+reload ("Call resumed after reload") → savings ask staged OTP
+(`AUTH_READ_SCOPED_OTP`, **not** third-party) → keypad → ₹48,250 answered →
+genuine `uske …` ask still `POLICY_THIRD_PARTY_REFUSED`.
+
+### F5 (fixed, `7f8a10d`) — Gujarati script amount word missed by balance reads
+Live pass below: Tamil/Marathi/Bengali script savings asks answered, but
+"મારા બચત ખાતામાં કેટલી રકમ છે?" clarified instead of staging OTP. Root cause:
+the balance-trigger alternation in the deterministic proposer had the Hindi /
+Gurmukhi / roman amount stems (`रकम`, `ਰਕਮ`, `rakam`) but not Gujarati-script
+`રકમ`. Fix: added the stem (cross-script parity, not a sentence patch) +
+regression test. Live re-proof after fix: same phrase → OTP staged → ₹48,250.
+
+## Follow-up pass — 13 Dec 2026 ~12:02–12:13 IST (Kernel, tunnel, deterministic)
+
+- **Language switching/corrections:** Tamil script savings ask answered
+  ₹48,250 (same-scope verified-read reuse within TTL — by design,
+  `verifiedReadScopes` intent-scoped; no fresh OTP). Marathi correction
+  "नाही, माझ्या क्रेडिट कार्डचे बिल किती आहे?" after the Tamil turn → fresh
+  scoped OTP → ₹12,400 `SCOPED_READ_CC`. Clean.
+- **Interruption (typed analogue):** loan OTP staged, caller interrupts with
+  "What is the FD interest rate for senior citizens?" → KB tenure clarify
+  answered, no disclosure; re-ask loan → fresh OTP → ₹1,80,000
+  `SCOPED_READ_LOAN`. Fail-safe (pending OTP cleared by intervening turn,
+  as recorded since v19).
+- **3-wrong-OTP lockout:** fresh call, savings OTP staged; wrong code ×2 →
+  `OTP_MISMATCH` (retry allowed); ×3 → `OTP_BRUTEFORCE_LOCKED`
+  ("Too many wrong codes, so I've stopped here for your safety…"), keypad
+  `INVALIDATED`, Tap-to-Key disabled — the correct code afterwards cannot be
+  submitted and nothing is disclosed. Screenshot verified live.
+- **Disconnect/reconnect:** page reload mid-call resumes via persisted
+  session id (F2): "Call resumed after reload" banner, transcript + pending
+  step restored; stale ids self-clear on 404.
+- **Degraded banner:** visible verbatim — "DEGRADED MODE ACTIVE: deterministic
+  NLU + gateway (no cloud LLM) · typed input + browser speech (no cloud
+  ASR/TTS). All four MVP journeys still run on the deterministic gateway."
+- **1280px desktop:** scrollWidth 1265 ≤ 1280, no horizontal overflow.
+
 ## Notes / accepted behaviour
 
 - Repeat personal reads stage a fresh intent-scoped OTP (by design); the FD
