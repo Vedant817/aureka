@@ -718,6 +718,32 @@ export class CallOrchestrator {
     return turnResult;
   }
 
+  /**
+   * Submit the latest simulated-SMS code for this session straight to the
+   * gateway keypad path, server-side only. The code never enters a snapshot,
+   * response body, log or DOM (Rule 4); used by the demo "Tap to Key OTP"
+   * button so the browser never holds the digits.
+   */
+  async handleLatestSmsKeypad(sessionId: string, opts: { synthesizeTts?: boolean } = {}): Promise<TurnResult> {
+    const st = this.mustSession(sessionId);
+    const code = this.phone.latest(st.gwSession.mobile);
+    if (!code) throw new Error('No simulated SMS verification code has been issued for this call yet.');
+    return this.handleKeypad(sessionId, code, opts);
+  }
+
+  /**
+   * Rule-4 probe (demo only): feed the latest simulated-SMS code through the
+   * spoken-utterance path server-side, exactly as a caller speaking it aloud
+   * would, so the scrubber/invalidation path is exercised without the code
+   * ever reaching the browser.
+   */
+  async handleSpokenLatestSmsProbe(sessionId: string, opts: { synthesizeTts?: boolean } = {}): Promise<TurnResult> {
+    const st = this.mustSession(sessionId);
+    const code = this.phone.latest(st.gwSession.mobile);
+    if (!code) throw new Error('No simulated SMS verification code has been issued for this call yet.');
+    return this.handleTextTurn(sessionId, `My OTP code is ${code}`, opts);
+  }
+
   async handleKeypad(sessionId: string, digits: string, opts: { synthesizeTts?: boolean } = {}): Promise<TurnResult> {
     return this.withSessionLock(sessionId, async () => {
       const st = this.mustSession(sessionId);

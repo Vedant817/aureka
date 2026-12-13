@@ -24,6 +24,8 @@ interface Props {
   onTextInput: (v: string) => void;
   onSendUtterance: (text: string) => void;
   onSendKeypad: (digits: string) => void;
+  onTapLatestSmsKeypad: () => void;
+  onSpeakLatestOtpProbe: () => void;
   onBargeIn: () => void;
   onRetryTts: (text: string) => void;
   onKeypadOpenChange: (open: boolean) => void;
@@ -62,6 +64,8 @@ export function LiveStagePane({
   onTextInput,
   onSendUtterance,
   onSendKeypad,
+  onTapLatestSmsKeypad,
+  onSpeakLatestOtpProbe,
   onBargeIn,
   onRetryTts,
   onKeypadOpenChange,
@@ -178,7 +182,6 @@ export function LiveStagePane({
                   ? "Consent: Recorded"
                   : "Disclosure Spoken"}
               </span>
-              <span className="pill">Session {snapshot.sessionId}</span>
               {snapshot.verifiedReadScopes.map((scope) => (
                 <span className="pill ok" key={scope}>
                   Scope: {scope}
@@ -387,14 +390,14 @@ export function LiveStagePane({
                 <button
                   className="primary"
                   disabled={busy || !pending || !!expired}
-                  onClick={() => submit(sms.code)}
+                  onClick={() => onTapLatestSmsKeypad()}
                 >
                   <KeyRound size={15} /> Tap to Key OTP
                 </button>
                 <button
                   disabled={busy || !pending}
                   title="Synthetic text probe of the Rule 4 scrubber; no microphone audio is sent"
-                  onClick={() => onSendUtterance(`My OTP code is ${sms.code}`)}
+                  onClick={() => onSpeakLatestOtpProbe()}
                 >
                   Speak OTP Aloud (Test Rule 4)
                 </button>

@@ -242,7 +242,9 @@ export class Gateway {
     this.syncInitialCards();
     const cu = this.getCustomers().find((c) => c.mobile === callerLine);
     const s: Session = {
-      id: 'S-' + String(++this.seq).padStart(4, '0'),
+      // Unguessable session ids: the id is the only credential on call-state
+      // routes, so a sequential id would let anyone enumerate live sessions.
+      id: 'S-' + (globalThis.crypto?.randomUUID?.() ?? `${++this.seq}-${Date.now().toString(36)}`),
       lang,
       mobile: callerLine,
       customerId: cu?.id,

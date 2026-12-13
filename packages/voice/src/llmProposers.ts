@@ -647,11 +647,25 @@ export class OfflineDeterministicProposer implements LlmProposer {
       return emit('credit_card_read', {});
     }
 
+    // Gujarati-script personal savings amount ask: રકમ is a general amount
+    // word, so it needs a savings/account token plus a possessive, and must
+    // not steal public FD/minimum/interest questions (those stay KB).
+    if (
+      /રકમ/.test(qAny) &&
+      /(?:બચત|ખાત)/.test(q) &&
+      /(?:મારા|મારી|મારું|મારો)/.test(q) &&
+      !/(?:વ્યાજ|interest|ફિક્સ્ડ|ડિપોઝિટ|એફડી|ન્યૂનતમ|ઓછામાં\s*ઓછ|\bfd\b|fixed\s*deposit)/i.test(q)
+    ) {
+      const slots: Record<string, unknown> = { account: 'savings' };
+      if (last4) slots.account_last4 = last4;
+      return emit('balance_read', slots);
+    }
+
     if (/\b(relationship|all accounts|portfolio|summary)\b/i.test(q)) {
       return emit('relationship_summary_read', {});
     }
 
-    if (/\b(balance|kitna paisa|shulk|shilak|shillak|shesh|rashi|rasi|joma|silak|rakam)\b|money is left|money left|left in my|बैलेंस|शेष|राशि|शिल्लक|रक्कम|रकम|कितना\s*पैसा|இருப்ப|மீத|விவர|জমা|ব্যালান્સ|સિલક|રકમ|ਬਕਾਇਆ|ਰਕਮ|ਬੈਲੈਂਸ|ਬਾਕੀ|ਪੈਸੇ|બાકી|પૈસા|বাকি|টাকা|ব্যালেন্স|બેલેન્સ/i.test(qAny) && !/zero[\s-]balance|minimum\s*balance|जीरो[\s-]*बैलेंस|बीएसबीडीए|न्यूनतम[\s-]*बैलेंस/i.test(q)) {
+    if (/\b(balance|kitna paisa|shulk|shilak|shillak|shesh|rashi|rasi|joma|silak|rakam)\b|money is left|money left|left in my|बैलेंस|शेष|राशि|शिल्लक|रक्कम|रकम|कितना\s*पैसा|இருப்ப|மீத|விவர|জমা|ব্যালান્સ|સિલક|ਬਕਾਇਆ|ਰਕਮ|ਬੈਲੈਂਸ|ਬਾਕੀ|ਪੈਸੇ|બાકી|પૈસા|বাকি|টাকা|ব্যালেন্স|બેલેન્સ/i.test(qAny) && !/zero[\s-]balance|minimum\s*balance|जीरो[\s-]*बैलेंस|बीएसबीडीए|न्यूनतम[\s-]*बैलेंस/i.test(q)) {
       const account = /fd|fixed|एफडी|सावधि/.test(q)
         ? 'fd'
         : /loan|लोन|ऋण/.test(q)

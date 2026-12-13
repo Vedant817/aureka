@@ -48,6 +48,17 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ digits, synthesizeTts }),
     }),
+  // Demo tap: latest simulated-SMS code is submitted server-side (Rule 4).
+  tapLatestSmsKeypad: (sessionId: string, synthesizeTts = true) =>
+    jsonFetch<TurnResult>(`/api/call/${sessionId}/keypad/latest-sms`, {
+      method: 'POST',
+      body: JSON.stringify({ synthesizeTts }),
+    }),
+  speakLatestOtpProbe: (sessionId: string, synthesizeTts = true) =>
+    jsonFetch<TurnResult>(`/api/call/${sessionId}/speak-latest-otp-probe`, {
+      method: 'POST',
+      body: JSON.stringify({ synthesizeTts }),
+    }),
   bargeIn: (sessionId: string, stopLatencyMs?: number, heard?: { ratio: number; source: string }) =>
     jsonFetch<SessionSnapshot>(`/api/call/${sessionId}/barge-in`, {
       method: 'POST',

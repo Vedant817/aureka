@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import {
   SESSION_STORAGE_KEY,
   clearStoredSessionId,
+  getStoredValue,
   readStoredSessionId,
+  safeSessionStorage,
+  setStoredValue,
   storeSessionId,
 } from "../src/sessionPersist.ts";
 
@@ -47,6 +50,25 @@ describe("session persistence for reload-resume (F2)", () => {
   it("treats an empty stored value as absent", () => {
     const storage = fakeStorage({ [SESSION_STORAGE_KEY]: "" });
     assert.equal(readStoredSessionId(storage), null);
+  });
+
+  it("safeSessionStorage survives a throwing storage getter (Review F2)", () => {
+    const denied = () => {
+      throw new Error("SecurityError: access denied");
+    };
+    const storage = safeSessionStorage(denied);
+    assert.doesNotThrow(() => storeSessionId(storage, "S-1"));
+    assert.equal(readStoredSessionId(storage), "S-1");
+    const real = fakeStorage();
+    assert.equal(safeSessionStorage(() => real), real);
+  });
+
+  it("generic stored values round-trip and never throw", () => {
+    const storage = fakeStorage();
+    setStoredValue(storage, "k", "v");
+    assert.equal(getStoredValue(storage, "k"), "v");
+    assert.equal(getStoredValue(throwingStorage, "k"), null);
+    assert.doesNotThrow(() => setStoredValue(throwingStorage, "k", "v"));
   });
 
   it("never throws when storage is unavailable", () => {

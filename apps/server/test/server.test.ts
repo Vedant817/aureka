@@ -54,6 +54,37 @@ describe('@aureka/server API & WebSocket integration', () => {
   });
 
 
+  it('HTTP wire redacts simulated-SMS codes; latest-SMS tap answers server-side (Review Finding 1)', async () => {
+    const ctx = await makeServer();
+    const address = await ctx.app.listen({ port: 0, host: '127.0.0.1' });
+    const started = await (await fetch(`${address}/api/call/start`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ callerLine: '+919000000001', lang: 'en', synthesizeGreeting: false }),
+    })).json();
+    const sid = started.snapshot.sessionId as string;
+    assert.match(sid, /^S-[0-9a-f-]{36}$/);
+    await fetch(`${address}/api/call/${sid}/utterance`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text: 'Mere savings khaate mein abhi kitna balance pada hai?', synthesizeTts: false }),
+    });
+    const realCode = ctx.orch.phone.latest('+919000000001');
+    assert.ok(realCode);
+    const stateText = await (await fetch(`${address}/api/call/${sid}/state`)).text();
+    assert.equal(stateText.includes(realCode), false);
+    const state = JSON.parse(stateText) as { phoneInbox: { code: string }[] };
+    assert.ok(state.phoneInbox.length > 0);
+    assert.ok(state.phoneInbox.every((m) => m.code === ''));
+    const tapped = await (await fetch(`${address}/api/call/${sid}/keypad/latest-sms`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ synthesizeTts: false }),
+    })).json();
+    assert.equal(tapped.outcomes[0]?.kind, 'answered');
+    assert.match(tapped.botSpeak, /48,250/);
+  });
+
   it('WebSocket language and interruption snapshots omit delivered SMS from retained turn history (FIXTURE)', async () => {
     const ctx = await makeServer();
     const address = await ctx.app.listen({ port: 0, host: '127.0.0.1' });

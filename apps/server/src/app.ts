@@ -451,6 +451,39 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     done();
   });
 
+  // Rule 4 (wire): simulated-SMS codes stay server-side. Blank phoneInbox
+  // codes in every HTTP payload so digits never reach a browser, log or DOM;
+  // the demo keypad tap submits the latest code server-side instead.
+  const redactPhoneInboxCodes = (value: unknown, depth = 0): void => {
+    if (!value || typeof value !== 'object' || depth > 12) return;
+    if (Array.isArray(value)) {
+      for (const item of value) redactPhoneInboxCodes(item, depth + 1);
+      return;
+    }
+    const rec = value as Record<string, unknown>;
+    if (Array.isArray(rec.phoneInbox)) {
+      for (const msg of rec.phoneInbox) {
+        if (msg && typeof msg === 'object') (msg as Record<string, unknown>).code = '';
+      }
+    }
+    for (const key of Object.keys(rec)) {
+      if (key !== 'phoneInbox') redactPhoneInboxCodes(rec[key], depth + 1);
+    }
+  };
+  app.addHook('onSend', async (_req, _reply, payload: unknown) => {
+    if (typeof payload === 'string' && payload.includes('phoneInbox')) {
+      try {
+        const parsed = JSON.parse(payload) as unknown;
+        redactPhoneInboxCodes(parsed);
+        return JSON.stringify(parsed);
+      } catch {
+        return payload;
+      }
+    }
+    if (payload && typeof payload === 'object') redactPhoneInboxCodes(payload);
+    return payload;
+  });
+
   let localProbe = orch.getProviderStatus().llm.id === 'ollama' ? await checkLocalModel() : undefined;
   const getHealth = (): AurekaHealthPayload => {
     const chain = auditStore.verifyChain();
@@ -644,6 +677,29 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     }
   });
 
+  // Demo "Tap to Key OTP": the latest simulated-SMS code is submitted to the
+  // gateway server-side; digits never transit the browser (see wire redaction).
+  app.post<{
+    Params: { id: string };
+    Body: { synthesizeTts?: boolean };
+  }>('/api/call/:id/keypad/latest-sms', async (req, reply) => {
+    try {
+      return await orch.handleLatestSmsKeypad(req.params.id, { synthesizeTts: req.body?.synthesizeTts });
+    } catch (err) {
+      return sendKnownError(reply, err);
+    }
+  });
+
+  // Rule-4 demo probe: speak the latest simulated-SMS code aloud server-side
+  // so the scrubber path runs without exposing digits to the browser.
+  app.post<{ Params: { id: string }; Body: { synthesizeTts?: boolean } }>('/api/call/:id/speak-latest-otp-probe', async (req, reply) => {
+    try {
+      return await orch.handleSpokenLatestSmsProbe(req.params.id, { synthesizeTts: req.body?.synthesizeTts });
+    } catch (err) {
+      return sendKnownError(reply, err);
+    }
+  });
+
   app.post<{ Params: { id: string }; Body: { text: string } }>('/api/call/:id/tts', async (req, reply) => {
     try {
       const text = req.body?.text;
@@ -813,7 +869,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
           socket.send(wsJson({ type: 'barge_in_ack', payload: { ...safeSnapshot, phoneInbox: [] } }));
         } else if (msg.type === 'language' && (msg.lang === 'en' || msg.lang === 'hi')) {
           const snap = orch.setLanguage(sessionId, msg.lang);
-          socket.send(wsJson({ type: 'snapshot', payload: snap }));
+          socket.send(wsJson({ type: 'snapshot', payload: { ...snap, phoneInbox: snap.phoneInbox.map((m) => ({ ...m, code: '' })) } }));
         } else {
           socket.send(wsJson({ type: 'error', error: 'UNSUPPORTED_WS_MESSAGE' }));
         }

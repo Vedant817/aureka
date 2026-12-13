@@ -27,3 +27,45 @@ export function clearStoredSessionId(storage: StorageLike): void {
     // Ignore unavailable storage.
   }
 }
+
+/** Safe generic stored-value access (same never-throw contract). */
+export function getStoredValue(storage: StorageLike, key: string): string | null {
+  try {
+    const value = storage.getItem(key);
+    return value && value.length > 0 ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredValue(storage: StorageLike, key: string, value: string): void {
+  try {
+    storage.setItem(key, value);
+  } catch {
+    // Storage unavailable (private mode); the call still works without it.
+  }
+}
+
+function memoryStorage(): StorageLike {
+  const map = new Map<string, string>();
+  return {
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => void map.set(k, v),
+    removeItem: (k: string) => void map.delete(k),
+  };
+}
+
+/**
+ * Returns the real sessionStorage, or an in-memory stand-in when merely
+ * accessing it throws (denied cookies / sandboxed frame raise SecurityError
+ * on the getter itself, before any method-level try/catch can run).
+ */
+export function safeSessionStorage(
+  provider: () => StorageLike = () => sessionStorage,
+): StorageLike {
+  try {
+    return provider();
+  } catch {
+    return memoryStorage();
+  }
+}

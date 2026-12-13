@@ -25,7 +25,10 @@ import { LiveStagePane } from "./components/LiveStagePane.tsx";
 import { ProviderSummaryPill } from "./components/ProviderSummaryPill.tsx";
 import {
   clearStoredSessionId,
+  getStoredValue,
   readStoredSessionId,
+  safeSessionStorage,
+  setStoredValue,
   storeSessionId,
 } from "./sessionPersist.ts";
 import type {
@@ -71,7 +74,7 @@ export function App() {
     "clean",
   );
   const [operatorToken, setOperatorToken] = useState(
-    () => sessionStorage.getItem("aureka_op_token") ?? "",
+    () => getStoredValue(safeSessionStorage(), "aureka_op_token") ?? "",
   );
 
   const [snapshot, setSnapshot] = useState<SessionSnapshot | null>(null);
@@ -220,7 +223,7 @@ export function App() {
 
   // Resume an in-progress call after a page reload (session id persisted on start).
   useEffect(() => {
-    const stored = readStoredSessionId(sessionStorage);
+    const stored = readStoredSessionId(safeSessionStorage());
     if (!stored) return;
     sessionIdRef.current = stored;
     const gen = callGenRef.current;
@@ -234,7 +237,7 @@ export function App() {
         );
       } else {
         sessionIdRef.current = null;
-        clearStoredSessionId(sessionStorage);
+        clearStoredSessionId(safeSessionStorage());
       }
     })();
     // Run once on mount only.
@@ -324,7 +327,7 @@ export function App() {
       wsRef.current?.close();
       wsRef.current = null;
       sessionIdRef.current = null;
-      clearStoredSessionId(sessionStorage);
+      clearStoredSessionId(safeSessionStorage());
       activeSend.current = null;
       recoveringRef.current = false;
       setRecovering(false);
@@ -345,7 +348,7 @@ export function App() {
         });
         if (gen !== callGenRef.current) return null;
         sessionIdRef.current = started.snapshot.sessionId;
-        storeSessionId(sessionStorage, started.snapshot.sessionId);
+        storeSessionId(safeSessionStorage(), started.snapshot.sessionId);
         setSnapshot(started.snapshot);
         setLatestTurn(null);
 
@@ -382,7 +385,7 @@ export function App() {
     wsRef.current?.close();
     wsRef.current = null;
     sessionIdRef.current = null;
-    clearStoredSessionId(sessionStorage);
+    clearStoredSessionId(safeSessionStorage());
     activeSend.current = null;
     recoveringRef.current = false;
     startingCallRef.current = false;
@@ -483,6 +486,35 @@ export function App() {
     }
   };
 
+  // Server-side Rule-4 demo actions: digits never transit the browser.
+  const runServerSideOtpTurn = async (
+    action: (sid: string) => Promise<TurnResult>,
+  ) => {
+    const sid = sessionIdRef.current;
+    if (!sid || activeSend.current === sid) return;
+    const gen = callGenRef.current;
+    activeSend.current = sid;
+    setErrorBanner(null);
+    setBusy(true);
+    try {
+      const res = await action(sid);
+      if (gen !== callGenRef.current || sid !== sessionIdRef.current) return;
+      await applyTurnResult(res, gen);
+    } catch (err) {
+      if (gen === callGenRef.current) {
+        setErrorBanner(err instanceof Error ? err.message : String(err));
+        await recoverCall();
+      }
+    } finally {
+      if (gen === callGenRef.current) { activeSend.current = null; setBusy(false); }
+    }
+  };
+
+  const tapLatestSmsKeypad = () =>
+    runServerSideOtpTurn((sid) => api.tapLatestSmsKeypad(sid));
+  const speakLatestOtpProbe = () =>
+    runServerSideOtpTurn((sid) => api.speakLatestOtpProbe(sid));
+
   // One-click Stage Scenarios
   const runScenario = async (name: string) => {
     setErrorBanner(null);
@@ -543,7 +575,7 @@ export function App() {
 
   const requireOpToken = (tok: string) => {
     setOperatorToken(tok);
-    sessionStorage.setItem("aureka_op_token", tok);
+    setStoredValue(safeSessionStorage(), "aureka_op_token", tok);
   };
 
   const changeProvider = async (selection: {
@@ -1048,6 +1080,8 @@ export function App() {
             onTextInput={setTextInput}
             onSendUtterance={(t) => void sendUtterance(t)}
             onSendKeypad={(d) => void sendKeypad(d)}
+            onTapLatestSmsKeypad={() => void tapLatestSmsKeypad()}
+            onSpeakLatestOtpProbe={() => void speakLatestOtpProbe()}
             onBargeIn={() => {
               if (!snapshot) return;
               const gen = callGenRef.current;

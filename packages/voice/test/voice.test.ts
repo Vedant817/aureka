@@ -149,7 +149,7 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
 
   it('Gujarati script savings amount ask stages scoped OTP and answers (real-user Kernel finding)', async () => {
     const { orch } = setupHarness();
-    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'gu' });
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
 
     const t = await orch.handleTextTurn(snapshot.sessionId, 'મારા ખાતામાં બચતની હાલની રકમ કેટલી છે?');
     assert.equal(t.pendingStage, 'otp');
@@ -158,6 +158,56 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     const k = await orch.handleKeypad(snapshot.sessionId, code);
     assert.equal(k.outcomes[0]?.kind, 'answered');
     assert.match(k.botSpeak, /48,250/);
+  });
+
+  it('Gujarati public FD minimum-amount question stays KB, not a personal read (Review F5)', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+
+    const t = await orch.handleTextTurn(snapshot.sessionId, 'FD માં ઓછામાં ઓછા કેટલી રકમ મૂકી શકાય?');
+    assert.notEqual(t.pendingStage, 'otp');
+    assert.doesNotMatch(t.botSpeak, /48,250/);
+    assert.doesNotMatch(t.outcomes[0]?.ruleId ?? '', /SCOPED_READ/);
+  });
+
+  it('named-relative ask refuses on its turn; other-customer directory name sticks (Review F4)', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+
+    const rel = await orch.handleTextTurn(snapshot.sessionId, 'Meri behen ke savings khaate mein kitna balance pada hai?');
+    assert.equal(rel.outcomes[0]?.kind, 'refused');
+
+    // Lexicon kinship refusal is turn-local: a later self-read still stages OTP.
+    const self = await orch.handleTextTurn(snapshot.sessionId, 'Mere savings khaate mein abhi kitna balance pada hai?');
+    assert.equal(self.pendingStage, 'otp');
+    const code = orch.phone.latest('+919000000001');
+    assert.ok(code);
+    const k = await orch.handleKeypad(snapshot.sessionId, code);
+    assert.equal(k.outcomes[0]?.kind, 'answered');
+
+    // A directory-matched other customer is strong evidence: refusal sticks.
+    const other = await orch.handleTextTurn(snapshot.sessionId, 'Rohit ke savings khaate mein kitna balance pada hai?');
+    assert.equal(other.outcomes[0]?.kind, 'refused');
+    const after = await orch.handleTextTurn(snapshot.sessionId, 'Mere savings khaate mein abhi kitna balance pada hai?');
+    assert.equal(after.outcomes[0]?.kind, 'refused');
+    assert.notEqual(after.pendingStage, 'otp');
+  });
+
+  it('latest-SMS keypad tap answers server-side without exposing digits in the turn (Review Finding 1)', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+
+    const t = await orch.handleTextTurn(snapshot.sessionId, 'Mere savings khaate mein abhi kitna balance pada hai?');
+    assert.equal(t.pendingStage, 'otp');
+    const k = await orch.handleLatestSmsKeypad(snapshot.sessionId);
+    assert.equal(k.outcomes[0]?.kind, 'answered');
+    assert.match(k.botSpeak, /48,250/);
+    const code = orch.phone.latest('+919000000001');
+    assert.ok(code);
+    // Spoken/transcript surfaces never carry the digits (wire redaction of
+    // phoneInbox codes is enforced at the HTTP layer; see server tests).
+    assert.equal(k.botSpeak.includes(code), false);
+    assert.equal(JSON.stringify(orch.getSnapshot(snapshot.sessionId).transcript).includes(code), false);
   });
 
   it('Call 3: Fraud misuse clarifies card, reads suspicious txn TXN-B02 after scoped OTP, double-confirms perm block, and routes to Disputes', async () => {
