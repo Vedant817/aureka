@@ -1,0 +1,14 @@
+{
+  "voice": "Microsoft David Desktop",
+  "rate": -1,
+  "beats": [
+    { "id": "n01", "scene": "title", "minSeconds": 6.0, "text": "AUreka. The model proposes. A deterministic gateway decides, and the bank confirms. Speech only follows a verified result." },
+    { "id": "n02", "scene": "journey1", "minSeconds": 9.0, "text": "Journey one, informational, in English. Asked for senior citizen fixed-deposit rates, the agent clarifies the tenure, then answers only from the approved public slab, with its effective date." },
+    { "id": "n03", "scene": "journey2", "minSeconds": 10.0, "text": "Journey two, personalised, in Hindi. A gateway-issued code is typed on the secure keypad, never spoken, never shown. After verification, the fixed-deposit maturity is read, with an indicative payout and a tax caveat." },
+    { "id": "n04", "scene": "journey3", "minSeconds": 10.0, "text": "Journey three, fraud. After a scoped code and the suspicious transaction read, the caller hears the irreversibility warning and confirms twice, before the permanent block is committed and routed to Disputes." },
+    { "id": "n05", "scene": "journey4", "minSeconds": 9.0, "text": "Journey four, transfer. The loan balance is read after authentication. The foreclosure fee is not in approved data, so nothing is invented, and a masked packet warm-transfers the caller to Loans." },
+    { "id": "n06", "scene": "languages", "minSeconds": 8.0, "text": "English, Hindi and Hinglish are first class, with Tamil, Marathi, Bengali, Gujarati and Punjabi covered by the same deterministic language handling." },
+    { "id": "n07", "scene": "security", "minSeconds": 9.0, "text": "Security is verified, not asserted. Third-party asks are refused. Three wrong codes lock the attempt. A spoken secret is redacted, and the code is invalidated." },
+    { "id": "n08", "scene": "close", "minSeconds": 8.0, "text": "Keep your existing voice front end. Let the bank own the policy. AUreka: the model proposes, the gateway decides, the bank confirms." }
+  ]
+}
