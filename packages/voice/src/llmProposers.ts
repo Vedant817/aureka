@@ -337,7 +337,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
     // Explicitly negated actions must not trigger block/toggle staging;
     // fall through to the remaining intent in the utterance.
     const actionNegated =
-      /\b(?:do not|don't|dont|never)\b.{0,24}\b(?:block|band|freeze|close|lock)\b|\b(?:band|block|freeze)\b.{0,16}\b(?:mat|nahi|na)\b|मत कीजिए|मत करो|बंद मत|बंद न करें|बंद ना करो|ब्लॉक न करें|ब्लॉक ना|करू नका|नका करू|नका|করবেন না|করো না|કરશો નહીં|બંધ કરશો નહીં|બંધ કરવાનું નહીં|કરવાનું નહીં|બંધ ના કરો|ਬੰਦ ਨਾ|முடக்காதீர்கள்|முடக்காதே|தடுக்காத|வேண்டாம்/i.test(q);
+      /\b(?:do not|don't|dont|never)\b.{0,24}\b(?:block|bandh?|freeze|close|lock)\b|\b(?:bandh?|block|freeze)\b.{0,16}\b(?:mat|nahi|na)\b|मत कीजिए|मत करो|बंद मत|बंद न करें|बंद ना करो|ब्लॉक न करें|ब्लॉक ना|करू नका|नका करू|नका|করবেন না|করো না|કરશો નહીં|બંધ કરશો નહીં|બંધ કરવાનું નહીં|કરવાનું નહીં|બંધ ના કરો|ਬੰਦ ਨਾ|முடக்காதீர்கள்|முடக்காதே|தடுக்காத|வேண்டாம்/i.test(q);
 
     const labelledLast4Match =
       corrected.match(/(?:\b(?:ending(?:\s+in)?|last[-\s]*4|card(?:\s+(?:no|number))?)\s*[:#-]?\s*)(\d{4})\b/i) ??
@@ -494,13 +494,15 @@ export class OfflineDeterministicProposer implements LlmProposer {
           ? 'atm'
           : undefined;
 
-    if (ch && !actionNegated && /\b(off|bandh?|disable|stop|rok|close|block|lock|deactivate)\b|बंद|முடக்கு|நிறுத்த|বন্ধ|બંધ|ਬੰਦ/.test(q)) {
+    // Reversal phrasing (open what was closed) must never stage an executable channel-off.
+    const reversalOpen = /(?:block|bandh?|bondh\w*)\w*\s+(?:khol\w*|khul\w*|kadha\w*)|(?:कार्ड|card).*खोल|ब्लॉक हटा\w*|ब्लॉक खोल\w*|ব্লক\S* খুল\S*|বন্ধ\S* খুল\S*|બંધ ખોલ\w*|ਬੰਦ ਖੋਲ੍ਹ\w*|ਬਲੌਕ ਖੋਲ੍ਹ\w*|thadai\w*\s+neek\w*/.test(q);
+    if (ch && !actionNegated && !reversalOpen && /\b(off|bandh?|disable|stop|rok|close|block|lock|deactivate)\b|बंद|முடக்கு|நிறுத்த|বন্ধ|બંધ|ਬੰਦ/.test(q)) {
       return emit(`toggle_${ch}`, {
         card: { kind: cardKind ?? 'debit', ...(last4 ? { last4 } : {}) },
         state: 'off',
       });
     }
-    if (ch && /\b(on|chalu|enable|start|activate|wapas)\b|चालू|ইয়ক্কু|চালু|ચાલુ|ਚਾਲੂ|இயக்க/.test(q)) {
+    if (ch && !actionNegated && /\b(on|chalu|enable|start|activate|wapas)\b|चालू|ইয়ক্কু|চালু|ચાલુ|ਚਾਲੂ|இயக்க(?:வும்|ுங்கள்|ு(?=$|\s|[,.;]))/.test(q)) {
       return emit(`toggle_${ch}`, {
         card: { kind: cardKind ?? 'debit', ...(last4 ? { last4 } : {}) },
         state: 'on',
