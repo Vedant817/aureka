@@ -337,7 +337,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
     // Explicitly negated actions must not trigger block/toggle staging;
     // fall through to the remaining intent in the utterance.
     const actionNegated =
-      /\b(?:do not|don't|dont|never)\b.{0,24}\b(?:block|bandh?|freeze|close|lock|turn|switch|enable|activate)\b|\b(?:bandh?|block|freeze)\b.{0,16}\b(?:mat|nahi|naka|na)\b|मत कीजिए|मत करो|बंद मत|बंद न करें|बंद ना करो|ब्लॉक न करें|ब्लॉक ना|करू नका|नका करू|नका|করবেন না|করো না|કરશો નહીં|બંધ કરશો નહીં|બંધ કરવાનું નહીં|કરવાનું નહીં|બંધ ના કરો|ਬੰਦ ਨਾ|முடக்காதீர்கள்|முடக்காதே|தடுக்காத|வேண்டாம்/i.test(q);
+      /\b(?:do not|don't|dont|never)\b.{0,24}\b(?:block|bandh?|freeze|close|lock|turn|switch|enable|activate)\b|\b(?:bandh?|block|freeze)\b.{0,16}\b(?:mat|nahi|naka|na)\b|मत कीजिए|मत करो|बंद मत|बंद न करें|बंद ना करो|ब्लॉक न करें|ब्लॉक ना|करू नका|नका करू|नका|করবেন না|করো না|કરશો નહીં|બંધ કરશો નહીં|બંધ કરવાનું નહીં|કરવાનું નહીં|બંધ ના કરો|ਬੰਦ ਨਾ|முடக்காதீர்கள்|முடக்காதே|தடுக்காத|வேண்டாம்|\bnaka\b.{0,16}\b(?:bandh?|block|freeze|band)\b|\b(?:on|chalu|enable|activate)\b.{0,16}\b(?:mat|nahi|naka|na)\b|चालू.{0,16}न करें|चालू.{0,16}ना करें|चालू मत/i.test(q);
 
     const labelledLast4Match =
       corrected.match(/(?:\b(?:ending(?:\s+in)?|last[-\s]*4|card(?:\s+(?:no|number))?)\s*[:#-]?\s*)(\d{4})\b/i) ??
