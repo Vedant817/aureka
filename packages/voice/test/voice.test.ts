@@ -204,13 +204,14 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.notEqual(unrelated.pendingStage, 'otp');
   });
 
-  it('recognizes plural EMI servicing as a scoped loan read', async () => {
+  it('recognizes plural EMI and Hinglish installment-count requests as scoped loan reads', async () => {
     const { orch } = setupHarness();
-    const { snapshot } = await orch.startCall({ callerLine: '+919000000003' });
-    const id = snapshot.sessionId;
-    const loan = await orch.handleTextTurn(id, 'Can you count how many EMIs remain?', { synthesizeTts: false });
-    assert.equal(loan.llmProposal?.proposal?.intent, 'loan_read');
-    assert.equal(loan.pendingStage, 'otp');
+    for (const text of ['Can you count how many EMIs remain?', 'Dikhaiye EMI ki ginati, mere udhaar mein.']) {
+      const { snapshot } = await orch.startCall({ callerLine: '+919000000003' });
+      const loan = await orch.handleTextTurn(snapshot.sessionId, text, { synthesizeTts: false });
+      assert.equal(loan.llmProposal?.proposal?.intent, 'loan_read');
+      assert.equal(loan.pendingStage, 'otp');
+    }
   });
 
   it('quotes grounded public loan charges and refers personal fee amounts to servicing', async () => {
