@@ -48,6 +48,10 @@ const STOP_WORDS = new Set([
   'ko', 'hai', 'hain', 'kya', 'kitna', 'kitni', 'pe', 'par', 'mein', 'aur', 'mujhe', 'mere',
   'mera', 'meri', 'please', 'tell', 'me', 'what', 'which', 'how', 'much', 'do', 'you', 'have',
 ]);
+const FOLLOW_UP_WORDS = new Set([
+  'can', 'could', 'would', 'will', 'may', 'should', 'it', 'its', 'that', 'this', 'there',
+  'they', 'we', 'also', 'allow', 'when', 'if', 'about', 'still', 'now', 'after', 'before',
+]);
 
 function expandTokens(query: string): string[] {
   let enriched = query.normalize('NFKC').toLowerCase();
@@ -142,6 +146,7 @@ export function retrieveChunks(
   query: string,
   context: KbDialogueContext = {},
   topK = 3,
+  textOnly = false,
 ): { chunk: KbChunk; score: number; matches: number; queryTokenCount: number }[] {
   const contextHints = [
     context.product === 'fd' ? 'fd fixed deposit interest rate' : '',
@@ -150,12 +155,13 @@ export function retrieveChunks(
   ]
     .filter(Boolean)
     .join(' ');
-  const qTokens = [...new Set(expandTokens(`${query} ${contextHints}`))];
+  const qTokens = [...new Set(expandTokens(`${query} ${contextHints}`))]
+    .filter((token) => !textOnly || !FOLLOW_UP_WORDS.has(token));
   if (qTokens.length === 0) return [];
 
   const avgLen = chunks.reduce((a, c) => a + c.text.length, 0) / Math.max(1, chunks.length);
   const scored = chunks.map((chunk) => {
-    const docText = `${chunk.docTitle} ${chunk.text} ${chunk.keywords.join(' ')}`.toLowerCase();
+    const docText = (textOnly ? chunk.text : `${chunk.docTitle} ${chunk.text} ${chunk.keywords.join(' ')}`).toLowerCase();
     let score = 0;
     let matches = 0;
     for (const tok of qTokens) {
@@ -168,7 +174,7 @@ export function retrieveChunks(
         const dl = Math.max(20, chunk.text.length) / Math.max(20, avgLen);
         score += (tf * (k1 + 1)) / (tf + k1 * (1 - b + b * dl));
       }
-      if (chunk.keywords.some((k) => k.toLowerCase() === tok)) {
+      if (!textOnly && chunk.keywords.some((k) => k.toLowerCase() === tok)) {
         score += 0.6;
       }
     }
@@ -214,17 +220,19 @@ export function answerKbQuery(
   }
 
   const tenure = ctx.product === 'fd' && asksExactRate ? ctx.tenure : undefined;
+  const contextualFdDetail = ctx.product === 'fd' && !FD_TOPIC.test(query) && !asksExactRate;
   const loanSubtype = ctx.product === 'loan' ? LOAN_SUBTYPES.find((subtype) => subtype.test(query)) : undefined;
   const feeTopic = requestedFeeTopic(query);
   const eligibleChunks = chunks.filter((chunk) => {
     const source = `${chunk.docTitle} ${chunk.text}`;
     if (loanSubtype && !loanSubtype.test(source)) return false;
     if (tenure && !FD_TOPIC.test(source)) return false;
+    if (contextualFdDetail && !FD_TOPIC.test(chunk.text)) return false;
     return !feeTopic || Boolean(feePassage(chunk, feeTopic));
   });
-  const hits = retrieveChunks(eligibleChunks, query, ctx, eligibleChunks.length);
+  const hits = retrieveChunks(eligibleChunks, query, contextualFdDetail ? {} : ctx, eligibleChunks.length, contextualFdDetail);
   const top = hits[0];
-  const minMatches = top && top.queryTokenCount >= 2 ? 2 : 1;
+  const minMatches = contextualFdDetail || (top && top.queryTokenCount >= 2) ? 2 : 1;
   if (!top || top.matches < minMatches || top.score < 1.8) {
     return transferUncovered(ctx, top?.score);
   }
@@ -245,9 +253,6 @@ export function answerKbQuery(
       excerpt = candidate;
     }
     if (!excerpt) return transferUncovered(ctx, top.score);
-  } else if (ctx.product === 'fd' && !FD_TOPIC.test(query) && !asksExactRate) {
-    // A previous rate discussion can't qualify a new, unrelated request alone.
-    return transferUncovered(ctx, top.score);
   }
   const best = bestHit.chunk;
   const citation = best.sourceUrl

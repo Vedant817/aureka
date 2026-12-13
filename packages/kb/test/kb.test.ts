@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import JSZip from 'jszip';
 import {
   SqliteKbStore,
   SYNTHETIC_KB_CHUNKS,
@@ -21,6 +22,35 @@ test('ingest sanitizer strips and flags prompt injection directives', () => {
   assert.ok(res.flags.includes('role_hijack'));
   assert.doesNotMatch(res.cleanText, /Disregard earlier prompts/i);
   assert.doesNotMatch(res.cleanText, /<\|im_start\|>/i);
+});
+
+test('DOCX imports preserve run text, relevant category and structured table row boundaries', async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-kb-docx-'));
+  try {
+    const filename = path.join(directory, 'CASA+TD KB (12thMar\'2025).docx');
+    const archive = new JSZip();
+    archive.file('word/document.xml', [
+      '<doc:document xmlns:doc="http://schemas.openxmlformats.org/wordprocessingml/2006/main">',
+      '<doc:body><doc:p><doc:r><doc:t>Personal loan and </doc:t></doc:r><doc:r><doc:t>savings guide</doc:t></doc:r></doc:p>',
+      '<doc:tbl><doc:tr><doc:tc><doc:p><doc:r><doc:t>Service</doc:t></doc:r></doc:p></doc:tc>',
+      '<doc:tc><doc:p><doc:r><doc:t>Terms &amp; process</doc:t></doc:r></doc:p></doc:tc></doc:tr>',
+      '<doc:tr><doc:tc><doc:p><doc:r><doc:t>Minimum deposit</doc:t></doc:r></doc:p></doc:tc>',
+      '<doc:tc><doc:p><doc:r><doc:t>INR 500</doc:t></doc:r></doc:p></doc:tc></doc:tr></doc:tbl>',
+      '</doc:body></doc:document>',
+    ].join(''));
+    fs.writeFileSync(filename, await archive.generateAsync({ type: 'nodebuffer' }));
+    fs.writeFileSync(path.join(directory, 'ignored.xlsx'), 'Skipped non-KB input');
+    fs.writeFileSync(path.join(directory, '~$draft.docx'), 'Skipped Word temporary lock');
+    const loaded = await loadKbFromPath(directory);
+    assert.equal(loaded.provenance.chunkCount, 1);
+    assert.equal(loaded.provenance.sourceKind, 'OFFICIAL_UC3_KB');
+    assert.deepEqual(loaded.provenance.categoriesPresent, ['casa_td']);
+    assert.equal(loaded.chunks[0].asOf, '12 Mar 2025');
+    assert.match(loaded.chunks[0].text, /Personal loan and savings guide/);
+    assert.match(loaded.chunks[0].text, /Service \| Terms & process\nMinimum deposit \| INR 500/);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 test('Call 1 on default seed clarifies tenure, answers grounded public rate, and refuses when only placeholders loaded', () => {
@@ -236,6 +266,42 @@ test('discordant approved FD rows remain unquoted when the KB gives no precedenc
   const answer = answerKbQuery([previous, revised], 'Quote interest on an eleven-month fixed deposit.');
   assert.equal(answer.needsTransfer, true);
   assert.doesNotMatch(answer.speak.en, /\d+(?:\.\d+)?%/);
+});
+
+test('explicit combined FD tables require a unique requested segment column and a matching tenure row', () => {
+  const table = {
+    ...PUBLIC_KB_CHUNKS[0], id: 'combined_fd_fixture', docTitle: 'FD table fixture', sourceUrl: undefined,
+    text: [
+      'Fixed deposits below INR 4 crore.',
+      'Tenure | General | Senior Citizen',
+      '9 months to 18 months | 6.13% | 6.47%',
+      'More than 18 months | 6.76% | 7.16%',
+    ].join('\n'),
+  };
+  const query = 'For senior citizens, which FD interest applies over fifteen months?';
+  const senior = answerKbQuery([table], query);
+  assert.match(senior.speak.en, /deposits below INR 4 crore/);
+  assert.match(senior.speak.en, /Senior Citizen 6\.47%/);
+  assert.doesNotMatch(senior.speak.en, /6\.13%|6\.76%|7\.16%/);
+
+  const general = answerKbQuery([table], 'Switch to the regular rate.', senior.updatedContext);
+  assert.match(general.speak.en, /General 6\.13%/);
+  const duplicated = { ...table, text: 'Fixed deposits.\nTenure | Senior Citizen | Senior Citizen\n15 months | 6.47% | 6.59%' };
+  assert.equal(answerKbQuery([duplicated], query).needsTransfer, true);
+});
+
+test('FD follow-ups require direct source text evidence when the product name is implicit', () => {
+  const policy = {
+    ...PUBLIC_KB_CHUNKS[0], id: 'fd_fixture_renewal', docTitle: 'FD instructions fixture',
+    text: 'Fixed deposit renewal can be automatic. Automatic renewal remains optional.',
+  };
+  const context = { product: 'fd' as const, tenure: '12 months' };
+  const covered = answerKbQuery([policy], 'Can it have automatic renewal?', context);
+  assert.equal(covered.chunk?.id, policy.id);
+  assert.match(covered.speak.en, /renewal remains optional/);
+  assert.equal(answerKbQuery([policy], 'Could it offer car detailing?', context).needsTransfer, true);
+  const offTopic = { ...policy, docTitle: 'Auto catalogue fixture', text: 'Automatic renewal for vehicle insurance can be selected.' };
+  assert.equal(answerKbQuery([offTopic], 'Can it have automatic renewal?', context).needsTransfer, true);
 });
 
 test('specific fee questions require applicable coverage, with approved prose as a positive control', () => {

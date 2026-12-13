@@ -56,6 +56,40 @@ export function statedFdAmount(query: string): number | undefined {
   return amount * (unit.startsWith('crore') ? 10_000_000 : unit.startsWith('lakh') ? 100_000 : 1);
 }
 
+function coversTableTenure(label: string, requested: Tenure): boolean {
+  const [lower, upper, ...extra] = readParts(label);
+  if (!lower || extra.length || !label.startsWith(lower.text)) return false;
+  if (!upper) return compare(requested, lower) === 0 && label === lower.text;
+  if (!label.endsWith(upper.text)) return false;
+
+  const connector = label.slice(lower.text.length, label.lastIndexOf(upper.text)).trim();
+  if (!/^to(?:\s+less than)?$|^[-–—]$/i.test(connector)) return false;
+  const lowerComparison = compare(requested, lower);
+  const upperComparison = compare(requested, upper);
+  return (lowerComparison === 0 || lowerComparison === 1) &&
+    (upperComparison === -1 || (upperComparison === 0 && !/less than/i.test(connector)));
+}
+
+function delimitedRateExcerpts(text: string, requested: Tenure, senior: boolean): string[] {
+  let header: string[] = [];
+  const excerpts: string[] = [];
+  for (const line of text.split('\n')) {
+    const cells = line.split('|').map((cell) => cell.trim());
+    if (cells.length < 2 || /\b(?:tenure|duration|period)\b/i.test(cells[0])) {
+      header = cells.length >= 2 ? cells : [];
+      continue;
+    }
+    if (cells.length !== header.length || !coversTableTenure(cells[0], requested)) continue;
+    const labels = senior ? /^senior citizens?(?:\s+rate)?$/i : /^(?:regular|general)(?:\s+rate)?$/i;
+    const matching = header.flatMap((label, index) => labels.test(label) ? [index] : []);
+    if (matching.length !== 1) continue;
+    const column = matching[0];
+    if (!/^\d+(?:\.\d+)?\s*%$/.test(cells[column])) continue;
+    excerpts.push(`${cells[0]}: ${header[column]} ${cells[column]}.`);
+  }
+  return excerpts;
+}
+
 export function fdRateExcerpt(source: { text: string; docTitle: string }, tenure: string, senior: boolean, amount?: number): string | undefined {
   const requested = readParts(tenure)[0];
   if (!requested) return undefined;
@@ -64,6 +98,12 @@ export function fdRateExcerpt(source: { text: string; docTitle: string }, tenure
   const retailLimit = source.text.match(/(?:deposits|amounts)\s+(?:below|less than)\s+(INR\s+[\d,.]+\s*(?:crores?|lakhs?)?)/i)?.[1];
   const maximum = retailLimit ? statedFdAmount(retailLimit) : undefined;
   if (maximum !== undefined && amount !== undefined && amount >= maximum) return undefined;
+  const condition = retailLimit ? ` (deposits below ${retailLimit})` : '';
+
+  const combined = delimitedRateExcerpts(source.text, requested, senior);
+  if (combined.length > 0) {
+    return combined.length === 1 ? `Published FD slab${condition}: ${combined[0]}` : undefined;
+  }
 
   const ranges = [...source.text.matchAll(/(?:^|[:;])\s*((\d+\s+(?:months?|days?)(?:\s+\d+\s+days?)?)\s+to\s+(less than\s+)?(\d+\s+(?:months?|days?)(?:\s+\d+\s+days?)?)\s+\d+(?:\.\d+)?\s*%)/gi)];
   if (ranges.length > 0) {
@@ -75,7 +115,6 @@ export function fdRateExcerpt(source: { text: string; docTitle: string }, tenure
     });
     if (applicable.length !== 1) return undefined;
     const eligibility = senior ? source.text.match(/Only resident Indian [^.]+\./i)?.[0] : undefined;
-    const condition = retailLimit ? ` (deposits below ${retailLimit})` : '';
     return `Published annual FD slab${condition}: ${applicable[0][1]}.${eligibility ? ` ${eligibility}` : ''}`;
   }
 
