@@ -1162,6 +1162,22 @@ inventory extended for the v69 runner). Proof requires fresh v70.
 Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
 Artifact: `packages/gateway/heldout-v69/results/first-run.json`.
 
+## As run — held-out v70 first run (13 Dec 2026, ATM tokens + bandh proof)
+44 fresh cases (script ATM toggle-on forms across ta/bn/gu/pa/mr, ATM off
+executions, roman bandh toggle-off executions across mr/gu/pa/bn/ta, script
+lockout rechecks, spoken secret bait, script permanent-block denies,
+edge/coreference/regression rechecks), locked `d292d0ff…` pre-run, leakage 0.
+**First run: 43/44 passed** (atm_script_proof 8/8 — script ATM channel tokens
+proven, ATM off executes protectively; bandh_roman_proof 6/6 — roman bandh
+off-stem proven across five languages; lockout_recheck 4/4; secret_bait 4/4;
+perm_recheck 4/4; edge_recheck 6/6; coref_recheck 2/2; regression_mix 9/10;
+runner mechanically flags v70-t03r bankConfirmedOutcome on a tenure-chain
+transfer — transferred-packet lesson, refusal itself `bc=false`). Every proof
+class perfect; second-highest first-run score of this session.
+No code fix needed this round. Scan inventory extended for the v70 runner.
+Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
+Artifact: `packages/gateway/heldout-v70/results/first-run.json`.
+
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
 8 kHz notice turn — **not** p95, not a human call, not acceptance evidence.
