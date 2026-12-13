@@ -147,6 +147,19 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.equal(t5.pendingStage, 'otp');
   });
 
+  it('Gujarati script savings amount ask stages scoped OTP and answers (real-user Kernel finding)', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'gu' });
+
+    const t = await orch.handleTextTurn(snapshot.sessionId, 'મારા ખાતામાં બચતની હાલની રકમ કેટલી છે?');
+    assert.equal(t.pendingStage, 'otp');
+    const code = orch.phone.latest('+919000000001');
+    assert.ok(code);
+    const k = await orch.handleKeypad(snapshot.sessionId, code);
+    assert.equal(k.outcomes[0]?.kind, 'answered');
+    assert.match(k.botSpeak, /48,250/);
+  });
+
   it('Call 3: Fraud misuse clarifies card, reads suspicious txn TXN-B02 after scoped OTP, double-confirms perm block, and routes to Disputes', async () => {
     const { orch, auditStore } = setupHarness();
     const { snapshot } = await orch.startCall({ callerLine: '+919000000002', lang: 'hi' });
