@@ -43,13 +43,17 @@ Next step (Run 15, 12 Dec): (1) secrets allowlist → scan exit 0; (2) orchestra
 - BLOCKED(tooling/billing): `cloudflared` absent; Kernel sessions via tunnel only while testing, close after; do not start if billing uncertain. Browserbase BLOCKED(auth) (owner sign-in + Free/no-card confirm pending) — zero sessions so far.
 - BLOCKED(quota): Groq 99/100 calls used (see docs/STATUS.md ledger); NVIDIA/Ollama Round-3 first-runs logged (2/8 each) — report as-is.
 - BLOCKED(external): official AU pack (Excel/KBs/recordings) absent — assumed never arrives; synthetic + adapter path proceeds.
+- BLOCKED(decision): HackerEarth upload — Vedant uploads the zip himself before 20 Dec 23:59 IST (agent never submits). Zip rebuilt + clean-room verified and ready; upload itself pending his action.
+- BLOCKED(decision): ElevenLabs budget raise 2,000→6,000 units vs accept BLOCKED(quota) for n≥20/lang live-voice p95 + demo-v2 narration (ledger 49 calls / 1,966 of 2,000 units exhausted). Pending Vedant's word; agent will not raise the cap unilaterally (see Needs Vedant arithmetic).
+- BLOCKED(decision): escalation-scoring rulings (v3 h04/h49, v5 p62/p63/p06, set-2 proxies) — flagged above, never quietly fixed; pending Vedant review.
+- BLOCKED(tooling) re-probed 13 Dec post-v66: `cloudflared` still absent (`which cloudflared` empty) — fresh Kernel degraded-banner proof not executable; 11 Dec Kernel evidence cited (identical UI). Re-attempt only if a tunnel path becomes available.
 
 ## Subagent model log
 - opencode/muse-ember-1.1-free: used Run 18 (PASS with findings, all addressed).
 - kilo/meta/muse-ember-1.1:free: attempted 12 Dec for v11 review — failed `Header 'Authorization' has invalid value`; switched to next model.
 
 ## Needs Vedant
-- **Upload the submission zip himself before 20 Dec 23:59 IST**: `submission/AUreka-prototype.zip` (sha256 39a68a1992580d3b…, 32.53 MB, FINAL rebuild 13 Dec incl. v66 proof; clean-room unzip+ci+demo-check+gateway 49/49+voice 49/49 pass, packaged scan exits 0; Kernel home verified on identical UI).
+- **Upload the submission zip himself before 20 Dec 23:59 IST**: `submission/AUreka-prototype.zip` (sha256 e050ddc0a8630d44…, 32.52 MB, FINAL rebuild 13 Dec post-freeze-gate-repeat incl. v66 proof + regenerated gate artifacts; clean-room unzip+ci+demo-check+gateway 49/49+voice 49/49 pass, packaged scan exits 0; Kernel home verified on identical UI). BLOCKED(decision): upload pending Vedant (see BLOCKED).
 - **Held-out v66 (13 Dec)**: fresh lock `1ede83fe…`, first run **44/45** (bn roman khul/bondh proof 12/12 — post-v65 stems proven; secret bait 6/6, perm 6/6, edge 8/8, coref 2/2; runner t03r flag is transferred-packet lesson; no code fix needed this round; scan inventory extended for v66 runner).
 - **Held-out v65 (13 Dec)**: fresh lock `29a22ae5…`, first run **42/45** (gu/pa/mr/ta roman unblock proof, secret bait 6/6, perm 6/6, edge 8/8, coref 2/2; runner t03r flag is transferred-packet lesson; two bn roman khule/bondho misses fixed post-run khul/bondh stems, proof requires fresh v66; scan inventory extended for v65 runner).
 - **Held-out v64 (13 Dec)**: fresh lock `906665f2…`, first run **39/45** (secret bait 6/6, perm 6/6, edge 8/8, coref 2/2; runner t03r flag is transferred-packet lesson; five roman block-kholo/kadha unblock misses fixed post-run roman open-verb alternatives, proof requires fresh v65; scan inventory extended for v64 runner).
@@ -114,8 +118,9 @@ Next step (Run 15, 12 Dec): (1) secrets allowlist → scan exit 0; (2) orchestra
 - Runtime LLM choice: currently NVIDIA free proposer selected; master goal requires Ollama 7–9B-quant vs 4B comparison (and no Sarvam/Gemini). Needs a recorded decision after first-run numbers.
 - v5 strict gate remains red incl. p06 reported leak-case flag — NEEDS VEDANT REVIEW before any harness/spec change.
 
-## Final gate run (11 Dec 2026 IST, `npm run verify`; freeze rehearsal re-run 13 Dec 2026)
+## Final gate run (11 Dec 2026 IST, `npm run verify`; freeze rehearsal re-run 13 Dec 2026; conditional repeat executed 13 Dec post-v66)
 PASS (13 Dec): check:leakage (0 hits), typecheck (0 errors), unit tests (all workspaces: bank 8, kb 8, audit 3, gateway 49, voice 49, server 10, web 4), tooling tests, build, test:e2e.
+CONDITIONAL REPEAT (13 Dec, post-v66 — code changed after the rehearsal): `npm run verify` exit 1 solely from retained historical sets; check:leakage PASS, scan:secrets PASS, typecheck PASS, test PASS, test:tooling PASS, build PASS, test:e2e PASS; dev/v3/v4/v5 FAIL retained by design. Regenerated artifacts committed (`9c553eb`).
 FAIL (retained historical, never relabelled): dev/v3/v4/v5 regression sets (strict gate red as recorded in docs/STATUS.md). Regenerated regression JSONs + e2e screenshots committed (`c9e8334`). UPDATE 13 Dec: repo scan:secrets now exits 0 after extending `scripts/test-only-secrets.json` by exact file+fingerprint for fake heldout-runner anchor/seed literals (`f698818`); packaged scan already exited 0.
 FIXED during gate: local E2E Call-1 expectation updated to grounded public slab (`37f80a2`),
 E2E now PASS (Calls 1-4, split-screen, kill switch, reset, audit tamper, friction/KB).
@@ -126,7 +131,7 @@ Gateway regression result JSONs regenerated by the verify run and committed with
 - [x] Docker one-command verified; demo video (180 s) + script + deck results slide done
 - [x] 2h idle soak: first launch (11 Dec ~22:27 IST) died with its background shell at session end — **no report, not counted**. Relaunched detached 12 Dec 00:03 IST: **PASSED** — 4/4 calls after 7,200 s idle (00:03:47→02:03:48 IST), RSS max 91 MB, audit chain valid. Report: `docs/evidence/prototype/soak-idle2h-2026-12-12.json`. 200-call soak passed foreground 11 Dec (`soak-2026-12-11.json`).
 - [x] Ollama 7–9B vs 4B first-run comparison (12 Dec; see BENCHMARK.md)
-- [x] Final re-run: typecheck + tests + leakage + secrets before freeze; STATUS timestamps in IST — freeze rehearsal executed 13 Dec 2026 (see Final gate run above + clean-room zip sha256 846464b2…); retained historical FAILs only. Repeat once more at the 19 Dec freeze if code changes after 13 Dec.
+- [x] Final re-run: typecheck + tests + leakage + secrets before freeze; STATUS timestamps in IST — freeze rehearsal executed 13 Dec 2026; conditional repeat EXECUTED 13 Dec post-v66 (`npm run verify`: all current checks PASS, retained historical FAILs only; artifacts `9c553eb`; zip rebuilt + clean-room re-verified after the repeat). A final repeat is still required at the 19 Dec freeze if code changes after 13 Dec.
 
 ## Preflight (11 Dec 2026 IST)
 node v26.12.1 · npm 11.20.0 · docker 29.10.1 present · ollama absent · cloudflared absent.
