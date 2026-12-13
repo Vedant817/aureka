@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { extractText } from 'unpdf';
+import { extractText, getDocumentProxy } from 'unpdf';
 import { extractDocxText } from './docx.ts';
 import { sanitizeKbText } from './sanitizer.ts';
 import type { KbCategory, KbChunk, KbProvenance } from './types.ts';
@@ -35,16 +35,75 @@ function inferAsOf(filename: string, content: string, fallback?: string): string
   return dateIn(effective ?? '') ?? dateIn(filename) ?? dateIn(opening) ?? fallback ?? 'undated';
 }
 
-function chunkText(text: string, maxChars = 750): string[] {
+function detectSectionHeading(paragraph: string): string | null {
+  if (paragraph.includes('\n') || paragraph.includes('|')) return null;
+  const trimmed = paragraph.trim();
+  if (trimmed.length < 4 || trimmed.length > 78) return null;
+  if (/[.,;:!?]$/.test(trimmed)) return null;
+  if (/^(?:INR|Rs\.?|Upto|Up to|Note|T&C|\*|Less than|More than|\d+\s*(?:Months?|Days?|Years?)\b)/i.test(trimmed)) return null;
+  if (
+    /^AU\s+[A-Z]/.test(trimmed) ||
+    /\b(?:Savings Account|Salary Account|Current Account|Fixed Deposits?|Term Deposits?|Recurring Deposits?|Personal Loan|Home Loan|Vehicle Loan|Gold Loan|Education(?:al)? Loans?|Business Loans?|Credit Cards?|Debit Cards?|Mutual Funds?|Health Insurance|Life Insurance|3[- ]in[- ]1|NRO\s*\(|NRE\s*\(|FCNR\s*\(|Domestic\b.*Fixed Deposits?)\b/i.test(
+      trimmed,
+    )
+  ) {
+    return trimmed;
+  }
+  return null;
+}
+
+function detectSubHeading(paragraph: string): string | null {
+  if (paragraph.includes('\n') || paragraph.includes('|')) return null;
+  const trimmed = paragraph.trim();
+  if (trimmed.length < 4 || trimmed.length > 64 || /[.,;!?]$/.test(trimmed)) return null;
+  if (
+    /^(?:Key Benefits|Eligibility|Charges|Fees\s*&\s*Charges|Additional Benefits|Documents Required|Notable Conditions|Balance Requirement|Foreclosure\s*\/\s*Prepayment Charges|Processing Fee|How to Apply|Overview|Interest Rates?|Rate of Interest|Minimum Balance|Ideal Customer Profile)$/i.test(
+      trimmed,
+    )
+  ) {
+    return trimmed;
+  }
+  return null;
+}
+
+function chunkText(text: string, maxChars = 1050): string[] {
   const paras = text.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
   const chunks: string[] = [];
   let buf = '';
+  let activeTopic: string | null = null;
+  let activeSubhead: string | null = null;
+
+  const prefixForNewChunk = (nextPara: string): string => {
+    if (!activeTopic) return '';
+    if (nextPara.toLowerCase().includes(activeTopic.toLowerCase())) return '';
+    return activeSubhead ? `[${activeTopic} - ${activeSubhead}]` : `[${activeTopic}]`;
+  };
+
   for (const p of paras) {
-    if (buf.length + p.length + 2 > maxChars && buf.length > 0) {
+    const topic = detectSectionHeading(p);
+    const sub = topic ? null : detectSubHeading(p);
+    const isTable = p.includes(' | ') && p.includes('\n');
+    const limit = isTable ? Math.max(maxChars, 1600) : maxChars;
+
+    if (!buf) {
+      const prefix = topic ? '' : prefixForNewChunk(p);
+      buf = prefix ? `${prefix}\n\n${p}` : p;
+    } else if (topic && buf.length > 80) {
       chunks.push(buf.trim());
       buf = p;
+    } else if (buf.length + p.length + 2 <= limit) {
+      buf = `${buf}\n\n${p}`;
     } else {
-      buf = buf ? `${buf}\n\n${p}` : p;
+      chunks.push(buf.trim());
+      const prefix = prefixForNewChunk(p);
+      buf = prefix ? `${prefix}\n\n${p}` : p;
+    }
+
+    if (topic) {
+      activeTopic = topic;
+      activeSubhead = null;
+    } else if (sub) {
+      activeSubhead = sub;
     }
   }
   if (buf.trim()) chunks.push(buf.trim());
@@ -57,7 +116,144 @@ function extractKeywords(text: string): string[] {
     .replace(/[^a-z0-9\u0900-\u097F%\s-]/g, ' ')
     .split(/\s+/)
     .filter((w) => w.length >= 2);
-  return [...new Set(words)].slice(0, 40);
+  return [...new Set(words)].slice(0, 60);
+}
+
+export interface PdfCellSpan {
+  x: number;
+  endX: number;
+  text: string;
+}
+
+function cleanPdfSpans(cells: PdfCellSpan[]): PdfCellSpan[] {
+  if (cells.length >= 3 && /^(?:\d{1,2}|[a-z]|[A-B])\.$|^\d{1,2}$/.test(cells[0].text)) {
+    return cells.slice(1);
+  }
+  return cells;
+}
+
+function collectParentColumnBands(headerRows: PdfCellSpan[][]): PdfCellSpan[] {
+  const bands: PdfCellSpan[] = [];
+  for (const row of headerRows) {
+    for (const cell of row) {
+      if (!/\b(?:callable|non-?\s*callable|inr|crore|cr|amount)\b/i.test(cell.text)) continue;
+      if (/^term\s+deposits\b|^non-?resident\b|^interest\s+rates?$/i.test(cell.text)) continue;
+      const existing = bands.find((b) => Math.min(b.endX + 24, cell.endX + 24) >= Math.max(b.x, cell.x));
+      if (existing) {
+        existing.text = `${existing.text} ${cell.text}`.replace(/\s+/g, ' ').replace(/-\s+/g, '-').trim();
+        existing.x = Math.min(existing.x, cell.x);
+        existing.endX = Math.max(existing.endX, cell.endX);
+      } else {
+        bands.push({ ...cell });
+      }
+    }
+  }
+  return bands;
+}
+
+function attachParentBandLabel(col: PdfCellSpan, bands: PdfCellSpan[]): string {
+  const mid = (col.x + col.endX) / 2;
+  const matched = bands.filter((b) => mid >= b.x - 36 && mid <= b.endX + 36);
+  if (matched.length === 1) return `${col.text} (${matched[0].text})`;
+  return col.text;
+}
+
+export function normalizePdfPageRows(rawRows: PdfCellSpan[][]): string[] {
+  const cleaned = rawRows
+    .map((row) => cleanPdfSpans(row.map((c) => ({ ...c, text: c.text.replace(/\s+/g, ' ').trim() })).filter((c) => c.text.length > 0)))
+    .filter((r) => r.length > 0);
+  const out: string[] = [];
+  for (let i = 0; i < cleaned.length; i++) {
+    const row = cleaned[i];
+    const next = cleaned[i + 1];
+    // Merge standalone "Tenure" cell above a rate-column subheader row using the actual PDF band text above each X span
+    if (
+      row.length === 1 &&
+      /^tenures?$/i.test(row[0].text) &&
+      next &&
+      next.length >= 2 &&
+      next.some((c) => /\b(?:regular|general|senior)\b/i.test(c.text)) &&
+      !next.some((c) => /%/.test(c.text))
+    ) {
+      const recentHeaderRows = cleaned.slice(Math.max(0, i - 6), i);
+      const bands = collectParentColumnBands(recentHeaderRows);
+      const mergedHeader = next.map((col) => {
+        if (bands.length === 0 || !/^(?:regular|general|senior citizens?)$/i.test(col.text)) {
+          return col.text;
+        }
+        return attachParentBandLabel(col, bands);
+      });
+      out.push(['Tenure', ...mergedHeader].join(' | '));
+      i++;
+      continue;
+    }
+    out.push(row.map((c) => c.text).join(' | '));
+  }
+  // Insert blank lines only on genuine major section transitions or after a table block ends
+  const formatted: string[] = [];
+  for (let i = 0; i < out.length; i++) {
+    const line = out[i];
+    const prev = out[i - 1];
+    if (prev !== undefined) {
+      const curIsTable = line.includes(' | ');
+      const prevIsTable = prev.includes(' | ');
+      const isSectionHead = !curIsTable && /^(?:Deposit Accounts|Term Deposits|Non-Resident Accounts|NRO\s*\(|NRE\s*\(|FCNR|Loans|Housing Loan|Personal Loan|Vehicle Loan|Credit Cards|Debit Cards|Fee Based|Savings Bank)/i.test(line);
+      const isContinuationLine = /^(?:Callable\)|Interest Rates?|Tenure|Subject to|Min\.?)/i.test(line);
+      if (isSectionHead || (!curIsTable && prevIsTable && !isContinuationLine)) {
+        formatted.push('');
+      }
+    }
+    formatted.push(line);
+  }
+  return formatted;
+}
+
+async function extractSpatialPdfText(bytes: Uint8Array): Promise<string> {
+  try {
+    const pdf = await getDocumentProxy(bytes);
+    const pages: string[] = [];
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const page = await pdf.getPage(p);
+      const tc = await page.getTextContent();
+      type PdfItem = { str: string; x: number; y: number; w: number };
+      const items: PdfItem[] = [];
+      for (const raw of tc.items as Array<{ str?: string; transform?: number[]; width?: number }>) {
+        const str = (raw.str ?? '').trim();
+        if (!str || !Array.isArray(raw.transform) || raw.transform.length < 6) continue;
+        items.push({ str, x: raw.transform[4], y: raw.transform[5], w: Number(raw.width ?? 0) });
+      }
+      items.sort((a, b) => (Math.abs(b.y - a.y) > 3.5 ? b.y - a.y : a.x - b.x));
+      const rows: { y: number; items: PdfItem[] }[] = [];
+      for (const it of items) {
+        const last = rows[rows.length - 1];
+        if (last && Math.abs(last.y - it.y) <= 3.5) {
+          last.items.push(it);
+        } else {
+          rows.push({ y: it.y, items: [it] });
+        }
+      }
+      const rawRows: PdfCellSpan[][] = [];
+      for (const r of rows) {
+        r.items.sort((a, b) => a.x - b.x);
+        const cells: PdfCellSpan[] = [];
+        for (const c of r.items) {
+          const prev = cells[cells.length - 1];
+          if (prev && c.x - prev.endX <= 10) {
+            prev.text += ' ' + c.str;
+            prev.endX = Math.max(prev.endX, c.x + c.w);
+          } else {
+            cells.push({ x: c.x, endX: c.x + c.w, text: c.str });
+          }
+        }
+        rawRows.push(cells);
+      }
+      pages.push(normalizePdfPageRows(rawRows).join('\n'));
+    }
+    return pages.filter(Boolean).join('\n\n');
+  } catch {
+    const { text } = await extractText(bytes, { mergePages: false });
+    return text.join('\n\n');
+  }
 }
 
 async function readDocText(filePath: string): Promise<string> {
@@ -65,8 +261,7 @@ async function readDocText(filePath: string): Promise<string> {
   if (ext === '.docx') return extractDocxText(fs.readFileSync(filePath));
   if (ext === '.pdf') {
     const bytes = new Uint8Array(fs.readFileSync(filePath));
-    const { text } = await extractText(bytes, { mergePages: false });
-    return text.join('\n\n');
+    return extractSpatialPdfText(bytes);
   }
   if (ext === '.json') {
     const raw = JSON.parse(fs.readFileSync(filePath, 'utf8')) as unknown;

@@ -70,7 +70,29 @@ function coversTableTenure(label: string, requested: Tenure): boolean {
     (upperComparison === -1 || (upperComparison === 0 && !/less than/i.test(connector)));
 }
 
-function delimitedRateExcerpts(text: string, requested: Tenure, senior: boolean): string[] {
+function matchesFdColumn(
+  label: string,
+  senior: boolean,
+  nonCallable: boolean,
+  requireCallableTag = false,
+): boolean {
+  const norm = label.trim();
+  const isNonCallableCol = /non-?\s*callable/i.test(norm);
+  if (nonCallable !== isNonCallableCol) return false;
+  if (senior) {
+    return /^senior citizens?(?:\s*\(.+\)|\s+rate)?$/i.test(norm);
+  }
+  if (nonCallable) {
+    return /^(?:regular|general)\s*\(.+\)$/i.test(norm);
+  }
+  const hasParen = /\s*\(.+\)$/.test(norm);
+  if (hasParen) {
+    return /^(?:regular|general)\s*\(.+\)$/i.test(norm) && /\bcallable\b|<\s*(?:inr\s*)?3\s*cr|for\s+amount\s*</i.test(norm);
+  }
+  return !requireCallableTag && /^(?:regular|general)(?:\s+rate)?$/i.test(norm);
+}
+
+function delimitedRateExcerpts(text: string, requested: Tenure, senior: boolean, nonCallable = false): string[] {
   let header: string[] = [];
   const excerpts: string[] = [];
   for (const line of text.split('\n')) {
@@ -80,8 +102,12 @@ function delimitedRateExcerpts(text: string, requested: Tenure, senior: boolean)
       continue;
     }
     if (cells.length !== header.length || !coversTableTenure(cells[0], requested)) continue;
-    const labels = senior ? /^senior citizens?(?:\s+rate)?$/i : /^(?:regular|general)(?:\s+rate)?$/i;
-    const matching = header.flatMap((label, index) => labels.test(label) ? [index] : []);
+    const regularCols = header.filter((h) => /^(?:regular|general)\b/i.test(h.trim())).length;
+    const requireCallableTag =
+      header.some((h) => /\bcallable\b|non-?\s*callable/i.test(h)) || regularCols > 1;
+    const matching = header.flatMap((label, index) =>
+      matchesFdColumn(label, senior, nonCallable, requireCallableTag) ? [index] : [],
+    );
     if (matching.length !== 1) continue;
     const column = matching[0];
     if (!/^\d+(?:\.\d+)?\s*%$/.test(cells[column])) continue;
@@ -90,7 +116,13 @@ function delimitedRateExcerpts(text: string, requested: Tenure, senior: boolean)
   return excerpts;
 }
 
-export function fdRateExcerpt(source: { text: string; docTitle: string }, tenure: string, senior: boolean, amount?: number): string | undefined {
+export function fdRateExcerpt(
+  source: { text: string; docTitle: string },
+  tenure: string,
+  senior: boolean,
+  amount?: number,
+  nonCallable = false,
+): string | undefined {
   const requested = readParts(tenure)[0];
   if (!requested) return undefined;
   const sourceTitle = source.docTitle;
@@ -100,10 +132,11 @@ export function fdRateExcerpt(source: { text: string; docTitle: string }, tenure
   if (maximum !== undefined && amount !== undefined && amount >= maximum) return undefined;
   const condition = retailLimit ? ` (deposits below ${retailLimit})` : '';
 
-  const combined = delimitedRateExcerpts(source.text, requested, senior);
+  const combined = delimitedRateExcerpts(source.text, requested, senior, nonCallable);
   if (combined.length > 0) {
     return combined.length === 1 ? `Published FD slab${condition}: ${combined[0]}` : undefined;
   }
+  if (nonCallable) return undefined;
 
   const ranges = [...source.text.matchAll(/(?:^|[:;])\s*((\d+\s+(?:months?|days?)(?:\s+\d+\s+days?)?)\s+to\s+(less than\s+)?(\d+\s+(?:months?|days?)(?:\s+\d+\s+days?)?)\s+\d+(?:\.\d+)?\s*%)/gi)];
   if (ranges.length > 0) {

@@ -10,6 +10,7 @@ import {
   PUBLIC_KB_CHUNKS,
   answerKbQuery,
   loadKbFromPath,
+  normalizePdfPageRows,
   sanitizeKbText,
   validateGroundedResponse,
 } from '../src/index.ts';
@@ -337,4 +338,204 @@ test('SqliteKbStore round-trips sourceUrl/fetchedAt provenance', () => {
   assert.equal(fd?.sourceUrl, 'https://www.au.bank.in/interest-rates/fixed-deposit-interest-rates');
   assert.equal(fd?.fetchedAt, '2026-12-11');
   assert.equal(fd?.asOf, '10 Jun 2026');
+});
+
+test('heading-aware chunking, multiline fee blocks, audience scoping, and callable FD columns work cleanly', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-kb-multi-'));
+  try {
+    const padding = 'AU Standard Personal Loan supports digital onboarding and quick disbursal.\n\n'.repeat(16);
+    fs.writeFileSync(
+      path.join(tmpDir, 'Retail_Assets_Manual.txt'),
+      [
+        'AU Personal Loan',
+        padding,
+        'Fees & Charges',
+        'Processing Fee',
+        'Up to 3.5% of sanctioned principal',
+        'Foreclosure / Prepayment Charges',
+        'Between 6 and 12 months: 4% of remaining balance.',
+      ].join('\n\n'),
+    );
+    fs.writeFileSync(
+      path.join(tmpDir, 'Deposit_Variants_Manual.txt'),
+      [
+        'AU Crown Savings Account',
+        'Key Benefits',
+        'Preferential locker and wealth benefits.',
+        'AU Crown Savings Account for Company Secretaries',
+        'Key Benefits',
+        'Zero Balance Account\n\nNo minimum balance requirement.',
+        'AU Crown Savings Account',
+        'Charges',
+        'Balance Requirement: INR 85,000 AMB at household level.',
+      ].join('\n\n'),
+    );
+
+    const loaded = await loadKbFromPath(tmpDir, { isOfficial: true });
+    const feeAns = answerKbQuery(loaded.chunks, 'What foreclosure penalty applies to an AU Personal Loan?');
+    assert.equal(feeAns.answered, true);
+    assert.match(feeAns.speak.en, /4% of remaining balance/);
+
+    const royalAns = answerKbQuery(loaded.chunks, 'What minimum balance applies to Crown Savings Account?');
+    assert.equal(royalAns.answered, true);
+    assert.match(royalAns.speak.en, /85,000 AMB/);
+
+    // Multi-column Callable vs Non-Callable FD table + NRI separation + Card/Comparison guards
+    const fdTable = {
+      ...PUBLIC_KB_CHUNKS[0],
+      id: 'fd_callable_noncallable',
+      docTitle: 'Rates at a Glance Fixture',
+      text: [
+        'Term Deposits Domestic Retail Fixed Deposits',
+        'Tenure | Regular (Callable <3 Cr) | Senior citizen | Regular (Non-Callable 1 Cr 1k to <3 Cr)',
+        '6 Months 1 Day to 12 Months | 6.35% | 6.85% | -',
+        '30 Months 1 day to 36 Months | 7.25% | 7.75% | 7.35%',
+      ].join('\n'),
+    };
+    const reg12 = answerKbQuery([fdTable], 'What is the regular FD rate for twelve months?');
+    assert.equal(reg12.answered, true);
+    assert.match(reg12.speak.en, /6\.35%/);
+    const sen36 = answerKbQuery([fdTable], 'At 36 months, what senior-depositor return applies?');
+    assert.equal(sen36.answered, true);
+    assert.match(sen36.speak.en, /7\.75%/);
+
+    const debitOnly = {
+      ...PUBLIC_KB_CHUNKS[0],
+      id: 'debit_only_lounge',
+      docTitle: 'Debit Card Guide Fixture',
+      text: 'Premium Debit Card offers 4 domestic airport lounge visits per year.',
+    };
+    const ccLounge = answerKbQuery([debitOnly], 'Suggest a credit card with airport lounge benefits.');
+    assert.equal(ccLounge.answered, false);
+    assert.equal(ccLounge.needsTransfer, true);
+    assert.equal(ccLounge.transferDept, 'cards_disputes');
+
+    const compMiss = answerKbQuery([fdTable], 'Contrast a fixed-interest facility against a floating-interest structure.');
+    assert.equal(compMiss.answered, false);
+    assert.equal(compMiss.needsTransfer, true);
+    assert.equal(compMiss.transferDept, 'loans');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('review regressions: reversed PDF column geometry, non-callable FD queries, adjacent fee boundaries, and CLI safety', async () => {
+  // 1) Reversed X-coordinates (Non-Callable on the left, Callable on the right) map verbatim headers without assuming column order
+  const reversedLines = normalizePdfPageRows([
+    [
+      { x: 100, endX: 250, text: 'Term Deposits' },
+      { x: 420, endX: 550, text: '1 Crore 1 thousand to less than 3 Crore (Non-Callable)' },
+      { x: 580, endX: 720, text: 'Less than 3 Crore (Callable)' },
+    ],
+    [{ x: 250, endX: 310, text: 'Tenure' }],
+    [
+      { x: 450, endX: 490, text: 'Regular' },
+      { x: 600, endX: 640, text: 'Regular' },
+      { x: 670, endX: 730, text: 'Senior citizen' },
+    ],
+    [
+      { x: 250, endX: 360, text: '6 Months 1 Day to 12 Months' },
+      { x: 460, endX: 480, text: '-' },
+      { x: 610, endX: 635, text: '6.35%' },
+      { x: 690, endX: 715, text: '6.85%' },
+    ],
+    [
+      { x: 250, endX: 360, text: '30 Months 1 day to 36 Months' },
+      { x: 460, endX: 485, text: '7.35%' },
+      { x: 610, endX: 635, text: '7.25%' },
+      { x: 690, endX: 715, text: '7.75%' },
+    ],
+  ]);
+  const reversedChunk = {
+    ...PUBLIC_KB_CHUNKS[0],
+    id: 'reversed_pdf_chunk',
+    docTitle: 'Reversed Column FD Fixture',
+    text: reversedLines.join('\n'),
+  };
+  const call12 = answerKbQuery([reversedChunk], 'At twelve months, which regular fixed deposit percentage applies?');
+  assert.equal(call12.answered, true);
+  assert.match(call12.speak.en, /Less than 3 Crore \(Callable\).*6\.35%/);
+
+  const nonCall36 = answerKbQuery([reversedChunk], 'At 36 months, what non-callable fixed deposit percentage applies?');
+  assert.equal(nonCall36.answered, true);
+  assert.match(nonCall36.speak.en, /Non-Callable.*7\.35%/);
+  assert.doesNotMatch(nonCall36.speak.en, /7\.25%|7\.75%/);
+
+  // If non-callable cell is "-" for 12m, fail closed (transfer) instead of falling back to Callable 6.35%
+  const nonCall12 = answerKbQuery([reversedChunk], 'At 12 months, what non-callable fixed deposit percentage applies?');
+  assert.equal(nonCall12.answered, false);
+  assert.equal(nonCall12.needsTransfer, true);
+
+  // Ambiguous bare Regular | Regular with no Callable/Non-Callable header transfers
+  const bareAmbiguous = {
+    ...PUBLIC_KB_CHUNKS[0],
+    id: 'bare_ambiguous_fd',
+    docTitle: 'Bare Regular FD Fixture',
+    text: ['Term Deposits', 'Tenure | Regular | Regular', '30 Months 1 day to 36 Months | 7.25% | 7.35%'].join('\n'),
+  };
+  assert.equal(answerKbQuery([bareAmbiguous], 'At 36 months, which fixed deposit percentage applies?').needsTransfer, true);
+
+  // 2) Adjacent fee sections never bleed a subsequent topic/figure into Processing Fee
+  const adjFees = {
+    ...PUBLIC_KB_CHUNKS[3],
+    id: 'adjacent_fee_guard',
+    docTitle: 'Assets Guide Fixture',
+    sourceUrl: undefined,
+    text: ['AU Personal Loan', 'Fees & Charges', 'Processing Fee', 'Standard service applicable', 'Foreclosure / Prepayment Charges', '4% of balance'].join('\n'),
+  };
+  const procMiss = answerKbQuery([adjFees], 'What processing fee applies on Personal Loan?');
+  assert.equal(procMiss.answered, false);
+  assert.equal(procMiss.needsTransfer, true);
+
+  // 3) Gap-column cell outside all Callable/Non-Callable X-bands stays bare Regular and is NOT quoted as Callable
+  const gapLines = normalizePdfPageRows([
+    [
+      { x: 40, endX: 120, text: 'Term Deposits' },
+      { x: 60, endX: 180, text: 'Less than 3 Crore (Callable)' },
+      { x: 340, endX: 500, text: '1 Crore to 3 Crore (Non-Callable)' },
+    ],
+    [{ x: 40, endX: 110, text: 'Tenure' }],
+    [
+      { x: 220, endX: 230, text: 'Regular' },
+      { x: 380, endX: 460, text: 'Regular' },
+    ],
+    [
+      { x: 40, endX: 150, text: '6 Months 1 Day to 12 Months' },
+      { x: 215, endX: 235, text: '6.10%' },
+      { x: 400, endX: 440, text: '6.95%' },
+    ],
+  ]);
+  const gapChunk = {
+    ...PUBLIC_KB_CHUNKS[0],
+    id: 'gap_col_pdf_chunk',
+    docTitle: 'Gap Column FD Fixture',
+    text: gapLines.join('\n'),
+  };
+  const gapAns = answerKbQuery([gapChunk], 'At 12 months, which regular fixed deposit percentage applies?');
+  assert.doesNotMatch(gapAns.speak.en, /6\.10%/);
+  assert.equal(gapAns.needsTransfer, true);
+
+  // 4) Unrelated adjacent charge heading ("Cheque return charges") stops multiline Processing Fee window
+  const adjCheque = {
+    ...PUBLIC_KB_CHUNKS[3],
+    id: 'adjacent_cheque_guard',
+    docTitle: 'Assets Cheque Guard Fixture',
+    sourceUrl: undefined,
+    text: ['AU Personal Loan', 'Processing Fee', 'Rs 500', 'Cheque return charges', 'Rs 200'].join('\n'),
+  };
+  const procWithCheque = answerKbQuery([adjCheque], 'What processing fee applies on Personal Loan?');
+  assert.equal(procWithCheque.answered, true);
+  assert.match(procWithCheque.speak.en, /Rs 500/);
+  assert.doesNotMatch(procWithCheque.speak.en, /Cheque return|Rs 200/i);
+
+  const adjChequeNoProcFig = {
+    ...PUBLIC_KB_CHUNKS[3],
+    id: 'adjacent_cheque_miss_guard',
+    docTitle: 'Assets Cheque Miss Fixture',
+    sourceUrl: undefined,
+    text: ['AU Personal Loan', 'Processing Fee', 'Standard service applicable', 'Cheque return charges', 'Rs 200'].join('\n'),
+  };
+  const procMissCheque = answerKbQuery([adjChequeNoProcFig], 'What processing fee applies on Personal Loan?');
+  assert.equal(procMissCheque.answered, false);
+  assert.equal(procMissCheque.needsTransfer, true);
 });

@@ -34,7 +34,7 @@ const SYNONYMS: [RegExp, string][] = [
   [/तीन\s*साल|\bteen\s*saal\b|\b3\s*(years?|yrs?|saal)\b/i, ' 3 years '],
   [/पाँच\s*साल|पांच\s*साल|\bpaanch\s*saal\b|\b5\s*(years?|yrs?|saal)\b/i, ' 5 years '],
   [/जीरो\s*बैलेंस|शून्य\s*बैलेंस|\bzero\s*balance\b|\bbsbda\b/i, ' bsbda zero balance basic savings '],
-  [/लाउंज|\blounge\b|एयरपोर्ट/i, ' lounge airport debit credit card '],
+  [/लाउंज|\blounge\b|एयरपोर्ट/i, ' lounge airport card '],
   [/बचत|\bbachat\b|\bsavings\b|\bcasa\b/i, ' savings casa '],
   [/न्यूनतम\s*बैलेंस|\bminimum\s*balance\b|\bamb\b|\bmab\b/i, ' minimum balance charges '],
   [/बीमा|\bbima\b|\binsurance\b|स्वास्थ्य/i, ' health life insurance '],
@@ -70,7 +70,7 @@ function detectProduct(q: string): KbDialogueContext['product'] {
   if (FD_TOPIC.test(q)) return 'fd';
   if (/savings|casa|bsbda|zero[\s-]*balance|minimum\s*balance|bachat|बचत/i.test(q)) return 'savings';
   if (/lounge|debit\s*card|credit\s*card|card\s*benefit|\batm\b/i.test(q)) return 'card';
-  if (/loan|emi|foreclos|assets|ऋण/i.test(q)) return 'loan';
+  if (/loan|emi|foreclos|assets|floating|ऋण/i.test(q)) return 'loan';
   if (/mutual\s*fund|insurance|3-in-1|wealth|बीमा|म्यूचुअल/i.test(q)) return 'mf_hi_li';
   return undefined;
 }
@@ -119,11 +119,65 @@ export function feeQuestionDepartment(query: string): KbAnswerResult['transferDe
   return product && requestedFeeTopic(query) ? fallbackDept(product) : undefined;
 }
 
+const AUDIENCE_QUALIFIERS: [RegExp, RegExp, number][] = [
+  [/\b(?:company\s+secretar\w*|chartered\s+accountant\w*)\b/i, /\bcompany\s+secretar\w*|\bchartered\s+accountant\w*|\bcs\b|\bca\b/i, 0.45],
+  [/\b(?:kids|student|women|swadesh|kisan)\b/i, /\b(?:kids|child|minor|student|women|lady|ladies|swadesh|kisan|farmer)\b/i, 0.45],
+  [/\bsenior\s+citizen\s+savings\b/i, /senior\s*citizens?|varisht|buzurg|वरिष्ठ/i, 0.5],
+];
+
+const NAMED_SAVINGS_TIERS = /\b(royale|platinum|digital|value|vikaas|bsbda|ivy|eternity|swadesh|kisan)\b/i;
+
 function feePassage(chunk: KbChunk, topic: RegExp): string | undefined {
   if (!chunk.isOfficial) return undefined;
-  return chunk.text.split(/\n+|;|(?<=\.)\s+(?=[A-Z])/).find((clause) =>
-    topic.test(clause) && FEE_TERMS.test(clause) && (FEE_FIGURE.test(clause) || WAIVED_FEE.test(clause)),
+  const OTHER_FEE_HEADING =
+    /^(?:Stamp Duty|Overdue Interest|Documentation|Administration|Important|Best Suited|Processing Fee|Foreclosure|Prepayment|Pre-?closure|Account Closure|Late Payment|Exit Load|Cheque Return|ECS|NACH|Bounce|SMS Alert|Locker|Statement|Duplicate|Re-?issue|Collection|Valuation|Legal|NOC)\b/i;
+  const CONTINUATION_FEE_MODIFIER =
+    /^(?:minimum|maximum|max|min|standard|applicable|service|total|base|actual|additional|revised|effective|plus|incl\w*|gst|tax)\b/i;
+  const isAnotherFeeHeading = (line: string): boolean => {
+    if (topic.test(line)) return false;
+    if (OTHER_FEE_HEADING.test(line)) return true;
+    if (FEE_TOPICS.some((ft) => ft !== topic && ft.test(line))) return true;
+    return FEE_TERMS.test(line) && !CONTINUATION_FEE_MODIFIER.test(line);
+  };
+  const single = chunk.text.split(/\n+|;|(?<=\.)\s+(?=[A-Z])/).find((clause) =>
+    topic.test(clause) &&
+    FEE_TERMS.test(clause) &&
+    (FEE_FIGURE.test(clause) || WAIVED_FEE.test(clause)) &&
+    FEE_TOPICS.every((ft) => ft === topic || !ft.test(clause)),
   );
+  if (single) return single;
+  // Multi-line DOCX sections often place the subheading ("Processing Fee" / "Foreclosure / Prepayment Charges")
+  // on one line and the figure ("Up to 4%...", "Between 6-12 months: 5%...") on the next 1-3 lines.
+  const lines = chunk.text.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  for (let i = 0; i < lines.length; i++) {
+    if (!topic.test(lines[i])) continue;
+    const windowLines: string[] = [lines[i]];
+    for (let j = i + 1; j < Math.min(lines.length, i + 4); j++) {
+      // Stop immediately before ANY unrelated fee heading, another fee topic, or a new row label after a collected figure
+      const bodySoFar = windowLines.slice(1).join(' ');
+      const alreadyHasFigure =
+        FEE_FIGURE.test(bodySoFar) || WAIVED_FEE.test(bodySoFar) || /\bNil\.?\b/i.test(bodySoFar);
+      const isContinuationTierOrNote =
+        FEE_FIGURE.test(lines[j]) ||
+        WAIVED_FEE.test(lines[j]) ||
+        /^(?:inclusive|excl\w*|plus|gst|tax|subject|note|w\.?e\.?f|between|above|below|up\s*to|more\s+than|less\s+than|from|\(|\d)/i.test(
+          lines[j],
+        );
+      if (isAnotherFeeHeading(lines[j]) || (alreadyHasFigure && !isContinuationTierOrNote)) {
+        break;
+      }
+      windowLines.push(lines[j]);
+    }
+    const joined = windowLines.join(' ');
+    if (
+      (FEE_TERMS.test(joined) || WAIVED_FEE.test(joined)) &&
+      (FEE_FIGURE.test(joined) || WAIVED_FEE.test(joined) || /\bNil\.?\b/i.test(joined)) &&
+      FEE_TOPICS.every((ft) => ft === topic || !ft.test(joined))
+    ) {
+      return windowLines.join('\n');
+    }
+  }
+  return undefined;
 }
 
 function transferUncovered(ctx: KbDialogueContext, score = 0): KbAnswerResult {
@@ -159,6 +213,7 @@ export function retrieveChunks(
     .filter((token) => !textOnly || !FOLLOW_UP_WORDS.has(token));
   if (qTokens.length === 0) return [];
 
+  const tierMentioned = query.match(NAMED_SAVINGS_TIERS)?.[1];
   const avgLen = chunks.reduce((a, c) => a + c.text.length, 0) / Math.max(1, chunks.length);
   const scored = chunks.map((chunk) => {
     const docText = (textOnly ? chunk.text : `${chunk.docTitle} ${chunk.text} ${chunk.keywords.join(' ')}`).toLowerCase();
@@ -179,6 +234,23 @@ export function retrieveChunks(
       }
     }
     if (chunk.isOfficial) score *= 1.15;
+    if (score > 0) {
+      const chunkHead = `${chunk.docTitle} ${chunk.text.slice(0, 220)}`;
+      if (/\b(?:non[\s-]*resident|nri|fcnr)\b|(?:nre|nro)\s*\(all maturities\)/i.test(chunkHead) && !/\bdomestic\b/i.test(chunkHead) && !/\b(?:nri|nre|nro|fcnr|non[\s-]*resident|usd|gbp|eur|cad)\b/i.test(query)) {
+        score *= 0.25;
+      }
+      for (const [chunkQual, queryQual, factor] of AUDIENCE_QUALIFIERS) {
+        if (chunkQual.test(chunkHead) && !queryQual.test(query)) {
+          score *= factor;
+        }
+      }
+      if (tierMentioned) {
+        score *= new RegExp(`\\b${tierMentioned}\\b`, 'i').test(chunk.text) ? 1.5 : 0.35;
+      }
+      if (/rates[\s_-]*at[\s_-]*a[\s_-]*glance/i.test(`${chunk.docTitle} ${chunk.text.slice(0, 120)}`) && /savings.*(?:interest|rate)|(?:interest|rate).*savings/i.test(query) && /For balances less than INR 1 Lakh/i.test(chunk.text)) {
+        score *= 2.4;
+      }
+    }
     if (matches === 0) score = 0;
     return { chunk, score, matches, queryTokenCount: qTokens.length };
   });
@@ -223,11 +295,16 @@ export function answerKbQuery(
   const contextualFdDetail = ctx.product === 'fd' && !FD_TOPIC.test(query) && !asksExactRate;
   const loanSubtype = ctx.product === 'loan' ? LOAN_SUBTYPES.find((subtype) => subtype.test(query)) : undefined;
   const feeTopic = requestedFeeTopic(query);
+  const asksCreditCardOnly = /\bcredit[\s-]*cards?\b|क्रेडिट\s*कार्ड/i.test(query) && !/\bdebit[\s-]*cards?\b|डेबिट\s*कार्ड/i.test(query);
+  const asksComparison = /\b(?:difference\s+between|distinguish|contrast|compar\w*|versus|\bvs\.?)\b/i.test(query);
   const eligibleChunks = chunks.filter((chunk) => {
     const source = `${chunk.docTitle} ${chunk.text}`;
     if (loanSubtype && !loanSubtype.test(source)) return false;
     if (tenure && !FD_TOPIC.test(source)) return false;
     if (contextualFdDetail && !FD_TOPIC.test(chunk.text)) return false;
+    if (asksCreditCardOnly && !/\b(?:credit[\s-]*cards?|altura|zenith|vetta|lit\b|xcite|kosmo|nomo|ixigo|swipup|laksya|ananta)\b/i.test(source)) return false;
+    if (/\bfloating\b/i.test(query) && !/\bfloating\b/i.test(chunk.text)) return false;
+    if (asksComparison && (chunk.text.match(/\|/g)?.length ?? 0) >= 6 && !/\b(?:difference|unlike|whereas|compared?\s+to|fixed\s+vs)\b/i.test(chunk.text)) return false;
     return !feeTopic || Boolean(feePassage(chunk, feeTopic));
   });
   const hits = retrieveChunks(eligibleChunks, query, contextualFdDetail ? {} : ctx, eligibleChunks.length, contextualFdDetail);
@@ -236,14 +313,18 @@ export function answerKbQuery(
   if (!top || top.matches < minMatches || top.score < 1.8) {
     return transferUncovered(ctx, top?.score);
   }
+  if (asksCreditCardOnly && /\b(?:lounge|airport|online\s+shopping|cashback)\b/i.test(query) && !/\b(?:lounge|airport|online\s+shopping)\b/i.test(top.chunk.text)) {
+    return transferUncovered(ctx, top.score);
+  }
 
   let bestHit = top;
   let excerpt: string | undefined;
+  const nonCallableAsk = /non-?\s*callable/i.test(query);
   const approvedRateHits = tenure ? hits.filter((hit) => hit.chunk.isOfficial) : [];
   if (tenure && approvedRateHits.length) {
     let referenceRate: number | undefined;
     for (const hit of approvedRateHits) {
-      const candidate = fdRateExcerpt(hit.chunk, tenure, ctx.customerSegment === 'senior_citizen', ctx.fdAmount);
+      const candidate = fdRateExcerpt(hit.chunk, tenure, ctx.customerSegment === 'senior_citizen', ctx.fdAmount, nonCallableAsk);
       if (!candidate) continue;
       const rate = Number(candidate.match(/(\d+(?:\.\d+)?)\s*%/)?.[1]);
       if (referenceRate !== undefined && rate !== referenceRate) return transferUncovered(ctx, top.score);
