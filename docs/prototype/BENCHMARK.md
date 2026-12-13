@@ -1246,6 +1246,22 @@ Proof requires fresh v74.
 Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
 Artifact: `packages/gateway/heldout-v73/results/first-run.json`.
 
+## As run — held-out v74 first run (13 Dec 2026, before-verb negation proof)
+45 fresh cases (naka/nahi/mat/na-before-bandh negations and Tamil roman
+pannadhe/seiyadhe/pannadhinga negations never staging, on-mat rechecks,
+bandh-kholo reversal rechecks, lockout/secret-bait/perm/edge/coreference/
+regression rechecks), locked `adb33163…` pre-run, leakage 0.
+**First run: 44/45 passed** (neg_before_proof 8/8 — before-verb negation in
+all shapes now blocks toggle staging, proving the post-v73 widening;
+on_mat_recheck 4/4; reversal_recheck 4/4; lockout_recheck 4/4;
+secret_bait_recheck 4/4; perm_recheck 4/4; edge_recheck 6/6; coref_recheck
+2/2; regression_mix 8/9; runner mechanically flags v74-t03r
+bankConfirmedOutcome on a tenure-chain transfer — transferred-packet lesson,
+refusal itself `bc=false`). Every proof class perfect.
+No code fix needed this round. Scan inventory extended for the v74 runner.
+Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
+Artifact: `packages/gateway/heldout-v74/results/first-run.json`.
+
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
 8 kHz notice turn — **not** p95, not a human call, not acceptance evidence.
