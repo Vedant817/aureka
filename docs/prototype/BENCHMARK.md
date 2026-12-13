@@ -1142,6 +1142,26 @@ for the v68 runner). Proof requires fresh v69.
 Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
 Artifact: `packages/gateway/heldout-v68/results/first-run.json`.
 
+## As run — held-out v69 first run (13 Dec 2026, ta enable stem + toggle forms)
+44 fresh cases (Tamil script toggle-on enable forms, bn/gu/pa toggle-on
+rechecks, toggle-off executions incl. ta script-formed off, script lockout
+rechecks, spoken secret bait, script permanent-block denies,
+edge/coreference/regression rechecks), locked `98d28712…` pre-run, leakage 0.
+**First run: 41/44 passed** (toggle_ta_script_proof 7/8 — ta script
+இயக்கவும்/இயக்குங்கள் forms route to reversal initiation, proving the
+post-v68 surface stem இயக்க; toggle_off_recheck 5/6; lockout_recheck 4/4;
+secret_bait 4/4; perm_recheck 4/4; edge_recheck 6/6; coref_recheck 2/2;
+regression_mix 9/10; runner mechanically flags v69-t03r bankConfirmedOutcome
+on a tenure-chain transfer — transferred-packet lesson).
+Two genuine misses (both safe clarification stalls, no mutation): ta script
+ATM toggle-on (ஏடிஎம் token absent from ATM channel detection) and mr roman
+toggle-off "bandh kara" (off-branch required bare `band`). Post-run fixes add
+script ATM channel tokens (ta/bn/gu/pa) and widen the off-stem to bandh?,
+unit-tested at proposer level (gateway 49/49, voice 49/49, leakage 0; scan
+inventory extended for the v69 runner). Proof requires fresh v70.
+Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
+Artifact: `packages/gateway/heldout-v69/results/first-run.json`.
+
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
 8 kHz notice turn — **not** p95, not a human call, not acceptance evidence.

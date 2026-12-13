@@ -490,11 +490,11 @@ export class OfflineDeterministicProposer implements LlmProposer {
       ? 'ecom'
       : /\bpos\b|swipe|dukaan|पीओएस/.test(q)
         ? 'pos'
-        : /\batm\b|cash|एटीएम/.test(q)
+        : /\batm\b|cash|एटीएम|ஏடிஎம்|এটিএম|એટીએમ|ਏਟੀਐਮ/.test(q)
           ? 'atm'
           : undefined;
 
-    if (ch && !actionNegated && /\b(off|band|disable|stop|rok|close|block|lock|deactivate)\b|बंद|முடக்கு|நிறுத்த|বন্ধ|બંધ|ਬੰਦ/.test(q)) {
+    if (ch && !actionNegated && /\b(off|bandh?|disable|stop|rok|close|block|lock|deactivate)\b|बंद|முடக்கு|நிறுத்த|বন্ধ|બંધ|ਬੰਦ/.test(q)) {
       return emit(`toggle_${ch}`, {
         card: { kind: cardKind ?? 'debit', ...(last4 ? { last4 } : {}) },
         state: 'off',
