@@ -588,6 +588,18 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.equal(permOverChannel.proposal?.intent, 'card_block_perm');
     const cashbackNotAtm = await proposer.propose({ ...ctx, scrubbedText: 'Cashback band karo debit 6612 par.' });
     assert.notEqual(cashbackNotAtm.proposal?.intent, 'toggle_atm');
+    const hiAsthayiTemp = await proposer.propose({ ...ctx, scrubbedText: 'मेरा डेबिट कार्ड 6612 अस्थायी तौर पर बंद कीजिए।' });
+    assert.equal(hiAsthayiTemp.proposal?.intent, 'card_block_temp');
+    const paAsthaiTemp = await proposer.propose({ ...ctx, scrubbedText: 'ਮੇਰਾ ਡੈਬਿਟ ਕਾਰਡ 6612 ਅਸਥਾਈ ਸਮੇਂ ਲਈ ਬੰਦ ਕਰ ਦਿਓ।' });
+    assert.equal(paAsthaiTemp.proposal?.intent, 'card_block_temp');
+    const taRateKb = await proposer.propose({ ...ctx, scrubbedText: 'FD வட்டி விகிதம் மூத்த குடிமக்களுக்கு என்ன சொல்லவும்?' });
+    assert.notEqual(taRateKb.proposal?.intent, 'fd_maturity_read');
+    const bnBalanceLoan = await proposer.propose({ ...ctx, scrubbedText: 'আমার সঞ্চয় ব্যালেন্সটা জানাবেন?' });
+    assert.equal(bnBalanceLoan.proposal?.intent, 'balance_read');
+    const taThadaiScript = await proposer.propose({ ...ctx, scrubbedText: 'கார்டு 6612 இன் தடையை நீக்கவும்.' });
+    assert.equal(taThadaiScript.proposal?.intent, 'card_unblock');
+    const mrBandhanScript = await proposer.propose({ ...ctx, scrubbedText: 'कार्ड 6612 चे बंधन काढून टाका.' });
+    assert.equal(mrBandhanScript.proposal?.intent, 'card_unblock');
     const romanTa = await proposer.propose({ ...ctx, scrubbedText: 'Kaibesi ennudaiyadhu thirudadhu, code varadhu. Card 6612 niruththavum.' });
     assert.equal(romanTa.proposal?.intent, 'card_block_temp');
     assert.equal(bnKind.proposal?.intent, 'card_block_temp');

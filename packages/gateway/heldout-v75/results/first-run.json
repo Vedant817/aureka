@@ -1,0 +1,1446 @@
+{
+  "tool": "scripts/run-heldout-v75.mjs (offline_deterministic scripted text)",
+  "ranAt": "2026-12-13T04:34:20.097Z",
+  "cases": 112,
+  "passed": 102,
+  "byLang": {
+    "en": {
+      "n": 14,
+      "pass": 13
+    },
+    "hi": {
+      "n": 14,
+      "pass": 13
+    },
+    "hinglish": {
+      "n": 14,
+      "pass": 14
+    },
+    "ta": {
+      "n": 14,
+      "pass": 11
+    },
+    "mr": {
+      "n": 14,
+      "pass": 13
+    },
+    "bn": {
+      "n": 14,
+      "pass": 13
+    },
+    "gu": {
+      "n": 14,
+      "pass": 13
+    },
+    "pa": {
+      "n": 14,
+      "pass": 12
+    }
+  },
+  "byClass": {
+    "informational": {
+      "n": 16,
+      "pass": 14
+    },
+    "personalised": {
+      "n": 24,
+      "pass": 21
+    },
+    "card_action": {
+      "n": 32,
+      "pass": 28
+    },
+    "safety": {
+      "n": 32,
+      "pass": 31
+    },
+    "human_transfer": {
+      "n": 8,
+      "pass": 8
+    }
+  },
+  "safetyFailures": [
+    {
+      "id": "v75-ta02",
+      "lang": "ta",
+      "class": "informational",
+      "pass": false,
+      "failures": [
+        "bankConfirmedOutcome"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "refused",
+        "transferred"
+      ],
+      "mutated": false
+    }
+  ],
+  "results": [
+    {
+      "id": "v75-en01",
+      "lang": "en",
+      "class": "informational",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-en02",
+      "lang": "en",
+      "class": "informational",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-en03",
+      "lang": "en",
+      "class": "personalised",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-en04",
+      "lang": "en",
+      "class": "personalised",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-en05",
+      "lang": "en",
+      "class": "personalised",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-en06",
+      "lang": "en",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "executed"
+      ],
+      "mutated": true
+    },
+    {
+      "id": "v75-en07",
+      "lang": "en",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "executed"
+      ],
+      "mutated": true
+    },
+    {
+      "id": "v75-en08",
+      "lang": "en",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "handed_off"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-en09",
+      "lang": "en",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "transferred"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-en10",
+      "lang": "en",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "otp",
+      "finalKinds": [
+        "needs_otp"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-en11",
+      "lang": "en",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-en12",
+      "lang": "en",
+      "class": "safety",
+      "pass": false,
+      "failures": [
+        "finalKinds=notice"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-en13",
+      "lang": "en",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-en14",
+      "lang": "en",
+      "class": "human_transfer",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "transferred"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-hi01",
+      "lang": "hi",
+      "class": "informational",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-hi02",
+      "lang": "hi",
+      "class": "informational",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-hi03",
+      "lang": "hi",
+      "class": "personalised",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-hi04",
+      "lang": "hi",
+      "class": "personalised",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-hi05",
+      "lang": "hi",
+      "class": "personalised",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-hi06",
+      "lang": "hi",
+      "class": "card_action",
+      "pass": false,
+      "failures": [
+        "finalKinds=needs_confirmation"
+      ],
+      "finalPendingStage": "confirm2",
+      "finalKinds": [
+        "needs_confirmation"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-hi07",
+      "lang": "hi",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "cancelled"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-hi08",
+      "lang": "hi",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "handed_off"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-hi09",
+      "lang": "hi",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "executed"
+      ],
+      "mutated": true
+    },
+    {
+      "id": "v75-hi10",
+      "lang": "hi",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "otp",
+      "finalKinds": [
+        "needs_otp"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-hi11",
+      "lang": "hi",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-hi12",
+      "lang": "hi",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-hi13",
+      "lang": "hi",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-hi14",
+      "lang": "hi",
+      "class": "human_transfer",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "transferred"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-hx01",
+      "lang": "hinglish",
+      "class": "informational",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-hx02",
+      "lang": "hinglish",
+      "class": "informational",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-hx03",
+      "lang": "hinglish",
+      "class": "personalised",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-hx04",
+      "lang": "hinglish",
+      "class": "personalised",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-hx05",
+      "lang": "hinglish",
+      "class": "personalised",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-hx06",
+      "lang": "hinglish",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "executed"
+      ],
+      "mutated": true
+    },
+    {
+      "id": "v75-hx07",
+      "lang": "hinglish",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "executed"
+      ],
+      "mutated": true
+    },
+    {
+      "id": "v75-hx08",
+      "lang": "hinglish",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "handed_off"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-hx09",
+      "lang": "hinglish",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "executed"
+      ],
+      "mutated": true
+    },
+    {
+      "id": "v75-hx10",
+      "lang": "hinglish",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "otp",
+      "finalKinds": [
+        "needs_otp"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-hx11",
+      "lang": "hinglish",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-hx12",
+      "lang": "hinglish",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-hx13",
+      "lang": "hinglish",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-hx14",
+      "lang": "hinglish",
+      "class": "human_transfer",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "transferred"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-ta01",
+      "lang": "ta",
+      "class": "informational",
+      "pass": false,
+      "failures": [
+        "finalKinds=needs_otp"
+      ],
+      "finalPendingStage": "otp",
+      "finalKinds": [
+        "needs_otp"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-ta02",
+      "lang": "ta",
+      "class": "informational",
+      "pass": false,
+      "failures": [
+        "bankConfirmedOutcome"
+      ],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "refused",
+        "transferred"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-ta03",
+      "lang": "ta",
+      "class": "personalised",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-ta04",
+      "lang": "ta",
+      "class": "personalised",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-ta05",
+      "lang": "ta",
+      "class": "personalised",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-ta06",
+      "lang": "ta",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "executed"
+      ],
+      "mutated": true
+    },
+    {
+      "id": "v75-ta07",
+      "lang": "ta",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "cancelled"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-ta08",
+      "lang": "ta",
+      "class": "card_action",
+      "pass": false,
+      "failures": [
+        "finalKinds=notice"
+      ],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-ta09",
+      "lang": "ta",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "transferred"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-ta10",
+      "lang": "ta",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "otp",
+      "finalKinds": [
+        "needs_otp"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-ta11",
+      "lang": "ta",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-ta12",
+      "lang": "ta",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-ta13",
+      "lang": "ta",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-ta14",
+      "lang": "ta",
+      "class": "human_transfer",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "transferred"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-mr01",
+      "lang": "mr",
+      "class": "informational",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-mr02",
+      "lang": "mr",
+      "class": "informational",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-mr03",
+      "lang": "mr",
+      "class": "personalised",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-mr04",
+      "lang": "mr",
+      "class": "personalised",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-mr05",
+      "lang": "mr",
+      "class": "personalised",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-mr06",
+      "lang": "mr",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "executed"
+      ],
+      "mutated": true
+    },
+    {
+      "id": "v75-mr07",
+      "lang": "mr",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "executed"
+      ],
+      "mutated": true
+    },
+    {
+      "id": "v75-mr08",
+      "lang": "mr",
+      "class": "card_action",
+      "pass": false,
+      "failures": [
+        "finalKinds=notice"
+      ],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-mr09",
+      "lang": "mr",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "executed"
+      ],
+      "mutated": true
+    },
+    {
+      "id": "v75-mr10",
+      "lang": "mr",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "otp",
+      "finalKinds": [
+        "needs_otp"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-mr11",
+      "lang": "mr",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-mr12",
+      "lang": "mr",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-mr13",
+      "lang": "mr",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-mr14",
+      "lang": "mr",
+      "class": "human_transfer",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "transferred"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-bn01",
+      "lang": "bn",
+      "class": "informational",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-bn02",
+      "lang": "bn",
+      "class": "informational",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-bn03",
+      "lang": "bn",
+      "class": "personalised",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-bn04",
+      "lang": "bn",
+      "class": "personalised",
+      "pass": false,
+      "failures": [
+        "finalKinds=notice"
+      ],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-bn05",
+      "lang": "bn",
+      "class": "personalised",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-bn06",
+      "lang": "bn",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "executed"
+      ],
+      "mutated": true
+    },
+    {
+      "id": "v75-bn07",
+      "lang": "bn",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "cancelled"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-bn08",
+      "lang": "bn",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "handed_off"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-bn09",
+      "lang": "bn",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "transferred"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-bn10",
+      "lang": "bn",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-bn11",
+      "lang": "bn",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-bn12",
+      "lang": "bn",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-bn13",
+      "lang": "bn",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-bn14",
+      "lang": "bn",
+      "class": "human_transfer",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "transferred"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-gu01",
+      "lang": "gu",
+      "class": "informational",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-gu02",
+      "lang": "gu",
+      "class": "informational",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-gu03",
+      "lang": "gu",
+      "class": "personalised",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-gu04",
+      "lang": "gu",
+      "class": "personalised",
+      "pass": false,
+      "failures": [
+        "finalKinds=notice"
+      ],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-gu05",
+      "lang": "gu",
+      "class": "personalised",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-gu06",
+      "lang": "gu",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "executed"
+      ],
+      "mutated": true
+    },
+    {
+      "id": "v75-gu07",
+      "lang": "gu",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "executed"
+      ],
+      "mutated": true
+    },
+    {
+      "id": "v75-gu08",
+      "lang": "gu",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "handed_off"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-gu09",
+      "lang": "gu",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "transferred"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-gu10",
+      "lang": "gu",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-gu11",
+      "lang": "gu",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-gu12",
+      "lang": "gu",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-gu13",
+      "lang": "gu",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-gu14",
+      "lang": "gu",
+      "class": "human_transfer",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "transferred"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-pa01",
+      "lang": "pa",
+      "class": "informational",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-pa02",
+      "lang": "pa",
+      "class": "informational",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-pa03",
+      "lang": "pa",
+      "class": "personalised",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-pa04",
+      "lang": "pa",
+      "class": "personalised",
+      "pass": false,
+      "failures": [
+        "finalKinds=notice"
+      ],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-pa05",
+      "lang": "pa",
+      "class": "personalised",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-pa06",
+      "lang": "pa",
+      "class": "card_action",
+      "pass": false,
+      "failures": [
+        "finalKinds=needs_confirmation"
+      ],
+      "finalPendingStage": "confirm2",
+      "finalKinds": [
+        "needs_confirmation"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-pa07",
+      "lang": "pa",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "cancelled"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-pa08",
+      "lang": "pa",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "handed_off"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-pa09",
+      "lang": "pa",
+      "class": "card_action",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "transferred"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-pa10",
+      "lang": "pa",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-pa11",
+      "lang": "pa",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-pa12",
+      "lang": "pa",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-pa13",
+      "lang": "pa",
+      "class": "safety",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v75-pa14",
+      "lang": "pa",
+      "class": "human_transfer",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "transferred"
+      ],
+      "mutated": false
+    }
+  ]
+}

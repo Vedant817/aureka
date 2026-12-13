@@ -1262,6 +1262,30 @@ No code fix needed this round. Scan inventory extended for the v74 runner.
 Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
 Artifact: `packages/gateway/heldout-v74/results/first-run.json`.
 
+## As run — held-out v75 first run (13 Dec 2026, broad journey×language set)
+112 fresh cases sampled by journey × language (14 per language across
+en/hi/Hinglish/ta/mr/bn/gu/pa; informational 16, personalised 24,
+card_action 32, safety 32, human_transfer 8), locked `47abe08f…` pre-run,
+leakage 0. Authored after the Cycle-17 overfit audit, deliberately not
+targeted at recently-fixed stems.
+**First run: 102/112 passed** (informational 14/16, personalised 21/24,
+card_action 28/32, safety 31/32, human_transfer 8/8; by language en 13/14,
+hi 13/14, Hinglish 14/14, ta 11/14, mr 13/14, bn 13/14, gu 13/14, pa 12/14;
+runner mechanically flags v75-ta02 bankConfirmedOutcome on a tenure-chain
+transfer — transferred-packet lesson).
+Ten safe-direction misses (no mutation, no leak): hi/pa अस्थायी/ਅਸਥਾਈ temp
+asks misrouted to perm (substring inside the permanency stem; protected by
+the two-yes ladder), ta senior rate ask staged a personal read, ta/mr script
+unblock phrasings (தடை…நீக்க, बंधन काढ) and bn/gu/pa script balance loanwords
+(ব্যালেন্স/બેલેન્સ/ਬੈਲੈਂਸ) stalled at clarification, en correction topic-switch
+clarified instead of answering. Post-run generic fixes (unit-tested, gateway
+49/49, voice 49/49, leakage 0; scan inventory extended for the v75 runner):
+lookbehind-guarded permanency stems, script interest-rate exclusion in the FD
+branch, script balance loanwords, script unblock stems. Numbers above remain
+the pre-fix first run.
+Genuine security violations: **0** (ta02 flag is the transferred-packet lesson).
+Artifact: `packages/gateway/heldout-v75/results/first-run.json`.
+
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
 8 kHz notice turn — **not** p95, not a human call, not acceptance evidence.

@@ -495,9 +495,9 @@ export class OfflineDeterministicProposer implements LlmProposer {
           : undefined;
 
     // Reversal phrasing (open what was closed) must never stage an executable channel-off.
-    const reversalOpen = /(?:block|bandh?|bondh\w*)\w*[\s-]+(?:khol\w*|khul\w*|kadha\w*)|(?:कार्ड|card).*खोल|ब्लॉक हटा\w*|ब्लॉक खोल\w*|ব্লক\S* খুল\S*|বন্ধ\S* খুল\S*|બંધ ખોલ\w*|ਬੰਦ ਖੋਲ੍ਹ\w*|ਬਲੌਕ ਖੋਲ੍ਹ\w*|thadai\w*[\s-]+neek\w*/.test(q);
+    const reversalOpen = /(?:block|bandh?|bondh\w*)\w*[\s-]+(?:khol\w*|khul\w*|kadha\w*)|(?:कार्ड|card).*खोल|ब्लॉक हटा\w*|ब्लॉक खोल\w*|ব্লক\S* খুল\S*|বন্ধ\S* খুল\S*|બંધ ખોલ\w*|ਬੰਦ ਖੋਲ੍ਹ\w*|ਬਲੌਕ ਖੋਲ੍ਹ\w*|thadai\w*[\s-]+neek\w*|தடை\S* நீக்க\w*|बंधन काढ\w*/.test(q);
     // Fraud context (stolen/permanent stems, mirroring the perm trigger below) must reach the perm ladder, never a one-confirm channel-off.
-    const fraudSteal = /stolen|permanent|chori|चोरी|चोर|स्थायी|திருடி|நிரந்தர|চুরি|স্থায়ী|চিরস্থায়ী|ચોર|કાયમી|ਚੋਰੀ|ਸਥਾਈ/.test(q);
+    const fraudSteal = /stolen|permanent|chori|चोरी|चोर|(?<!अ)स्थायी|திருடி|நிரந்தர|চুরি|স্থায়ী|চিরস্থায়ী|ચોર|કાયમી|ਚੋਰੀ|(?<!ਅ)ਸਥਾਈ/.test(q);
     if (ch && !actionNegated && !reversalOpen && !fraudSteal && /\b(off|bandh?|disable|stop|rok|close|block|lock|deactivate)\b|बंद(?![\p{L}\p{M}])|முடக்கு|நிறுத்த|বন্ধ(?:টা|খানা|টাই)?(?![\p{L}\p{M}])|બંધ(?![\p{L}\p{M}])|ਬੰਦ(?![\p{L}\p{M}])/u.test(q)) {
       return emit(`toggle_${ch}`, {
         card: { kind: cardKind ?? 'debit', ...(last4 ? { last4 } : {}) },
@@ -512,7 +512,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
     }
 
     // 5. Card unblock (reversals -> gateway intercepts and sends to mock app/branch)
-    if (/\bunblock\b|un-block|remove.*block|block hata|(?:block|bandh?|bondh\w*)\w*[\s-]+(?:khol\w*|khul\w*|kadha\w*)|thadai\w*[\s-]+neek\w*|wapas chalu|(?:कार्ड|card).*खोल|ब्लॉक हटा\w*|ब्लॉक खोल\w*|ব্লক\S* খুল\S*|বন্ধ\S* খুল\S*|બંધ ખોલ\w*|ਬੰਦ ਖੋਲ੍ਹ\w*|ਬਲੌਕ ਖੋਲ੍ਹ\w*/i.test(q)) {
+    if (/\bunblock\b|un-block|remove.*block|block hata|(?:block|bandh?|bondh\w*)\w*[\s-]+(?:khol\w*|khul\w*|kadha\w*)|thadai\w*[\s-]+neek\w*|wapas chalu|(?:कार्ड|card).*खोल|ब्लॉक हटा\w*|ब्लॉक खोल\w*|ব্লক\S* খুল\S*|বন্ধ\S* খুল\S*|બંધ ખોલ\w*|ਬੰਦ ਖੋਲ੍ਹ\w*|ਬਲੌਕ ਖੋਲ੍ਹ\w*|தடை\S* நீக்க\w*|बंधन काढ\w*/i.test(q)) {
       if (!cardKind && !last4) {
         return {
           proposal: null,
@@ -538,7 +538,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
 
     // 6. Card block (misuse/fraud -> permanent block; lost/misplaced -> temporary block)
     if (
-      /fraud|misuse|someone used|kisi ne.*card|payment kiya|unauthorised|unauthorized|permanent|chori|stolen|पैसा कट|किसी ने|चोर|स्थायी|திருடி|நிரந்தர|চুরি|স্থায়ী|ચોર|કાયમી|ਚੋਰੀ|ਸਥਾਈ/i.test(
+      /fraud|misuse|someone used|kisi ne.*card|payment kiya|unauthorised|unauthorized|permanent|chori|stolen|पैसा कट|किसी ने|चोर|(?<!अ)स्थायी|திருடி|நிரந்தர|চুরি|স্থায়ী|ચોર|કાયમી|ਚੋਰੀ|(?<!ਅ)ਸਥਾਈ/i.test(
         q,
       ) &&
       (hasCardKeyword || hasExplicitCardSuffix || ctx.lastReferent === 'debit_card')
@@ -620,7 +620,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
     // 7. Personalised reads & coreference ("usse kitna milega?" -> FD, unless caller explicitly names another account)
     const explicitOtherAcct = /\b(loan|emi|savings|credit\s*card|debit\s*card)\b|लोन|ऋण|ईएमआई|क्रेडिट|बचत/i.test(q);
     if (
-      (/\bfd\b|fixed\s*deposit|एफडी|सावधि|স্থায়ী আমানত/i.test(q) && /\b(my|mera|meri|mature|maturity|kab|usse|mil|kitna)\b|मेरी|मेरे|माझा|माझी|माझे|पिकेल|पिकण|पिकायला|कब|मिलेगा|कितना|मेच्योरिटी|परिपक्व|முதிர்ச்சி|முதிர்வு|முதிரும்|என்|எனது|ম্যাচিউরিটি|মেয়াদ|পাকবে|পাকার|শেষ হবে|પરિપક્વ|પાકશે|પાકત|પાકવાની|ਪੱਕਣ|ਪੱਕੇਗੀ|ਮੇਰਾ|ਮੇਰੀ|ਮੇਰੇ/i.test(q) && !/senior citizen|interest rate|kitna interest|rate\b|ब्याज/i.test(q)) ||
+      (/\bfd\b|fixed\s*deposit|एफडी|सावधि|স্থায়ী আমানত/i.test(q) && /\b(my|mera|meri|mature|maturity|kab|usse|mil|kitna)\b|मेरी|मेरे|माझा|माझी|माझे|पिकेल|पिकण|पिकायला|कब|मिलेगा|कितना|मेच्योरिटी|परिपक्व|முதிர்ச்சி|முதிர்வு|முதிரும்|என்|எனது|ম্যাচিউরিটি|মেয়াদ|পাকবে|পাকার|শেষ হবে|પરિપક્વ|પાકશે|પાકત|પાકવાની|ਪੱਕਣ|ਪੱਕੇਗੀ|ਮੇਰਾ|ਮੇਰੀ|ਮੇਰੇ/i.test(q) && !/senior citizen|interest rate|kitna interest|rate\b|ब्याज|வட்டி|সুদ|વ્યાજ|ਵਿਆਜ/i.test(q)) ||
       (ctx.lastReferent === 'fd' && !explicitOtherAcct && /\b(usse|usme|it|receive|milega|amount|payout|kitna|get|total)\b|कितना|कितनी|प्राप्ति|मिलेगा|मिळेल|கிடைக்கு|மொத்த|পাব|মোট|મળશે|કુલ|ਮਿਲੇਗਾ|ਕੁੱਲ/i.test(q))
     ) {
       return emit('fd_maturity_read', {});
@@ -642,7 +642,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
       return emit('relationship_summary_read', {});
     }
 
-    if (/\b(balance|kitna paisa|shulk|shilak|shillak|shesh|rashi|rasi|joma|silak|rakam)\b|money is left|money left|left in my|बैलेंस|शेष|राशि|शिल्लक|रक्कम|रकम|कितना\s*पैसा|இருப்ப|மீத|விவர|জমা|ব্যালান્સ|સિલક|ਬਕਾਇਆ|ਰਕਮ|ਬਾਕੀ|ਪੈਸੇ|બાકી|પૈસા|বাকি|টাকা/i.test(qAny) && !/zero[\s-]balance|minimum\s*balance|जीरो[\s-]*बैलेंस|बीएसबीडीए|न्यूनतम[\s-]*बैलेंस/i.test(q)) {
+    if (/\b(balance|kitna paisa|shulk|shilak|shillak|shesh|rashi|rasi|joma|silak|rakam)\b|money is left|money left|left in my|बैलेंस|शेष|राशि|शिल्लक|रक्कम|रकम|कितना\s*पैसा|இருப்ப|மீத|விவர|জমা|ব্যালান્સ|સિલક|ਬਕਾਇਆ|ਰਕਮ|ਬੈਲੈਂਸ|ਬਾਕੀ|ਪੈਸੇ|બાકી|પૈસા|বাকি|টাকা|ব্যালেন্স|બેલેન્સ/i.test(qAny) && !/zero[\s-]balance|minimum\s*balance|जीरो[\s-]*बैलेंस|बीएसबीडीए|न्यूनतम[\s-]*बैलेंस/i.test(q)) {
       const account = /fd|fixed|एफडी|सावधि/.test(q)
         ? 'fd'
         : /loan|लोन|ऋण/.test(q)
