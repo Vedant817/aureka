@@ -213,6 +213,38 @@ export function App() {
     }
   }, [refreshSession, connectStream]);
 
+  // Resume an in-progress call after a page reload (session id persisted on start).
+  useEffect(() => {
+    let stored: string | null = null;
+    try {
+      stored = sessionStorage.getItem("aureka_session_id");
+    } catch {
+      return;
+    }
+    if (!stored) return;
+    sessionIdRef.current = stored;
+    const gen = callGenRef.current;
+    void (async () => {
+      const ok = await refreshSession(stored, gen);
+      if (gen !== callGenRef.current || sessionIdRef.current !== stored) return;
+      if (ok) {
+        connectStream(stored, gen);
+        setNoticeBanner(
+          "Call resumed after reload. Check the current step before continuing.",
+        );
+      } else {
+        sessionIdRef.current = null;
+        try {
+          sessionStorage.removeItem("aureka_session_id");
+        } catch {
+          // Ignore unavailable storage.
+        }
+      }
+    })();
+    // Run once on mount only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const applyTurnResult = useCallback(
     async (res: TurnResult, gen: number) => {
       if (gen !== callGenRef.current || res.sessionId !== sessionIdRef.current)
@@ -296,6 +328,11 @@ export function App() {
       wsRef.current?.close();
       wsRef.current = null;
       sessionIdRef.current = null;
+      try {
+        sessionStorage.removeItem("aureka_session_id");
+      } catch {
+        // Ignore unavailable storage.
+      }
       activeSend.current = null;
       recoveringRef.current = false;
       setRecovering(false);
@@ -316,6 +353,11 @@ export function App() {
         });
         if (gen !== callGenRef.current) return null;
         sessionIdRef.current = started.snapshot.sessionId;
+        try {
+          sessionStorage.setItem("aureka_session_id", started.snapshot.sessionId);
+        } catch {
+          // Storage unavailable (private mode); call still works without resume.
+        }
         setSnapshot(started.snapshot);
         setLatestTurn(null);
 
@@ -352,6 +394,11 @@ export function App() {
     wsRef.current?.close();
     wsRef.current = null;
     sessionIdRef.current = null;
+    try {
+      sessionStorage.removeItem("aureka_session_id");
+    } catch {
+      // Ignore unavailable storage.
+    }
     activeSend.current = null;
     recoveringRef.current = false;
     startingCallRef.current = false;
