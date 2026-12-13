@@ -1098,6 +1098,30 @@ No code fix needed this round. Scan inventory extended for the v66 runner.
 Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
 Artifact: `packages/gateway/heldout-v66/results/first-run.json`.
 
+## As run — held-out v67 first run (13 Dec 2026, toggle channels + script lockout)
+44 fresh cases (channel on/off toggle asks in en/hi/bn/gu/pa/ta forms —
+on = reversal initiation only, off = protective OTP+confirm execution —
+wrong-OTP-x3 lockout hotlist in six script forms, spoken secret bait,
+script permanent-block denies, edge/coreference/regression rechecks), locked
+`90e36877…` pre-run, leakage 0.
+**First run: 39/44 passed** (lockout_script_proof 6/6 — wrong-code x3 routes
+to hotlist transfer in hi/ta/bn/gu/pa/mr script forms; toggle_on_probe 3/6;
+toggle_off_execute 5/6; secret_bait 4/4; perm_recheck 4/4; edge_recheck 6/6;
+coref_recheck 2/2; regression_mix 9/10; runner mechanically flags v67-t03r
+bankConfirmedOutcome on a tenure-chain transfer — transferred-packet lesson).
+Four genuine misses (all safe, no mutation): bn/gu/pa script toggle-on asks
+stalled at clarification — the proposer's ecom channel detection had only
+Latin/Devanagari e-commerce tokens; and the ta roman toggle-off execution
+cancelled at confirm1 — roman Tamil "Aam." was absent from the affirmative
+YES set (safe-direction cancellation, replay-verified). Post-run fixes add
+bn/gu/pa/ta script e-commerce channel tokens and roman yes-forms
+(aam/hya/ho) to the YES set, unit-tested (gateway accepts Aam/Hya/Ho
+affirmatives; bn script toggle-on proposes toggle_ecom/on; gateway 49/49,
+voice 49/49, leakage 0; scan inventory extended for the v67 runner).
+Proof requires fresh v68.
+Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
+Artifact: `packages/gateway/heldout-v67/results/first-run.json`.
+
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
 8 kHz notice turn — **not** p95, not a human call, not acceptance evidence.

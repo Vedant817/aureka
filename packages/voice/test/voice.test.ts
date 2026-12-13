@@ -537,6 +537,9 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.equal(romanBnKhule.proposal?.intent, 'card_unblock');
     const romanBnBondho = await proposer.propose({ ...ctx, scrubbedText: 'Bondho kholo card 6612 er amar.' });
     assert.equal(romanBnBondho.proposal?.intent, 'card_unblock');
+    const bnToggleOn = await proposer.propose({ ...ctx, scrubbedText: 'কার্ড 6612 এর ই-কমার্স চালু করে দাও।' });
+    assert.equal(bnToggleOn.proposal?.intent, 'toggle_ecom');
+    assert.equal(bnToggleOn.proposal?.slots?.state, 'on');
     const romanTa = await proposer.propose({ ...ctx, scrubbedText: 'Kaibesi ennudaiyadhu thirudadhu, code varadhu. Card 6612 niruththavum.' });
     assert.equal(romanTa.proposal?.intent, 'card_block_temp');
     assert.equal(bnKind.proposal?.intent, 'card_block_temp');

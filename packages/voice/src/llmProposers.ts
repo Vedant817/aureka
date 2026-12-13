@@ -486,7 +486,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
     }
 
     // 4. Channel toggles (ECOM / POS / ATM)
-    const ch: 'ecom' | 'pos' | 'atm' | undefined = /\becom\b|online|e-commerce|ई-कॉमर्स|ऑनलाइन/.test(q)
+    const ch: 'ecom' | 'pos' | 'atm' | undefined = /\becom\b|online|e-commerce|ई-कॉमर्स|ऑनलाइन|ই-কমার্স|ઈ-કોમર્સ|ਈ-ਕਾਮਰਸ|ஈ-காமர்ஸ்/.test(q)
       ? 'ecom'
       : /\bpos\b|swipe|dukaan|पीओएस/.test(q)
         ? 'pos'

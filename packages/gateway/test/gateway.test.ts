@@ -210,6 +210,9 @@ test('Kill switch takes effect immediately on next turn and confirmation rejects
   assert.equal(isAffirmativeOnly('હા, આગળ વધો.'), true);
   assert.equal(isAffirmativeOnly('ਹਾਂ, ਅੱਗੇ ਵਧੋ।'), true);
   assert.equal(isAffirmativeOnly('ஆம், தொடரவும்.'), true);
+  assert.equal(isAffirmativeOnly('Aam.'), true);
+  assert.equal(isAffirmativeOnly('Hya.'), true);
+  assert.equal(isAffirmativeOnly('Ho.'), true);
   assert.equal(isAffirmativeOnly('नहीं, रुको।'), false);
   assert.equal(isAffirmativeOnly('না, দাঁড়ান।'), false);
 

@@ -289,7 +289,7 @@ export function riskPhrases(raw: string): Signal[] {
 }
 
 const YES = new Set([
-  'yes', 'yeah', 'yep', 'ya', 'yup', 'haan', 'han', 'haa', 'ha', 'ji', 'jee',
+  'yes', 'yeah', 'yep', 'ya', 'yup', 'haan', 'han', 'haa', 'ha', 'ji', 'jee', 'aam', 'hya', 'ho',
   'ok', 'okay', 'sure', 'correct', 'confirm', 'bilkul', 'sahi', 'theek', 'thik',
   'हाँ', 'हां', 'जी', 'ठीक', 'सही', 'हो', 'হ্যাঁ', 'হাঁ', 'હા', 'ਹਾਂ', 'ஆம்',
 ]);
