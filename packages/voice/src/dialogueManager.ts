@@ -592,10 +592,14 @@ export class CallOrchestrator {
       try {
         llmProposal = await this.llm.propose(proposeInput);
       } catch (err) {
-        // Degraded guarantee: provider transport/quota failure falls back to the
-        // deterministic proposer for this turn instead of failing the call.
-        // Missing-key configuration errors still fail loudly (handled above).
-        if (!(err instanceof UsageBlockedError)) throw err;
+        // Degraded guarantee: only quota/transport blocks and transient timeout/rate-limit/5xx
+        // HTTP failures fall back to deterministic NLU; auth (401/403), missing keys, and schema
+        // errors fail loudly.
+        const isTransientHttp =
+          err instanceof Error &&
+          !(err instanceof ProviderMissingKeyError) &&
+          /\bHTTP\s+(?:408|429|5\d\d)\b/.test(err.message);
+        if (!(err instanceof UsageBlockedError) && !isTransientHttp) throw err;
         llmFallback = true;
         llmProposal = await new OfflineDeterministicProposer().propose(proposeInput);
       }

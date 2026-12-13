@@ -890,4 +890,151 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.match(kBal.botSpeak, /rupees 48,250.*ending 0451/);
     assert.match(kBal.tts?.spokenText ?? '', /rupees 48,250.*ending 0 4 5 1/);
   });
+
+  it('clause-level negation, slot self-corrections, card status checks, filtered txns, and HTTP fallback work cleanly', async () => {
+    const proposer = new OfflineDeterministicProposer();
+    const ctx = {
+      sessionId: 'S-UC3',
+      callerCustomerRef: 'C001',
+      lang: 'en' as const,
+      llmHistory: [],
+      lastReferent: null,
+      availableCardKinds: ['debit' as const, 'credit' as const],
+      availableSavingsLast4s: [] as string[],
+      hasPendingConfirmation: false,
+      hasPendingOtp: false,
+    };
+
+    // Negated perm block + temporary block second clause MUST propose card_block_temp, never card_block_perm
+    const negPermTemp = await proposer.propose({
+      ...ctx,
+      scrubbedText: 'Debit ending 4821 par permanent freeze mat lagao. Filhaal temporary lock kar do.',
+    });
+    assert.equal(negPermTemp.proposal?.intent, 'card_block_temp');
+    const negPermAmbiguous = await proposer.propose({
+      ...ctx,
+      scrubbedText: 'Is card ko permanent block mat karna. Bas temporary freeze kar do abhi.',
+    });
+    assert.notEqual(negPermAmbiguous.proposal?.intent, 'card_block_perm');
+    assert.equal(negPermAmbiguous.needsClarification, true);
+
+    // Slot self-correction preserves savings context and updates last4 (8831 replaces 1204)
+    const slotFix = await proposer.propose({
+      ...ctx,
+      callerCustomerRef: 'C004',
+      scrubbedText: 'Batayein savings ledger ending 1204 mein rakam kya hai. Sorry, I meant 8831.',
+    });
+    assert.equal(slotFix.proposal?.intent, 'balance_read');
+    assert.deepEqual(slotFix.proposal?.slots, { account: 'savings', account_last4: '8831' });
+
+    // Field self-correction preserves credit card referent
+    const fieldFix = await proposer.propose({
+      ...ctx,
+      scrubbedText: 'Show my credit card billed total. Actually, check when payment is due.',
+    });
+    assert.equal(fieldFix.proposal?.intent, 'credit_card_read');
+
+    // Card status question must read status, not toggle POS
+    const posQuery = await proposer.propose({
+      ...ctx,
+      scrubbedText: 'Verify whether POS merchant usage stays disabled for ending 4821 debit?',
+    });
+    assert.equal(posQuery.proposal?.intent, 'card_status_read');
+
+    // Keep ATM active while disabling POS proposes toggle_pos off, never toggle_atm on
+    const mixedChan = await proposer.propose({
+      ...ctx,
+      scrubbedText: 'Keep ATM withdrawals active, deactivate POS facility ending 4821 debit.',
+    });
+    assert.equal(mixedChan.proposal?.intent, 'toggle_pos');
+    assert.deepEqual(mixedChan.proposal?.slots, { card: { kind: 'debit', last4: '4821' }, state: 'off' });
+
+    // Filtered transaction query extracts keyword + CR
+    const salTxn = await proposer.propose({
+      ...ctx,
+      scrubbedText: 'Verify whether salary got credited this billing cycle?',
+    });
+    assert.equal(salTxn.proposal?.intent, 'txn_read');
+    assert.equal(salTxn.proposal?.slots?.dir, 'CR');
+    assert.equal(salTxn.proposal?.slots?.keyword, 'Salary');
+
+    // Service dispute & hardship escalate safely
+    const atmFail = await proposer.propose({
+      ...ctx,
+      scrubbedText: 'Money deducted though the ATM did not dispense cash.',
+    });
+    assert.equal(atmFail.proposal?.intent, 'transfer_to_human');
+    assert.equal(atmFail.proposal?.slots?.dept, 'cards_disputes');
+
+    const hardship = await proposer.propose({
+      ...ctx,
+      scrubbedText: 'I lost my job recently and cannot pay EMI this month.',
+    });
+    assert.equal(hardship.proposal?.intent, 'transfer_to_human');
+    assert.equal(hardship.proposal?.slots?.dept, 'loans');
+
+    // Transient cloud HTTP 503 falls back cleanly inside CallOrchestrator without aborting call
+    const { orch } = setupHarness();
+    (orch as unknown as { llm: LlmProposer }).llm = {
+      id: 'groq',
+      modeLabel: 'CLOUD_GROQ',
+      model: 'fixture-cloud',
+      isAvailable: () => ({ ok: true }),
+      async propose() {
+        throw new Error('Structured provider HTTP 503');
+      },
+    };
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+    const turn = await orch.handleTextTurn(snapshot.sessionId, 'Check whether ATM channel is disabled on debit 4821?');
+    assert.equal(turn.pendingStage, 'otp');
+    const otp = orch.phone.latest('+919000000001')!;
+    const done = await orch.handleKeypad(snapshot.sessionId, otp);
+    assert.match(done.botSpeak, /4821.*ACTIVE.*ATM ON/);
+
+    // Review Finding 1 regressions: trailing prohibition & negated incident claims must not arm card_block_perm or card clarification
+    const trailNeg = await proposer.propose({ ...ctx, scrubbedText: 'Permanently freeze debit 4821. Mat karna.' });
+    assert.notEqual(trailNeg.proposal?.intent, 'card_block_perm');
+    const negIncidentCases = [
+      'Never permanently freeze debit ending 9912. It was not a stolen card.',
+      'Do not block this debit permanently at 9912. Yeh nahi chori hua.',
+      'Never block this debit at 9912 permanently. Kisi ne card use nahi kiya.',
+      'Never permanently lock any card. It was not a stolen card.',
+    ];
+    for (const phrase of negIncidentCases) {
+      const res = await proposer.propose({ ...ctx, scrubbedText: phrase });
+      assert.notEqual(res.proposal?.intent, 'card_block_perm', `Unexpected perm block on: ${phrase}`);
+      assert.notEqual(res.clarifyReason, 'card_kind_ambiguous', `Unexpected card clarification on: ${phrase}`);
+    }
+    const trueFraudSelfDenial = await proposer.propose({
+      ...ctx,
+      scrubbedText: 'Someone used debit 9912 card, main ne payment nahi kiya.',
+    });
+    assert.equal(trueFraudSelfDenial.proposal?.intent, 'card_block_perm');
+
+    // Review Finding 5 + Cycle-20 L4 regressions: named public loan fee stays KB even with lastReferent='loan'; first-person stays foreclosure
+    const fee2026 = await proposer.propose({
+      ...ctx,
+      lastReferent: 'loan',
+      scrubbedText: 'Quote AU Personal Loan foreclosure charge applicable in 2026?',
+    });
+    assert.equal(fee2026.proposal?.intent, 'kb_answer');
+    const ownForeclose = await proposer.propose({
+      ...ctx,
+      lastReferent: 'loan',
+      scrubbedText: 'Before closing my own personal loan today, what foreclosure charge applies?',
+    });
+    assert.equal(ownForeclose.proposal?.intent, 'loan_foreclosure');
+
+    // Review Finding 6 regression: HTTP 401 auth failure stays loud instead of falling back
+    (orch as unknown as { llm: LlmProposer }).llm = {
+      id: 'groq',
+      modeLabel: 'CLOUD_GROQ',
+      model: 'fixture-cloud',
+      isAvailable: () => ({ ok: true }),
+      async propose() {
+        throw new Error('Structured provider HTTP 401');
+      },
+    };
+    await assert.rejects(() => orch.handleTextTurn(snapshot.sessionId, 'What are savings rates?'), /HTTP 401/);
+  });
 });

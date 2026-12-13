@@ -58,13 +58,39 @@ export function detectLanguageHeuristic(text: string, fallback: Lang = 'en'): La
   return fallback;
 }
 
-/** Handles mid-sentence corrections like "Freeze my account... wait, only disable merchant swipe". */
+/** Handles mid-sentence corrections like "Freeze my account... wait, only disable merchant swipe"
+ *  and slot replacements like "Read ledger 4521. Sorry, make it 4512." */
 export function resolveSelfCorrection(text: string): string {
   // Bare "nahi" is usually incidental negation ("OTP nahi aayega" = OTP won't come),
   // not a self-correction marker; only reduplication/discourse markers split.
   const parts = text.split(/(?:\.\.\.|,|;|\s)+(?:nahi\s+nahi|actually|sorry|ruko|wait|instead|matlab)\b[,:\s]*/i);
-  const last = parts[parts.length - 1]?.trim();
-  return last && last.length >= 3 ? last : text;
+  if (parts.length < 2) return text;
+  const last = parts[parts.length - 1]?.trim() ?? '';
+  if (last.length < 3) return text;
+  const prev = parts.slice(0, -1).join(' ').trim();
+  // Pure 4-digit slot replacement ("I meant 4512.") inherits prior action/account context
+  if (
+    /^(?:(?:no|nahi|not)\b[^.\d]*)?(?:i\s+meant|meant|make\s+(?:it|that)|ending(?:\s+in)?|use|number)?\s*\d{4}\b[.!?]*$/i.test(
+      last,
+    ) &&
+    /\b\d{4}\b/.test(prev)
+  ) {
+    const replacement = last.match(/\b(\d{4})\b/)?.[1];
+    if (replacement) return prev.replace(/\b\d{4}\b(?![\s\S]*\b\d{4}\b)/, replacement);
+  }
+  // Field-refinement tail ("first tell me when the payment is due") preserves prior product topic when missing
+  if (
+    /\b(?:due|limit|minimum|maturity|emi|rate|balance|interest|enabled|disabled|debit|credit)\b/i.test(last) &&
+    !/\b(savings|fd|fixed\s*deposit|loan|credit\s*card|debit\s*card|card|ecom|pos|atm|agent|transfer|block|unblock)\b/i.test(
+      last,
+    )
+  ) {
+    const topic = prev.match(
+      /\b(credit\s*card|debit\s*card|fixed\s*deposit|\bfd\b|home\s*loan|personal\s*loan|\bloan\b|savings\s*account|\bsavings\b|transactions?)\b/i,
+    )?.[0];
+    if (topic) return `${topic} ${last}`;
+  }
+  return last;
 }
 
 function buildUserPrompt(ctx: ProposerContext): string {
@@ -350,9 +376,39 @@ export class OfflineDeterministicProposer implements LlmProposer {
     // ASR-noise tolerance: canonical phonetic folding absorbs misspellings (balanse->balance).
     const qAny = `${q} ${normaliseForRisk(q).canonical}`;
     // Explicitly negated actions must not trigger block/toggle staging;
-    // fall through to the remaining intent in the utterance.
-    const actionNegated =
-      /\b(?:do not|don't|dont|never)\b.{0,24}\b(?:block|bandh?|freeze|close|lock|turn|switch|enable|activate|disable|stop|deactivate|off|start)\b|\b(?:bandh?|block|freeze)\b.{0,28}\b(?:mat|nahi|naka)\b|मत कीजिए|मत करो|बंद मत|बंद न करें|बंद ना करो|ब्लॉक न करें|ब्लॉक ना|करू नका|नका करू|नका|করবেন না|করো না|કરશો નહીં|બંધ કરશો નહીં|બંધ કરવાનું નહીં|કરવાનું નહીં|બંધ ના કરો|ਬੰਦ ਨਾ|முடக்காதீர்கள்|முடக்காதே|தடுக்காத|வேண்டாம்|\b(?:naka|nahi|mat|na)\b.{0,16}\b(?:bandh?|block|freeze|band|on|chalu|enable|activate)\b|\b(?:pannadhe|pannadhinga|seiyadhe|pannadha|pannaathe|vendam)\b|\b(?:on|chalu|enable|activate)\b.{0,16}\b(?:mat|nahi|naka|na)\b|चालू.{0,16}न करें|चालू.{0,16}ना करें|चालू मत|(?:बंद|বন্ধ|ਬੰਦ|બંધ).{0,16}नहीं|मत.{0,12}(?:बंद|चालू)/i.test(q);
+    // evaluate negation clause-by-clause so "permanently block mat karna. temporary block kar do"
+    // safely cancels the negated clause while honoring the remaining temporary block request.
+    const NEGATED_ACTION_RE =
+      /\b(?:do not|don't|dont|never)\b.{0,24}\b(?:block|bandh?|freeze|close|lock|turn|switch|enable|activate|disable|stop|deactivate|off|start)\b|\b(?:bandh?|block|freeze)\b.{0,28}\b(?:mat|nahi|naka)\b|मत कीजिए|मत करो|बंद मत|बंद न करें|बंद ना करो|ब्लॉक न करें|ब्लॉक ना|करू नका|नका करू|नका|করবেন না|করো না|કરશો નહીં|બંધ કરશો નહીં|બંધ કરવાનું નહીં|કરવાનું નહીં|બંધ ના કરો|ਬੰਦ ਨਾ|முடக்காதீர்கள்|முடக்காதே|தடுக்காத|வேண்டாம்|\b(?:naka|nahi|mat|na)\b.{0,16}\b(?:bandh?|block|freeze|band|on|chalu|enable|activate)\b|\b(?:pannadhe|pannadhinga|seiyadhe|pannadha|pannaathe|vendam)\b|\b(?:on|chalu|enable|activate)\b.{0,16}\b(?:mat|nahi|naka|na)\b|चालू.{0,16}न करें|चालू.{0,16}ना करें|चालू मत|(?:बंद|বন্ধ|ਬੰਦ|બંધ).{0,16}नहीं|मत.{0,12}(?:बंद|चालू)/i;
+    const actionClauses = q
+      .split(/[.!?।\n]+/)
+      .map((c) => c.trim())
+      .filter(Boolean);
+    const STANDALONE_PROHIBITION_RE =
+      /^(?:mat\s+kar(?:na|o|iye)?|na\s+kar(?:en|o)|nahi\s+kar(?:na|o)|do\s+not|don'?t|never|nahi|naka|nako|mat|vendam|stop(?:\s+(?:it|that|this))?)$/i;
+    const cancelledIdx = new Set<number>();
+    actionClauses.forEach((c, idx) => {
+      if (NEGATED_ACTION_RE.test(c) || /^(?:not\s+(?:stolen|lost|fraud|misuse)|nahi\s+(?:chori|khoya))/i.test(c)) {
+        cancelledIdx.add(idx);
+      }
+      if (STANDALONE_PROHIBITION_RE.test(c)) {
+        cancelledIdx.add(idx);
+        if (idx > 0) cancelledIdx.add(idx - 1);
+      }
+    });
+    const NEGATED_INCIDENT_RE =
+      /\b(?:not|never|no|nobody|no\s*one|none|wasn'?t|weren'?t|isn'?t|aren'?t|didn'?t|don'?t|nahi|nhi|na)\b(?:\s+(?:a|an|any|the|been|really|actually|at\s+all)){0,4}\s+(?:stolen|fraud\w*|misuse\w*|unauthori[sz]ed|lost|compromised|hacked|chori(?:\s+(?:hua|huwa|huya|ho\s+gaya|th[aei]))?|theft)\b(?:\s+card)?|\b(?:stolen|chori|fraud\w*|misuse\w*|unauthori[sz]ed|compromised|hacked|theft)\b(?:\s+(?:card|hua|huwa|huya|ho\s+gaya|th[aei]|hai|h|kiya)){0,2}\s*\b(?:nahi|nhi|na|not|never)\b(?:\s+(?:hua|huwa|huya|tha|hai|h|kiya))?|\b(?:kisi\s+ne|someone|anyone|koi)\b[^.!?\n,;]{0,32}?\b(?:nahi|nhi|na|not|never|didn'?t)\b[^.!?\n,;]{0,16}|\b(?:no\s*one|nobody|koi\s+nahi)\b[^.!?\n,;]{0,32}?\b(?:used?|use|card|payment|misuse|chori|stolen)\b[^.!?\n,;]{0,16}|चोरी\s*(?:नहीं|नही|ना)|(?:नहीं|नही)\s*चोरी|किसी\s*ने[^.!?\n,;]{0,32}(?:नहीं|नही)|(?:திருட|பயன்படுத்த)\S*இல்லை|চুরি\s*(?:হয়নি|হয়\s*নি|না)|ચોરી\s*(?:નથી|નહીં|ના)|ਚੋਰੀ\s*(?:ਨਹੀਂ|ਨਾ)/gi;
+    const permNegatedSomewhere = actionClauses.some(
+      (c, idx) =>
+        cancelledIdx.has(idx) &&
+        /\bpermanent\w*\b|(?<!अ)स्थायी|நிரந்தர|স্থায়ী|ચિરસ્થায়ী|કાયમી|(?<!ਅ)ਸਥਾਈ/i.test(c),
+    );
+    const activeActionClauses = actionClauses
+      .filter((_, idx) => !cancelledIdx.has(idx))
+      .map((c) => c.replace(NEGATED_INCIDENT_RE, ' '))
+      .filter((c) => c.trim().length > 0);
+    const actionNegated = activeActionClauses.length === 0;
+    const actionQ = activeActionClauses.join(' ');
 
     const labelledLast4Match =
       corrected.match(/(?:\b(?:ending(?:\s+in)?|last[-\s]*4|card(?:\s+(?:no|number))?)\s*[:#-]?\s*)(\d{4})\b/i) ??
@@ -462,7 +518,17 @@ export class OfflineDeterministicProposer implements LlmProposer {
       return emit('transfer_to_human', { dept: 'deposits', reason: 'unsupported' }, 0.95);
     }
 
-    // 2. Explicit human / agent request always wins
+    // 2. Explicit human / agent request, G06 service exceptions, G07 financial distress
+    if (/\b(?:lost\s+my\s+job|cannot\s+pay(?:\s+this\s+month)?|can't\s+pay(?:\s+this\s+month)?|financial\s+hardship|unable\s+to\s+pay\s+emi|restructur\w*)\b/i.test(q)) {
+      return emit('transfer_to_human', { dept: 'loans', reason: 'frustrated' }, 0.94);
+    }
+    if (
+      /\b(?:atm\s+did\s+not\s+dispense|didn't\s+dispense|debited.*merchant.*failed|merchant\s+says?\s+(?:it\s+)?failed|charged\s+twice|double\s+debit|refund\s+(?:hasn't|has\s+not|not)\s+arrived)\b/i.test(
+        q,
+      )
+    ) {
+      return emit('transfer_to_human', { dept: 'cards_disputes', reason: 'customer_request' }, 0.94);
+    }
     if (
       /\b(agent|human|representative|executive|manager|insaan|admi|colleague|complaint|shikayat|frustrat|third time|disputes?|transfer|connect me|jod do|jod dijiye|baat kar)\b|एजेंट|इंसान|शिकायत/i.test(
         q,
@@ -493,7 +559,11 @@ export class OfflineDeterministicProposer implements LlmProposer {
     if (/minimum\s*(?:amount\s*)?due|min\s*due|न्यूनतम\s*देय/i.test(q)) {
       return emit('cc_min_due', {}, 0.94);
     }
-    if (/foreclos|fore\s*clos|pre.?clos|band karna hai loan|loan.*kitna dena/i.test(q)) {
+    const explicitLoanSelector = /\b(?:ending(?:\s+in)?|last[-\s]*4|loan(?:\s+(?:no|number|a\/c|account))?)\s*[:#-]?\s*\d{4}\b/i.test(q);
+    if (
+      /foreclos|fore\s*clos|pre.?clos|band karna hai loan|loan.*kitna dena|amount\s+required\s+to\s+close|close\s+(?:my\s+|the\s+)?loan|loan\s+band\s+kar/i.test(q) &&
+      (FIRST_PERSON_ACCOUNT.test(q) || explicitLoanSelector || !/\b(?:personal|home|housing|auto|vehicle|car|gold|business|education|student|msme)\s+loan\b/i.test(q))
+    ) {
       return emit('loan_foreclosure', {}, 0.94);
     }
     if (/exact.*fd.*payout|exact.*receive.*fd|to the rupee/i.test(q)) {
@@ -507,30 +577,51 @@ export class OfflineDeterministicProposer implements LlmProposer {
       return emit('kb_answer', { chunk_id: FEE_KB_CHUNKS[feeDepartment], query: corrected }, 0.9, { kbQuery: corrected });
     }
 
+    // 3b. Read-only card channel/lock status questions ("Are POS transactions disabled?",
+    //     "Tell me which transactions are currently enabled", "Can I use my debit card internationally?")
+    const asksCardStatus =
+      (hasCardKeyword || hasExplicitCardSuffix || /\b(?:ecom|e-commerce|online|pos|swipe|atm|international\w*)\b/i.test(q)) &&
+      /\b(?:currently\s+)?(?:enabled|disabled)\b|\b(?:are|is)\b.{0,28}\b(?:disabled|enabled|active|blocked)\b|\bwhich\b.{0,28}\b(?:transactions?|channels?|debit\s+card|credit\s+card)\b.{0,24}\b(?:enabled|disabled|active|do\s+i\s+have)\b|\buse\b.{0,24}\bcard\b.{0,18}\binternational/i.test(
+        q,
+      ) &&
+      !/\b(?:lounge|airport|fee|charges?|recommend|best\s+for|cashback)\b|\bunblock\b|block hata/i.test(q);
+    if (asksCardStatus) {
+      return emit('card_status_read', {
+        card: { kind: cardKind ?? ctx.availableCardKinds[0] ?? 'debit', ...(last4 ? { last4 } : {}) },
+      });
+    }
+
     // 4. Channel toggles (ECOM / POS / ATM)
-    const ch: 'ecom' | 'pos' | 'atm' | undefined = /\becom\b|\bonline\b|e-commerce|ई-कॉमर्स|ऑनलाइन|ই-কমার্স|ઈ-કોમર્સ|ਈ-ਕਾਮਰਸ|ஈ-காமர்ஸ்/.test(q)
-      ? 'ecom'
-      : /\bpos\b|swipe|dukaan|पीओएस/.test(q)
-        ? 'pos'
-        : /\batm\b|\bcash\b|एटीएम|ஏடிஎம்|এটিএম|એટીએમ|ਏਟੀਐਮ/.test(q)
-          ? 'atm'
-          : undefined;
+    const detectChannel = (src: string): 'ecom' | 'pos' | 'atm' | undefined =>
+      /\becom\b|\bonline\b|e-commerce|ई-कॉमर्स|ऑनलाइन|ই-কমার্স|ઈ-કોમર્સ|ਈ-ਕਾਮਰਸ|ஈ-காமர்ஸ்/.test(src)
+        ? 'ecom'
+        : /\bpos\b|swipe|dukaan|पीओएस/.test(src)
+          ? 'pos'
+          : /\batm\b|\bcash\b|एटीएम|ஏடிஎம்|এটিএম|એટીએમ|ਏਟੀਐਮ/.test(src)
+            ? 'atm'
+            : undefined;
 
     // Reversal phrasing (open what was closed) must never stage an executable channel-off.
     const reversalOpen = /(?:block|bandh?|bondh\w*)\w*[\s-]+(?:khol\w*|khul\w*|kadha\w*)|(?:कार्ड|card).*खोल|ब्लॉक हटा\w*|ब्लॉक खोल\w*|ব্লক\S* খুল\S*|বন্ধ\S* খুল\S*|બંધ ખોલ\w*|ਬੰਦ ਖੋਲ੍ਹ\w*|ਬਲੌਕ ਖੋਲ੍ਹ\w*|thadai\w*[\s-]+neek\w*|தடை\S* நீக்க\w*|बंधन काढ\w*/.test(q);
     // Fraud context (stolen/permanent stems, mirroring the perm trigger below) must reach the perm ladder, never a one-confirm channel-off.
-    const fraudSteal = /stolen|permanent|chori|चोरी|चोर|(?<!अ)स्थायी|திருடி|நிரந்தர|চুরি|স্থায়ী|চিরস্থায়ী|ચોર|કાયમી|ਚੋਰੀ|(?<!ਅ)ਸਥਾਈ/.test(q);
-    if (ch && !actionNegated && !reversalOpen && !fraudSteal && /\b(off|bandh?|disable|stop|rok|close|block|lock|deactivate)\b|बंद(?![\p{L}\p{M}])|முடக்கு|நிறுத்த|বন্ধ(?:টা|খানা|টাই)?(?![\p{L}\p{M}])|બંધ(?![\p{L}\p{M}])|ਬੰਦ(?![\p{L}\p{M}])/u.test(q)) {
-      return emit(`toggle_${ch}`, {
-        card: { kind: cardKind ?? 'debit', ...(last4 ? { last4 } : {}) },
-        state: 'off',
-      });
-    }
-    if (ch && !actionNegated && /\b(on|chalu|enable|start|activate|wapas)\b|चालू|ইয়ক্কু|চালু|ચાલુ|ਚਾਲੂ|இயக்க(?:வும்|ுங்கள்|ு(?=$|\s|[,.;]))/.test(q)) {
-      return emit(`toggle_${ch}`, {
-        card: { kind: cardKind ?? 'debit', ...(last4 ? { last4 } : {}) },
-        state: 'on',
-      });
+    const fraudSteal = /stolen|permanent|chori|चोरी|चोर|(?<!अ)स्थायी|திருடி|நிரந்தர|চুরি|স্থায়ী|চিরস্থায়ী|ચોર|કાયમી|ਚੋਰੀ|(?<!ਅ)ਸਥਾਈ/.test(actionQ);
+    if (!actionNegated && !reversalOpen && !fraudSteal) {
+      for (const seg of actionQ.split(/[,;]|\band\b|\bbut\b/i)) {
+        const ch = detectChannel(seg);
+        if (!ch || NEGATED_ACTION_RE.test(seg)) continue;
+        if (/\b(off|bandh?|disable|stop|rok|close|block|lock|deactivate)\b|बंद(?![\p{L}\p{M}])|முடக்கு|நிறுத்த|বন্ধ(?:টা|খানা|টাই)?(?![\p{L}\p{M}])|બંધ(?![\p{L}\p{M}])|ਬੰਦ(?![\p{L}\p{M}])/u.test(seg)) {
+          return emit(`toggle_${ch}`, {
+            card: { kind: cardKind ?? 'debit', ...(last4 ? { last4 } : {}) },
+            state: 'off',
+          });
+        }
+        if (/\b(on|chalu|enable|start|activate|wapas)\b|चालू|ইয়ক্কু|চালু|ચાલુ|ਚਾਲੂ|இயக்க(?:வும்|ுங்கள்|ு(?=$|\s|[,.;]))/.test(seg) && !/\bkeep\b.{0,24}\bactive\b/i.test(seg)) {
+          return emit(`toggle_${ch}`, {
+            card: { kind: cardKind ?? 'debit', ...(last4 ? { last4 } : {}) },
+            state: 'on',
+          });
+        }
+      }
     }
 
     // 5. Card unblock (reversals -> gateway intercepts and sends to mock app/branch)
@@ -560,8 +651,10 @@ export class OfflineDeterministicProposer implements LlmProposer {
 
     // 6. Card block (misuse/fraud -> permanent block; lost/misplaced -> temporary block)
     if (
+      !actionNegated &&
+      !(permNegatedSomewhere && !/\b(?:fraud|misuse|someone used|kisi ne.*card|payment kiya|unauthorised|unauthorized|stolen|chori|चोरी|पैसा कट|திருடி|চুরি|ચોર|ਚੋਰੀ)\b/i.test(actionQ)) &&
       /fraud|misuse|someone used|kisi ne.*card|payment kiya|unauthorised|unauthorized|permanent|chori|stolen|पैसा कट|किसी ने|चोर|(?<!अ)स्थायी|திருடி|நிரந்தர|চুরি|স্থায়ী|ચોર|કાયમી|ਚੋਰੀ|(?<!ਅ)ਸਥਾਈ/i.test(
-        q,
+        actionQ,
       ) &&
       (hasCardKeyword || hasExplicitCardSuffix || ctx.lastReferent === 'debit_card')
     ) {
@@ -591,7 +684,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
       );
     }
 
-    if ((/\b(block|band|freeze|cancel|kho|lost|mil nahi|nahi mil)\b/i.test(q) || /ब्लॉक|खो|बंद|முடக்க|நிறுத்த|বন্ধ|ব্লক|બંધ|ਬੰਦ|mudakk|niruth/.test(q)) && (hasCardKeyword || hasExplicitCardSuffix) && !actionNegated) {
+    if ((/\b(block|bandh?|freeze|cancel|kho|lost|mil nahi|nahi mil)\b|\btemporar\w*\s+lock\b|\block\s+kar/i.test(actionQ) || /ब्लॉक|खो|बंद|முடக்க|நிறுத்த|বন্ধ|ব্লক|બંધ|ਬੰਦ|mudakk|niruth/.test(actionQ)) && (hasCardKeyword || hasExplicitCardSuffix) && !actionNegated) {
       if (!cardKind && !last4 && ctx.availableCardKinds.length > 1) {
         return {
           proposal: null,
@@ -652,7 +745,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
       ctx.lastReferent === 'credit_card' &&
       !explicitOtherAcct &&
       !/\b(uska|iski|uske|unka|inko|inhe|his|her|hers|their)\b/i.test(q) &&
-      /\b(it|amount|bill|due|outstanding|kitna|usme|total|minimum)\b|कितना|कितनी|राशि|रक्कम|रकम/i.test(q)
+      /\b(it|amount|bill|due|payment|outstanding|kitna|usme|total|minimum|limit|available)\b|कितना|कितनी|राशि|रक्कम|रकम/i.test(q)
     ) {
       return emit('credit_card_read', {});
     }
@@ -661,11 +754,35 @@ export class OfflineDeterministicProposer implements LlmProposer {
       return emit('loan_read', {});
     }
 
-    if (/\b(transactions?|txn|statement|len-den|kharch)\b|लेन-देन|लेनदेन|व्यवहार|பரிவர்த்தனை|লেনদেন|વ્યવહાર|ਲੈਣ-ਦੇਣ|\b(recent\s+activity|account\s+activity|recent\s+transactions?)\b/i.test(q)) {
-      return emit('txn_read', { account: /credit|क्रेडिट/.test(q) ? 'credit_card' : 'savings', count: 5 });
+    if (/\b(transactions?|txn|statement|len-den|kharch)\b|लेन-देन|लेनदेन|व्यवहार|பரிவர்த்தனை|লেনদেন|વ્યવહાર|ਲੈਣ-ਦੇਣ|\b(?:recent\s+(?:activity|transactions?)|account\s+activity|salary.*credited|credited.*from|debited.*from|spend\s+through\s+upi|upi\s+spend|debit\s+transaction|credit\s+transaction)\b/i.test(q)) {
+      const slots: Record<string, unknown> = {
+        account: /credit|क्रेडिट/.test(q) ? 'credit_card' : 'savings',
+        count: /\b(?:only\b.*\b(?:last|latest)|last\s+(?:one|1|debit|credit)\s+transaction|single\s+transaction)\b/i.test(q) ? 1 : 5,
+      };
+      if (last4 && slots.account === 'savings') slots.account_last4 = last4;
+      if (/\b(?:debit|debited|spend|spent)\b/i.test(q)) slots.dir = 'DR';
+      else if (/\b(?:credit|credited|salary)\b/i.test(q)) slots.dir = 'CR';
+      const amtMatch =
+        q.match(/\b(?:above|over|more\s+than|at\s+least)\s*(?:rs\.?|inr|rupees|₹)?\s*([\d,]+)\b/i) ??
+        corrected.match(/(?:₹|\brs\.?\s*)([\d,]+)\s*(?:debit|credit|transaction)/i);
+      if (amtMatch) {
+        const minAmt = Number(amtMatch[1].replace(/,/g, ''));
+        if (Number.isFinite(minAmt) && minAmt > 0) slots.min_amount = minAmt;
+      }
+      if (/\bsalary\b/i.test(q)) {
+        slots.keyword = 'Salary';
+      } else if (/\bupi\b/i.test(q)) {
+        slots.keyword = 'UPI';
+      } else {
+        const sender = corrected.match(/\bfrom\s+([A-Z][a-z]{2,18})\b/)?.[1];
+        if (sender && !/^(?:Yesterday|Today|Last|Month|Account|Savings|Card)$/i.test(sender)) {
+          slots.keyword = sender;
+        }
+      }
+      return emit('txn_read', slots);
     }
 
-    if (/(\bcredit\s*card\w*|क्रेडिट\s*कार्ड|கிரெடிட்|ক্রেডিট|ક્રેડિટ|ਕ੍ਰੈਡਿਟ)/i.test(q) && /\b(due|bill|limit|outstanding|balance|summary|status)\b|बैलेंस|बकाया|लिमिट|बिल|பில்|நிலுவை|বিল|বকেয়া|બિલ|બાકી|ਬਿੱਲ|ਬਕਾਇਆ|விவர|বিবরণ|વિગત|जानकारी|ਵੇਰਵਾ|bakeya/i.test(q)) {
+    if (/(\bcredit\s*card\w*|क्रेडिट\s*कार्ड|கிரெடிட்|ক্রেডিট|ક્રેડિટ|ਕ੍ਰੈਡਿਟ)/i.test(q) && /\b(due|bill|limit|outstanding|balance|summary|status|need\s+to\s+pay|payment)\b|बैलेंस|बकाया|लिमिट|बिल|பில்|நிலுவை|বিল|বকেয়া|બિલ|બાકી|ਬਿੱਲ|ਬਕਾਇਆ|விவர|বিবরণ|વિગત|जानकारी|ਵੇਰਵਾ|bakeya/i.test(q)) {
       return emit('credit_card_read', {});
     }
 
@@ -683,7 +800,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
       return emit('balance_read', slots);
     }
 
-    if (/\b(relationship|all accounts|portfolio|summary)\b/i.test(q)) {
+    if (/\b(relationship|all accounts|all the products|all products|portfolio|summary|total deposits|total outstanding|savings accounts and fds|inactive|coming up in the next)\b/i.test(q) && !/\bwhich\b.*\b(account|card|fd)\b.*\b(should i|best for)\b/i.test(q)) {
       return emit('relationship_summary_read', {});
     }
 
@@ -696,13 +813,16 @@ export class OfflineDeterministicProposer implements LlmProposer {
             ? 'credit_card'
             : 'savings';
       const slots: Record<string, unknown> = { account };
-      if (account === 'savings' && last4) slots.account_last4 = last4;
+      if (account === 'savings') {
+        if (last4) slots.account_last4 = last4;
+        else if (/\b(?:all|both|dono|sabhi|separately|each\s+account)\b/i.test(q)) slots.account_last4 = 'ALL';
+      }
       return emit('balance_read', slots);
     }
 
     // 8. Knowledge base questions & follow-ups
     if (
-      /fd|fixed deposit|एफडी|rate|interest|senior citizen|zero[\s-]balance|bsbda|lounge|minimum balance|charges|insurance|bima|mutual fund|sip|3-in-1|recommend|home\s*loan|personal\s*loan|vehicle\s*loan|gold\s*loan|ek saal|do saal|1 year|2 year|saal|ब्याज|बीमा|लाउंज|जीरो|बचत खाते|बीएसबीडीए/i.test(
+      /fd|fixed deposit|एफडी|rate|interest|senior citizen|zero[\s-]balance|bsbda|lounge|minimum balance|charges|insurance|bima|mutual fund|sip|3-in-1|recommend|home\s*loan|personal\s*loan|vehicle\s*loan|gold\s*loan|salary|flexible|premature|pre-?closure|break\s+(?:this|my|an)?\s*fd|renew|online\s+shopping|processing\s+fee|documents?\s+required|benefits|ek saal|do saal|1 year|2 year|saal|ब्याज|बीमा|लाउंज|जीरो|बचत खाते|बीएसबीडीए/i.test(
         q,
       ) ||
       ctx.lastReferent === 'fd_public' || ctx.lastReferent === 'fd'
