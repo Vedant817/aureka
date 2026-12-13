@@ -53,6 +53,8 @@ Final state (13 Dec, post-v74): every checklist item is done or BLOCKED with rea
 - opencode/muse-ember-1.1-free: used Run 18 (PASS with findings, all addressed).
 - kilo/meta/muse-ember-1.1:free: attempted 12 Dec for v11 review — failed `Header 'Authorization' has invalid value`; switched to next model.
 - xai/grok-4.7: reviewed post-v66→freeze-repeat diffs 13 Dec (Cycle 16 in docs/REVIEWS.md) — PASS-WITH-FINDINGS: reversal/confirm invariants hold, no objection to v67–v70 first-run recordings; medium finding (bandh negation/reversal steal) + low finding (ta stem anchoring/negation) fixed generically post-review, proof requires fresh v71.
+- openai/gpt-6.2-sol + openai/gpt-6.1-sol: overfit-audit attempts 13 Dec — both auth-failed (401), logged; fell back to xai/grok-4.7.
+- xai/grok-4.7: lexicon overfit audit v59–v74 13 Dec (Cycle 17 in docs/REVIEWS.md) — not sentence-level overfit; 5 defect classes (clause-final na, negation≠trigger verbs, unanchored Indic stems, hyphen reversal, channel-before-perm) fixed generically, proof requires broad v75.
 
 ## Needs Vedant
 - **Upload the submission zip himself before 20 Dec 23:59 IST**: `submission/AUreka-prototype.zip` (sha256 b7796e0ff1cb6612…, 32.60 MB, FINAL rebuild 13 Dec incl. v74 proof + regenerated gate artifacts + final STATUS tidy; clean-room unzip+ci+demo-check+gateway 49/49+voice 49/49 pass, packaged scan exits 0; Kernel home verified on identical UI). BLOCKED(decision): upload pending Vedant (see BLOCKED).
