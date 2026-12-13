@@ -23,6 +23,11 @@ import {
 } from "./components/InspectorTabs.tsx";
 import { LiveStagePane } from "./components/LiveStagePane.tsx";
 import { ProviderSummaryPill } from "./components/ProviderSummaryPill.tsx";
+import {
+  clearStoredSessionId,
+  readStoredSessionId,
+  storeSessionId,
+} from "./sessionPersist.ts";
 import type {
   CustomerSummary,
   KillSwitchMode,
@@ -215,12 +220,7 @@ export function App() {
 
   // Resume an in-progress call after a page reload (session id persisted on start).
   useEffect(() => {
-    let stored: string | null = null;
-    try {
-      stored = sessionStorage.getItem("aureka_session_id");
-    } catch {
-      return;
-    }
+    const stored = readStoredSessionId(sessionStorage);
     if (!stored) return;
     sessionIdRef.current = stored;
     const gen = callGenRef.current;
@@ -234,11 +234,7 @@ export function App() {
         );
       } else {
         sessionIdRef.current = null;
-        try {
-          sessionStorage.removeItem("aureka_session_id");
-        } catch {
-          // Ignore unavailable storage.
-        }
+        clearStoredSessionId(sessionStorage);
       }
     })();
     // Run once on mount only.
@@ -328,11 +324,7 @@ export function App() {
       wsRef.current?.close();
       wsRef.current = null;
       sessionIdRef.current = null;
-      try {
-        sessionStorage.removeItem("aureka_session_id");
-      } catch {
-        // Ignore unavailable storage.
-      }
+      clearStoredSessionId(sessionStorage);
       activeSend.current = null;
       recoveringRef.current = false;
       setRecovering(false);
@@ -353,11 +345,7 @@ export function App() {
         });
         if (gen !== callGenRef.current) return null;
         sessionIdRef.current = started.snapshot.sessionId;
-        try {
-          sessionStorage.setItem("aureka_session_id", started.snapshot.sessionId);
-        } catch {
-          // Storage unavailable (private mode); call still works without resume.
-        }
+        storeSessionId(sessionStorage, started.snapshot.sessionId);
         setSnapshot(started.snapshot);
         setLatestTurn(null);
 
@@ -394,11 +382,7 @@ export function App() {
     wsRef.current?.close();
     wsRef.current = null;
     sessionIdRef.current = null;
-    try {
-      sessionStorage.removeItem("aureka_session_id");
-    } catch {
-      // Ignore unavailable storage.
-    }
+    clearStoredSessionId(sessionStorage);
     activeSend.current = null;
     recoveringRef.current = false;
     startingCallRef.current = false;
