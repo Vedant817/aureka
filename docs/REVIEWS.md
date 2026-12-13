@@ -327,3 +327,15 @@ Defects fixed generically (unit-tested, no locked set touched):
 5. **Channel-before-perm**: `online`+`permanently` / `ই-কমার্স`+`চুরি` returned one-confirm channel-off instead of the perm two-yes ladder. Fix: fraud/permanent stems now guard channel-off staging (perm branch still owns the flow); `online`/`cash` anchored (`\bonline\b`, `\bcash\b`) so `cashback` cannot set ATM.
 
 Accepted risks (reviewer class b): Tamil roman long-tail spellings beyond the added set, dotted/unhyphenated channel spellings stalling at clarification, `ho`/`hya` homographs at confirm (≤4-token all-YES/FILL gate still required; `ho nahi` cancels), bare `नका`/`வேண்டாம்` fail-closed suppression. `isNegative` gained roman `naka|pannadhe|vendam`. Gateway 49/49, voice 49/49, leakage 0, typecheck clean. Fixes are post-hoc relative to v59–v74; held-out proof requires the broad v75 set (journey×language sampled, not stem-targeted).
+
+## Cycle 18 — F4/F2/F5 fix diffs review (13 Dec 2026 IST)
+
+Independent reviewer (codex/gpt-6.2-sol, reasoning high — first choice available this run; different session from author) over diffs `25b85f8..46b76d8` (F4 turn-local third-party, F2 session-persist extraction, F5 Gujarati amount stem, findings doc): **FAIL** with 1 High + 3 Medium findings. Confirmed sound: all four former `third_party` sites traced — named relative / directory name / possessive pronoun each refuse read and card-action on their turn; boundary guard cannot override; only directory match persists; no OTP digits in keypad/ASR/LLM/TTS/log paths; zero locked sets touched; leakage clean.
+
+Findings and dispositions (fixed generically in `5b0c4f9`, unit-tested):
+1. **High (pre-existing)** — session id rendered in DOM (`LiveStagePane`), sequential ids (`S-0001`) enumerable, and snapshots carried simulated-SMS codes to the browser. Fix: random-UUID session ids, Session pill removed from DOM, `code` blanked on every HTTP payload (server `onSend` wire redaction) and the WS language snapshot; demo Tap-to-Key and Rule-4 speak probe now execute server-side (`/keypad/latest-sms`, `/speak-latest-otp-probe`). Residual accepted: the state endpoint is bearer-by-unguessable-session-id (capability URL); production must bind it to the authenticated caller channel.
+2. **Medium** — `App` evaluated `sessionStorage` before helper try/catch (throwing getter crashes render; operator-token initializer likewise). Fix: `safeSessionStorage()` (in-memory stand-in on getter throw) used at every access; helper tests extended for the throwing-getter case.
+3. **Medium** — F4 tests lacked named-relative / directory-name / sticky cases. Fix: regression tests added (kinship refuse is turn-local; directory-name refuse sticks).
+4. **Medium** — bare `રકમ` also stole public FD minimum/interest questions. Fix: removed from the general alternation; dedicated guarded clause (savings/account token + possessive, no FD/interest/minimum markers) with a public-FD negative test.
+
+Post-fix: gateway 49/49, voice 54/54, server 11/11, web 10/10, typecheck clean, leakage 0. Fixes are post-hoc relative to all held-out sets; current checks (not held-out proof) re-run at the freeze gate below.

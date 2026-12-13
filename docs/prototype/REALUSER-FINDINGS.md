@@ -83,8 +83,10 @@ Live pass below: Tamil/Marathi/Bengali script savings asks answered, but
 "મારા બચત ખાતામાં કેટલી રકમ છે?" clarified instead of staging OTP. Root cause:
 the balance-trigger alternation in the deterministic proposer had the Hindi /
 Gurmukhi / roman amount stems (`रकम`, `ਰਕਮ`, `rakam`) but not Gujarati-script
-`રકમ`. Fix: added the stem (cross-script parity, not a sentence patch) +
-regression test. Live re-proof after fix: same phrase → OTP staged → ₹48,250.
+`રકમ`. Fix: at first the bare stem, then (Cycle-18 review) narrowed to a
+guarded clause — savings/account token + possessive, no FD/interest/minimum
+markers — so public FD questions stay KB. Regression tests both shapes.
+Live re-proof after fix: same phrase → OTP staged → ₹48,250.
 
 ## Follow-up pass — 13 Dec 2026 ~12:02–12:13 IST (Kernel, tunnel, deterministic)
 
