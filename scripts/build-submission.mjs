@@ -24,25 +24,51 @@ const EXCLUDE_DIRS = new Set(['.git', 'node_modules', 'dist', 'build', '.t3', 's
 const EXCLUDE_PREFIXES = ['docs/research/raw', 'docs/pdf-work', 'docs/extra', 'docs/presentation/video', 'docs/presentation/renders'];
 const EXCLUDE_FILENAMES = new Set(['AUreka-interactive-deck.html', '.env', '.anchor-dev-secret', MANIFEST]);
 const PROVIDED_CLIPS = 'eval/benchmark/clips/provided/';
+const RUNTIME_ROOTS = ['apps', 'packages', 'scripts', 'eval', 'tests'];
+const RUNTIME_EXTENSION = /\.(?:[cm]?[jt]sx?|jsonl?|sha256|css|html|svg|sql|wasm|py|sh|ps1)$/i;
+
+function eligibleSubmissionFile(file) {
+  const parts = file.split('/');
+  const name = parts.pop();
+  if (parts.some((part) => EXCLUDE_DIRS.has(part)) || EXCLUDE_FILENAMES.has(name)) return false;
+  if (name.startsWith('.env.') && name !== '.env.example') return false;
+  if (EXCLUDE_PREFIXES.some((prefix) => file.startsWith(prefix + '/')) || /\.mp4$/i.test(name)) return false;
+  return !file.startsWith(PROVIDED_CLIPS) || file === PROVIDED_CLIPS + 'README.md';
+}
+
+function isRuntimeSource(file) {
+  return RUNTIME_ROOTS.includes(file.split('/', 1)[0]) && RUNTIME_EXTENSION.test(file);
+}
+
+function gitFiles(checkout, ...args) {
+  return execFileSync('git', ['ls-files', '-z', ...args], { cwd: checkout, encoding: 'utf8' })
+    .split('\0').filter(Boolean);
+}
 
 export function submissionSourceFiles(root) {
   const checkout = fs.realpathSync(root);
   if (!fs.existsSync(path.join(checkout, '.git'))) {
     throw new Error('Build the submission from the Git source checkout.');
   }
-  const tracked = execFileSync('git', ['ls-files', '--cached', '-z'], { cwd: checkout, encoding: 'utf8' });
-  return [...new Set(tracked.split('\0').filter(Boolean))].sort().filter((file) => {
-    const parts = file.split('/');
-    const name = parts.pop();
-    if (parts.some((part) => EXCLUDE_DIRS.has(part)) || EXCLUDE_FILENAMES.has(name)) return false;
-    if (name.startsWith('.env.') && name !== '.env.example') return false;
-    if (EXCLUDE_PREFIXES.some((prefix) => file.startsWith(prefix + '/')) || /\.mp4$/i.test(name)) return false;
-    if (file.startsWith(PROVIDED_CLIPS) && file !== PROVIDED_CLIPS + 'README.md') return false;
-
+  const issues = gitFiles(checkout, '--others', '--exclude-standard', '--', ...RUNTIME_ROOTS)
+    .filter((file) => isRuntimeSource(file) && eligibleSubmissionFile(file))
+    .map((file) => `Untracked runtime source: ${file}`);
+  const sources = [];
+  const tracked = [...new Set(gitFiles(checkout, '--cached'))].sort();
+  for (const file of tracked) {
+    if (!eligibleSubmissionFile(file)) continue;
     const source = path.join(checkout, file);
     const entry = fs.lstatSync(source, { throwIfNoEntry: false });
-    return entry?.isFile() && path.relative(source, fs.realpathSync(source)) === '';
-  });
+    if (entry?.isFile() && path.relative(source, fs.realpathSync(source)) === '') {
+      sources.push(file);
+    } else if (isRuntimeSource(file)) {
+      issues.push(`Tracked runtime source is missing or cannot be packaged: ${file}`);
+    }
+  }
+  if (issues.length) {
+    throw new Error(`Cannot build submission with incomplete runtime sources.\n${issues.join('\n')}\nStage intended additions or deletions, or restore missing files.`);
+  }
+  return sources;
 }
 
 const ROOT_DOCS = [
