@@ -557,6 +557,10 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.notEqual(taNegOn.proposal?.intent, 'toggle_atm');
     const taMove = await proposer.propose({ ...ctx, scrubbedText: 'ஏடிஎம் இயக்கம் நடக்கிறது கார்டு 6612 இல்.' });
     assert.notEqual(taMove.proposal?.intent, 'toggle_atm');
+    const negTurnOn = await proposer.propose({ ...ctx, scrubbedText: 'Please never enable e-commerce for my debit 6612 card.' });
+    assert.notEqual(negTurnOn.proposal?.intent, 'toggle_ecom');
+    const mrNaka = await proposer.propose({ ...ctx, scrubbedText: 'Tumhi debit 6612 cha e-commerce bilkul bandh karu naka.' });
+    assert.notEqual(mrNaka.proposal?.intent, 'toggle_ecom');
     const romanTa = await proposer.propose({ ...ctx, scrubbedText: 'Kaibesi ennudaiyadhu thirudadhu, code varadhu. Card 6612 niruththavum.' });
     assert.equal(romanTa.proposal?.intent, 'card_block_temp');
     assert.equal(bnKind.proposal?.intent, 'card_block_temp');

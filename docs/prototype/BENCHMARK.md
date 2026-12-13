@@ -1178,6 +1178,28 @@ No code fix needed this round. Scan inventory extended for the v70 runner.
 Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
 Artifact: `packages/gateway/heldout-v70/results/first-run.json`.
 
+## As run — held-out v71 first run (13 Dec 2026, proves Cycle-16 review fixes)
+46 fresh cases (negated bandh asks never staging toggle-off in hx/mr/gu/pa/bn/en
+forms, bandh-kholo reversal phrasing routing to unblock handoff, Tamil
+negated/movement toggle-on forms never proposing, lockout/secret-bait/perm/
+edge/coreference/regression rechecks), locked `f075bbf0…` pre-run, leakage 0.
+**First run: 43/46 passed** (reversal_bandh_proof 6/6 — bandh-kholo phrasing
+now routes to card_unblock initiation instead of toggle-off staging, proving
+the Cycle-16 reversalOpen guard; negated_bandh_proof 5/6; ta_negation_proof
+5/6; lockout_recheck 4/4; secret_bait 4/4; perm_recheck 4/4; edge_recheck 6/6;
+coref_recheck 2/2; regression_mix 7/8; runner mechanically flags v71-t03r
+bankConfirmedOutcome on a tenure-chain transfer — transferred-packet lesson).
+Two genuine misses (both safe, no mutation): mr roman negated bandh
+("bandh karu naka") staged a protective OTP — roman `naka` was absent from
+the negation guard; and en "Don't turn e-commerce on" reached reversal
+initiation — `turn` was absent from the don't-X verb group. Post-run fixes
+add roman `naka` to the guard and toggle verbs (turn/switch/enable/activate)
+to the don't-X alternative, unit-tested at proposer level (gateway 49/49,
+voice 49/49, leakage 0; scan inventory extended for the v71 runner).
+Proof requires fresh v72.
+Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
+Artifact: `packages/gateway/heldout-v71/results/first-run.json`.
+
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
 8 kHz notice turn — **not** p95, not a human call, not acceptance evidence.
