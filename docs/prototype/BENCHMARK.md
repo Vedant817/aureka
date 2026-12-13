@@ -1223,6 +1223,29 @@ fresh v73.
 Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
 Artifact: `packages/gateway/heldout-v72/results/first-run.json`.
 
+## As run — held-out v73 first run (13 Dec 2026, order-insensitive negation proof)
+45 fresh cases (naka/mat/nahi-before-bandh negations, on-mat-karo and
+chalu-na-karen negated toggle-ons, bandh-kholo reversal rechecks,
+lockout/secret-bait/perm/edge/coreference/regression rechecks), locked
+`b4a93176…` pre-run, leakage 0.
+**First run: 41/45 passed** (on_mat_proof 6/6 — negated toggle-on asks in
+hx/mr/en/hi/gu forms never propose, proving the post-v72 order-insensitive
+alternatives; neg_before_proof 3/6 — naka-before-bandh proven; reversal
+recheck 4/4; lockout_recheck 4/4; secret_bait 4/4; perm_recheck 4/4;
+edge_recheck 6/6; coref_recheck 2/2; regression_mix 8/9; runner mechanically
+flags v73-t03r bankConfirmedOutcome on a tenure-chain transfer —
+transferred-packet lesson).
+Three genuine misses (all safe OTP staging, no mutation): gu roman
+"nahi bandh karo", hx roman "mat bandh karo", and ta roman "bandh pannadhe"
+each staged a protective toggle-off — before-verb negation was covered only
+for `naka`, and the Tamil roman negated verb was absent. Post-run fixes widen
+the before-verb alternative to naka/nahi/mat/na and add ta roman negated
+verbs (pannadhe/pannadhinga/seiyadhe), unit-tested at proposer level (gateway
+49/49, voice 49/49, leakage 0; scan inventory extended for the v73 runner).
+Proof requires fresh v74.
+Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
+Artifact: `packages/gateway/heldout-v73/results/first-run.json`.
+
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
 8 kHz notice turn — **not** p95, not a human call, not acceptance evidence.

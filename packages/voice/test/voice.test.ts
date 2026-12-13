@@ -567,6 +567,12 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.notEqual(onMatKaro.proposal?.intent, 'toggle_ecom');
     const hiChaluNa = await proposer.propose({ ...ctx, scrubbedText: 'ई-कॉमर्स चालू बिल्कुल न करें मेरे कार्ड 6612 पर।' });
     assert.notEqual(hiChaluNa.proposal?.intent, 'toggle_ecom');
+    const nahiBefore = await proposer.propose({ ...ctx, scrubbedText: 'Tame debit 6612 nu e-commerce bilkul nahi bandh kara.' });
+    assert.notEqual(nahiBefore.proposal?.intent, 'toggle_ecom');
+    const matBefore = await proposer.propose({ ...ctx, scrubbedText: 'Tum debit 6612 ka e-commerce bilkul mat bandh kara.' });
+    assert.notEqual(matBefore.proposal?.intent, 'toggle_ecom');
+    const taPannadhe = await proposer.propose({ ...ctx, scrubbedText: 'Debit kartu 6612 e-commerce bandh konjam pannadhe nee.' });
+    assert.notEqual(taPannadhe.proposal?.intent, 'toggle_ecom');
     const romanTa = await proposer.propose({ ...ctx, scrubbedText: 'Kaibesi ennudaiyadhu thirudadhu, code varadhu. Card 6612 niruththavum.' });
     assert.equal(romanTa.proposal?.intent, 'card_block_temp');
     assert.equal(bnKind.proposal?.intent, 'card_block_temp');
