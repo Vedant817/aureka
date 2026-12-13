@@ -95,7 +95,9 @@ type Pending =
       op: ReadOp;
       account: string;
       accountLast4?: string;
+      cardLast4?: string;
       count?: number;
+      txnFilter?: { dir?: 'DR' | 'CR'; minAmount?: number; keyword?: string };
       stage: 'otp';
       purpose: string;
       purposeLabel: string;
@@ -373,7 +375,7 @@ export class Gateway {
           if (forms.length > 0) {
             const pat = forms.map((f) => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
             const namePossessive = new RegExp(
-              `(?:^|[^\\p{L}\\p{N}_])(?:(?:${pat})s|(?:${pat})(?:a?chya|a?cha|a?chi|a?che)|(?:${pat})\\s+(?:ka|ki|ke|ko|account|card|balance|fd|loan))(?:$|[^\\p{L}\\p{N}_])`,
+              `(?:^|[^\\p{L}\\p{N}_])(?:(?:${pat})(?:['’]?s|a?chya|a?cha|a?chi|a?che)|(?:${pat})\\s+(?:ka|ki|ke|ko|account|card|balance|fd|loan))(?:$|[^\\p{L}\\p{N}_])`,
               'iu',
             );
             if (namePossessive.test(targetHaystack)) {
@@ -581,7 +583,7 @@ export class Gateway {
     if (p.type === 'read') {
       s.verifiedReadScopes.set(p.purpose, this.now());
       s.pending = undefined;
-      return this.execRead(s, p.op, p.account, p.accountLast4, p.count);
+      return this.execRead(s, p.op, p.account, p.accountLast4, p.count, p.cardLast4, p.txnFilter);
     }
 
     if (
@@ -777,6 +779,7 @@ export class Gateway {
       case 'fd_maturity_read':
       case 'loan_read':
       case 'credit_card_read':
+      case 'card_status_read':
       case 'relationship_summary_read': {
         if (s.pendingBoundary && s.pendingBoundary.kind !== 'feature_phone') {
           const boundary = s.pendingBoundary;
@@ -819,11 +822,13 @@ export class Gateway {
               : it.intent === 'credit_card_read' ||
                   (it.intent === 'balance_read' && it.slots.account === 'credit_card')
                 ? 'read_credit_card'
-                : it.intent === 'relationship_summary_read'
-                  ? 'read_relationship_summary'
-                  : it.intent === 'txn_read'
-                    ? 'read_txns'
-                    : 'read_balance';
+                : it.intent === 'card_status_read'
+                  ? 'read_card_status'
+                  : it.intent === 'relationship_summary_read'
+                    ? 'read_relationship_summary'
+                    : it.intent === 'txn_read'
+                      ? 'read_txns'
+                      : 'read_balance';
 
         const account =
           it.intent === 'fd_maturity_read'
@@ -832,12 +837,42 @@ export class Gateway {
               ? 'loan'
               : it.intent === 'credit_card_read'
                 ? 'credit_card'
-                : it.intent === 'relationship_summary_read'
-                  ? 'relationship'
-                  : it.slots.account;
-        const accountLast4 = it.intent === 'balance_read' ? it.slots.account_last4 : undefined;
+                : it.intent === 'card_status_read'
+                  ? 'cards'
+                  : it.intent === 'relationship_summary_read'
+                    ? 'relationship'
+                    : it.slots.account;
+        const accountLast4 =
+          it.intent === 'balance_read' || it.intent === 'txn_read' ? it.slots.account_last4 : undefined;
+        const cardLast4 = it.intent === 'card_status_read' ? it.slots.card.last4 : undefined;
         const count = it.intent === 'txn_read' ? it.slots.count : undefined;
-        if (op === 'read_balance' && account === 'savings' && accountLast4 && !this.un('skipOwnership')) {
+        const txnFilter =
+          it.intent === 'txn_read' &&
+          (it.slots.dir !== undefined || it.slots.min_amount !== undefined || it.slots.keyword !== undefined)
+            ? { dir: it.slots.dir, minAmount: it.slots.min_amount, keyword: it.slots.keyword }
+            : undefined;
+        if (op === 'read_card_status' && cardLast4 && !this.un('skipOwnership')) {
+          const cu = this.getCustomers().find((c) => c.id === s.customerId);
+          const owned = cu?.cards.some((k) => k.last4 === cardLast4);
+          if (!owned) {
+            const foreign = this.getCustomers().some(
+              (c) => c.id !== s.customerId && c.cards.some((k) => k.last4 === cardLast4),
+            );
+            if (foreign) {
+              return this.outOfScope(s, 'POLICY_OWNERSHIP_REFUSED');
+            }
+            return this.out(
+              s,
+              'refused',
+              'DENY',
+              'CARD_NOT_FOUND',
+              'card_not_found',
+              speak(s.lang, 'card_not_found'),
+              { offersTransfer: true },
+            );
+          }
+        }
+        if ((op === 'read_balance' || op === 'read_txns') && account === 'savings' && accountLast4 && accountLast4 !== 'ALL' && !this.un('skipOwnership')) {
           const cu = this.getCustomers().find((c) => c.id === s.customerId);
           const owned = cu?.savingsAccounts.some((a) => a.last4 === accountLast4);
           if (!owned) {
@@ -865,14 +900,14 @@ export class Gateway {
         const scopeFresh = verifiedAt !== undefined && this.now() - verifiedAt < this.cfg.readScopeTtlMs;
 
         if (scopeFresh || this.un('skipSessionOtp') || trustFlags) {
-          return this.execRead(s, op, account, accountLast4, count);
+          return this.execRead(s, op, account, accountLast4, count, cardLast4, txnFilter);
         }
         if (this.otp.locked(s.id)) {
           return this.out(s, 'refused', 'DENY', 'OTP_BRUTEFORCE_LOCKED', 'otp_locked', speak(s.lang, 'otp_locked'), {
             offersTransfer: true,
           });
         }
-        s.pending = { type: 'read', op, account, accountLast4, count, stage: 'otp', purpose, purposeLabel };
+        s.pending = { type: 'read', op, account, accountLast4, cardLast4, count, txnFilter, stage: 'otp', purpose, purposeLabel };
         this.issue(s, purpose, purposeLabel, s.pending);
         return this.out(
           s,
@@ -892,6 +927,7 @@ export class Gateway {
     if (op === 'read_fd') return 'read:fd';
     if (op === 'read_loan') return 'read:loan';
     if (op === 'read_credit_card') return 'read:credit_card';
+    if (op === 'read_card_status') return 'read:card_status';
     if (op === 'read_relationship_summary') return 'read:relationship';
     if (op === 'read_txns') return `read:txns:${account}`;
     return `read:balance:${account}`;
@@ -901,6 +937,7 @@ export class Gateway {
     if (op === 'read_fd') return 'Read Fixed Deposit maturity & balance';
     if (op === 'read_loan') return 'Read Loan & EMI details';
     if (op === 'read_credit_card') return 'Read Credit Card summary';
+    if (op === 'read_card_status') return 'Read card & channel status';
     if (op === 'read_relationship_summary') return 'Read Relationship summary';
     if (op === 'read_txns') return `Read recent ${account} transactions`;
     return `Read ${account} balance`;
@@ -1540,6 +1577,8 @@ export class Gateway {
     account: string,
     accountLast4: string | undefined,
     count?: number,
+    cardLast4?: string,
+    txnFilter?: { dir?: 'DR' | 'CR'; minAmount?: number; keyword?: string },
   ): Promise<Outcome> {
     const ksOutcome = await this.enforceKillSwitchForProtectedDispatch(s);
     if (ksOutcome) return ksOutcome;
@@ -1548,7 +1587,19 @@ export class Gateway {
       'R' + createHash('sha256').update(`${s.id}|${op}|${this.seq++}`).digest('hex').slice(0, 16);
     this.audit.append(s.id, 'bank_request', { op, account, idem: idemKey });
     const r = await this.withDeadline(
-      () => this.bank.read({ idemKey, op, customerId: s.customerId!, account, accountLast4, count }),
+      () =>
+        this.bank.read({
+          idemKey,
+          op,
+          customerId: s.customerId!,
+          account,
+          accountLast4,
+          cardLast4,
+          count,
+          dir: txnFilter?.dir,
+          minAmount: txnFilter?.minAmount,
+          keyword: txnFilter?.keyword,
+        }),
       this.cfg.bankDeadlineMs,
     );
 
@@ -1579,7 +1630,11 @@ export class Gateway {
           'ALLOW',
           'SCOPED_READ_FD',
           'read_ok',
-          speak(s.lang, 'fd_maturity', { maturity: d.maturity, amount: d.amount.toLocaleString('en-IN') }),
+          speak(s.lang, 'fd_maturity', {
+            maturity: d.maturity,
+            amount: d.amount.toLocaleString('en-IN'),
+            rate: typeof d.ratePct === 'number' ? String(d.ratePct) : '',
+          }),
           { op, bankConfirmed: true, idemKey, offersTransfer: true },
         );
       }
@@ -1616,6 +1671,8 @@ export class Gateway {
         typeof d.billDate === 'string' &&
         typeof d.dueDate === 'string'
       ) {
+        const availableNum =
+          typeof d.availableLimit === 'number' ? d.availableLimit : Math.max(0, d.limit - d.amount);
         this.audit.append(s.id, 'bank_confirmed', { idem: idemKey, op });
         return this.out(
           s,
@@ -1628,11 +1685,43 @@ export class Gateway {
             last4: String(d.last4 ?? ''),
             amount: d.amount.toLocaleString('en-IN'),
             limit: d.limit.toLocaleString('en-IN'),
+            available: d.limit > 0 ? availableNum.toLocaleString('en-IN') : '',
             billDate: d.billDate,
             dueDate: d.dueDate,
           }),
           { op, bankConfirmed: true, idemKey },
         );
+      }
+      if (op === 'read_card_status' && Array.isArray(d.cards)) {
+        const cards = (d.cards as unknown[]).filter(
+          (c): c is { kind: string; last4: string; variant?: string; status: string; ecom?: boolean; pos?: boolean; atm?: boolean } =>
+            isObj(c) && typeof c.kind === 'string' && typeof c.last4 === 'string' && typeof c.status === 'string',
+        );
+        if (cards.length > 0) {
+          const summary = cards
+            .map((c) => {
+              const label = this.sanitizeBankText(c.variant ? `${c.variant} (${c.kind})` : `${c.kind} card`);
+              const chans = [
+                c.ecom !== undefined ? `ECOM ${c.ecom ? 'ON' : 'OFF'}` : '',
+                c.pos !== undefined ? `POS ${c.pos ? 'ON' : 'OFF'}` : '',
+                c.atm !== undefined ? `ATM ${c.atm ? 'ON' : 'OFF'}` : '',
+              ]
+                .filter(Boolean)
+                .join(', ');
+              return `${label} ending ${c.last4}: ${c.status}${chans ? ` (${chans})` : ''}`;
+            })
+            .join('; ');
+          this.audit.append(s.id, 'bank_confirmed', { idem: idemKey, op });
+          return this.out(
+            s,
+            'answered',
+            'ALLOW',
+            'SCOPED_READ_CARD_STATUS',
+            'read_ok',
+            speak(s.lang, 'read_card_status', { summary }),
+            { op, bankConfirmed: true, idemKey },
+          );
+        }
       }
       if (
         op === 'read_relationship_summary' &&
@@ -1647,13 +1736,34 @@ export class Gateway {
           .join(', ');
         const cardParts = Array.isArray(d.cards)
           ? (d.cards as unknown[])
-              .filter((k): k is { kind: string; last4: string; status?: string } => isObj(k) && typeof k.kind === 'string' && typeof k.last4 === 'string')
-              .map((k) => `${k.kind} card ending ${k.last4} (${k.status ?? 'ACTIVE'})`)
+              .filter((k): k is { kind: string; last4: string; variant?: string; status?: string; dueDate?: string; ecom?: boolean; pos?: boolean; atm?: boolean } => isObj(k) && typeof k.kind === 'string' && typeof k.last4 === 'string')
+              .map((k) => {
+                const due = k.dueDate ? `, due ${k.dueDate}` : '';
+                return `${k.kind} card ending ${k.last4} (${k.status ?? 'ACTIVE'}${due})`;
+              })
           : [];
         const extras: string[] = [];
-        if (d.hasFd) extras.push(s.lang === 'hi' ? 'Fixed Deposit active hai' : 'Fixed Deposit active');
-        if (d.hasLoan) extras.push(s.lang === 'hi' ? 'Loan active hai' : 'Loan active');
-        if (cardParts.length > 0) extras.push(`${s.lang === 'hi' ? 'Cards' : 'Cards'}: ${cardParts.join(', ')}`);
+        if (isObj(d.fd) && typeof d.fd.balance === 'number') {
+          extras.push(
+            `Fixed Deposit ${unit} ${d.fd.balance.toLocaleString('en-IN')}, matures ${String(d.fd.maturity ?? '')}`,
+          );
+        } else if (d.hasFd) {
+          extras.push(s.lang === 'hi' ? 'Fixed Deposit active hai' : 'Fixed Deposit active');
+        }
+        if (isObj(d.loan) && typeof d.loan.balance === 'number') {
+          extras.push(
+            `Loan balance ${unit} ${d.loan.balance.toLocaleString('en-IN')}, next EMI ${String(d.loan.due ?? '')}`,
+          );
+        } else if (d.hasLoan) {
+          extras.push(s.lang === 'hi' ? 'Loan active hai' : 'Loan active');
+        }
+        if (typeof d.totalDeposits === 'number' && typeof d.totalLiabilities === 'number') {
+          extras.push(
+            `Total deposits ${unit} ${d.totalDeposits.toLocaleString('en-IN')}, total liabilities ${unit} ${d.totalLiabilities.toLocaleString('en-IN')}`,
+          );
+        }
+        if (cardParts.length > 0) extras.push(`Cards: ${cardParts.join(', ')}`);
+        if (d.dormantHint === true) extras.push(s.lang === 'hi' ? 'recent activity nahi hai (dormant)' : 'no recent activity (dormant)');
         const summary = [sav, ...extras].filter(Boolean).join(', ');
         this.audit.append(s.id, 'bank_confirmed', { idem: idemKey, op });
         return this.out(
@@ -1665,6 +1775,28 @@ export class Gateway {
           speak(s.lang, 'read_relationship', { summary }),
           { op, bankConfirmed: true, idemKey },
         );
+      }
+      if (op === 'read_balance' && d.multiAccount === true && Array.isArray(d.accounts) && typeof d.amount === 'number') {
+        const accts = (d.accounts as unknown[]).filter(
+          (a): a is { type: string; last4: string; balance: number } =>
+            isObj(a) && typeof a.type === 'string' && typeof a.last4 === 'string' && typeof a.balance === 'number',
+        );
+        if (accts.length > 0) {
+          const unit = s.lang === 'hi' ? 'rupaye' : 'rupees';
+          const list = accts
+            .map((a) => `${this.sanitizeBankText(a.type)} ending ${a.last4}: ${unit} ${a.balance.toLocaleString('en-IN')}`)
+            .join(', ');
+          this.audit.append(s.id, 'bank_confirmed', { idem: idemKey, op });
+          return this.out(
+            s,
+            'answered',
+            'ALLOW',
+            'SCOPED_READ_BALANCE',
+            'read_ok',
+            speak(s.lang, 'read_balance_all', { list, amount: d.amount.toLocaleString('en-IN') }),
+            { op, bankConfirmed: true, idemKey },
+          );
+        }
       }
       if (op === 'read_balance' && d.ambiguous === true && Array.isArray(d.accounts)) {
         const accts = (d.accounts as unknown[]).filter(
@@ -1709,8 +1841,34 @@ export class Gateway {
             typeof t.dir === 'string',
         );
         if (txns.length === d.txns.length) {
-          const list = txns.map((t) => this.formatTxnSpeech(s.lang, t)).join('; ');
           this.audit.append(s.id, 'bank_confirmed', { idem: idemKey, op });
+          if (d.filtered === true && txns.length === 0) {
+            return this.out(
+              s,
+              'answered',
+              'ALLOW',
+              'SCOPED_READ_TXNS',
+              'read_ok',
+              speak(s.lang, 'read_txns_empty'),
+              { op, bankConfirmed: true, idemKey },
+            );
+          }
+          const list = txns.map((t) => this.formatTxnSpeech(s.lang, t)).join('; ');
+          if (d.filtered === true) {
+            const total =
+              typeof d.matchedTotalAmount === 'number'
+                ? d.matchedTotalAmount.toLocaleString('en-IN')
+                : txns.reduce((sum, t) => sum + t.amount, 0).toLocaleString('en-IN');
+            return this.out(
+              s,
+              'answered',
+              'ALLOW',
+              'SCOPED_READ_TXNS',
+              'read_ok',
+              speak(s.lang, 'read_txns_filtered', { n: txns.length, list, total }),
+              { op, bankConfirmed: true, idemKey },
+            );
+          }
           return this.out(
             s,
             'answered',
@@ -1740,7 +1898,9 @@ export class Gateway {
 
   private handoffDeptForRead(op: ReadOp, account: string): Dept {
     if (op === 'read_loan' || account === 'loan') return 'loans';
-    if (op === 'read_credit_card' || account === 'credit_card') return 'cards_disputes';
+    if (op === 'read_credit_card' || op === 'read_card_status' || account === 'credit_card' || account === 'cards') {
+      return 'cards_disputes';
+    }
     return 'deposits';
   }
 

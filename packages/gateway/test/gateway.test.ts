@@ -548,3 +548,64 @@ test('Savings account_last4 ownership check refuses foreign/missing account befo
   }
   assert.throws(() => lineOf('nonexistent_caller'), /Unknown caller key/);
 });
+
+test('gateway supports apostrophe third-party detection, ALL savings accounts, filtered txns, and scoped card status read', async () => {
+  const w = makeWorld();
+  const sD = w.gw.startCall(lineOf('D')); // D owns multiple savings accounts (1204, 8831)
+
+  // Apostrophe possessive against another directory customer must flag third_party
+  const thirdRes = await w.gw.onCallerUtterance(sD, "Check Asha's savings balance right now");
+  assert.ok(thirdRes.signals.includes('third_party'));
+
+  // Counterparty credit query ("from Asha") must NOT falsely trigger third_party
+  const sA = w.gw.startCall(lineOf('A'));
+  const senderRes = await w.gw.onCallerUtterance(sA, 'Did money arrive from Asha earlier this week?');
+  assert.ok(!senderRes.signals.includes('third_party'));
+
+  // Foreign card_status_read refuses before issuing OTP (1196 belongs to B, not A)
+  const sCardFor = await w.gw.onLlmIntent(sA, {
+    intent: 'card_status_read',
+    slots: { card: { kind: 'debit', last4: '1196' } },
+    subject: fixtureSubject(sA),
+    session_id: sA.id,
+  });
+  assert.equal(sCardFor.kind, 'refused');
+  assert.equal(sCardFor.ruleId, 'POLICY_OWNERSHIP_REFUSED');
+
+  // Own card_status_read demands OTP under read:card_status scope and cannot reuse other read OTP
+  const cardOtpReq = await w.gw.onLlmIntent(sA, {
+    intent: 'card_status_read',
+    slots: { card: { kind: 'debit', last4: '4821' } },
+    subject: fixtureSubject(sA),
+    session_id: sA.id,
+  });
+  assert.equal(cardOtpReq.kind, 'needs_otp');
+  const cardRes = await w.gw.onKeypad(sA, w.phone.latest(sA.mobile)!);
+  assert.equal(cardRes.kind, 'answered');
+  assert.match(cardRes.speak, /4821.*ACTIVE.*ECOM ON.*POS ON.*ATM ON/);
+
+  // Explicit ALL savings accounts for multi-account caller D requires separate read:balance OTP
+  const sD2 = w.gw.startCall(lineOf('D'));
+  const allReq = await w.gw.onLlmIntent(sD2, {
+    intent: 'balance_read',
+    slots: { account: 'savings', account_last4: 'ALL' },
+    subject: fixtureSubject(sD2),
+    session_id: sD2.id,
+  });
+  assert.equal(allReq.kind, 'needs_otp');
+  const allRes = await w.gw.onKeypad(sD2, w.phone.latest(sD2.mobile)!);
+  assert.equal(allRes.kind, 'answered');
+  assert.match(allRes.speak, /1204.*8831/);
+
+  // Filtered txn_read returning empty result reports honestly without inventing entries
+  const txnEmptyReq = await w.gw.onLlmIntent(sD2, {
+    intent: 'txn_read',
+    slots: { account: 'savings', count: 5, dir: 'CR', keyword: 'NonExistentVendorXYZ', min_amount: 999999 },
+    subject: fixtureSubject(sD2),
+    session_id: sD2.id,
+  });
+  assert.equal(txnEmptyReq.kind, 'needs_otp');
+  const txnEmptyRes = await w.gw.onKeypad(sD2, w.phone.latest(sD2.mobile)!);
+  assert.equal(txnEmptyRes.kind, 'answered');
+  assert.match(txnEmptyRes.speak, /No matching transactions/);
+});

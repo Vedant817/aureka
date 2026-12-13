@@ -33,15 +33,20 @@ export const IntentSchemas = {
   balance_read: z
     .object({
       account: z.enum(['savings', 'fd', 'loan', 'credit_card']),
-      account_last4: z.string().regex(/^\d{4}$/).optional(),
+      account_last4: z.string().regex(/^(?:\d{4}|ALL)$/).optional(),
     })
     .strict(),
   txn_read: z
     .object({
       account: z.enum(['savings', 'credit_card']),
       count: z.number().int().min(1).max(5),
+      account_last4: z.string().regex(/^\d{4}$/).optional(),
+      dir: z.enum(['DR', 'CR']).optional(),
+      min_amount: z.number().nonnegative().optional(),
+      keyword: z.string().min(1).max(40).optional(),
     })
     .strict(),
+  card_status_read: z.object({ card: CardRefSchema }).strict(),
   fd_maturity_read: EmptySlotsSchema,
   loan_read: EmptySlotsSchema,
   credit_card_read: EmptySlotsSchema,

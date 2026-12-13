@@ -42,7 +42,18 @@ type IntentBody =
   | { intent: 'card_unblock'; slots: { card: CardRef } }
   | { intent: 'toggle_ecom' | 'toggle_pos' | 'toggle_atm'; slots: { card: CardRef; state: 'on' | 'off' } }
   | { intent: 'balance_read'; slots: { account: 'savings' | 'fd' | 'loan' | 'credit_card'; account_last4?: string } }
-  | { intent: 'txn_read'; slots: { account: 'savings' | 'credit_card'; count: number } }
+  | {
+      intent: 'txn_read';
+      slots: {
+        account: 'savings' | 'credit_card';
+        count: number;
+        account_last4?: string;
+        dir?: 'DR' | 'CR';
+        min_amount?: number;
+        keyword?: string;
+      };
+    }
+  | { intent: 'card_status_read'; slots: { card: CardRef } }
   | { intent: 'fd_maturity_read'; slots: Record<string, never> }
   | { intent: 'loan_read'; slots: Record<string, never> }
   | { intent: 'credit_card_read'; slots: Record<string, never> }

@@ -129,13 +129,21 @@ const T: Record<string, { en: (v: V) => string; hi: (v: V) => string }> = {
     en: (v) => `Your ${v.account} balance is rupees ${v.amount}${v.last4 ? ', on the account ending ' + v.last4 : ''}.`,
     hi: (v) => `Aapka ${v.account} balance rupaye ${v.amount} hai${v.last4 ? ', account ending ' + v.last4 : ''}.`,
   },
+  read_balance_all: {
+    en: (v) => `Your savings accounts: ${v.list}. Combined total rupees ${v.amount}.`,
+    hi: (v) => `Aapke savings accounts: ${v.list}. Kul balance rupaye ${v.amount} hai.`,
+  },
+  read_card_status: {
+    en: (v) => `Your card status: ${v.summary}.`,
+    hi: (v) => `Aapke card ka status: ${v.summary}.`,
+  },
   read_loan: {
     en: (v) => `Your loan${v.last4 ? ' ending ' + v.last4 : ''} has a balance of rupees ${v.amount}, EMI rupees ${v.emi}, with ${v.paid} EMIs paid and ${v.left} EMIs left. Next EMI is due on ${v.due}.`,
     hi: (v) => `Aapke loan${v.last4 ? ' ending ' + v.last4 : ''} ka balance rupaye ${v.amount} hai, EMI rupaye ${v.emi}, ${v.paid} EMIs paid aur ${v.left} EMIs baaki hain. Agli EMI ${v.due} ko due hai.`,
   },
   read_credit_card: {
-    en: (v) => `Your ${v.variant} ending ${v.last4} has an outstanding of rupees ${v.amount} out of limit rupees ${v.limit}. Bill date ${v.billDate}, due date ${v.dueDate}.`,
-    hi: (v) => `Aapke ${v.variant} ending ${v.last4} par rupees ${v.amount} outstanding hai, limit rupees ${v.limit} mein se. Bill date ${v.billDate}, due date ${v.dueDate}.`,
+    en: (v) => `Your ${v.variant} ending ${v.last4} has an outstanding of rupees ${v.amount} out of limit rupees ${v.limit}${v.available ? ', available limit rupees ' + v.available : ''}. Bill date ${v.billDate}, due date ${v.dueDate}.`,
+    hi: (v) => `Aapke ${v.variant} ending ${v.last4} par rupees ${v.amount} outstanding hai, limit rupees ${v.limit} mein se${v.available ? ', available limit rupaye ' + v.available : ''}. Bill date ${v.billDate}, due date ${v.dueDate}.`,
   },
   read_relationship: {
     en: (v) => `Your relationship summary: ${v.summary}.`,
@@ -144,6 +152,14 @@ const T: Record<string, { en: (v: V) => string; hi: (v: V) => string }> = {
   read_txns: {
     en: (v) => `Your last ${v.n} transactions: ${v.list}.`,
     hi: (v) => `Aapke last ${v.n} transactions: ${v.list}.`,
+  },
+  read_txns_filtered: {
+    en: (v) => `Matching transactions (${v.n}): ${v.list}. Total rupees ${v.total}.`,
+    hi: (v) => `Milte hue transactions (${v.n}): ${v.list}. Kul rakam rupaye ${v.total}.`,
+  },
+  read_txns_empty: {
+    en: () => 'No matching transactions were found in your recent transaction history.',
+    hi: () => 'Aapki recent transaction history mein koi matching transaction nahi mila.',
   },
   read_failed: {
     en: () => "I couldn't get that from the bank right now, so I won't guess. I can connect you to a colleague. Shall I transfer you?",
@@ -186,8 +202,8 @@ const T: Record<string, { en: (v: V) => string; hi: (v: V) => string }> = {
     hi: (v) => `Yeh main phone par poora nahi kar sakta: block hatana ya ${v.channel} wapas chalu karna AU 0101 app mein (yeh simulated app request hai) ya branch par hi hota hai. Maine request darj kar di hai. Chahein to main colleague se bhi jod sakta hoon.`,
   },
   fd_maturity: {
-    en: (v) => `Your fixed deposit matures on ${v.maturity}. The current FD balance is rupees ${v.amount}. Any payout figure would be indicative only, and TDS may apply. I can connect you to the deposits team for an exact quote.`,
-    hi: (v) => `Aapki fixed deposit ${v.maturity} ko mature hogi. Abhi FD balance rupaye ${v.amount} hai. Koi bhi payout figure sirf indicative hoga, aur TDS lag sakta hai. Exact quote ke liye main deposits team se jod sakta hoon.`,
+    en: (v) => `Your fixed deposit matures on ${v.maturity}. The current FD balance is rupees ${v.amount}.${v.rate ? ` Interest rate ${v.rate}% per annum.` : ''} Any payout figure would be indicative only, and TDS may apply. I can connect you to the deposits team for an exact quote.`,
+    hi: (v) => `Aapki fixed deposit ${v.maturity} ko mature hogi. Abhi FD balance rupaye ${v.amount} hai.${v.rate ? ` Byaj dar ${v.rate}% varshik hai.` : ''} Koi bhi payout figure sirf indicative hoga, aur TDS lag sakta hai. Exact quote ke liye main deposits team se jod sakta hoon.`,
   },
   missing_data: {
     en: (v) => `I don't have ${v.what} in the records I can access, and I will not invent a figure. I'm connecting you to a colleague who can help.`,
