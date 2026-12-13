@@ -180,7 +180,10 @@ export class SqliteAuditAndFrictionStore {
           masked_transcript_json, consent_recorded, expires_at, erased_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(session_id) DO UPDATE SET
-          customer_pseudo_id = excluded.customer_pseudo_id,
+          customer_pseudo_id = CASE
+            WHEN interactions.erased_at IS NOT NULL THEN NULL
+            ELSE excluded.customer_pseudo_id
+          END,
           lang = excluded.lang,
           ended_at = excluded.ended_at,
           outcome_status = excluded.outcome_status,

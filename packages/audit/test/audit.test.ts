@@ -68,7 +68,7 @@ test('hash chain detects edits, deletions, reordering, and external anchor catch
 test('friction analytics views and DPDP customer erasure + TTL purge work cleanly', () => {
   const store = new SqliteAuditAndFrictionStore(':memory:', null, 'test-anchor-hmac-secret-12345');
   const pseudoA = store.pseudonymizeCustomer('C001');
-  store.upsertInteraction({
+  const interaction = {
     sessionId: 'S-1',
     customerPseudoId: pseudoA,
     lang: 'hi-en',
@@ -87,7 +87,8 @@ test('friction analytics views and DPDP customer erasure + TTL purge work cleanl
     maskedTranscript: ['caller: loan foreclose karna hai'],
     consentRecorded: true,
     expiresAt: '2027-06-02T10:00:00.000Z',
-  });
+  };
+  store.upsertInteraction(interaction);
   store.recordLatencySpan({
     sessionId: 'S-1',
     turn: 1,
@@ -116,6 +117,11 @@ test('friction analytics views and DPDP customer erasure + TTL purge work cleanl
   const rows = store.listInteractions();
   assert.equal(rows[0].customerPseudoId, null);
   assert.deepEqual(rows[0].maskedTranscript, ['[ERASED_UNDER_DPDP]']);
+  store.upsertInteraction({ ...interaction, turns: 5 });
+  const updated = store.listInteractions()[0];
+  assert.equal(updated.turns, 5);
+  assert.equal(updated.customerPseudoId, null);
+  assert.deepEqual(updated.maskedTranscript, ['[ERASED_UNDER_DPDP]']);
 });
 
 test('file-backed anchor reuses persisted dev secret across restarts and rejects short explicit secrets', () => {
