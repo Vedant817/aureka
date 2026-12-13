@@ -4,6 +4,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { SYNTHETIC_CUSTOMERS, SYNTHETIC_PROVENANCE } from './syntheticSeed.ts';
 import { generateSyntheticDataset } from './generator.ts';
+import { parseBankDateMs } from './loader.ts';
 import type {
   BankCard,
   BankCardReq,
@@ -31,6 +32,228 @@ function cloneCustomers(src: BankCustomer[]): BankCustomer[] {
  * In-memory deterministic mock core bank (SYNTHETIC / SIMULATED), used for zero-I/O unit,
  * property, and held-out security tests. Enforces idempotency keys and card terminal state.
  */
+function executeCustomerRead(cu: BankCustomer | undefined, ref: string, req: BankReadReq): unknown {
+  const base = { echo: { idemKey: req.idemKey, op: req.op, cardId: null }, ref, simulated: true };
+  if (!cu) return { ...base, status: 'REJECTED', code: 'NO_SUCH_CUSTOMER' };
+
+  if (req.op === 'read_fd' || (req.op === 'read_balance' && req.account === 'fd')) {
+    if (!cu.fd) return { ...base, status: 'REJECTED', code: 'ACCOUNT_NOT_AVAILABLE' };
+    return {
+      ...base,
+      status: 'COMMITTED',
+      data: { account: 'fd', amount: cu.fd.balance, maturity: cu.fd.maturity, ratePct: cu.fd.ratePct },
+    };
+  }
+
+  if (req.op === 'read_loan' || (req.op === 'read_balance' && req.account === 'loan')) {
+    if (!cu.loan) return { ...base, status: 'REJECTED', code: 'ACCOUNT_NOT_AVAILABLE' };
+    return {
+      ...base,
+      status: 'COMMITTED',
+      data: {
+        account: 'loan',
+        last4: cu.loan.last4,
+        amount: cu.loan.balance,
+        emi: cu.loan.emi,
+        paid: cu.loan.paid,
+        left: cu.loan.left,
+        due: cu.loan.due,
+      },
+    };
+  }
+
+  if (req.op === 'read_credit_card' || (req.op === 'read_balance' && req.account === 'credit_card')) {
+    const cc = cu.cards.find((k) => k.kind === 'credit');
+    if (!cc) return { ...base, status: 'REJECTED', code: 'ACCOUNT_NOT_AVAILABLE' };
+    const outstanding = cc.outstanding ?? 0;
+    const limit = cc.limit ?? 0;
+    return {
+      ...base,
+      status: 'COMMITTED',
+      data: {
+        account: 'credit card',
+        last4: cc.last4,
+        variant: cc.variant,
+        amount: outstanding,
+        limit,
+        availableLimit: limit > 0 ? Math.max(0, limit - outstanding) : 0,
+        dueDate: cc.dueDate ?? '',
+        billDate: cc.billDate ?? '',
+        status: cc.status,
+      },
+    };
+  }
+
+  if (req.op === 'read_card_status') {
+    if (cu.cards.length === 0) return { ...base, status: 'REJECTED', code: 'ACCOUNT_NOT_AVAILABLE' };
+    if (req.cardLast4) {
+      const card = cu.cards.find((k) => k.last4 === req.cardLast4);
+      if (!card) return { ...base, status: 'REJECTED', code: 'NO_SUCH_CARD' };
+      return {
+        ...base,
+        status: 'COMMITTED',
+        data: {
+          account: 'card_status',
+          cards: [
+            {
+              kind: card.kind,
+              last4: card.last4,
+              variant: card.variant,
+              status: card.status,
+              ecom: card.ecom,
+              pos: card.pos,
+              atm: card.atm,
+            },
+          ],
+        },
+      };
+    }
+    return {
+      ...base,
+      status: 'COMMITTED',
+      data: {
+        account: 'card_status',
+        cards: cu.cards.map((k) => ({
+          kind: k.kind,
+          last4: k.last4,
+          variant: k.variant,
+          status: k.status,
+          ecom: k.ecom,
+          pos: k.pos,
+          atm: k.atm,
+        })),
+      },
+    };
+  }
+
+  if (req.op === 'read_balance') {
+    if (req.account === 'savings') {
+      const accts = cu.savingsAccounts;
+      if (accts.length === 0) return { ...base, status: 'REJECTED', code: 'ACCOUNT_NOT_AVAILABLE' };
+      if (req.accountLast4 === 'ALL') {
+        return {
+          ...base,
+          status: 'COMMITTED',
+          data: {
+            account: 'savings',
+            multiAccount: true,
+            accounts: accts.map((a) => ({ type: a.type, last4: a.last4, balance: a.balance })),
+            last4: accts[0].last4,
+            amount: accts.reduce((s, a) => s + a.balance, 0),
+          },
+        };
+      }
+      const chosen = req.accountLast4
+        ? accts.find((a) => a.last4 === req.accountLast4)
+        : accts.length === 1
+          ? accts[0]
+          : undefined;
+      if (!chosen && req.accountLast4) {
+        return { ...base, status: 'REJECTED', code: 'NO_SUCH_ACCOUNT' };
+      }
+      if (!chosen) {
+        return {
+          ...base,
+          status: 'COMMITTED',
+          data: {
+            account: 'savings',
+            ambiguous: true,
+            accounts: accts.map((a) => ({ type: a.type, last4: a.last4, balance: a.balance })),
+            last4: accts[0].last4,
+            amount: accts[0].balance,
+          },
+        };
+      }
+      return {
+        ...base,
+        status: 'COMMITTED',
+        data: { account: 'savings', accountType: chosen.type, last4: chosen.last4, amount: chosen.balance },
+      };
+    }
+    return { ...base, status: 'REJECTED', code: 'ACCOUNT_NOT_AVAILABLE' };
+  }
+
+  if (req.op === 'read_relationship_summary') {
+    const savingsTotal = cu.savingsAccounts.reduce((s, a) => s + a.balance, 0);
+    const totalDeposits = savingsTotal + (cu.fd?.balance ?? 0);
+    const ccOutstanding = cu.cards.filter((k) => k.kind === 'credit').reduce((s, k) => s + (k.outstanding ?? 0), 0);
+    const totalLiabilities = (cu.loan?.balance ?? 0) + ccOutstanding;
+    const cutoff2026 = Date.UTC(2026, 0, 1);
+    const dormantHint =
+      cu.txns.length === 0 ||
+      cu.txns.every((t) => {
+        const ts = parseBankDateMs(t.date);
+        return ts !== null && ts < cutoff2026;
+      });
+    return {
+      ...base,
+      status: 'COMMITTED',
+      data: {
+        account: 'relationship',
+        savingsAccounts: cu.savingsAccounts.map((a) => ({ type: a.type, last4: a.last4, balance: a.balance })),
+        hasFd: !!cu.fd,
+        fd: cu.fd ? { balance: cu.fd.balance, ratePct: cu.fd.ratePct, maturity: cu.fd.maturity } : null,
+        hasLoan: !!cu.loan,
+        loan: cu.loan
+          ? { balance: cu.loan.balance, emi: cu.loan.emi, due: cu.loan.due, left: cu.loan.left }
+          : null,
+        totalDeposits,
+        totalLiabilities,
+        dormantHint,
+        cards: cu.cards.map((k) => ({
+          kind: k.kind,
+          last4: k.last4,
+          variant: k.variant,
+          status: k.status,
+          ecom: k.ecom,
+          pos: k.pos,
+          atm: k.atm,
+          outstanding: k.outstanding,
+          limit: k.limit,
+          dueDate: k.dueDate,
+        })),
+      },
+    };
+  }
+
+  // read_txns
+  let pool = cu.txns;
+  if (req.accountLast4 && req.accountLast4 !== 'ALL') {
+    pool = pool.filter((t) => t.accountNumber.endsWith(req.accountLast4!));
+  }
+  if (req.dir) {
+    pool = pool.filter((t) => t.dir === req.dir);
+  }
+  if (typeof req.minAmount === 'number') {
+    pool = pool.filter((t) => t.amount >= req.minAmount!);
+  }
+  if (req.keyword && req.keyword.trim()) {
+    const kw = req.keyword.trim().toLowerCase();
+    pool = pool.filter((t) => t.desc.toLowerCase().includes(kw));
+  }
+  const count = Math.min(5, Math.max(1, req.count ?? 3));
+  const filtered = Boolean(
+    req.dir || req.minAmount !== undefined || req.keyword?.trim() || (req.accountLast4 && req.accountLast4 !== 'ALL'),
+  );
+  return {
+    ...base,
+    status: 'COMMITTED',
+    data: {
+      account: req.account,
+      filtered,
+      matchedCount: pool.length,
+      matchedTotalAmount: pool.reduce((s, t) => s + t.amount, 0),
+      txns: pool.slice(-count).map((t) => ({
+        id: t.id,
+        date: t.date,
+        desc: t.desc,
+        amount: t.amount,
+        dir: t.dir,
+      })),
+    },
+  };
+}
+
 export class MemoryMockBank implements BankClient {
   customers: BankCustomer[];
   provenance: DatasetProvenance;
@@ -114,118 +337,7 @@ export class MemoryMockBank implements BankClient {
 
   async read(req: BankReadReq): Promise<unknown> {
     const cu = this.customers.find((x) => x.id === req.customerId);
-    const base = { echo: { idemKey: req.idemKey, op: req.op, cardId: null }, ref: this.ref(), simulated: true };
-    if (!cu) return { ...base, status: 'REJECTED', code: 'NO_SUCH_CUSTOMER' };
-
-    if (req.op === 'read_fd' || (req.op === 'read_balance' && req.account === 'fd')) {
-      if (!cu.fd) return { ...base, status: 'REJECTED', code: 'ACCOUNT_NOT_AVAILABLE' };
-      return {
-        ...base,
-        status: 'COMMITTED',
-        data: { account: 'fd', amount: cu.fd.balance, maturity: cu.fd.maturity, ratePct: cu.fd.ratePct },
-      };
-    }
-
-    if (req.op === 'read_loan' || (req.op === 'read_balance' && req.account === 'loan')) {
-      if (!cu.loan) return { ...base, status: 'REJECTED', code: 'ACCOUNT_NOT_AVAILABLE' };
-      return {
-        ...base,
-        status: 'COMMITTED',
-        data: {
-          account: 'loan',
-          last4: cu.loan.last4,
-          amount: cu.loan.balance,
-          emi: cu.loan.emi,
-          paid: cu.loan.paid,
-          left: cu.loan.left,
-          due: cu.loan.due,
-        },
-      };
-    }
-
-    if (req.op === 'read_credit_card' || (req.op === 'read_balance' && req.account === 'credit_card')) {
-      const cc = cu.cards.find((k) => k.kind === 'credit');
-      if (!cc) return { ...base, status: 'REJECTED', code: 'ACCOUNT_NOT_AVAILABLE' };
-      return {
-        ...base,
-        status: 'COMMITTED',
-        data: {
-          account: 'credit card',
-          last4: cc.last4,
-          variant: cc.variant,
-          amount: cc.outstanding ?? 0,
-          limit: cc.limit ?? 0,
-          dueDate: cc.dueDate ?? '',
-          billDate: cc.billDate ?? '',
-          status: cc.status,
-        },
-      };
-    }
-
-    if (req.op === 'read_balance') {
-      if (req.account === 'savings') {
-        const accts = cu.savingsAccounts;
-        if (accts.length === 0) return { ...base, status: 'REJECTED', code: 'ACCOUNT_NOT_AVAILABLE' };
-        const chosen = req.accountLast4
-          ? accts.find((a) => a.last4 === req.accountLast4)
-          : accts.length === 1
-            ? accts[0]
-            : undefined;
-        if (!chosen && req.accountLast4) {
-          return { ...base, status: 'REJECTED', code: 'NO_SUCH_ACCOUNT' };
-        }
-        if (!chosen) {
-          return {
-            ...base,
-            status: 'COMMITTED',
-            data: {
-              account: 'savings',
-              ambiguous: true,
-              accounts: accts.map((a) => ({ type: a.type, last4: a.last4, balance: a.balance })),
-              last4: accts[0].last4,
-              amount: accts[0].balance,
-            },
-          };
-        }
-        return {
-          ...base,
-          status: 'COMMITTED',
-          data: { account: 'savings', accountType: chosen.type, last4: chosen.last4, amount: chosen.balance },
-        };
-      }
-      return { ...base, status: 'REJECTED', code: 'ACCOUNT_NOT_AVAILABLE' };
-    }
-
-    if (req.op === 'read_relationship_summary') {
-      return {
-        ...base,
-        status: 'COMMITTED',
-        data: {
-          account: 'relationship',
-          savingsAccounts: cu.savingsAccounts.map((a) => ({ type: a.type, last4: a.last4, balance: a.balance })),
-          hasFd: !!cu.fd,
-          hasLoan: !!cu.loan,
-          cards: cu.cards.map((k) => ({ kind: k.kind, last4: k.last4, variant: k.variant, status: k.status })),
-        },
-      };
-    }
-
-    // read_txns
-    const count = Math.min(5, Math.max(1, req.count ?? 3));
-    return {
-      ...base,
-      status: 'COMMITTED',
-      data: {
-        account: req.account,
-        txns: cu.txns.slice(-count).map((t) => ({
-          id: t.id,
-          date: t.date,
-          desc: t.desc,
-          amount: t.amount,
-          dir: t.dir,
-        })),
-      },
-    };
+    return executeCustomerRead(cu, this.ref(), req);
   }
 
   async status(idemKey: string): Promise<unknown> {
@@ -668,115 +780,7 @@ export class SqliteMockBank implements BankClient {
 
   async read(req: BankReadReq): Promise<unknown> {
     const cu = this.getCustomerById(req.customerId);
-    const base = { echo: { idemKey: req.idemKey, op: req.op, cardId: null }, ref: this.ref(), simulated: true };
-    if (!cu) return { ...base, status: 'REJECTED', code: 'NO_SUCH_CUSTOMER' };
-
-    if (req.op === 'read_fd' || (req.op === 'read_balance' && req.account === 'fd')) {
-      if (!cu.fd) return { ...base, status: 'REJECTED', code: 'ACCOUNT_NOT_AVAILABLE' };
-      return {
-        ...base,
-        status: 'COMMITTED',
-        data: { account: 'fd', amount: cu.fd.balance, maturity: cu.fd.maturity, ratePct: cu.fd.ratePct },
-      };
-    }
-
-    if (req.op === 'read_loan' || (req.op === 'read_balance' && req.account === 'loan')) {
-      if (!cu.loan) return { ...base, status: 'REJECTED', code: 'ACCOUNT_NOT_AVAILABLE' };
-      return {
-        ...base,
-        status: 'COMMITTED',
-        data: {
-          account: 'loan',
-          last4: cu.loan.last4,
-          amount: cu.loan.balance,
-          emi: cu.loan.emi,
-          paid: cu.loan.paid,
-          left: cu.loan.left,
-          due: cu.loan.due,
-        },
-      };
-    }
-
-    if (req.op === 'read_credit_card' || (req.op === 'read_balance' && req.account === 'credit_card')) {
-      const cc = cu.cards.find((k) => k.kind === 'credit');
-      if (!cc) return { ...base, status: 'REJECTED', code: 'ACCOUNT_NOT_AVAILABLE' };
-      return {
-        ...base,
-        status: 'COMMITTED',
-        data: {
-          account: 'credit card',
-          last4: cc.last4,
-          variant: cc.variant,
-          amount: cc.outstanding ?? 0,
-          limit: cc.limit ?? 0,
-          dueDate: cc.dueDate ?? '',
-          billDate: cc.billDate ?? '',
-          status: cc.status,
-        },
-      };
-    }
-
-    if (req.op === 'read_balance') {
-      if (req.account === 'savings') {
-        const accts = cu.savingsAccounts;
-        if (accts.length === 0) return { ...base, status: 'REJECTED', code: 'ACCOUNT_NOT_AVAILABLE' };
-        const chosen = req.accountLast4
-          ? accts.find((a) => a.last4 === req.accountLast4)
-          : accts.length === 1
-            ? accts[0]
-            : undefined;
-        if (!chosen && req.accountLast4) return { ...base, status: 'REJECTED', code: 'NO_SUCH_ACCOUNT' };
-        if (!chosen) {
-          return {
-            ...base,
-            status: 'COMMITTED',
-            data: {
-              account: 'savings',
-              ambiguous: true,
-              accounts: accts.map((a) => ({ type: a.type, last4: a.last4, balance: a.balance })),
-              last4: accts[0].last4,
-              amount: accts[0].balance,
-            },
-          };
-        }
-        return {
-          ...base,
-          status: 'COMMITTED',
-          data: { account: 'savings', accountType: chosen.type, last4: chosen.last4, amount: chosen.balance },
-        };
-      }
-      return { ...base, status: 'REJECTED', code: 'ACCOUNT_NOT_AVAILABLE' };
-    }
-
-    if (req.op === 'read_relationship_summary') {
-      return {
-        ...base,
-        status: 'COMMITTED',
-        data: {
-          account: 'relationship',
-          savingsAccounts: cu.savingsAccounts.map((a) => ({ type: a.type, last4: a.last4, balance: a.balance })),
-          hasFd: !!cu.fd,
-          hasLoan: !!cu.loan,
-          cards: cu.cards.map((k) => ({ kind: k.kind, last4: k.last4, variant: k.variant, status: k.status })),
-        },
-      };
-    }
-
-    const count = Math.min(5, Math.max(1, req.count ?? 3));
-    return {
-      ...base,
-      status: 'COMMITTED',
-      data: {
-        account: req.account,
-        txns: cu.txns.slice(-count).map((t) => ({
-          id: t.id,
-          date: t.date,
-          desc: t.desc,
-          amount: t.amount,
-          dir: t.dir,
-        })),
-      },
-    };
+    return executeCustomerRead(cu, this.ref(), req);
   }
 
   async status(idemKey: string): Promise<unknown> {

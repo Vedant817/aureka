@@ -17,6 +17,7 @@ export type ReadOp =
   | 'read_fd'
   | 'read_loan'
   | 'read_credit_card'
+  | 'read_card_status'
   | 'read_relationship_summary';
 
 export interface SavingsAccount {
@@ -110,7 +111,11 @@ export interface BankReadReq {
   customerId: string;
   account: string;
   accountLast4?: string;
+  cardLast4?: string;
   count?: number;
+  dir?: 'DR' | 'CR';
+  minAmount?: number;
+  keyword?: string;
 }
 
 export interface BankClient {

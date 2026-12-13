@@ -49,6 +49,27 @@ function num(v: unknown): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
+export function parseBankDateMs(raw: string): number | null {
+  const s = raw.trim();
+  if (!s) return null;
+  const iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (iso) {
+    const ms = Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+    return Number.isNaN(ms) ? null : ms;
+  }
+  const dmy = s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+  if (dmy) {
+    const day = Number(dmy[1]);
+    const month = Number(dmy[2]);
+    const year = Number(dmy[3]);
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      return Date.UTC(year, month - 1, day);
+    }
+  }
+  const parsed = Date.parse(s);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
 function formatDate(v: unknown): string {
   if (v instanceof Date && !Number.isNaN(v.getTime())) {
     return v.toISOString().slice(0, 10);
@@ -268,6 +289,14 @@ export function buildCustomersFromRows(
     };
     customer.txns.push(txn);
   });
+  for (const cu of customers) {
+    cu.txns.sort((a, b) => {
+      const ta = parseBankDateMs(a.date);
+      const tb = parseBankDateMs(b.date);
+      if (ta === null || tb === null) return 0;
+      return ta - tb;
+    });
+  }
 
   const provenance: DatasetProvenance = {
     sourceKind,

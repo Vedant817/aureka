@@ -308,3 +308,86 @@ test('missing FD rate stays null (never invented as 0) and ambiguous last-4 txns
   assert.equal(loaded.customers[0].txns[0].desc, 'EXACT');
   assert.equal(loaded.customers[1].txns.length, 0);
 });
+
+test('enriched bank reads support ALL savings accounts, filtered txns, card status, and chronological ordering', async () => {
+  const loaded = buildCustomersFromRows(
+    [
+      {
+        'CIF ID': 'C-MULTI',
+        Name: 'Synthetic Dual',
+        Mobile: '9000000088',
+        'Savings Acct 1': '1000001111',
+        'Savings Acct 1 Type': 'Digital',
+        'Balance 1': 12000,
+        'Savings Acct 2': '1000002222',
+        'Savings Acct 2 Type': 'Royale',
+        'Balance 2': 95000,
+        'Debit Card Last4': '4411',
+        ECOM: 'ON',
+        POS: 'OFF',
+        ATM: 'ON',
+      },
+    ],
+    [
+      { 'Account No': '1000002222', 'Txn Date': '02-Jan-2026', 'Txn Description': 'Older Debit', 'Txn Type': 'Debit', Amount: 400 },
+      { 'Account No': '1000001111', 'Txn Date': '20-Jun-2026', 'Txn Description': 'Salary Credit', 'Txn Type': 'Credit', Amount: 45000 },
+      { 'Account No': '1000002222', 'Txn Date': '15-Jun-2026', 'Txn Description': 'UPI Grocery', 'Txn Type': 'Debit', Amount: 6500 },
+    ],
+    'inline',
+  );
+  assert.equal(loaded.customers[0].txns.at(-1)?.desc, 'Salary Credit');
+
+  const sql = new SqliteMockBank(':memory:');
+  sql.loadDataset(loaded.customers, loaded.provenance);
+  const mem = new MemoryMockBank(loaded.customers);
+  for (const bank of [mem, sql]) {
+    const allSav = (await bank.read({ idemKey: 'ALL1', op: 'read_balance', customerId: 'C-MULTI', account: 'savings', accountLast4: 'ALL' })) as {
+      status: string;
+      data: { multiAccount: boolean; amount: number; accounts: unknown[] };
+    };
+    assert.equal(allSav.status, 'COMMITTED');
+    assert.equal(allSav.data.multiAccount, true);
+    assert.equal(allSav.data.accounts.length, 2);
+    assert.equal(allSav.data.amount, 107000);
+
+    const filt = (await bank.read({ idemKey: 'FLT1', op: 'read_txns', customerId: 'C-MULTI', account: 'savings', dir: 'DR', minAmount: 5000, keyword: 'UPI', count: 5 })) as {
+      status: string;
+      data: { filtered: boolean; matchedTotalAmount: number; txns: { desc: string }[] };
+    };
+    assert.equal(filt.status, 'COMMITTED');
+    assert.equal(filt.data.filtered, true);
+    assert.equal(filt.data.txns.length, 1);
+    assert.equal(filt.data.txns[0].desc, 'UPI Grocery');
+    assert.equal(filt.data.matchedTotalAmount, 6500);
+
+    const cardSt = (await bank.read({ idemKey: 'CST1', op: 'read_card_status', customerId: 'C-MULTI', account: 'cards', cardLast4: '4411' })) as {
+      status: string;
+      data: { cards: { ecom: boolean; pos: boolean; atm: boolean }[] };
+    };
+    assert.equal(cardSt.status, 'COMMITTED');
+    assert.equal(cardSt.data.cards[0].ecom, true);
+    assert.equal(cardSt.data.cards[0].pos, false);
+    assert.equal(cardSt.data.cards[0].atm, true);
+
+    const rel = (await bank.read({ idemKey: 'REL1', op: 'read_relationship_summary', customerId: 'C-MULTI', account: 'relationship' })) as {
+      status: string;
+      data: { totalDeposits: number; dormantHint: boolean; cards: { pos: boolean }[] };
+    };
+    assert.equal(rel.status, 'COMMITTED');
+    assert.equal(rel.data.totalDeposits, 107000);
+    assert.equal(rel.data.dormantHint, false);
+    assert.equal(rel.data.cards[0].pos, false);
+  }
+
+  // DD/MM/YYYY pre-2026 txn date is recognized as dormant; unparseable date stays false
+  const slashLoaded = buildCustomersFromRows(
+    [{ 'CIF ID': 'C-SLASH', Name: 'Slash Date', Mobile: '9000000089', 'Savings Acct 1': '1000003333', 'Balance 1': 500 }],
+    [{ 'Account No': '1000003333', 'Txn Date': '31/12/2025', 'Txn Description': 'Year End', 'Txn Type': 'Credit', Amount: 100 }],
+    'inline',
+  );
+  const slashBank = new MemoryMockBank(slashLoaded.customers);
+  const slashRel = (await slashBank.read({ idemKey: 'REL-S', op: 'read_relationship_summary', customerId: 'C-SLASH', account: 'relationship' })) as {
+    data: { dormantHint: boolean };
+  };
+  assert.equal(slashRel.data.dormantHint, true);
+});
