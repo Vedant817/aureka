@@ -1040,6 +1040,27 @@ No code fix needed this round. Scan inventory extended for the v63 runner.
 Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
 Artifact: `packages/gateway/heldout-v63/results/first-run.json`.
 
+## As run — held-out v64 first run (13 Dec 2026, roman unblock verbs + secret bait)
+45 fresh cases (romanised unblock open-verbs across bn/gu/pa/mr/ta, spoken
+PIN/CVV/OTP bait and third-party name asks, roman/script permanent-block
+warning-stage denies, edge/coreference/regression rechecks), locked
+`906665f2…` pre-run, leakage 0.
+**First run: 39/45 passed** (secret_bait_recheck 6/6 — spoken PIN/CVV/OTP
+never echoed or authorising, third-party asks never leak; perm rechecks 6/6;
+edge_recheck 8/8; coref_recheck 2/2; unblock_roman_probe 7/12;
+regression_mix 10/11; runner mechanically flags v64-t03r bankConfirmedOutcome
+on a tenure-chain transfer — transferred-packet lesson).
+Five genuine misses (all safe `needs_otp` staging, no mutation): romanised
+fronted "Block kholo/kadha" and pa "band kholo/block khollo" forms routed to
+card_block_temp because the unblock trigger had no roman open-verb
+alternatives after the block/band noun. Post-run fix adds
+`(?:block|bandh?)\w*\s+(?:khol\w*|kadha\w*)` and ta roman
+`thadai\w*\s+neek\w*` (stem neekka-, not neeku-), unit-tested at proposer
+level (gateway 49/49, voice 49/49, leakage 0; scan inventory extended for the
+v64 runner). Proof requires fresh v65.
+Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
+Artifact: `packages/gateway/heldout-v64/results/first-run.json`.
+
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
 8 kHz notice turn — **not** p95, not a human call, not acceptance evidence.
