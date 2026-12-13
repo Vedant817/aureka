@@ -114,13 +114,14 @@ export function buildCustomersFromRows(
     const cifRaw = pick(row, 'cif_id', 'cif', 'customer_id', 'cust_id');
     const id = String(cifRaw ?? `CUST-${String(idx + 1).padStart(3, '0')}`).trim();
     const name = String(pick(row, 'name', 'customer_name', 'full_name') ?? `Customer ${id}`).trim();
-    const mobile = normalizeMobile(String(pick(row, 'mobile_number', 'mobile', 'phone', 'registered_mobile') ?? ''));
+    const mobile = normalizeMobile(String(pick(row, 'mobile_number', 'mobile_no', 'mobile', 'phone', 'registered_mobile') ?? ''));
 
     const savingsAccounts: SavingsAccount[] = [];
     for (const slot of [1, 2, 3]) {
       const acctNum = pick(
         row,
         `savings_account_${slot}_number`,
+        `savings_acct_${slot}`,
         `savings_${slot}_number`,
         `sa${slot}_number`,
         `account_${slot}_number`,
@@ -131,6 +132,7 @@ export function buildCustomersFromRows(
       const acctType = pick(
         row,
         `savings_account_${slot}_type`,
+        `savings_acct_${slot}_type`,
         `savings_${slot}_type`,
         `sa${slot}_type`,
         `account_${slot}_type`,
@@ -141,6 +143,7 @@ export function buildCustomersFromRows(
         pick(
           row,
           `savings_account_${slot}_balance`,
+          `balance_${slot}`,
           `savings_${slot}_balance`,
           `sa${slot}_balance`,
           `account_${slot}_balance`,
@@ -175,7 +178,7 @@ export function buildCustomersFromRows(
     const loan =
       (loanBal !== undefined && loanBal > 0) || (loanEmi !== undefined && loanEmi > 0)
         ? {
-            last4: extractLast4(String(loanAcct ?? id)),
+            last4: loanAcct === undefined ? null : extractLast4(String(loanAcct)),
             balance: loanBal ?? 0,
             emi: loanEmi ?? 0,
             paid: emisPaid ?? 0,
@@ -237,7 +240,7 @@ export function buildCustomersFromRows(
 
   txnRows.forEach((raw, idx) => {
     const row = normalizeRow(raw);
-    const accountNumber = String(pick(row, 'account_number', 'acct_no', 'account') ?? '').trim();
+    const accountNumber = String(pick(row, 'account_number', 'account_no', 'acct_no', 'account') ?? '').trim();
     const explicitCust = pick(row, 'cif_id', 'customer_id', 'cif');
     const acctLast4 = extractLast4(accountNumber);
     const last4Matches = customers.filter((c) => c.savingsAccounts.some((s) => s.last4 === acctLast4));
@@ -259,7 +262,7 @@ export function buildCustomersFromRows(
       customerId,
       accountNumber,
       date: formatDate(pick(row, 'date', 'txn_date', 'transaction_date')),
-      desc: String(pick(row, 'description', 'merchant', 'narration', 'particulars') ?? 'TRANSACTION').trim(),
+      desc: String(pick(row, 'description', 'txn_description', 'merchant', 'narration', 'particulars') ?? 'TRANSACTION').trim(),
       amount: num(pick(row, 'amount', 'txn_amount')) ?? 0,
       dir,
     };

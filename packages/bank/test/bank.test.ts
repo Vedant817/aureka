@@ -11,6 +11,7 @@ import {
   mapAccountToDebitCard,
   SYNTHETIC_CUSTOMERS,
   generateSyntheticDataset,
+  buildCustomersFromRows,
 } from '../src/index.ts';
 
 test('generated synthetic dataset: 100 customers, 1742 txns, deterministic, edge cases', () => {
@@ -72,6 +73,23 @@ test('account-to-debit-card mapping matches UC3 data dictionary', () => {
   assert.equal(mapAccountToDebitCard('Value'), 'Visa Gold');
   assert.equal(mapAccountToDebitCard('Platinum'), 'Platinum Debit Card');
   assert.equal(mapAccountToDebitCard('Royale'), 'Royale Debit Card');
+});
+
+test('BharatVoice workbook aliases preserve caller lines, account slots and transaction descriptions', () => {
+  const { customers, provenance } = buildCustomersFromRows([{
+    'CIF ID': 'FIXTURE-1', 'Customer Name': 'Synthetic Customer', 'Mobile No': '9000000095',
+    'Savings Acct 1': 'FixtureAccount1837', 'Savings Acct 1 Type': 'Digital', 'Balance 1': 1500,
+    'Savings Acct 2': 'FixtureAccount7824', 'Savings Acct 2 Type': 'Vikaas', 'Balance 2': 2000,
+    'Loan Balance': 9300, 'EMI Amount': 500, 'Debit Card Last4': '8274',
+  }], [{ 'Account No': 'FixtureAccount7824', 'Txn Type': 'Credit', 'Txn Description': 'Fixture credit', Amount: 1 }], 'synthetic-headers.xlsx');
+  const [customer] = customers;
+  assert.equal(customer.mobile, '+919000000095');
+  assert.deepEqual(customer.savingsAccounts.map(({ type, balance }) => [type, balance]), [['Digital', 1500], ['Vikaas', 2000]]);
+  assert.equal(customer.cards[0].variant, 'RuPay Platinum');
+  assert.equal(customer.loan?.last4, null);
+  assert.equal(provenance.transactionCount, 1);
+  assert.equal(customer.txns[0].desc, 'Fixture credit');
+  assert.equal(customer.txns[0].dir, 'CR');
 });
 
 test('demo reset restores card defaults and clears mutations across database reopen', async () => {

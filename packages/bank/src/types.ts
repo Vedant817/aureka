@@ -33,7 +33,7 @@ export interface FixedDeposit {
 }
 
 export interface LoanAccount {
-  last4: string;
+  last4: string | null;
   balance: number;
   emi: number;
   paid: number;

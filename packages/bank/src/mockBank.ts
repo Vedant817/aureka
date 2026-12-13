@@ -509,7 +509,7 @@ export class SqliteMockBank implements BankClient {
       loan:
         r.loan_balance !== null
           ? {
-              last4: String(r.loan_last4),
+              last4: r.loan_last4 === null ? null : String(r.loan_last4),
               balance: Number(r.loan_balance),
               emi: Number(r.loan_emi),
               paid: Number(r.loan_paid),

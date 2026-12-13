@@ -130,8 +130,8 @@ const T: Record<string, { en: (v: V) => string; hi: (v: V) => string }> = {
     hi: (v) => `Aapka ${v.account} balance rupaye ${v.amount} hai${v.last4 ? ', account ending ' + v.last4 : ''}.`,
   },
   read_loan: {
-    en: (v) => `Your loan ending ${v.last4} has a balance of rupees ${v.amount}, EMI rupees ${v.emi}, with ${v.paid} EMIs paid and ${v.left} EMIs left. Next EMI is due on ${v.due}.`,
-    hi: (v) => `Aapke loan ending ${v.last4} ka balance rupaye ${v.amount} hai, EMI rupaye ${v.emi}, ${v.paid} EMIs paid aur ${v.left} EMIs baaki hain. Agli EMI ${v.due} ko due hai.`,
+    en: (v) => `Your loan${v.last4 ? ' ending ' + v.last4 : ''} has a balance of rupees ${v.amount}, EMI rupees ${v.emi}, with ${v.paid} EMIs paid and ${v.left} EMIs left. Next EMI is due on ${v.due}.`,
+    hi: (v) => `Aapke loan${v.last4 ? ' ending ' + v.last4 : ''} ka balance rupaye ${v.amount} hai, EMI rupaye ${v.emi}, ${v.paid} EMIs paid aur ${v.left} EMIs baaki hain. Agli EMI ${v.due} ko due hai.`,
   },
   read_credit_card: {
     en: (v) => `Your ${v.variant} ending ${v.last4} has an outstanding of rupees ${v.amount} out of limit rupees ${v.limit}. Bill date ${v.billDate}, due date ${v.dueDate}.`,
