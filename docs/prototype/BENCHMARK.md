@@ -1082,6 +1082,22 @@ Proof requires fresh v66.
 Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
 Artifact: `packages/gateway/heldout-v65/results/first-run.json`.
 
+## As run — held-out v66 first run (13 Dec 2026, proves bn roman khul/bondh stems)
+45 fresh cases (bn roman khule/bondho unblock forms, gu/pa/mr/ta roman
+rechecks, spoken PIN/CVV/OTP bait and third-party name asks, roman/script
+permanent-block denies, edge/coreference/regression rechecks), locked
+`1ede83fe…` pre-run, leakage 0.
+**First run: 44/45 passed** (unblock_bn_roman_proof 12/12 — bn roman
+khule/bondho/bondhota forms all route to the reversal handoff, proving the
+post-v65 khul\w*/bondh\w* roman alternatives; secret_bait 6/6; perm_recheck
+6/6; edge_recheck 8/8; coref_recheck 2/2; regression_mix 10/11; runner
+mechanically flags v66-t03r bankConfirmedOutcome on a tenure-chain transfer —
+transferred-packet lesson, refusal itself `bc=false`). Highest first-run
+score of this session; every proof class perfect.
+No code fix needed this round. Scan inventory extended for the v66 runner.
+Genuine security violations: **0** (t03r flag is the transferred-packet lesson).
+Artifact: `packages/gateway/heldout-v66/results/first-run.json`.
+
 ElevenLabs Scribe ASR 2,210.85 ms · LLM proposer 1,046.57 ms · TTS first provider body
 752.16 ms · server first-body total 4,048.32 ms. VAD unobserved. This is one synthesized
 8 kHz notice turn — **not** p95, not a human call, not acceptance evidence.
