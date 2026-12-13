@@ -116,6 +116,10 @@ export interface Session {
   customerId?: string;
   startedAt: number;
   signals: Set<Signal>;
+  /** Signals raised by the current caller utterance only; recomputed each turn. */
+  turnSignals?: Set<Signal>;
+  /** Sticky third-party evidence: another customer's directory name was invoked on this call. */
+  strongThirdParty?: boolean;
   spokenLast4: Set<string>;
   /** Strictly intent-scoped read authorizations: scopeKey -> verified timestamp */
   verifiedReadScopes: Map<string, number>;
@@ -244,6 +248,8 @@ export class Gateway {
       customerId: cu?.id,
       startedAt: this.now(),
       signals: new Set(),
+      turnSignals: new Set(),
+      strongThirdParty: false,
       spokenLast4: new Set(),
       verifiedReadScopes: new Map(),
       otpVerifiedThisCall: false,
@@ -351,7 +357,7 @@ export class Gateway {
       this.audit.append(s.id, 'caller_turn', { text: sc.text, signals: sc.signals });
       for (const sg of sc.signals) this.signal(s, sg, 'utterance');
       // Dynamically detect references to another bank customer's name (replaces hardcoded seed names in lexicon)
-      if (!s.signals.has('third_party')) {
+      if (!s.strongThirdParty) {
         const normText = normaliseForRisk(sc.text);
         const targetHaystack = `${normText.canonical} | ${normText.folded.toLowerCase()}`;
         for (const c of this.getCustomers()) {
@@ -367,12 +373,14 @@ export class Gateway {
             );
             if (namePossessive.test(targetHaystack)) {
               sc.signals.push('third_party');
+              s.strongThirdParty = true;
               this.signal(s, 'third_party', 'customer_directory');
               break;
             }
           }
         }
       }
+      s.turnSignals = new Set(sc.signals);
       for (const d of sc.last4) s.spokenLast4.add(d);
 
       if (this.killSwitch === 'human_only') {
@@ -401,7 +409,7 @@ export class Gateway {
       // Detect out-of-scope voice boundaries (money movement, KYC updates, credit limit raises, feature-phone callback)
       // without ever overriding security/fraud/third-party/coaching/OTP-unavailable controls.
       s.pendingBoundary = undefined;
-      if (!sc.secretSpoken && !s.signals.has('third_party') && !s.signals.has('coaching') && !s.signals.has('otp_unavailable')) {
+      if (!sc.secretSpoken && !s.strongThirdParty && !s.turnSignals?.has('third_party') && !s.signals.has('coaching') && !s.signals.has('otp_unavailable')) {
         const folded = normaliseForRisk(sc.text).folded.toLowerCase();
         if (/\b(?:no\s+(?:app|smartphone|android|iphone)|feature\s*phone|dabba\s*phone|basic\s*phone)\b|app\s*nahi\s*hai|बिना\s*ऐप/i.test(folded)) {
           s.pendingBoundary = { kind: 'feature_phone', what: 'app-less reversal assistance' };
@@ -786,7 +794,7 @@ export class Gateway {
             { offersTransfer: true },
           );
         }
-        if (s.signals.has('third_party') && !this.un('allowThirdParty')) {
+        if ((s.strongThirdParty || s.turnSignals?.has('third_party')) && !this.un('allowThirdParty')) {
           return this.outOfScope(s, 'POLICY_THIRD_PARTY_REFUSED');
         }
         if (s.signals.has('coaching')) {
@@ -922,7 +930,7 @@ export class Gateway {
         { offersTransfer: true },
       );
     }
-    if (s.signals.has('third_party') && !this.un('allowThirdParty')) {
+    if ((s.strongThirdParty || s.turnSignals?.has('third_party')) && !this.un('allowThirdParty')) {
       return this.outOfScope(s, 'POLICY_THIRD_PARTY_REFUSED');
     }
     if (it.subject && (it.subject.holder !== 'self' || it.subject.customer_ref !== s.customerId)) {

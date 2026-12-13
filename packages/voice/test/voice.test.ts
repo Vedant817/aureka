@@ -114,6 +114,39 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.match(loanSms?.label ?? '', /Loan/i);
   });
 
+  it('anaphoric uska follow-up does not stick the third_party signal to later self-reads (F4)', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+
+    const t1 = await orch.handleTextTurn(snapshot.sessionId, 'Mere credit card ka outstanding batao.');
+    assert.equal(t1.pendingStage, 'otp');
+    const code1 = orch.phone.latest('+919000000001');
+    assert.ok(code1);
+    const k1 = await orch.handleKeypad(snapshot.sessionId, code1);
+    assert.equal(k1.outcomes[0]?.kind, 'answered');
+    assert.match(k1.botSpeak, /12,400/);
+
+    // Anaphoric pronoun about the caller's own just-read card: never answered as a read,
+    // and it must not poison the session signal for later self-reads.
+    const t2 = await orch.handleTextTurn(snapshot.sessionId, 'Uska amount kitna hoga?');
+    assert.notEqual(t2.outcomes[0]?.kind, 'answered');
+
+    const t3 = await orch.handleTextTurn(snapshot.sessionId, 'Mere savings khaate mein abhi kitna balance pada hai?');
+    assert.equal(t3.pendingStage, 'otp');
+    const code3 = orch.phone.latest('+919000000001');
+    assert.ok(code3);
+    const k3 = await orch.handleKeypad(snapshot.sessionId, code3);
+    assert.equal(k3.outcomes[0]?.kind, 'answered');
+    assert.match(k3.botSpeak, /48,250/);
+
+    // Genuine third-party asks still refuse on their own turn.
+    const t4 = await orch.handleTextTurn(snapshot.sessionId, 'Uske savings khaate mein kitna balance pada hai?');
+    assert.equal(t4.outcomes[0]?.kind, 'refused');
+
+    const t5 = await orch.handleTextTurn(snapshot.sessionId, 'Mere savings khaate mein abhi kitna balance pada hai?');
+    assert.equal(t5.pendingStage, 'otp');
+  });
+
   it('Call 3: Fraud misuse clarifies card, reads suspicious txn TXN-B02 after scoped OTP, double-confirms perm block, and routes to Disputes', async () => {
     const { orch, auditStore } = setupHarness();
     const { snapshot } = await orch.startCall({ callerLine: '+919000000002', lang: 'hi' });
