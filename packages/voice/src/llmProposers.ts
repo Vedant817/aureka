@@ -500,7 +500,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
         state: 'off',
       });
     }
-    if (ch && /\b(on|chalu|enable|start|activate|wapas)\b|चालू|ইয়ক্কু|চালু|ચાલુ|ਚਾਲੂ/.test(q)) {
+    if (ch && /\b(on|chalu|enable|start|activate|wapas)\b|चालू|ইয়ক্কু|চালু|ચાલુ|ਚਾਲੂ|இயக்க/.test(q)) {
       return emit(`toggle_${ch}`, {
         card: { kind: cardKind ?? 'debit', ...(last4 ? { last4 } : {}) },
         state: 'on',
