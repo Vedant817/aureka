@@ -1,13 +1,13 @@
 # AUreka Prototype STATUS — live checklist
 
-Last updated: 13 Dec 2026 IST · Last commit: `d93b3b5` (this docs update follows) ·
+Last updated: 13 Dec 2026 IST · Last commit: `6f6cf1e` (this docs update follows) ·
 Clock correction (12 Dec): 11 Dec timestamps recorded via Git Bash `TZ=Asia/Kolkata` were UTC
 (the env var is ignored there), mislabelled IST. Corrected: session ran **21:41 IST 11 Dec →
 00:27 IST 12 Dec** (UTC+05:30). Helper: `scripts/ist-time.mjs` (Intl Asia/Kolkata) + test — use it for all future timestamps. Date-only labels (11 Dec) were unaffected.
 Deadline: 20 Dec 2026 18:29 UTC (23:59 IST) · Internal freeze: 19 Dec 23:59 IST ·
 Full trace: [REQUIREMENTS-TRACE.md](REQUIREMENTS-TRACE.md) · Historical gates: `docs/STATUS.md` (strict gate still red, failures retained).
 
-Next step (13 Dec, post-v70): freeze gate EXECUTED at current head (final repeat post-v70 done). Remaining: Vedant BLOCKED(decision) items (upload/budget/escalation/runtime-LLM), Kernel BLOCKED(tooling), and the continuing red-team loop (next: v71) toward the 19 Dec freeze; repeat freeze gate at freeze only if code changes after 13 Dec.
+Final state (13 Dec, post-v74): every checklist item is done or BLOCKED with reason (see BLOCKED section; sole unchecked box = demo video v2, BLOCKED(quota)). Freeze gate EXECUTED at current head (repeat 4 post-v74). Remaining steps are Vedant-only BLOCKED(decision) items (upload / ElevenLabs budget / escalation rulings / runtime-LLM choice), BLOCKED(tooling) Kernel re-proof (cloudflared absent), and BLOCKED(quota) live-voice scale-up. Repeat freeze gate at the 19 Dec freeze only if code changes after 13 Dec.
 
 ## Done (verified locally unless noted)
 - [x] UC3 PDF re-read; REQUIREMENTS-TRACE.md + this STATUS.md created (11 Dec)
@@ -55,7 +55,7 @@ Next step (13 Dec, post-v70): freeze gate EXECUTED at current head (final repeat
 - xai/grok-4.7: reviewed post-v66→freeze-repeat diffs 13 Dec (Cycle 16 in docs/REVIEWS.md) — PASS-WITH-FINDINGS: reversal/confirm invariants hold, no objection to v67–v70 first-run recordings; medium finding (bandh negation/reversal steal) + low finding (ta stem anchoring/negation) fixed generically post-review, proof requires fresh v71.
 
 ## Needs Vedant
-- **Upload the submission zip himself before 20 Dec 23:59 IST**: `submission/AUreka-prototype.zip` (sha256 199bcf4b2362e994…, 32.60 MB, FINAL rebuild 13 Dec post-v74 freeze repeat incl. v74 proof + regenerated gate artifacts; clean-room unzip+ci+demo-check+gateway 49/49+voice 49/49 pass, packaged scan exits 0; Kernel home verified on identical UI). BLOCKED(decision): upload pending Vedant (see BLOCKED).
+- **Upload the submission zip himself before 20 Dec 23:59 IST**: `submission/AUreka-prototype.zip` (sha256 b7796e0ff1cb6612…, 32.60 MB, FINAL rebuild 13 Dec incl. v74 proof + regenerated gate artifacts + final STATUS tidy; clean-room unzip+ci+demo-check+gateway 49/49+voice 49/49 pass, packaged scan exits 0; Kernel home verified on identical UI). BLOCKED(decision): upload pending Vedant (see BLOCKED).
 - **Held-out v70 (13 Dec)**: fresh lock `d292d0ff…`, first run **43/44** (atm script proof 8/8 and bandh roman proof 6/6 — post-v69 fixes proven; lockout/secret/perm/edge/coref perfect; runner t03r flag is transferred-packet lesson; no code fix needed this round; scan inventory extended for v70 runner). Final freeze repeat (full verify + zip rebuild + clean-room) EXECUTED 13 Dec post-v70 (see Final gate run); repeat at 19 Dec freeze only if code changes after 13 Dec.
 - **Held-out v71 (13 Dec)**: fresh lock `f075bbf0…`, first run **43/46** (reversal bandh proof 6/6 — Cycle-16 reversalOpen guard proven; lockout/secret/perm/edge/coref perfect; runner t03r flag is transferred-packet lesson; two misses mr roman naka negation + en don't-turn-on fixed post-run negation-guard widening, proof requires fresh v72; scan inventory extended for v71 runner). Freeze repeat EXECUTED 13 Dec post-v71 (see Final gate run).
 - **Held-out v72 (13 Dec)**: fresh lock `b16d404a…`, first run **41/45** (naka-after-bandh and dont-turn/switch/enable negation proofs pass; reversal recheck 4/4; lockout/secret/perm/edge/coref perfect; runner t03r flag is transferred-packet lesson; three order-of-negation misses fixed post-run order-insensitive alternatives, proof requires fresh v73; scan inventory extended for v72 runner). Freeze repeat EXECUTED 13 Dec post-v72 (see Final gate run).
