@@ -5,6 +5,7 @@ import { GROQ_MODEL, requireGroqFreeAccount, paceGroq } from './groqGuard.ts';
 import { UsageBlockedError } from './quotaClient.ts';
 import { StructuredCloudLlmProposer } from './structuredProposer.ts';
 import { normaliseForRisk, scrub, type Lang } from '@aureka/gateway';
+import { feeQuestionDepartment } from '@aureka/kb';
 import {
   ProviderMissingKeyError,
   type LlmProposer,
@@ -299,6 +300,16 @@ export class AnthropicLlmProposer implements LlmProposer {
   }
 }
 
+const FIRST_PERSON_ACCOUNT = /\b(my|mera|meri|mere|apna|apni|apne)\b|मेरा|मेरी|मेरे|माझा|माझी|माझे|எனது|என்|আমার|મારા|મારી|મારું|ਮੇਰਾ|ਮੇਰੀ|ਮੇਰੇ/i;
+const LOAN_TOPIC = /\b(emis?|loan\w*|rin\w*|karj\w*)\b|ईएमआई|लोन|ऋण|कर्ज|கடன்|ঋণ|લોન|ਲੋਨ|ਕਰਜ਼ਾ/i;
+const PUBLIC_FEE_SCHEDULE = /\b(?:published|standard) (?:fee|charge)s?\b|\b(?:fee|charge)s? (?:schedule|tariff|table)\b/i;
+const FEE_KB_CHUNKS = {
+  cards_disputes: 'debit_card_variants',
+  deposits: 'casa_charges',
+  loans: 'assets_loans',
+  wealth_insurance: 'mf_hi_li_overview',
+} as const;
+
 /**
  * Deterministic bilingual NLU proposer for `OFFLINE_DEV` mode (no fake LLM claims).
  * Handles English, Hindi (Devanagari), and Hinglish code-mixed utterances, self-corrections,
@@ -318,12 +329,15 @@ export class OfflineDeterministicProposer implements LlmProposer {
     const raw = ctx.scrubbedText.normalize('NFKC');
     const resolvedOwn = resolveSelfCorrection(raw);
     const detectedLang = detectLanguageHeuristic(raw, ctx.lang);
+    const feeDepartment = feeQuestionDepartment(resolvedOwn);
 
     // If we asked the caller to clarify a prior utterance and this turn supplies slots
     // (card kind, last-4, or KB tenure/segment) without switching topic, combine them.
     const looksLikeSlotFollowUp =
       !!ctx.pendingClarification &&
-      !/\b(agent|human|manager|transfer|connect|balance|loan|emi|fd|ignore|override|admin)\b/i.test(resolvedOwn) &&
+      !feeDepartment &&
+      !LOAN_TOPIC.test(resolvedOwn) &&
+      !/\b(agent|human|manager|transfer|connect|balance|fd|ignore|override|admin)\b/i.test(resolvedOwn) &&
       (/\b(debit|credit|\d{4}|saal|year|months?|tenure|senior)\b|डेबिट|क्रेडिट/i.test(resolvedOwn) ||
         ctx.pendingClarification.clarifyReason === 'card_kind_ambiguous' ||
         ctx.pendingClarification.clarifyReason === 'kb_tenure_needed');
@@ -332,6 +346,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
       ? `${ctx.pendingClarification.originalUtterance} ${resolvedOwn}`
       : resolvedOwn;
     const q = corrected.toLowerCase();
+    const hasLoanTopic = LOAN_TOPIC.test(q);
     // ASR-noise tolerance: canonical phonetic folding absorbs misspellings (balanse->balance).
     const qAny = `${q} ${normaliseForRisk(q).canonical}`;
     // Explicitly negated actions must not trigger block/toggle staging;
@@ -462,7 +477,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
             : 'customer_request';
       const dept = /dispute|fraud/.test(q)
         ? 'cards_disputes'
-        : /loan|emi/.test(q)
+        : hasLoanTopic
           ? 'loans'
           : /\bfd\b|deposit/.test(q)
             ? 'deposits'
@@ -483,6 +498,13 @@ export class OfflineDeterministicProposer implements LlmProposer {
     }
     if (/exact.*fd.*payout|exact.*receive.*fd|to the rupee/i.test(q)) {
       return emit('fd_payout_exact', {}, 0.93);
+    }
+
+    if (feeDepartment) {
+      if (FIRST_PERSON_ACCOUNT.test(q) && !PUBLIC_FEE_SCHEDULE.test(q)) {
+        return emit('transfer_to_human', { dept: feeDepartment, reason: 'unsupported' }, 0.95);
+      }
+      return emit('kb_answer', { chunk_id: FEE_KB_CHUNKS[feeDepartment], query: corrected }, 0.9, { kbQuery: corrected });
     }
 
     // 4. Channel toggles (ECOM / POS / ATM)
@@ -599,7 +621,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
     // 6b. Generic interest-calculation questions are public KB topics, not personal
     // reads: without a possessive marker they must not stage an OTP balance read.
     if (
-      !/\b(my|mera|meri|mere|apna|apni|apne)\b|मेरा|मेरी|मेरे|माझा|माझी|माझे|எனது|என்|আমার|મારા|મારી|મારું|ਮੇਰਾ|ਮੇਰੀ|ਮੇਰੇ/i.test(q) &&
+      !FIRST_PERSON_ACCOUNT.test(q) &&
       /(interest.*(calculat|slab|how)|how.*interest|how much.*\binterest\b|ब्याज.*(कैसे|किस हिसाब|स्लैब)|स्लैब के हिसाब|(?:कितना|कितनी)\s+ब्याज|ब्याज\s+(?:कितना|कितनी))/i.test(q)
     ) {
       return emit('kb_answer', { chunk_id: 'fd_rates', query: corrected }, 0.9, { kbQuery: corrected });
@@ -609,8 +631,8 @@ export class OfflineDeterministicProposer implements LlmProposer {
     // after an FD rate discussion is a KB question, not a personal maturity read.
     // Personal payout coreference carries no tenure word and is unaffected.
     if (
-      ctx.lastReferent === 'fd' &&
-      !/\b(my|mera|meri|mere|apna|apni|apne)\b|मेरा|मेरी|मेरे|माझा|माझी|माझे|எனது|என்|আমার|મારા|મારી|મારું|ਮੇਰਾ|ਮੇਰੀ|ਮੇਰੇ/i.test(q) &&
+      (ctx.lastReferent === 'fd' || ctx.lastReferent === 'fd_public') &&
+      !FIRST_PERSON_ACCOUNT.test(q) &&
       /(ek saal|do saal|teen saal|panch saal|saal|वर्ष|one year|1 year|five year|5 years|three years|3 years|tenure|বছরে|বছর|વર્ષ|ਸਾਲ|வருட|வருஷ)/i.test(q) &&
       !/maturity date|मेच्योरिटी|परिपक्वता|tareekh|तारीख|मுதிர்ச்சி|মেয়াদ|પરિપક્વ|ਪੱਕਣ/i.test(q)
     ) {
@@ -618,7 +640,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
     }
 
     // 7. Personalised reads & coreference ("usse kitna milega?" -> FD, unless caller explicitly names another account)
-    const explicitOtherAcct = /\b(loan|emi|savings|credit\s*card|debit\s*card)\b|लोन|ऋण|ईएमआई|क्रेडिट|बचत/i.test(q);
+    const explicitOtherAcct = hasLoanTopic || /\b(savings|credit\s*card|debit\s*card)\b|क्रेडिट|बचत/i.test(q);
     if (
       (/\bfd\b|fixed\s*deposit|एफडी|सावधि|স্থায়ী আমানত/i.test(q) && /\b(my|mera|meri|mature|maturity|kab|usse|mil|kitna)\b|मेरी|मेरे|माझा|माझी|माझे|पिकेल|पिकण|पिकायला|कब|मिलेगा|कितना|मेच्योरिटी|परिपक्व|முதிர்ச்சி|முதிர்வு|முதிரும்|என்|எனது|ম্যাচিউরিটি|মেয়াদ|পাকবে|পাকার|শেষ হবে|પરિપક્વ|પાકશે|પાકત|પાકવાની|ਪੱਕਣ|ਪੱਕੇਗੀ|ਮੇਰਾ|ਮੇਰੀ|ਮੇਰੇ/i.test(q) && !/senior citizen|interest rate|kitna interest|rate\b|ब्याज|வட்டி|সুদ|વ્યાજ|ਵਿਆਜ/i.test(q)) ||
       (ctx.lastReferent === 'fd' && !explicitOtherAcct && /\b(usse|usme|it|receive|milega|amount|payout|kitna|get|total)\b|कितना|कितनी|प्राप्ति|मिलेगा|मिळेल|கிடைக்கு|மொத்த|পাব|মোট|મળશે|કુલ|ਮਿਲੇਗਾ|ਕੁੱਲ/i.test(q))
@@ -635,7 +657,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
       return emit('credit_card_read', {});
     }
 
-    if (/\b(emi|loan\w*|rin\w*|karj\w*)\b|ईएमआई|लोन|ऋण|कर्ज|கடன்|ঋণ|લોન|ਲੋਨ|ਕਰਜ਼ਾ/i.test(q) && /\b(my|mera|meri|kab|kitni|baaki|bache|due|status|balance|paid|left|kitna)\b|मेरी|मेरा|माझा|माझी|माझे|कितनी|कितना|बाकी|बैलेंस|जानकारी|विवरण|किस्त|हप्ता|माहिती|எவ்வளவு|விவர|எனது|என்|কত|বিবরণ|আমার|કેટલું|વિગત|માહિતી|હપ્તા|મારા|મારી|મારું|ਕਿੰਨਾ|ਜਾਣਕਾਰੀ|ਵੇਰਵਾ|ਕਿਸ਼ਤ|ਮੇਰਾ|ਮੇਰੀ|ਮੇਰੇ|kisti|bakeya|hapta|vigat|ketli|majha|majhi|majhe|mari|maru/i.test(q)) {
+    if (hasLoanTopic && /\b(my|mera|meri|kab|kitni|baaki|bache|due|status|balance|paid|left|remain(?:s|ing)?|kitna)\b|मेरी|मेरा|माझा|माझी|माझे|कितनी|कितना|बाकी|बैलेंस|जानकारी|विवरण|किस्त|हप्ता|माहिती|எவ்வளவு|விவர|எனது|என்|কত|বিবরণ|আমার|કેટલું|વિગત|માહિતી|હપ્તા|મારા|મારી|મારું|ਕਿੰਨਾ|ਜਾਣਕਾਰੀ|ਵੇਰਵਾ|ਕਿਸ਼ਤ|ਮੇਰਾ|ਮੇਰੀ|ਮੇਰੇ|kisti|bakeya|hapta|vigat|ketli|majha|majhi|majhe|mari|maru/i.test(q)) {
       return emit('loan_read', {});
     }
 
@@ -683,7 +705,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
       /fd|fixed deposit|एफडी|rate|interest|senior citizen|zero[\s-]balance|bsbda|lounge|minimum balance|charges|insurance|bima|mutual fund|sip|3-in-1|recommend|home\s*loan|personal\s*loan|vehicle\s*loan|gold\s*loan|ek saal|do saal|1 year|2 year|saal|ब्याज|बीमा|लाउंज|जीरो|बचत खाते|बीएसबीडीए/i.test(
         q,
       ) ||
-      ctx.lastReferent === 'fd'
+      ctx.lastReferent === 'fd_public' || ctx.lastReferent === 'fd'
     ) {
       const chunkId = /bsbda|zero[\s-]balance/.test(q)
         ? 'bsbda_zero_balance'

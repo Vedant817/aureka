@@ -1,6 +1,7 @@
 import { createHash, randomInt } from 'node:crypto';
 
 export interface SimulatedSms {
+  session: string;
   mobile: string;
   code: string;
   purpose: string;
@@ -16,9 +17,13 @@ export class Phone {
   inbox: SimulatedSms[] = [];
   history: string[] = [];
 
-  send(mobile: string, code: string, purpose: string, label: string, at: number): void {
-    this.inbox.push({ mobile, code, purpose, label, at });
+  send(session: string, mobile: string, code: string, purpose: string, label: string, at: number): void {
+    this.inbox.push({ session, mobile, code, purpose, label, at });
     this.history.push(code);
+  }
+
+  forSession(session: string): SimulatedSms[] {
+    return this.inbox.filter((message) => message.session === session);
   }
 
   latest(mobile?: string): string | undefined {
@@ -103,7 +108,7 @@ export class OtpService {
       used: false,
       live: true,
     });
-    this.phone.send(mobile, code, purpose, label, this.now());
+    this.phone.send(session, mobile, code, purpose, label, this.now());
   }
 
   /** Called whenever a code or digits are spoken aloud: the audio reached the ASR vendor, so all live OTPs are compromised. */

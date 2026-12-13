@@ -63,7 +63,7 @@ export interface ProposerContext {
   scrubbedText: string;
   lang: Lang;
   llmHistory: string[];
-  lastReferent: 'fd' | 'loan' | 'savings' | 'credit_card' | 'debit_card' | null;
+  lastReferent: 'fd' | 'fd_public' | 'loan' | 'savings' | 'credit_card' | 'debit_card' | null;
   availableCardKinds: ('debit' | 'credit')[];
   availableSavingsLast4s: string[];
   availableSavingsAccounts?: { type: string; last4: string }[];

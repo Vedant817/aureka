@@ -61,9 +61,7 @@ export interface CustomerSummary {
   key: string;
   name: string;
   mobile: string;
-  savingsAccounts: { last4: string; type: string; balance: number }[];
-  fd: { balance: number; maturity: string; ratePct: number } | null;
-  loan: { last4: string; balance: number; emi: number; paid: number; left: number; due: string } | null;
+  savingsAccounts: { last4: string; type: string }[];
   cards: {
     id: string;
     kind: 'debit' | 'credit';
@@ -74,7 +72,6 @@ export interface CustomerSummary {
     pos: boolean;
     atm: boolean;
   }[];
-  recentTxns: { id: string; date: string; desc: string; amount: number; dir: string }[];
 }
 
 export interface OutcomeView {
@@ -118,6 +115,7 @@ export interface TurnResult {
   } | null;
   outcomes: OutcomeView[];
   botSpeak: string;
+  playbackInterrupted?: boolean;
   signals: string[];
   tts?: { audioBase64: string; mimeType: string; latencyMs: number; modeLabel: string; isSilentOffline?: boolean; spokenText?: string };
   ttsError?: { code?: string; envVar?: string; message: string };
@@ -134,7 +132,7 @@ export interface TurnResult {
     e2eMs: number;
   };
   pendingStage: 'none' | 'otp' | 'confirm1' | 'confirm2' | 'clarification';
-  phoneInbox: { mobile: string; code: string; purpose: string; label: string; at: number }[];
+  phoneInbox: { mobile: string; purpose: string; label: string; at: number }[];
   handoffs: Record<string, unknown>[];
   appRequests: { session: string; op: string; cardId: string; channel?: string; dest: string; at: number }[];
   auditTail: { seq: number; ts: string; session: string; event: string; data: Record<string, unknown>; hash: string }[];
@@ -172,7 +170,7 @@ export interface SessionSnapshot {
   }[];
   killSwitch: KillSwitchMode;
   providers: ProviderStatus;
-  phoneInbox: { mobile: string; code: string; purpose: string; label: string; at: number }[];
+  phoneInbox: { mobile: string; purpose: string; label: string; at: number }[];
   handoffs: Record<string, unknown>[];
   appRequests: { session: string; op: string; cardId: string; channel?: string; dest: string; at: number }[];
   turnsHistory: TurnResult[];

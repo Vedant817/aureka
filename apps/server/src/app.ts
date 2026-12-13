@@ -26,6 +26,9 @@ import {
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
 // Caller-only simulated delivery is excluded at every nesting depth from every call WS event.
 const wsJson = (payload: unknown): string => JSON.stringify(payload, (key, value) => key === 'phoneInbox' ? [] : value);
+const publicCallRef = (id: string): string => id.startsWith('S-')
+  ? `Call-${createHash('sha256').update(id).digest('hex').slice(0, 12)}`
+  : id;
 
 export interface BuildAppOpts {
   dbPath?: string;
@@ -325,7 +328,7 @@ function sendKnownError(reply: FastifyReply, err: unknown) {
     });
   }
   if (err instanceof Error && err.message.startsWith('Unknown call session:')) {
-    return reply.code(404).send({ error: 'SESSION_NOT_FOUND', message: err.message });
+    return reply.code(404).send({ error: 'SESSION_NOT_FOUND', message: 'This call is no longer on the server.' });
   }
   const msg = err instanceof Error ? err.message : String(err);
   return reply.code(400).send({ error: 'BAD_REQUEST', message: msg });
@@ -394,6 +397,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
   const redactPaths = [
     'req.headers.authorization',
     'req.headers["x-operator-token"]',
+    'req.headers["x-session-id"]',
     'req.body.digits',
     'req.body.otp',
     'res.phoneInbox',
@@ -402,12 +406,17 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     '*.otpSeed',
     '*.code',
   ];
+  const logRequest = (request: FastifyRequest) => ({
+    method: request.method,
+    url: request.url.split('?', 1)[0].replace(/(\/(?:api|ws)\/call\/)S-[^/]+/, '$1:call'),
+  });
   const loggerConfig: boolean | Record<string, unknown> =
     opts.logger === true
-      ? { level: 'info', redact: { paths: redactPaths, censor: '[REDACTED]' } }
+      ? { level: 'info', redact: { paths: redactPaths, censor: '[REDACTED]' }, serializers: { req: logRequest } }
       : opts.logger && typeof opts.logger === 'object'
         ? {
             redact: { paths: redactPaths, censor: '[REDACTED]' },
+            serializers: { req: logRequest },
             ...opts.logger,
           }
         : false;
@@ -549,18 +558,16 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
   );
 
   app.get('/api/bank/customers', async () => {
+    const provenance = bank.getProvenance();
     const customers = bank.listCustomers().map((c) => ({
       id: c.id,
       key: c.key,
-      name: c.name,
+      name: provenance.sourceKind === 'OFFICIAL_UC3_EXCEL' ? 'Customer' : c.name,
       mobile: c.mobile,
       savingsAccounts: c.savingsAccounts.map((a) => ({
         last4: a.last4,
         type: a.type,
-        balance: a.balance,
       })),
-      fd: c.fd,
-      loan: c.loan,
       cards: c.cards.map((k) => {
         const g = orch.gw.cards.get(k.id);
         return {
@@ -574,16 +581,9 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
           atm: g?.atm ?? k.atm,
         };
       }),
-      recentTxns: c.txns.slice(-5).map((t) => ({
-        id: t.id,
-        date: t.date,
-        desc: t.desc,
-        amount: t.amount,
-        dir: t.dir,
-      })),
     }));
     return {
-      provenance: bank.getProvenance(),
+      provenance,
       unknownLine: UNKNOWN_LINE,
       customers,
     };
@@ -611,6 +611,12 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
       const { callerLine, lang, condition, synthesizeGreeting } = req.body ?? {};
       if (!callerLine || typeof callerLine !== 'string') {
         return reply.code(400).send({ error: 'callerLine is required' });
+      }
+      if (lang !== undefined && lang !== 'en' && lang !== 'hi') {
+        return reply.code(400).send({ error: 'lang must be en or hi' });
+      }
+      if (condition !== undefined && condition !== 'clean' && condition !== 'telephony_8khz_g711') {
+        return reply.code(400).send({ error: 'Unsupported audio condition' });
       }
       return await orch.startCall({ callerLine, lang, condition, synthesizeGreeting });
     } catch (err) {
@@ -735,6 +741,15 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     }
   });
 
+  app.delete<{ Params: { id: string } }>('/api/call/:id', async (req, reply) => {
+    try {
+      await orch.endCall(req.params.id);
+      return { ok: true };
+    } catch (err) {
+      return sendKnownError(reply, err);
+    }
+  });
+
   app.post<{ Body: { mode: KillSwitchMode; actor?: string } }>(
     '/api/kill-switch',
     { preHandler: requireOperator },
@@ -759,7 +774,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     const all = auditStore.listAuditEntries();
     return {
       total: all.length,
-      entries: all.slice(-limit),
+      entries: all.slice(-limit).map((entry) => ({ ...entry, session: publicCallRef(entry.session) })),
       checkpoints: auditStore.anchor.list(),
     };
   });
@@ -802,8 +817,10 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
 
   app.get('/api/friction', async () => ({
     summary: auditStore.getFrictionSummary(),
-    interactions: auditStore.listInteractions(),
-    latencySpans: auditStore.listLatencySpans(100),
+    interactions: auditStore.listInteractions().map(({ maskedTranscript: _transcript, ...row }) => ({
+      ...row, sessionId: publicCallRef(row.sessionId),
+    })),
+    latencySpans: auditStore.listLatencySpans(100).map((span) => ({ ...span, sessionId: publicCallRef(span.sessionId) })),
   }));
 
   app.delete<{ Params: { customerId: string } }>('/api/privacy/customer/:customerId', async (req, reply) => {

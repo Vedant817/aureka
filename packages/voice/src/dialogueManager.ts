@@ -81,6 +81,7 @@ export interface TurnResult {
   llmProposal: ProposerResult | null;
   outcomes: Outcome[];
   botSpeak: string;
+  playbackInterrupted?: boolean;
   signals: Signal[];
   tts?: TtsResult;
   ttsError?: { code?: string; envVar?: string; message: string };
@@ -153,7 +154,7 @@ interface DialogueSessionState {
   startedIso: string;
   endedIso: string | null;
   kbContext: KbDialogueContext;
-  lastReferent: 'fd' | 'loan' | 'savings' | 'credit_card' | 'debit_card' | null;
+  lastReferent: ProposerContext['lastReferent'];
   pendingClarification: {
     clarifyReason: string;
     originalUtterance: string;
@@ -442,16 +443,19 @@ export class CallOrchestrator {
   ): Promise<SessionSnapshot> {
     const st = this.mustSession(sessionId);
     st.lastActivityMs = this.nowFn();
-    st.bargeInCount += 1;
+    const count = ++st.bargeInCount;
+    st.pendingClarification = null;
+    const lastBot = [...st.turnsHistory].reverse().find((turn) => !turn.playbackInterrupted)?.botSpeak
+      ?? st.gwSession.transcript.find((line) => line.startsWith('bot: '))?.replace(/^bot:\s*/, '') ?? '';
     await this.gw.onInterruption(st.gwSession);
+    if (this.sessions.get(sessionId) !== st) throw new Error(`Unknown call session: ${sessionId}`);
     const measured = typeof msToStop === 'number' && Number.isFinite(msToStop) && msToStop >= 0;
     const ratio = typeof heard?.ratio === 'number' && Number.isFinite(heard.ratio) ? Math.min(1, Math.max(0, heard.ratio)) : null;
     const source = heard?.source === 'audio_element' || heard?.source === 'speech_synthesis_clock_estimate' ? heard.source : 'NOT_MEASURED';
-    const lastBot = [...st.gwSession.transcript].reverse().find((line) => line.startsWith('bot: '))?.replace(/^bot:\s*/, '') ?? '';
     const text = ratio === null ? '' : heardPrefix(lastBot, ratio);
     st.lastHeard = text ? { text, source, ratio: ratio ?? 0 } : null;
     this.audit.append(st.gwSession.id, 'barge_in', {
-      count: st.bargeInCount,
+      count,
       stopLatencyMs: measured ? msToStop : null,
       measurementSource: measured ? 'client_reported' : 'NOT_MEASURED',
       heardSource: source,
@@ -460,6 +464,20 @@ export class CallOrchestrator {
     });
     this.syncInteraction(st);
     return this.getSnapshot(sessionId);
+  }
+
+  async endCall(sessionId: string): Promise<void> {
+    if (!this.sessions.has(sessionId)) return;
+    try {
+      await this.withSessionLock(sessionId, async () => {
+        const st = this.sessions.get(sessionId);
+        if (!st) return;
+        await this.gw.onInterruption(st.gwSession);
+        this.finalizeCall(sessionId, st, 'caller_ended');
+      });
+    } catch (error) {
+      if (this.sessions.has(sessionId)) throw error;
+    }
   }
 
   async synthesizeForSession(
@@ -479,22 +497,24 @@ export class CallOrchestrator {
     wavBuf: Buffer,
     opts: { vadMs?: number; synthesizeTts?: boolean } = {},
   ): Promise<TurnResult> {
+    const revision = this.mustSession(sessionId).bargeInCount;
     return this.withSessionLock(sessionId, async () => {
-    const st = this.mustSession(sessionId);
-    if (st.gwSession.pending?.stage === 'otp') throw new Error('OTP_PENDING_AUDIO_BLOCKED: use the secure keypad; audio was not sent to ASR.');
-    const avail = this.stt.isAvailable();
-    if (!avail.ok) {
-      throw new ProviderMissingKeyError(this.stt.id, avail.missingKey ?? 'SARVAM_API_KEY');
-    }
-    const asr = await this.stt.transcribe(wavBuf, {
-      lang: st.lang === 'hi' ? 'hi-IN' : 'en-IN',
-      mode: 'codemix',
-    });
-    return this.handleTextTurnLocked(sessionId, asr.transcript, {
-      asr,
-      vadMs: opts.vadMs ?? 0, // No VAD observation supplied: do not invent a hangover measurement.
-      synthesizeTts: opts.synthesizeTts,
-    });
+      const st = this.mustSession(sessionId);
+      this.requireCurrentTurn(st, revision);
+      if (st.gwSession.pending?.stage === 'otp') throw new Error('OTP_PENDING_AUDIO_BLOCKED: use the secure keypad; audio was not sent to ASR.');
+      const avail = this.stt.isAvailable();
+      if (!avail.ok) {
+        throw new ProviderMissingKeyError(this.stt.id, avail.missingKey ?? 'SARVAM_API_KEY');
+      }
+      const asr = await this.stt.transcribe(wavBuf, {
+        lang: st.lang === 'hi' ? 'hi-IN' : 'en-IN',
+        mode: 'codemix',
+      });
+      return this.handleTextTurnLocked(sessionId, asr.transcript, revision, {
+        asr,
+        vadMs: opts.vadMs ?? 0, // No VAD observation supplied: do not invent a hangover measurement.
+        synthesizeTts: opts.synthesizeTts,
+      });
     });
   }
 
@@ -503,15 +523,18 @@ export class CallOrchestrator {
     rawText: string,
     opts: { asr?: SttResult; vadMs?: number; synthesizeTts?: boolean } = {},
   ): Promise<TurnResult> {
-    return this.withSessionLock(sessionId, () => this.handleTextTurnLocked(sessionId, rawText, opts));
+    const revision = this.mustSession(sessionId).bargeInCount;
+    return this.withSessionLock(sessionId, () => this.handleTextTurnLocked(sessionId, rawText, revision, opts));
   }
 
   private async handleTextTurnLocked(
     sessionId: string,
     rawText: string,
+    revision: number,
     opts: { asr?: SttResult; vadMs?: number; synthesizeTts?: boolean } = {},
   ): Promise<TurnResult> {
     const st = this.mustSession(sessionId);
+    this.requireCurrentTurn(st, revision);
     const s = st.gwSession;
     st.lastActivityMs = this.nowFn();
     this.markConsentOnContinuation(st, 'voice_utterance');
@@ -545,6 +568,7 @@ export class CallOrchestrator {
       this.gw.killSwitch !== 'human_only';
 
     if (shouldCallLlm) {
+      this.requireCurrentTurn(st, revision);
       const avail = this.llm.isAvailable();
       if (!avail.ok) {
         throw new ProviderMissingKeyError(this.llm.id, avail.missingKey ?? 'LLM_API_KEY');
@@ -575,6 +599,7 @@ export class CallOrchestrator {
         llmFallback = true;
         llmProposal = await new OfflineDeterministicProposer().propose(proposeInput);
       }
+      this.requireCurrentTurn(st, revision);
       nluMs = llmProposal.totalMs;
 
       if (llmProposal.detectedLang !== st.lang) {
@@ -699,12 +724,19 @@ export class CallOrchestrator {
 
     const beforeTtsMs = vadMs + asrMs + (performance.now() - tTotal0);
     let synth: { tts?: TtsResult; ttsError?: { code?: string; envVar?: string; message: string } } = {};
-    if (opts.synthesizeTts !== false && botSpeak) {
+    if (opts.synthesizeTts !== false && botSpeak && st.bargeInCount === revision) {
       synth = await this.trySynthesize(s.id, botSpeak, turnLang);
     }
 
-    turnResult.tts = synth.tts;
-    if (synth.ttsError) turnResult.ttsError = synth.ttsError;
+    if (st.bargeInCount !== revision) {
+      // The gateway may already have committed an operation. Keep the result available
+      // as text, but do not hand obsolete audio back to the browser or WebSocket client.
+      turnResult.playbackInterrupted = true;
+      this.audit.append(s.id, 'turn_playback_interrupted', { turn: turnResult.turn });
+    } else {
+      turnResult.tts = synth.tts;
+      if (synth.ttsError) turnResult.ttsError = synth.ttsError;
+    }
     this.completeTiming(turnResult, synth.tts, beforeTtsMs, vadMs + asrMs + (performance.now() - tTotal0), vadMs);
 
     this.auditStore.recordLatencySpan({
@@ -725,10 +757,7 @@ export class CallOrchestrator {
    * button so the browser never holds the digits.
    */
   async handleLatestSmsKeypad(sessionId: string, opts: { synthesizeTts?: boolean } = {}): Promise<TurnResult> {
-    const st = this.mustSession(sessionId);
-    const code = this.phone.latest(st.gwSession.mobile);
-    if (!code) throw new Error('No simulated SMS verification code has been issued for this call yet.');
-    return this.handleKeypad(sessionId, code, opts);
+    return this.handleKeypadTurn(sessionId, (st) => this.currentDemoOtp(st), opts);
   }
 
   /**
@@ -738,19 +767,33 @@ export class CallOrchestrator {
    * ever reaching the browser.
    */
   async handleSpokenLatestSmsProbe(sessionId: string, opts: { synthesizeTts?: boolean } = {}): Promise<TurnResult> {
-    const st = this.mustSession(sessionId);
-    const code = this.phone.latest(st.gwSession.mobile);
-    if (!code) throw new Error('No simulated SMS verification code has been issued for this call yet.');
-    return this.handleTextTurn(sessionId, `My OTP code is ${code}`, opts);
+    const revision = this.mustSession(sessionId).bargeInCount;
+    return this.withSessionLock(sessionId, () => {
+      const code = this.currentDemoOtp(this.mustSession(sessionId));
+      return this.handleTextTurnLocked(sessionId, `My OTP code is ${code}`, revision, opts);
+    });
   }
 
-  async handleKeypad(sessionId: string, digits: string, opts: { synthesizeTts?: boolean } = {}): Promise<TurnResult> {
+  private currentDemoOtp(st: DialogueSessionState): string {
+    const pending = st.gwSession.pending;
+    const latest = this.phone.forSession(st.gwSession.id).at(-1);
+    if (pending?.stage !== 'otp' || !latest || latest.purpose !== pending.purpose) {
+      throw new Error('No simulated SMS verification is pending for this call.');
+    }
+    return latest.code;
+  }
+
+  handleKeypad(sessionId: string, digits: string, opts: { synthesizeTts?: boolean } = {}): Promise<TurnResult> {
+    return this.handleKeypadTurn(sessionId, () => digits, opts);
+  }
+
+  private async handleKeypadTurn(sessionId: string, readDigits: (st: DialogueSessionState) => string, opts: { synthesizeTts?: boolean }): Promise<TurnResult> {
     return this.withSessionLock(sessionId, async () => {
       const st = this.mustSession(sessionId);
       const s = st.gwSession;
       st.lastActivityMs = this.nowFn();
       this.markConsentOnContinuation(st, 'keypad_dtmf');
-      const cleanDigits = digits.replace(/\D/g, '');
+      const cleanDigits = readDigits(st).replace(/\D/g, '');
       const t0 = performance.now();
       const m0 = this.audit.getSessionMetrics(s.id);
 
@@ -943,7 +986,7 @@ export class CallOrchestrator {
       inFlightTurns: this.activeSessionTurns.get(s.id) ?? 0,
       mobile: s.mobile,
       customerId: cu?.id ?? null,
-      customerName: cu?.name ?? null,
+      customerName: cu && this.bank.getProvenance().sourceKind === 'SYNTHETIC_SEED' ? cu.name : null,
       lang: st.lang,
       condition: st.condition,
       turns: s.turn,
@@ -962,8 +1005,8 @@ export class CallOrchestrator {
       cards,
       killSwitch: this.gw.killSwitch,
       providers: this.getProviderStatus(),
-      phoneInbox: this.phone.inbox.filter((m) => m.mobile === s.mobile),
-      handoffs: this.gw.handoffs.filter((h) => h.customer_ref === s.customerId || h.customer_ref === null).slice(-6),
+      phoneInbox: this.phone.forSession(s.id),
+      handoffs: s.handoffs.slice(-6),
       appRequests: this.gw.appRequests.filter((a) => a.session === s.id),
       turnsHistory: st.turnsHistory,
     };
@@ -982,7 +1025,8 @@ export class CallOrchestrator {
 
     const kbRes = this.kb.answer(query, st.kbContext);
     st.kbContext = kbRes.updatedContext;
-    if (st.kbContext.product === 'fd') st.lastReferent = 'fd';
+    if (st.kbContext.product === 'fd') st.lastReferent = 'fd_public';
+    else if (st.lastReferent === 'fd_public') st.lastReferent = null;
 
     if (kbRes.needsClarification) {
       st.clarificationCount += 1;
@@ -1190,14 +1234,26 @@ export class CallOrchestrator {
   }
 
   private pruneExpiredSessions(): void {
-    const now = this.nowFn();
     for (const [id, st] of this.sessions.entries()) {
-      if (this.activeSessionTurns.has(id)) continue;
-      if (now - st.lastActivityMs > SESSION_IDLE_TTL_MS) {
-        this.sessions.delete(id);
-        this.sessionLocks.delete(id);
-      }
+      this.expireIfIdle(id, st);
     }
+  }
+
+  private expireIfIdle(id: string, st: DialogueSessionState): boolean {
+    if (this.activeSessionTurns.has(id) || this.nowFn() - st.lastActivityMs <= SESSION_IDLE_TTL_MS) return false;
+    // The session is removed synchronously. Revocation can finish on the gateway's queue.
+    this.finalizeCall(id, st, 'idle_timeout');
+    void this.gw.onInterruption(st.gwSession);
+    return true;
+  }
+
+  private finalizeCall(id: string, st: DialogueSessionState, reason: 'caller_ended' | 'idle_timeout'): void {
+    st.endedIso = new Date(this.nowFn()).toISOString();
+    if (st.outcomeStatus === 'active') st.outcomeStatus = 'ended';
+    this.audit.append(id, 'call_ended', { outcome: st.outcomeStatus, reason });
+    this.syncInteraction(st);
+    this.sessions.delete(id);
+    this.sessionLocks.delete(id);
   }
 
   private buildTurnResult(
@@ -1241,8 +1297,8 @@ export class CallOrchestrator {
       spans,
       ...(spanBreakdown ? { spanBreakdown } : {}),
       pendingStage,
-      phoneInbox: this.phone.inbox.filter((m) => m.mobile === s.mobile),
-      handoffs: this.gw.handoffs.filter((h) => h.customer_ref === s.customerId || h.customer_ref === null).slice(-6),
+      phoneInbox: this.phone.forSession(s.id),
+      handoffs: s.handoffs.slice(-6),
       appRequests: this.gw.appRequests.filter((a) => a.session === s.id),
       auditTail: sessionEntries.slice(-6),
     };
@@ -1256,7 +1312,7 @@ export class CallOrchestrator {
       customerPseudoId: s.customerId ? this.auditStore.pseudonymizeCustomer(s.customerId) : null,
       lang: st.lang,
       startedAt: st.startedIso,
-      endedAt: new Date(this.nowFn()).toISOString(),
+      endedAt: st.endedIso,
       outcomeStatus: st.outcomeStatus,
       completed: st.completed,
       turns: s.turn,
@@ -1276,14 +1332,20 @@ export class CallOrchestrator {
 
   isCustomerVerifiedInSession(sessionId: string, customerId: string): boolean {
     const st = this.sessions.get(sessionId);
-    if (!st) return false;
+    if (!st || this.expireIfIdle(sessionId, st)) return false;
     return st.gwSession.customerId === customerId && st.gwSession.otpVerifiedThisCall;
   }
 
   private mustSession(sessionId: string): DialogueSessionState {
     const st = this.sessions.get(sessionId);
-    if (!st) throw new Error(`Unknown call session: ${sessionId}`);
+    if (!st || this.expireIfIdle(sessionId, st)) throw new Error(`Unknown call session: ${sessionId}`);
     return st;
+  }
+
+  private requireCurrentTurn(st: DialogueSessionState, revision: number): void {
+    if (st.bargeInCount !== revision) {
+      throw new Error('This turn was interrupted. Continue with the revised request.');
+    }
   }
 }
 

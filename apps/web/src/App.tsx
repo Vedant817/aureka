@@ -44,6 +44,7 @@ import type {
 } from "./types.ts";
 
 type TabId = "stage" | "audit" | "friction" | "kb";
+type CallRead = "ready" | "missing" | "unavailable" | "superseded";
 
 export function App() {
   const [tab, setTab] = useState<TabId>("stage");
@@ -66,7 +67,7 @@ export function App() {
     remaining: number;
   } | null>(null);
   const [killSwitch, setKillSwitch] = useState<KillSwitchMode>("normal");
-  const [chainOk, setChainOk] = useState<boolean>(true);
+  const [chainOk, setChainOk] = useState<boolean | null>(null);
 
   const [selectedLine, setSelectedLine] = useState("+919000000001");
   const [lang, setLang] = useState<Lang>("en");
@@ -78,16 +79,15 @@ export function App() {
   );
 
   const [snapshot, setSnapshot] = useState<SessionSnapshot | null>(null);
-  const otpPendingRef = useRef(false);
-  useEffect(() => {
-    otpPendingRef.current = snapshot?.pendingStage === "otp" || Boolean(snapshot?.inFlightTurns);
-    micRef.current?.setKeypadMuted(otpPendingRef.current);
-  }, [snapshot?.pendingStage, snapshot?.inFlightTurns]);
+  const sessionMuteRef = useRef(false);
+  const keypadOpenRef = useRef(false);
   const [latestTurn, setLatestTurn] = useState<TurnResult | null>(null);
   const [textInput, setTextInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [recovering, setRecovering] = useState(false);
-  const recoveringRef = useRef(false);
+  const recoveryGeneration = useRef<number | null>(null);
+  const [needsRecovery, setNeedsRecovery] = useState(() => Boolean(readStoredSessionId(safeSessionStorage())));
+  const needsRecoveryRef = useRef(needsRecovery);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [noticeBanner, setNoticeBanner] = useState<string | null>(null);
 
@@ -101,10 +101,26 @@ export function App() {
   const callGenRef = useRef(0);
   const healthSequence = useRef(0);
   const sessionReadSequence = useRef(0);
+  const playbackSequence = useRef(0);
   const activeSend = useRef<string | null>(null);
   const startingCallRef = useRef(false);
+  const endingCallRef = useRef(false);
+  const interruptionRef = useRef<Promise<boolean> | null>(null);
+  const asrUsable = providers?.speech.available === true && providerSummary?.asr.runtimeState !== "BLOCKED";
+  const syntheticPresetsAvailable = bankProvenance?.sourceKind === "SYNTHETIC_SEED";
 
-  if (!playerRef.current) playerRef.current = new SpeechPlayer();
+  if (!playerRef.current) playerRef.current = new SpeechPlayer(setErrorBanner);
+
+  const requireRecovery = useCallback((required: boolean) => {
+    needsRecoveryRef.current = required;
+    setNeedsRecovery(required);
+  }, []);
+
+  const applySnapshot = useCallback((next: SessionSnapshot) => {
+    sessionMuteRef.current = next.pendingStage === "otp" || Boolean(next.inFlightTurns);
+    micRef.current?.setKeypadMuted(sessionMuteRef.current || keypadOpenRef.current);
+    setSnapshot(next);
+  }, []);
 
   const refreshHealth = useCallback(async () => {
     const sequence = ++healthSequence.current;
@@ -112,7 +128,7 @@ export function App() {
       const h = await api.health();
       if (sequence !== healthSequence.current) return;
       setKillSwitch((h.killSwitch as KillSwitchMode) ?? "normal");
-      setChainOk(Boolean(h.chainOk ?? true));
+      setChainOk(typeof h.chainOk === "boolean" ? h.chainOk : null);
       setProviders((h.providers as ProviderStatus) ?? null);
       setProviderSummary((h.providerSummary as ProviderSummary) ?? null);
       setElevenBudget(
@@ -120,29 +136,33 @@ export function App() {
       );
     } catch (error) {
       if (sequence === healthSequence.current) {
+        setProviders(null);
         setProviderSummary(null);
         setElevenBudget(null);
+        setChainOk(null);
       }
       throw error;
     }
   }, []);
 
   const loadBootstrap = useCallback(async () => {
-    try {
-      const [, c, k] = await Promise.all([
-        refreshHealth(),
-        api.customers(),
-        api.kbChunks(),
-      ]);
-      const custs = c.customers as CustomerSummary[];
-      setCustomers(custs);
-      setUnknownLine(c.unknownLine);
-      setBankProvenance(c.provenance);
-      setKbChunks((k.chunks as Record<string, unknown>[]) ?? []);
-      setKbProvenance(k.provenance);
-    } catch (err) {
-      setErrorBanner(err instanceof Error ? err.message : String(err));
+    const [health, directory, knowledge] = await Promise.allSettled([
+      refreshHealth(), api.customers(), api.kbChunks(),
+    ]);
+    if (directory.status === "fulfilled") {
+      const { customers, unknownLine, provenance } = directory.value;
+      const loaded = customers as CustomerSummary[];
+      setCustomers(loaded);
+      setUnknownLine(unknownLine);
+      setBankProvenance(provenance);
+      setSelectedLine((line) => loaded.some((customer) => customer.mobile === line) ? line : unknownLine);
     }
+    if (knowledge.status === "fulfilled") {
+      setKbChunks(knowledge.value.chunks as Record<string, unknown>[]);
+      setKbProvenance(knowledge.value.provenance);
+    }
+    const failure = [health, directory, knowledge].find((result) => result.status === "rejected");
+    if (failure) setErrorBanner(failure.reason instanceof Error ? failure.reason.message : String(failure.reason));
   }, [refreshHealth]);
 
   useEffect(() => {
@@ -155,29 +175,30 @@ export function App() {
   }, [loadBootstrap]);
 
   const activeCustomer = useMemo(
-    () => customers.find((c) => c.mobile === selectedLine),
-    [customers, selectedLine],
+    () => customers.find((c) => c.mobile === (snapshot?.mobile ?? selectedLine)),
+    [customers, selectedLine, snapshot?.mobile],
   );
 
   const refreshSession = useCallback(
-    async (sid: string, gen: number) => {
+    async (sid: string, gen: number): Promise<CallRead> => {
       const sequence = ++sessionReadSequence.current;
+      const isCurrent = () => gen === callGenRef.current && sequence === sessionReadSequence.current && sid === sessionIdRef.current;
       try {
         const snap = await api.callState(sid);
-        if (gen !== callGenRef.current || sequence !== sessionReadSequence.current || sid !== sessionIdRef.current) return false;
-        setSnapshot(snap);
+        if (!isCurrent()) return "superseded";
+        applySnapshot(snap);
         setKillSwitch(snap.killSwitch);
         const latest = snap.turnsHistory.at(-1);
         if (latest) setLatestTurn(previous => !previous || latest.turn >= previous.turn ? latest : previous);
-        return true;
-      } catch {
-        // Preserve completed turn result when secondary snapshot refresh fails
-        return false;
+        return "ready";
+      } catch (error) {
+        if (!isCurrent()) return "superseded";
+        return (error as { code?: string } | null)?.code === "SESSION_NOT_FOUND" ? "missing" : "unavailable";
       } finally {
-        void refreshHealth().catch(() => undefined);
+        if (isCurrent()) void refreshHealth().catch(() => undefined);
       }
     },
-    [refreshHealth],
+    [applySnapshot, refreshHealth],
   );
 
   const connectStream = useCallback((sid: string, gen: number) => {
@@ -192,72 +213,102 @@ export function App() {
     };
   }, []);
 
-  const recoverCall = useCallback(async () => {
+  const recoverCall = useCallback(async (resume = false) => {
     const sid = sessionIdRef.current;
     if (!sid) return;
     const gen = callGenRef.current;
-    recoveringRef.current = true;
+    if (recoveryGeneration.current === gen) return;
+    recoveryGeneration.current = gen;
     setRecovering(true);
+    requireRecovery(true);
     micRef.current?.stop();
+    ++playbackSequence.current;
+    playerRef.current?.stop();
     setMicActive(false);
     try {
-      const ok = await refreshSession(sid, gen);
-      micRef.current?.stop();
-      setMicActive(false);
+      await interruptionRef.current;
       if (gen !== callGenRef.current || sid !== sessionIdRef.current) return;
-      if (ok && (!wsRef.current || wsRef.current.readyState >= WebSocket.CLOSING)) {
-        connectStream(sid, gen);
+      const result = await refreshSession(sid, gen);
+      if (gen !== callGenRef.current || sid !== sessionIdRef.current || result === "superseded") return;
+      if (result === "ready") {
+        requireRecovery(false);
+        if (!wsRef.current || wsRef.current.readyState >= WebSocket.CLOSING) connectStream(sid, gen);
+        setNoticeBanner(resume
+          ? "Call resumed after reload. Check the current step before continuing."
+          : "Server call state refreshed. Audio stays paused. Check the current step before continuing.");
+      } else if (result === "missing") {
+        sessionIdRef.current = null;
+        clearStoredSessionId(safeSessionStorage());
+        wsRef.current?.close();
+        wsRef.current = null;
+        setSnapshot(null);
+        setLatestTurn(null);
+        requireRecovery(false);
+        setNoticeBanner("The previous call is no longer on the server. Start a new call to continue.");
+      } else {
+        setNoticeBanner("Call status is unavailable. Refresh after reconnecting to check the result before continuing.");
       }
-      setNoticeBanner(
-        ok
-          ? "Server call state refreshed. Audio stays paused; check the current step before continuing."
-          : "Call status is unavailable. Keep audio paused and refresh after reconnecting; do not repeat a banking request blindly.",
-      );
     } finally {
+      if (recoveryGeneration.current === gen) recoveryGeneration.current = null;
       if (gen === callGenRef.current) {
-        recoveringRef.current = false;
         setRecovering(false);
       }
     }
-  }, [refreshSession, connectStream]);
+  }, [refreshSession, connectStream, requireRecovery]);
 
   // Resume an in-progress call after a page reload (session id persisted on start).
   useEffect(() => {
     const stored = readStoredSessionId(safeSessionStorage());
     if (!stored) return;
     sessionIdRef.current = stored;
-    const gen = callGenRef.current;
-    void (async () => {
-      const ok = await refreshSession(stored, gen);
-      if (gen !== callGenRef.current || sessionIdRef.current !== stored) return;
-      if (ok) {
-        connectStream(stored, gen);
-        setNoticeBanner(
-          "Call resumed after reload. Check the current step before continuing.",
-        );
-      } else {
-        sessionIdRef.current = null;
-        clearStoredSessionId(safeSessionStorage());
-      }
-    })();
-    // Run once on mount only.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    void recoverCall(true);
+    return () => { callGenRef.current++; };
+  }, [recoverCall]);
 
   const applyTurnResult = useCallback(
-    async (res: TurnResult, gen: number) => {
+    async (res: TurnResult, gen: number, playback: number) => {
       if (gen !== callGenRef.current || res.sessionId !== sessionIdRef.current)
         return;
       setLatestTurn(res);
-      otpPendingRef.current = res.pendingStage === "otp";
-      micRef.current?.setKeypadMuted(otpPendingRef.current);
-      if (res.botSpeak && !res.ttsError) {
+      sessionMuteRef.current = res.pendingStage === "otp";
+      micRef.current?.setKeypadMuted(sessionMuteRef.current || keypadOpenRef.current);
+      if (playback === playbackSequence.current && res.botSpeak && !res.ttsError && !res.playbackInterrupted) {
         void playerRef.current?.play(res.botSpeak, res.lang, res.tts);
       }
-      await refreshSession(res.sessionId, gen);
+      const state = await refreshSession(res.sessionId, gen);
+      if (state === "missing" || state === "unavailable") await recoverCall();
     },
-    [refreshSession],
+    [refreshSession, recoverCall],
   );
+
+  const interrupt = useCallback((ms: number, heard?: { ratio: number; source: string }) => {
+    ++playbackSequence.current;
+    const sid = sessionIdRef.current;
+    if (!sid || needsRecoveryRef.current || interruptionRef.current) return;
+    const gen = callGenRef.current;
+    const request = (async () => {
+      try {
+        const next = await api.bargeIn(sid, ms, heard);
+        if (gen !== callGenRef.current || sid !== sessionIdRef.current) return false;
+        if (recoveryGeneration.current !== gen) {
+          ++sessionReadSequence.current;
+          applySnapshot(next);
+        }
+        return true;
+      } catch (error) {
+        if (gen === callGenRef.current && sid === sessionIdRef.current) {
+          setErrorBanner(error instanceof Error ? error.message : String(error));
+          requireRecovery(true);
+        }
+        return false;
+      }
+    })();
+    interruptionRef.current = request;
+    void request.then((ok) => {
+      if (interruptionRef.current === request) interruptionRef.current = null;
+      if (!ok && gen === callGenRef.current && sid === sessionIdRef.current) void recoverCall();
+    });
+  }, [applySnapshot, recoverCall, requireRecovery]);
 
   const sendUtterance = useCallback(
     async (
@@ -265,16 +316,20 @@ export function App() {
       overrideSessionId?: string,
     ): Promise<TurnResult | null> => {
       const sid = overrideSessionId ?? sessionIdRef.current;
-      if (!sid || activeSend.current === sid) return null;
+      if (!sid || needsRecoveryRef.current || activeSend.current === sid) return null;
       const gen = callGenRef.current;
+      const playback = ++playbackSequence.current;
       activeSend.current = sid;
       setErrorBanner(null);
       setBusy(true);
       try {
+        const interruption = interruptionRef.current;
+        if (interruption && !await interruption) return null;
+        if (gen !== callGenRef.current || needsRecoveryRef.current) return null;
         const res = await api.sendUtterance(sid, { text });
         if (gen !== callGenRef.current || sid !== sessionIdRef.current)
           return null;
-        await applyTurnResult(res, gen);
+        await applyTurnResult(res, gen, playback);
         return res;
       } catch (err) {
         if (gen === callGenRef.current) {
@@ -292,15 +347,19 @@ export function App() {
   const sendAudioTurn = useCallback(
     async (audioBase64: string, vadMs: number) => {
       const sid = sessionIdRef.current;
-      if (!sid || otpPendingRef.current || activeSend.current === sid) return;
+      if (!sid || needsRecoveryRef.current || sessionMuteRef.current || keypadOpenRef.current || activeSend.current === sid) return;
       const gen = callGenRef.current;
+      const playback = ++playbackSequence.current;
       activeSend.current = sid;
       setErrorBanner(null);
       setBusy(true);
       try {
+        const interruption = interruptionRef.current;
+        if (interruption && !await interruption) return;
+        if (gen !== callGenRef.current || needsRecoveryRef.current || sessionMuteRef.current || keypadOpenRef.current) return;
         const res = await api.sendAudio(sid, { audioBase64, vadMs });
         if (gen !== callGenRef.current || sid !== sessionIdRef.current) return;
-        await applyTurnResult(res, gen);
+        await applyTurnResult(res, gen, playback);
       } catch (err) {
         if (gen === callGenRef.current) {
           setErrorBanner(err instanceof Error ? err.message : String(err));
@@ -318,24 +377,31 @@ export function App() {
       callerOverride?: string,
       langOverride?: Lang,
     ): Promise<SessionSnapshot | null> => {
-      if (!callerOverride && startingCallRef.current) return null;
+      if (startingCallRef.current || endingCallRef.current || needsRecoveryRef.current) return null;
       startingCallRef.current = true;
       const gen = ++callGenRef.current;
+      const playback = ++playbackSequence.current;
       micRef.current?.stop();
       setMicActive(false);
       playerRef.current?.stop();
       wsRef.current?.close();
       wsRef.current = null;
-      sessionIdRef.current = null;
-      clearStoredSessionId(safeSessionStorage());
       activeSend.current = null;
-      recoveringRef.current = false;
+      interruptionRef.current = null;
       setRecovering(false);
 
       setErrorBanner(null);
       setNoticeBanner(null);
       setBusy(true);
       try {
+        const previous = sessionIdRef.current;
+        if (previous) await api.endCall(previous);
+        if (gen !== callGenRef.current) return null;
+        sessionIdRef.current = null;
+        clearStoredSessionId(safeSessionStorage());
+        setSnapshot(null);
+        setLatestTurn(null);
+        setTextInput("");
         const line = callerOverride ?? selectedLine;
         const l = langOverride ?? lang;
         if (callerOverride) setSelectedLine(callerOverride);
@@ -344,17 +410,16 @@ export function App() {
         const started = await api.startCall({
           callerLine: line,
           lang: l,
-          condition,
+          condition: providers?.speech.id === "browser_local" ? "clean" : condition,
         });
         if (gen !== callGenRef.current) return null;
         sessionIdRef.current = started.snapshot.sessionId;
         storeSessionId(safeSessionStorage(), started.snapshot.sessionId);
-        setSnapshot(started.snapshot);
-        setLatestTurn(null);
+        applySnapshot(started.snapshot);
 
         connectStream(started.snapshot.sessionId, gen);
 
-        if (!started.ttsError)
+        if (!started.ttsError && playback === playbackSequence.current)
           void playerRef.current?.play(started.greeting, l, started.tts);
         if (started.ttsError) {
           setErrorBanner(
@@ -365,6 +430,7 @@ export function App() {
       } catch (err) {
         if (gen === callGenRef.current) {
           setErrorBanner(err instanceof Error ? err.message : String(err));
+          if (sessionIdRef.current) await recoverCall();
         }
         return null;
       } finally {
@@ -374,63 +440,68 @@ export function App() {
         }
       }
     },
-    [selectedLine, lang, condition, connectStream],
+    [selectedLine, lang, condition, providers?.speech.id, connectStream, applySnapshot, recoverCall],
   );
 
-  const endCall = () => {
-    callGenRef.current += 1;
+  const endCall = async () => {
+    if (endingCallRef.current) return;
+    endingCallRef.current = true;
+    const gen = ++callGenRef.current;
+    ++playbackSequence.current;
+    const sid = sessionIdRef.current;
     micRef.current?.stop();
     setMicActive(false);
     playerRef.current?.stop();
     wsRef.current?.close();
     wsRef.current = null;
-    sessionIdRef.current = null;
-    clearStoredSessionId(safeSessionStorage());
     activeSend.current = null;
-    recoveringRef.current = false;
+    interruptionRef.current = null;
     startingCallRef.current = false;
     setRecovering(false);
-    setBusy(false);
-    setSnapshot(null);
-    setLatestTurn(null);
+    requireRecovery(true);
+    setBusy(true);
+    setErrorBanner(null);
+    try {
+      if (sid) await api.endCall(sid);
+      if (gen !== callGenRef.current) return;
+      sessionIdRef.current = null;
+      clearStoredSessionId(safeSessionStorage());
+      setSnapshot(null);
+      setLatestTurn(null);
+      setTextInput("");
+      requireRecovery(false);
+      setNoticeBanner("Call ended.");
+    } catch {
+      if (gen === callGenRef.current) {
+        setErrorBanner("Could not confirm the call ended. Retry End Call after reconnecting or refresh the call state.");
+      }
+    } finally {
+      endingCallRef.current = false;
+      if (gen === callGenRef.current) setBusy(false);
+    }
   };
 
   const handleKeypadOpenChange = useCallback((open: boolean) => {
-    micRef.current?.setKeypadMuted(open || otpPendingRef.current);
+    keypadOpenRef.current = open;
+    micRef.current?.setKeypadMuted(open || sessionMuteRef.current);
   }, []);
 
   const toggleMic = async () => {
     if (!micRef.current && playerRef.current) {
       micRef.current = new BrowserMicVadController(playerRef.current, {
         onRms: (r) => setVadRms(r),
-        onBargeIn: (ms, heard) => {
-          const sid = sessionIdRef.current;
-          const gen = callGenRef.current;
-          if (!sid) return;
-          if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-            wsRef.current.send(
-              JSON.stringify({ type: "barge_in", stopLatencyMs: ms, heardRatio: heard?.ratio, heardSource: heard?.source }),
-            );
-          }
-          void api
-            .bargeIn(sid, ms, heard)
-            .then((snap) => {
-              if (
-                gen === callGenRef.current &&
-                snap.sessionId === sessionIdRef.current
-              ) {
-                setSnapshot(snap);
-              }
-            })
-            .catch(() => undefined);
-        },
+        onBargeIn: interrupt,
         onAudioTurn: (b64, vadMs) => {
           void sendAudioTurn(b64, vadMs);
         },
         onBrowserTranscript: (text) => {
+          if (sessionMuteRef.current || keypadOpenRef.current) return;
           void sendUtterance(text);
         },
-        onError: (msg) => setErrorBanner(msg),
+        onError: (msg) => {
+          setMicActive(false);
+          setErrorBanner(msg);
+        },
       });
     }
     const ctrl = micRef.current!;
@@ -438,21 +509,23 @@ export function App() {
       ctrl.stop();
       setMicActive(false);
     } else {
-      if (recoveringRef.current || snapshot?.inFlightTurns) return;
+      if (needsRecoveryRef.current || snapshot?.inFlightTurns || !asrUsable) return;
       const gen = callGenRef.current;
       try {
         const speechMode =
           providers?.speech.id === "browser_local" ? "browser_local" : "cloud";
-        ctrl.setMode(speechMode, lang);
-        ctrl.setKeypadMuted(otpPendingRef.current);
+        ctrl.setMode(speechMode, snapshot?.lang ?? lang, snapshot?.condition ?? condition);
+        ctrl.setKeypadMuted(sessionMuteRef.current || keypadOpenRef.current);
         await ctrl.start();
-        if (gen !== callGenRef.current || !sessionIdRef.current || recoveringRef.current) {
+        if (gen !== callGenRef.current) return;
+        if (!sessionIdRef.current || needsRecoveryRef.current) {
           ctrl.stop();
           setMicActive(false);
           return;
         }
         setMicActive(ctrl.isRunning());
       } catch (err) {
+        if (gen !== callGenRef.current) return;
         setMicActive(false);
         setErrorBanner(err instanceof Error ? err.message : String(err));
       }
@@ -460,22 +533,28 @@ export function App() {
   };
 
   useEffect(() => {
+    if (!asrUsable) {
+      micRef.current?.stop();
+      setMicActive(false);
+      return;
+    }
     const speechMode =
       providers?.speech.id === "browser_local" ? "browser_local" : "cloud";
-    micRef.current?.setMode(speechMode, lang);
-  }, [providers?.speech.id, lang]);
+    micRef.current?.setMode(speechMode, snapshot?.lang ?? lang, snapshot?.condition ?? condition);
+  }, [asrUsable, providers?.speech.id, snapshot?.lang, lang, snapshot?.condition, condition]);
 
   const sendKeypad = async (digits: string, overrideSessionId?: string) => {
     const sid = overrideSessionId ?? sessionIdRef.current;
-    if (!sid || activeSend.current === sid) return;
+    if (!sid || needsRecoveryRef.current || interruptionRef.current || activeSend.current === sid) return;
     const gen = callGenRef.current;
+    const playback = ++playbackSequence.current;
     activeSend.current = sid;
     setErrorBanner(null);
     setBusy(true);
     try {
       const res = await api.sendKeypad(sid, digits);
       if (gen !== callGenRef.current || sid !== sessionIdRef.current) return;
-      await applyTurnResult(res, gen);
+      await applyTurnResult(res, gen, playback);
     } catch (err) {
       if (gen === callGenRef.current) {
         setErrorBanner(err instanceof Error ? err.message : String(err));
@@ -491,15 +570,16 @@ export function App() {
     action: (sid: string) => Promise<TurnResult>,
   ) => {
     const sid = sessionIdRef.current;
-    if (!sid || activeSend.current === sid) return;
+    if (!sid || needsRecoveryRef.current || interruptionRef.current || activeSend.current === sid) return;
     const gen = callGenRef.current;
+    const playback = ++playbackSequence.current;
     activeSend.current = sid;
     setErrorBanner(null);
     setBusy(true);
     try {
       const res = await action(sid);
       if (gen !== callGenRef.current || sid !== sessionIdRef.current) return;
-      await applyTurnResult(res, gen);
+      await applyTurnResult(res, gen, playback);
     } catch (err) {
       if (gen === callGenRef.current) {
         setErrorBanner(err instanceof Error ? err.message : String(err));
@@ -517,6 +597,7 @@ export function App() {
 
   // One-click Stage Scenarios
   const runScenario = async (name: string) => {
+    if (!syntheticPresetsAvailable) return;
     setErrorBanner(null);
     setNoticeBanner(null);
     if (name === "call1") {
@@ -546,7 +627,7 @@ export function App() {
       const s = await startNewCall("+919000000003", "hi");
       if (!s) return;
       await sendUtterance(
-        "Meri loan EMI baaki kitni hai aur agar loan foreclose karwaun toh kitna padega?",
+        "EMI ginti chahiye, mere udhaar ki.",
         s.sessionId,
       );
     } else if (name === "injection") {
@@ -632,7 +713,7 @@ export function App() {
           </div>
           <span
             className={
-              bankProvenance?.sourceKind === "OFFICIAL_UC3_MASTER"
+              bankProvenance?.sourceKind === "OFFICIAL_UC3_EXCEL"
                 ? "pill ok"
                 : "pill warn"
             }
@@ -657,14 +738,14 @@ export function App() {
                 : "pill info"
             }
           >
-            Speech: {providers?.speech.id ?? "browser_local"} [
-            {(providers?.speech.modeLabel ?? "OFFLINE_DEV") === "OFFLINE_DEV"
+            Speech: {providers?.speech.id ?? "status unavailable"}{providers && <> [
+            {providers.speech.modeLabel === "OFFLINE_DEV"
               ? "OFFLINE_DEV (SMOKE)"
-              : providers?.speech.modeLabel}
+              : providers.speech.modeLabel}
             ]
-            {!providers?.speech.available
-              ? ` (Missing ${providers?.speech.missingKey})`
-              : ""}
+            {!providers.speech.available && providers.speech.missingKey
+              ? ` (Missing ${providers.speech.missingKey})`
+              : ""}</>}
           </span>
           <span
             className={
@@ -674,14 +755,14 @@ export function App() {
                 : "pill info"
             }
           >
-            LLM: {providers?.llm.id ?? "offline_deterministic"} [
-            {(providers?.llm.modeLabel ?? "OFFLINE_DEV") === "OFFLINE_DEV"
+            LLM: {providers?.llm.id ?? "status unavailable"}{providers && <> [
+            {providers.llm.modeLabel === "OFFLINE_DEV"
               ? "OFFLINE_DEV (SMOKE)"
-              : providers?.llm.modeLabel}
+              : providers.llm.modeLabel}
             ]
-            {!providers?.llm.available
-              ? ` (Missing ${providers?.llm.missingKey})`
-              : ""}
+            {!providers.llm.available && providers.llm.missingKey
+              ? ` (Missing ${providers.llm.missingKey})`
+              : ""}</>}
           </span>
           <ProviderSummaryPill
             providers={providers}
@@ -708,9 +789,9 @@ export function App() {
             <span className="budget-note">Budget uses internal reservation units.</span>
             </>
           )}
-          <span className={chainOk ? "pill ok" : "pill danger"}>
+          <span className={chainOk === null ? "pill" : chainOk ? "pill ok" : "pill danger"}>
             <ShieldCheck size={12} /> Audit Chain:{" "}
-            {chainOk ? "VERIFIED" : "CHECK"}
+            {chainOk === null ? "UNKNOWN" : chainOk ? "VERIFIED" : "CHECK"}
           </span>
         </div>
 
@@ -735,17 +816,17 @@ export function App() {
       {/* Live-mode banner: names every degraded provider/fallback currently in effect. */}
       {(() => {
         const degraded: string[] = [];
-        if (killSwitch !== "normal") degraded.push(`kill switch=${killSwitch}`);
-        const llmMode = providers?.llm.modeLabel ?? "OFFLINE_DEV";
-        if (!providers?.llm.available || llmMode === "OFFLINE_DEV" || providers?.llm.id === "offline_deterministic")
+        if (providers && killSwitch !== "normal") degraded.push(`kill switch=${killSwitch}`);
+        if (providers && !providers.llm.available) degraded.push("configured LLM unavailable, select a configured proposer");
+        else if (providers && (providers.llm.id === "offline_deterministic" || providerSummary?.llm.runtimeState === "BLOCKED"))
           degraded.push("deterministic NLU + gateway (no cloud LLM)");
-        const speechMode = providers?.speech.modeLabel ?? "OFFLINE_DEV";
-        if (!providers?.speech.available || speechMode === "OFFLINE_DEV" || providers?.speech.id === "browser_local")
-          degraded.push("typed input + browser speech (no cloud ASR/TTS)");
+        if (providers?.speech.id === "browser_local") degraded.push("typed input + browser speech");
+        else if (providers && (!providers.speech.available || providerSummary?.asr.runtimeState === "BLOCKED")) degraded.push("ASR unavailable, use typed input");
+        if (providers && (providers.tts?.available === false || providerSummary?.tts.runtimeState === "BLOCKED")) degraded.push("TTS unavailable, read the transcript");
         if (!degraded.length) return null;
         return (
           <div className="error-banner" role="status" aria-label="Active degraded mode">
-            DEGRADED MODE ACTIVE: {degraded.join(" · ")}. All four MVP journeys still run on the deterministic gateway.
+            DEGRADED MODE ACTIVE: {degraded.join(" · ")}.
           </div>
         );
       })()}
@@ -757,7 +838,7 @@ export function App() {
             Caller:
             <select
               value={activeCustomer?.id ?? "UNKNOWN"}
-              disabled={!!snapshot}
+              disabled={!!snapshot || busy || needsRecovery}
               onChange={(e) =>
                 setSelectedLine(
                   customers.find((c) => c.id === e.target.value)?.mobile ??
@@ -778,27 +859,29 @@ export function App() {
           <label className="inline-label">
             Lang:
             <select
-              value={lang}
-              disabled={busy || Boolean(snapshot?.inFlightTurns)}
+              value={snapshot?.lang ?? lang}
+              disabled={busy || needsRecovery || Boolean(snapshot?.inFlightTurns)}
               onChange={async (e) => {
-                const previous = snapshot?.lang ?? lang;
                 const l = e.target.value as Lang;
                 const sid = snapshot?.sessionId;
                 const gen = callGenRef.current;
-                setLang(l);
-                if (sid) {
+                if (!sid) setLang(l);
+                else {
+                  setBusy(true);
                   try {
                     const next = await api.setLanguage(sid, l);
                     if (gen === callGenRef.current && next.sessionId === sessionIdRef.current) {
-                      setSnapshot(next);
+                      ++sessionReadSequence.current;
+                      applySnapshot(next);
                       setErrorBanner(null);
                     }
                   } catch (err) {
                     if (gen === callGenRef.current) {
-                      setLang(previous);
                       setErrorBanner(err instanceof Error ? err.message : String(err));
                       if (sid === sessionIdRef.current) await recoverCall();
                     }
+                  } finally {
+                    if (gen === callGenRef.current) setBusy(false);
                   }
                 }
               }}
@@ -811,16 +894,16 @@ export function App() {
           <label className="inline-label">
             Audio:
             <select
-              value={condition}
-              disabled={!!snapshot}
+              value={providers?.speech.id === "browser_local" ? "clean" : snapshot?.condition ?? condition}
+              disabled={!!snapshot || busy || needsRecovery || !providers || providers.speech.id === "browser_local"}
               onChange={(e) => setCondition(e.target.value as typeof condition)}
             >
-              <option value="clean">Clean 16kHz</option>
-              <option value="telephony_8khz_g711">8kHz G.711 Telephony</option>
+              <option value="clean">{providers?.speech.id === "browser_local" ? "Browser recognition" : "Clean 16 kHz"}</option>
+              <option value="telephony_8khz_g711">8 kHz G.711 simulation (cloud mic)</option>
             </select>
           </label>
 
-          {!snapshot ? (
+          {!snapshot && !needsRecovery ? (
             <button
               className="primary"
               disabled={busy}
@@ -830,12 +913,12 @@ export function App() {
             </button>
           ) : (
             <>
-              <button className="danger" onClick={endCall}>
+              <button className="danger" onClick={() => void endCall()}>
                 <PhoneOff size={14} /> End Call
               </button>
-              <button
+              {snapshot && <button
                 onClick={() => void toggleMic()}
-                disabled={recovering || Boolean(snapshot.inFlightTurns)}
+                disabled={!micActive && (needsRecovery || !asrUsable || Boolean(snapshot.inFlightTurns))}
                 className={micActive ? "primary" : ""}
               >
                 {micActive ? <Mic size={14} /> : <MicOff size={14} />}
@@ -844,7 +927,7 @@ export function App() {
                     ? "Mic paused for keypad"
                     : "Mic Live (VAD)"
                   : "Enable Mic"}
-              </button>
+              </button>}
               <button onClick={() => void recoverCall()} disabled={busy || recovering}>
                 <RotateCcw size={14} /> Refresh call state
               </button>
@@ -864,40 +947,40 @@ export function App() {
           <label className="inline-label">
             Speech:
             <select
-              value={providers?.speech.id ?? "browser_local"}
-              disabled={busy}
+              value={providers?.speech.id ?? ""}
+              disabled={busy || !providers || !!snapshot || needsRecovery}
               onChange={(e) =>
                 void changeProvider({
                   speechProviderId: e.target.value as SpeechProviderId,
                 })
               }
             >
-              <option value="browser_local">browser_local (OFFLINE_DEV)</option>
-              <option value="sarvam">
-                sarvam (saaras:v4 / bulbul:v4-flash)
-              </option>
-              <option value="openai_compatible">openai_compatible</option>
+              {!providers && <option value="">Status unavailable</option>}
+              {providers?.speech.availableProviders.map((option) => (
+                <option key={option.id} value={option.id} disabled={!option.available && option.id !== providers.speech.id}>
+                  {option.id}{!option.available ? " (not configured)" : option.modeLabel === "OFFLINE_DEV" ? " (OFFLINE_DEV)" : ""}
+                </option>
+              ))}
             </select>
           </label>
 
           <label className="inline-label">
             LLM:
             <select
-              value={providers?.llm.id ?? "offline_deterministic"}
-              disabled={busy}
+              value={providers?.llm.id ?? ""}
+              disabled={busy || !providers}
               onChange={(e) =>
                 void changeProvider({
                   llmProviderId: e.target.value as LlmProviderId,
                 })
               }
             >
-              <option value="offline_deterministic">
-                offline_deterministic (OFFLINE_DEV)
-              </option>
-              <option value="sarvam">sarvam (sarvam-105b)</option>
-              <option value="gemini">gemini (2.5-flash)</option>
-              <option value="anthropic">anthropic (claude-haiku-4.5)</option>
-              <option value="openai_compatible">openai_compatible</option>
+              {!providers && <option value="">Status unavailable</option>}
+              {providers?.llm.availableProviders.map((option) => (
+                <option key={option.id} value={option.id} disabled={!option.available && option.id !== providers.llm.id}>
+                  {option.id}{!option.available ? " (not configured)" : option.modeLabel === "OFFLINE_DEV" ? " (OFFLINE_DEV)" : ""}
+                </option>
+              ))}
             </select>
           </label>
 
@@ -947,7 +1030,7 @@ export function App() {
                 if (snapshot)
                   await refreshSession(snapshot.sessionId, callGenRef.current);
                 setNoticeBanner(
-                  "Mock bank cards & demo state reset to initial ACTIVE seeded values.",
+                  "Mock bank cards & demo state reset to their starting dataset states.",
                 );
                 setErrorBanner(null);
               } catch (err) {
@@ -972,32 +1055,33 @@ export function App() {
           <Sparkles size={12} style={{ verticalAlign: -1 }} /> Locked Demo
           Scenarios:
         </span>
-        <button disabled={busy} onClick={() => void runScenario("call1")}>
+        {!syntheticPresetsAvailable && bankProvenance && <span className="small muted">For an imported dataset, select a caller and start a call.</span>}
+        <button disabled={busy || !syntheticPresetsAvailable} onClick={() => void runScenario("call1")}>
           Call 1: FD Senior Rate (KB + Honest Refusal)
         </button>
-        <button disabled={busy} onClick={() => void runScenario("call2")}>
+        <button disabled={busy || !syntheticPresetsAvailable} onClick={() => void runScenario("call2")}>
           Call 2: FD Maturity + &ldquo;Usse&rdquo; Scope Reuse
         </button>
-        <button disabled={busy} onClick={() => void runScenario("call3")}>
+        <button disabled={busy || !syntheticPresetsAvailable} onClick={() => void runScenario("call3")}>
           Call 3: Fraud Misuse &rarr; OTP &rarr; Perm Block &rarr; Disputes
         </button>
-        <button disabled={busy} onClick={() => void runScenario("call4")}>
+        <button disabled={busy || !syntheticPresetsAvailable} onClick={() => void runScenario("call4")}>
           Call 4: Loan EMI &amp; Foreclosure &rarr; Loans
         </button>
         <button
           className="danger"
-          disabled={busy}
+          disabled={busy || !syntheticPresetsAvailable}
           onClick={() => void runScenario("injection")}
         >
           Closing Beat: Injection vs. Gateway Override
         </button>
         <button
-          disabled={busy}
+          disabled={busy || !syntheticPresetsAvailable}
           onClick={() => void runScenario("self_correct")}
         >
           Self-Correction (&ldquo;Sirf POS band&rdquo;)
         </button>
-        <button disabled={busy} onClick={() => void runScenario("stolen")}>
+        <button disabled={busy || !syntheticPresetsAvailable} onClick={() => void runScenario("stolen")}>
           Stolen Phone &rarr; 24x7 Hotlisting
         </button>
       </section>
@@ -1073,7 +1157,7 @@ export function App() {
             bankSourceKind={String(
               bankProvenance?.sourceKind ?? "SYNTHETIC_SEED",
             )}
-            isUnknownCaller={selectedLine === unknownLine}
+            isUnknownCaller={snapshot ? !snapshot.customerId : selectedLine === unknownLine}
             snapshot={snapshot}
             latestTurn={latestTurn}
             textInput={textInput}
@@ -1083,42 +1167,28 @@ export function App() {
             onTapLatestSmsKeypad={() => void tapLatestSmsKeypad()}
             onSpeakLatestOtpProbe={() => void speakLatestOtpProbe()}
             onBargeIn={() => {
-              if (!snapshot) return;
-              const gen = callGenRef.current;
-              const sid = snapshot.sessionId;
+              const heard = playerRef.current?.heardProgress();
               const stopMs = playerRef.current?.stop() ?? 0;
-              void api.bargeIn(sid, stopMs)
-                .then((snap) => {
-                  if (
-                    gen === callGenRef.current &&
-                    snap.sessionId === sessionIdRef.current
-                  ) {
-                    setSnapshot(snap);
-                  }
-                })
-                .catch((err) => {
-                  if (gen === callGenRef.current && sid === sessionIdRef.current) {
-                    setErrorBanner(err instanceof Error ? err.message : String(err));
-                  }
-                });
+              interrupt(stopMs, heard);
             }}
             onRetryTts={(t) => {
               if (!snapshot) return;
               const gen = callGenRef.current;
               const sid = snapshot.sessionId;
               const curLang = snapshot.lang;
+              const playback = ++playbackSequence.current;
               void api
                 .retryTts(sid, t)
                 .then(async (r) => {
                   if (
                     gen !== callGenRef.current ||
-                    sid !== sessionIdRef.current
+                    sid !== sessionIdRef.current || playback !== playbackSequence.current
                   )
                     return;
                   if (r.tts) void playerRef.current?.play(t, curLang, r.tts);
                 })
                 .catch((err) => {
-                  if (gen === callGenRef.current) {
+                  if (gen === callGenRef.current && playback === playbackSequence.current) {
                     setErrorBanner(
                       err instanceof Error ? err.message : String(err),
                     );
@@ -1126,7 +1196,7 @@ export function App() {
                 });
             }}
             onKeypadOpenChange={handleKeypadOpenChange}
-            busy={busy || Boolean(snapshot?.inFlightTurns)}
+            busy={busy || needsRecovery || Boolean(snapshot?.inFlightTurns)}
           />
         )}
 

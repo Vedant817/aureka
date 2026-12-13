@@ -140,6 +140,7 @@ export interface Session {
   llmContext: string[];
   /** Scrubbed caller turns + exact bot speech. */
   transcript: string[];
+  handoffs: Record<string, unknown>[];
   chain: Promise<unknown>;
   pendingBoundary?: { what: string; kind: 'money_movement' | 'kyc_update' | 'limit_change' | 'feature_phone' };
 }
@@ -240,7 +241,8 @@ export class Gateway {
 
   startCall(callerLine: string, lang: Lang = 'en'): Session {
     this.syncInitialCards();
-    const cu = this.getCustomers().find((c) => c.mobile === callerLine);
+    const matches = callerLine ? this.getCustomers().filter((c) => c.mobile === callerLine) : [];
+    const cu = matches.length === 1 ? matches[0] : undefined;
     const s: Session = {
       // Unguessable session ids: the id is the only credential on call-state
       // routes, so a sequential id would let anyone enumerate live sessions.
@@ -263,6 +265,7 @@ export class Gateway {
       turn: 0,
       llmContext: [],
       transcript: [],
+      handoffs: [],
       chain: Promise.resolve(),
     };
     this.audit.append(s.id, 'call_started', {
@@ -1769,7 +1772,9 @@ export class Gateway {
     const when = new Date(s.reportAt ?? this.now()).toISOString();
     const last4 = s.signals.has('enumeration') ? undefined : s.selectedCard?.last4 ?? (s.spokenLast4.size === 1 ? [...s.spokenLast4][0] : undefined);
     const priority = opts.priority === true || dept === 'cards_hotlisting';
-    const cu = s.customerId ? this.getCustomers().find((c) => c.id === s.customerId) : undefined;
+    const loanVerifiedAt = s.verifiedReadScopes.get('read:loan');
+    const canIncludeLoan = dept === 'loans' && loanVerifiedAt !== undefined && this.now() - loanVerifiedAt < this.cfg.readScopeTtlMs;
+    const loan = canIncludeLoan && s.customerId ? this.getCustomers().find((c) => c.id === s.customerId)?.loan : undefined;
     const isGrievance = (dept === 'grievance' || reason === 'complaint') && opts.ruleId !== 'KILL_SWITCH_HUMAN_ONLY' && opts.ruleId !== 'DPDP_CONSENT_WITHDRAWN';
     const grievanceRef = isGrievance
       ? 'GRV-' + createHash('sha256').update(`${s.id}|${when}|${this.seq}`).digest('hex').slice(0, 8).toUpperCase()
@@ -1787,9 +1792,9 @@ export class Gateway {
       possible_partial_effects: [...s.possiblePartial],
       customer_ref: s.customerId ?? null,
       card_ending: last4 ?? null,
-      loan_ending: dept === 'loans' && cu?.loan ? cu.loan.last4 : null,
-      loan_emis_left: dept === 'loans' && cu?.loan ? cu.loan.left : null,
-      loan_emis_paid: dept === 'loans' && cu?.loan ? cu.loan.paid : null,
+      loan_ending: loan?.last4 ?? null,
+      loan_emis_left: loan?.left ?? null,
+      loan_emis_paid: loan?.paid ?? null,
       report_timestamp: when,
       txn_id: s.disputes?.txnId ?? null,
       ...(grievanceRef
@@ -1805,6 +1810,7 @@ export class Gateway {
       note: 'No OTP, PIN, CVV or full card/account numbers are included by design.',
     };
     this.handoffs.push(summary);
+    s.handoffs.push(summary);
     this.audit.append(s.id, 'handoff_request', {
       dept,
       reason,

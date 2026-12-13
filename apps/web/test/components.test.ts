@@ -59,7 +59,7 @@ const SAMPLE_PROVIDERS = {
 };
 
 describe('@aureka/web component rendering', () => {
-  it('LiveStagePane renders SYNTHETIC_SEED (SIMULATED), OFFICIAL_UC3_MASTER provenance, OFFLINE_DEV smoke label, and dropped LLM draft', async () => {
+  it('LiveStagePane renders synthetic and workbook simulation provenance, offline mode, and dropped model draft', async () => {
     const { LiveStagePane } = await loadWebModule<{ LiveStagePane: React.ComponentType<Record<string, unknown>> }>(
       '/src/components/LiveStagePane.tsx',
     );
@@ -174,11 +174,11 @@ describe('@aureka/web component rendering', () => {
     assert.match(syntheticHtml, /APPROVE_IN_APP/);
     assert.match(syntheticHtml, /Warm Transfer Packet/);
 
-    // Also verify switching provenance to OFFICIAL_UC3_MASTER updates both badges dynamically
+    // Workbook-backed data remains labelled as simulated.
     const officialHtml = renderToStaticMarkup(
       React.createElement(LiveStagePane, {
         customer: SAMPLE_CUSTOMER,
-        bankSourceKind: 'OFFICIAL_UC3_MASTER',
+        bankSourceKind: 'OFFICIAL_UC3_EXCEL',
         isUnknownCaller: false,
         snapshot: null,
         latestTurn: null,
@@ -192,8 +192,8 @@ describe('@aureka/web component rendering', () => {
         busy: false,
       }),
     );
-    assert.match(officialHtml, /OFFICIAL_UC3_MASTER \(SIMULATED\)/);
-    assert.match(officialHtml, /OFFICIAL_UC3_MASTER • SQLite Persisted/);
+    assert.match(officialHtml, /OFFICIAL_UC3_EXCEL \(SIMULATED\)/);
+    assert.match(officialHtml, /OFFICIAL_UC3_EXCEL • SQLite Persisted/);
     assert.equal(officialHtml.includes('SYNTHETIC_SEED'), false);
   });
 

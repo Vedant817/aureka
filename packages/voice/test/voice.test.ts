@@ -12,13 +12,15 @@ import {
   formatTextForTts,
   OfflineDeterministicProposer,
   ProviderMissingKeyError,
+  type LlmProposer,
+  type TtsProvider,
   resolveSelfCorrection,
 } from '../src/index.ts';
 
 const dirs: string[] = [];
 const handles: { bank: SqliteMockBank; kb: SqliteKbStore; audit: SqliteAuditAndFrictionStore }[] = [];
 
-function setupHarness(opts: { placeholderKbOnly?: boolean } = {}) {
+function setupHarness(opts: { placeholderKbOnly?: boolean; now?: () => number } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'aureka-voice-'));
   dirs.push(dir);
   const bank = new SqliteMockBank(join(dir, 'bank.db'));
@@ -43,6 +45,7 @@ function setupHarness(opts: { placeholderKbOnly?: boolean } = {}) {
     speechProviderId: 'browser_local',
     llmProviderId: 'offline_deterministic',
     otpSeed: 'voice-test-seed',
+    now: opts.now,
   });
   return { orch, bank, kb, auditStore };
 }
@@ -60,6 +63,91 @@ afterEach(() => {
 });
 
 describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
+  it('expires an idle call on its next state read without needing another call to start', async () => {
+    let now = Date.UTC(2026, 11, 13);
+    const { orch, auditStore } = setupHarness({ now: () => now });
+    const { snapshot: { sessionId } } = await orch.startCall({ callerLine: '+919000000001' });
+    assert.equal(auditStore.listInteractions()[0].endedAt, null);
+    now += 30 * 60 * 1000 + 1;
+    assert.throws(() => orch.getSnapshot(sessionId), /Unknown call session/);
+    await orch.endCall(sessionId);
+    const events = orch.audit.entries.filter((entry) => entry.session === sessionId && entry.event === 'call_ended');
+    assert.equal(events.length, 1);
+    assert.equal(events[0].data.reason, 'idle_timeout');
+    assert.equal(auditStore.listInteractions()[0].endedAt, new Date(now).toISOString());
+  });
+
+  it('drops a delayed proposal when the caller has already interrupted', async () => {
+    const { orch } = setupHarness();
+    const planner = new OfflineDeterministicProposer();
+    let announceStarted!: () => void;
+    let releaseProposal!: () => void;
+    const started = new Promise<void>((resolve) => { announceStarted = resolve; });
+    const release = new Promise<void>((resolve) => { releaseProposal = resolve; });
+    (orch as unknown as { llm: LlmProposer }).llm = {
+      id: planner.id,
+      modeLabel: planner.modeLabel,
+      model: planner.model,
+      isAvailable: () => planner.isAvailable(),
+      async propose(context) {
+        announceStarted();
+        await release;
+        return planner.propose(context);
+      },
+    };
+    const { snapshot: { sessionId } } = await orch.startCall({ callerLine: '+919000000001' });
+    const pending = orch.handleTextTurn(sessionId, 'Senior depositor here. Which FD rates apply?', { synthesizeTts: false });
+    await started;
+    await orch.recordBargeIn(sessionId, 240);
+    releaseProposal();
+    await assert.rejects(pending, /turn was interrupted/);
+    assert.equal(orch.getSnapshot(sessionId).pendingStage, 'none');
+    assert.equal(orch.getSnapshot(sessionId).turnsHistory.length, 0);
+  });
+
+  it('keeps simulated keypad delivery separate across two calls on the same line', async () => {
+    const { orch } = setupHarness();
+    const start = () => orch.startCall({ callerLine: '+919000000001', synthesizeGreeting: false });
+    const first = (await start()).snapshot.sessionId;
+    const second = (await start()).snapshot.sessionId;
+    for (const sid of [first, second]) {
+      const turn = await orch.handleTextTurn(sid, 'Mere jama wale savings khaate mein balance dikhaiye.', { synthesizeTts: false });
+      assert.equal(turn.pendingStage, 'otp');
+    }
+    for (const sid of [first, second]) {
+      assert.equal(orch.getSnapshot(sid).phoneInbox.length, 1);
+      const verified = await orch.handleLatestSmsKeypad(sid, { synthesizeTts: false });
+      assert.equal(verified.outcomes[0].ruleId, 'SCOPED_READ_BALANCE');
+    }
+  });
+
+  it('keeps the gateway outcome visible after TTS is interrupted and discards its buffered audio', async () => {
+    const { orch } = setupHarness();
+    let entered!: () => void;
+    let releaseTts!: () => void;
+    const synthesizing = new Promise<void>((resolve) => { entered = resolve; });
+    const finish = new Promise<void>((resolve) => { releaseTts = resolve; });
+    (orch as unknown as { tts: TtsProvider }).tts = {
+      id: 'browser_local', modeLabel: 'FIXTURE', isAvailable: () => ({ ok: true }),
+      async synthesize() {
+        entered();
+        await finish;
+        return { audioBase64: 'YQ==', mimeType: 'audio/wav', latencyMs: 0, modeLabel: 'FIXTURE' };
+      },
+    };
+    const { snapshot: { sessionId } } = await orch.startCall({ callerLine: '+919000000001', synthesizeGreeting: false });
+    const pending = orch.handleTextTurn(sessionId, 'Could you look up my FD maturity calendar date?');
+    await synthesizing;
+    await orch.recordBargeIn(sessionId, 260);
+    releaseTts();
+    const result = await pending;
+    assert.equal(result.outcomes[0].kind, 'needs_otp');
+    assert.equal(result.playbackInterrupted, true);
+    assert.equal(result.tts, undefined);
+    assert.equal(orch.getSnapshot(sessionId).pendingStage, 'none');
+    assert.ok(orch.getSnapshot(sessionId).turnsHistory[0].playbackInterrupted);
+  });
+
   it('Call 1: clarifies FD tenure and answers from grounded public senior slab (no invented rate)', async () => {
     const { orch } = setupHarness();
     const { snapshot, greeting } = await orch.startCall({ callerLine: '+919000000001' });
@@ -77,6 +165,75 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.ok(!t2.outcomes.some((o) => o.ruleId === 'KB_OFFICIAL_PDF_REQUIRED'));
     assert.match(t2.botSpeak, /7\.50%/);
     assert.match(t2.botSpeak, /10 Jun 2026/);
+  });
+
+  it('routes a new fee question without reusing FD clarification or opening a keypad prompt', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001' });
+    const id = snapshot.sessionId;
+    const clarification = await orch.handleTextTurn(id, 'Could you quote interest for a fixed deposit?', { synthesizeTts: false });
+    assert.equal(clarification.outcomes[0]?.ruleId, 'KB_CLARIFY_TENURE');
+
+    const uncovered = await orch.handleTextTurn(id, 'Is there a savings-account closure fee?', { synthesizeTts: false });
+    assert.equal(uncovered.outcomes[0]?.ruleId, 'KB_OUT_OF_COVERAGE');
+    assert.ok(uncovered.outcomes.some((outcome) => outcome.kind === 'transferred' && outcome.transferDept === 'deposits'));
+    assert.notEqual(uncovered.pendingStage, 'otp');
+    assert.doesNotMatch(uncovered.botSpeak, /\d+(?:\.\d+)?%/);
+  });
+
+  it('keeps public deposit detail follow-ups in the KB without staging personal verification', async () => {
+    const { orch, kb } = setupHarness();
+    const existing = kb.listChunks();
+    const policy = {
+      ...existing[0], id: 'fd_renewal_orchestrator_fixture', docTitle: 'Deposit renewal fixture',
+      isOfficial: true, text: 'Fixed deposit automatic renewal is optional. Customers choose whether to renew.',
+      keywords: ['fixed deposit', 'automatic renewal'],
+    };
+    kb.loadChunks([...existing, policy], kb.getProvenance());
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001' });
+    const id = snapshot.sessionId;
+    const policyTurn = await orch.handleTextTurn(id, 'Does automatic renewal apply to fixed deposits?', { synthesizeTts: false });
+    assert.equal(policyTurn.outcomes[0]?.ruleId, 'KB_GROUNDED_ANSWER');
+    assert.equal(orch.getSnapshot(id).lastReferent, 'fd_public');
+    const followUp = await orch.handleTextTurn(id, 'Can it have automatic renewal?', { synthesizeTts: false });
+    assert.equal(followUp.outcomes[0]?.ruleId, 'KB_GROUNDED_ANSWER');
+    assert.equal(followUp.outcomes[0]?.citation, policy.id);
+    assert.notEqual(followUp.pendingStage, 'otp');
+    const unrelated = await orch.handleTextTurn(id, 'Could it offer car detailing?', { synthesizeTts: false });
+    assert.equal(unrelated.outcomes[0]?.ruleId, 'KB_OUT_OF_COVERAGE');
+    assert.notEqual(unrelated.pendingStage, 'otp');
+  });
+
+  it('recognizes plural EMI servicing as a scoped loan read', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000003' });
+    const id = snapshot.sessionId;
+    const loan = await orch.handleTextTurn(id, 'Can you count how many EMIs remain?', { synthesizeTts: false });
+    assert.equal(loan.llmProposal?.proposal?.intent, 'loan_read');
+    assert.equal(loan.pendingStage, 'otp');
+  });
+
+  it('quotes grounded public loan charges and refers personal fee amounts to servicing', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001' });
+    const id = snapshot.sessionId;
+    const publicFee = await orch.handleTextTurn(id, 'Which processing fee applies for a new personal loan?', { synthesizeTts: false });
+    assert.equal(publicFee.outcomes[0]?.ruleId, 'KB_GROUNDED_ANSWER');
+    assert.match(publicFee.botSpeak, /Processing fee is up to 4%/);
+    assert.doesNotMatch(publicFee.botSpeak, /foreclosure charges/);
+    assert.notEqual(publicFee.pendingStage, 'otp');
+
+    const ownFee = await orch.handleTextTurn(id, 'What processing charge was added to my personal loan?', { synthesizeTts: false });
+    assert.ok(ownFee.outcomes.some((outcome) => outcome.kind === 'transferred' && outcome.transferDept === 'loans'));
+    assert.ok(!ownFee.outcomes.some((outcome) => outcome.ruleId === 'KB_GROUNDED_ANSWER'));
+    assert.notEqual(ownFee.pendingStage, 'otp');
+    const packet = ownFee.handoffs.at(-1);
+    assert.equal(packet?.loan_ending, null);
+    assert.equal(packet?.loan_emis_left, null);
+    assert.equal(packet?.loan_emis_paid, null);
+
+    const nextCall = await orch.startCall({ callerLine: '+919000000001' });
+    assert.deepEqual(nextCall.snapshot.handoffs, []);
   });
 
   it('Orchestrator refusal: KB without any grounded slab transfers to deposits and invents no rate', async () => {

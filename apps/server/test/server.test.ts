@@ -39,6 +39,35 @@ afterEach(async () => {
 });
 
 describe('@aureka/server API & WebSocket integration', () => {
+  it('ends a call on the server, records its outcome once, and allows a fresh call', async () => {
+    const { app, orch } = await makeServer();
+    const begin = () => app.inject({
+      method: 'POST', url: '/api/call/start',
+      payload: { callerLine: '+919000000001', synthesizeGreeting: false },
+    });
+    const started = await begin();
+    assert.equal(started.statusCode, 200);
+    const sid = started.json().snapshot.sessionId;
+    const end = () => app.inject({ method: 'DELETE', url: `/api/call/${sid}` });
+    assert.equal((await end()).statusCode, 200);
+    assert.equal((await end()).statusCode, 200);
+    assert.equal(orch.audit.entries.filter((entry) => entry.session === sid && entry.event === 'call_ended').length, 1);
+    const ended = await app.inject({ method: 'GET', url: `/api/call/${sid}/state` });
+    assert.equal(ended.statusCode, 404);
+    assert.equal(ended.json().error, 'SESSION_NOT_FOUND');
+    const next = await begin();
+    assert.equal(next.statusCode, 200);
+    const activeId = next.json().snapshot.sessionId;
+    assert.notEqual(activeId, sid);
+    const entries = await app.inject({ method: 'GET', url: '/api/audit/entries' });
+    const friction = await app.inject({ method: 'GET', url: '/api/friction' });
+    assert.equal(entries.statusCode, 200);
+    assert.equal(friction.statusCode, 200);
+    assert.ok(entries.json().entries.some((entry: { session: string }) => /^Call-[0-9a-f]{12}$/.test(entry.session)));
+    assert.ok(friction.json().interactions.some((entry: { sessionId: string }) => /^Call-[0-9a-f]{12}$/.test(entry.sessionId)));
+    assert.ok(!entries.body.includes(activeId) && !friction.body.includes(activeId));
+  });
+
   it('GET /ready reports bank/kb/audit checks (200 when stores answer)', async () => {
     const ctx = await makeServer();
     const address = await ctx.app.listen({ port: 0, host: '127.0.0.1' });
@@ -151,6 +180,10 @@ describe('@aureka/server API & WebSocket integration', () => {
     // Ensure raw accountNumber is NOT exposed in customer selector payload
     assert.equal(cj.customers[0].savingsAccounts[0].accountNumber, undefined);
     assert.ok(/^\d{4}$/.test(cj.customers[0].savingsAccounts[0].last4));
+    assert.equal(cj.customers[0].savingsAccounts[0].balance, undefined);
+    assert.equal(cj.customers[0].fd, undefined);
+    assert.equal(cj.customers[0].loan, undefined);
+    assert.equal(cj.customers[0].recentTxns, undefined);
   });
 
   it('Executes Split-Screen prompt injection denial, Rule 4 keypad OTP flow, and bank reset over HTTP', async () => {

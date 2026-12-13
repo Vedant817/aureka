@@ -123,7 +123,7 @@ async function main() {
     await waitIdle(page);
     await page.getByText(/KB Citation:/).first().waitFor();
     await page.getByText(/public_fd_rates_senior/).first().waitFor();
-    await page.getByText(/6\.85%/).first().waitFor();
+    await page.getByText(/7\.50%/).first().waitFor();
     const call1Shot = path.join(EVIDENCE_DIR, 'call1-fd-public-rate.png');
     await page.screenshot({ path: call1Shot, fullPage: true });
     console.log(`Captured ${call1Shot}`);
@@ -131,6 +131,15 @@ async function main() {
     // 2. Call 2: FD Maturity + "Usse" Scope Reuse (single OTP, zero repeat prompt)
     await page.getByRole('button', { name: /Call 2: FD Maturity/ }).click();
     await waitIdle(page);
+    const stateRoute = '**/api/call/*/state';
+    await page.route(stateRoute, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>Temporarily unavailable</p>' }));
+    await page.reload();
+    await page.getByText(/Call status is unavailable/).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Start Call', exact: true }).count(), 0);
+    await page.unroute(stateRoute);
+    await page.getByRole('button', { name: 'Refresh call state' }).click();
+    await page.getByText(/Server call state refreshed/).waitFor();
+    assert.equal(await page.getByLabel(/Lang:/).inputValue(), 'hi');
     assert.equal(await clickOtpIfPending(page), true, 'Call 2 should issue OTP for FD read');
     await page.getByText(/Scope: read:fd/).first().waitFor();
     await submitTurn(page, 'Usse kitna milega?');

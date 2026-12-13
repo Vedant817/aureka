@@ -475,7 +475,10 @@ export function LiveStagePane({
                   </p>
                   <pre className="proposal-json">
                     {JSON.stringify(
-                      latestTurn.llmProposal.proposal ?? {
+                      latestTurn.llmProposal.proposal ? {
+                        intent: latestTurn.llmProposal.proposal.intent,
+                        slots: latestTurn.llmProposal.proposal.slots,
+                      } : {
                         needsClarification:
                           latestTurn.llmProposal.needsClarification,
                         reason: latestTurn.llmProposal.clarifyReason,
@@ -525,13 +528,15 @@ export function LiveStagePane({
                       </span>
                     </div>
                     <p className="small">
-                      Bank Confirmed:{" "}
+                      {out.decision === "TRANSFER" ? "Mock handoff:" : "Bank Confirmed:"}{" "}
                       <strong
                         className={
                           out.bankConfirmed ? "text-success" : "text-warning"
                         }
                       >
-                        {out.bankConfirmed ? "YES (COMMITTED)" : "NO"}
+                        {out.decision === "TRANSFER"
+                          ? out.transferTicket ? "CONNECTED" : "UNCONFIRMED"
+                          : out.bankConfirmed ? "YES (COMMITTED)" : "NO"}
                       </strong>
                     </p>
                     {out.citation && (
@@ -588,6 +593,7 @@ export function LiveStagePane({
                       <span className="language-tag">
                         {transcriptLanguage(turn.callerScrubbed, turn.lang)}
                       </span>
+                      {turn.playbackInterrupted && <span className="pill warn">Playback interrupted</span>}
                       <span className="pill">
                         {turn.pendingStage === "none"
                           ? "COMPLETE"
@@ -607,8 +613,9 @@ export function LiveStagePane({
                         </span>
                         <code>{out.ruleId}</code>
                         <span className="small">
-                          Bank:{" "}
-                          {out.bankConfirmed ? "confirmed" : "not confirmed"}
+                          {out.decision === "TRANSFER"
+                            ? out.transferTicket ? "Mock handoff connected" : "Mock handoff unconfirmed"
+                            : out.bankConfirmed ? "Bank confirmed" : "Bank not confirmed"}
                         </span>
                       </div>
                     ))}
@@ -632,8 +639,8 @@ export function LiveStagePane({
             </div>
             {!handoff ? (
               <p className="small muted">
-                A human receives the masked conversation, verification state,
-                reason and report time when a transfer is created.
+                The simulated queue receives the masked conversation, verification state,
+                reason and report time for each requested transfer.
               </p>
             ) : (
               <>

@@ -63,6 +63,9 @@ export function ProviderSummaryPill(props: {
   providers: ProviderStatus | null;
   providerSummary?: ProviderSummary | null;
 }) {
+  if (!props.providers && !props.providerSummary) {
+    return <span className="pill" data-testid="provider-summary-pill">Provider health unavailable</span>;
+  }
   const s = deriveProviderSummary(props.providers, props.providerSummary);
   const pillClass = [s.asr, s.tts, s.llm].some(
     (state) => state === "MISSING_KEY" || state === "BLOCKED",

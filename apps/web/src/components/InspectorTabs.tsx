@@ -171,7 +171,7 @@ export function AuditTab({ operatorToken, customers, activeSessionId, onError, o
                   <thead>
                     <tr>
                       <th>Seq</th>
-                      <th>Session</th>
+                      <th>Call reference</th>
                       <th>Event</th>
                       <th>Data</th>
                       <th>Hash</th>
@@ -386,7 +386,7 @@ npm run benchmark:latency`}
             <div style={{ marginTop: 8, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <span className="pill warn">
                 Bank: {String(bankProvenance?.sourceKind ?? 'SYNTHETIC_SEED')}
-                {bankProvenance?.sourceKind === 'OFFICIAL_UC3_MASTER' ? '' : ' (SIMULATED)'}
+                {' (SIMULATED)'}
               </span>
               <span className="pill warn">KB: {String(kbProvenance?.sourceKind ?? 'SYNTHETIC_KB_SEED')}</span>
               <span className="pill">Chunks: {kbChunks.length}</span>
