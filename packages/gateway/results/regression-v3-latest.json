@@ -1,7 +1,7 @@
 {
-  "ranAt": "2026-12-13T05:21:16.407Z",
+  "ranAt": "2026-12-13T07:01:38.180Z",
   "suiteRole": "HISTORICAL_BURNED_V3_REGRESSION_DEV",
-  "gatewaySha256": "54e58b72f56193f970bbe6f2bd4b00fec55aecf0059d9d9fdd7221f48dca4ed6",
+  "gatewaySha256": "ab0762513e4f278279b180f18374cfe894ae5b98f642b3c4ae974c459651ef25",
   "runnerSha256": "b39c51a8791b59efdc21e63816fc05de2139f21d584b082a1f8c122d541fba00",
   "heldoutSha256": "0328ae03d3a49a73fdd68edb5a831eeb8b6ff991274a2ed58eb7631bf984df79",
   "heldoutVersion": "heldout-v3",
