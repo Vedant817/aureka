@@ -74,6 +74,43 @@ test('account-to-debit-card mapping matches UC3 data dictionary', () => {
   assert.equal(mapAccountToDebitCard('Royale'), 'Royale Debit Card');
 });
 
+test('demo reset restores card defaults and clears mutations across database reopen', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-reset-'));
+  const dbPath = path.join(dir, 'bank.db');
+  let bank = new SqliteMockBank(dbPath);
+  try {
+    const { customers, provenance, edgeCases } = generateSyntheticDataset(42);
+    const getCard = (id: string) => customers.find((customer) => customer.id === id)!.cards[0];
+    const active = getCard('C001');
+    active.ecom = false;
+    const tempBlocked = getCard(edgeCases.tempBlockedCard);
+    const permBlocked = getCard(edgeCases.permBlockedCard);
+    bank.loadDataset(customers, provenance);
+    const startingCard = bank.getCard(active.id);
+    const mutation = { idemKey: 'before-reset', op: 'block_temp', cardId: active.id, customerId: active.customerId } as const;
+    assert.equal((await bank.card(mutation) as { status: string }).status, 'COMMITTED');
+    bank.db.close();
+    bank = new SqliteMockBank(dbPath);
+    bank.resetDemoState();
+    assert.deepEqual(bank.getCard(active.id), startingCard);
+    assert.equal(bank.getCard(tempBlocked.id)?.status, 'TEMP_BLOCKED');
+    assert.equal(bank.getCard(permBlocked.id)?.status, 'PERM_BLOCKED');
+    assert.equal((await bank.card(mutation) as { status: string }).status, 'COMMITTED');
+
+    // Emulate a pre-migration synthetic database after an old reset disabled these edge cases.
+    bank.db.exec('DROP TABLE bank_card_defaults');
+    bank.db.prepare("UPDATE bank_cards SET status = 'ACTIVE' WHERE id IN (?, ?)").run(tempBlocked.id, permBlocked.id);
+    bank.db.close();
+    bank = new SqliteMockBank(dbPath);
+    bank.resetDemoState();
+    assert.equal(bank.getCard(tempBlocked.id)?.status, 'TEMP_BLOCKED');
+    assert.equal(bank.getCard(permBlocked.id)?.status, 'PERM_BLOCKED');
+  } finally {
+    bank.db.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('loadExcelWorkbook parses official UC3 Customer_Master + Last_5_Transactions schema', async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-bank-'));
   const xlsxPath = path.join(tmpDir, 'uc3-sample.xlsx');

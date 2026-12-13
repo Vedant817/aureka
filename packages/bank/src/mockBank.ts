@@ -260,6 +260,8 @@ export class SqliteMockBank implements BankClient {
       // SIMULATED). SYNTHETIC_CUSTOMERS (C001-C004) are preserved verbatim inside it.
       const generated = generateSyntheticDataset();
       this.loadDataset(generated.customers, generated.provenance);
+    } else {
+      this.backfillCardDefaults();
     }
   }
 
@@ -307,6 +309,13 @@ export class SqliteMockBank implements BankClient {
         due_date TEXT,
         bill_date TEXT
       );
+      CREATE TABLE IF NOT EXISTS bank_card_defaults (
+        id TEXT PRIMARY KEY,
+        status TEXT NOT NULL,
+        ecom INTEGER NOT NULL,
+        pos INTEGER NOT NULL,
+        atm INTEGER NOT NULL
+      );
       CREATE TABLE IF NOT EXISTS bank_transactions (
         seq INTEGER PRIMARY KEY AUTOINCREMENT,
         id TEXT NOT NULL,
@@ -325,12 +334,45 @@ export class SqliteMockBank implements BankClient {
     `);
   }
 
+  private backfillCardDefaults(): void {
+    const missing = this.db.prepare(`
+      SELECT id, customer_id, kind, last4, status, ecom, pos, atm FROM bank_cards
+      WHERE id NOT IN (SELECT id FROM bank_card_defaults)
+    `).all() as { id: string; customer_id: string; kind: string; last4: string; status: string; ecom: number; pos: number; atm: number }[];
+    if (!missing.length) return;
+
+    const provenance = this.getProvenance();
+    const seed = /^packages\/bank\/src\/generator\.ts \(seed (\d+)\)$/.exec(provenance.sourcePath ?? '');
+    const knownCustomers = provenance.sourceKind !== 'SYNTHETIC_SEED' ? []
+      : seed ? generateSyntheticDataset(Number(seed[1])).customers
+      : provenance.sourcePath === SYNTHETIC_PROVENANCE.sourcePath ? SYNTHETIC_CUSTOMERS : [];
+    const knownCards = new Map(knownCustomers.flatMap((customer) => customer.cards.map((card) => [card.id, card] as const)));
+    const insert = this.db.prepare('INSERT OR IGNORE INTO bank_card_defaults (id, status, ecom, pos, atm) VALUES (?, ?, ?, ?, ?)');
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      for (const row of missing) {
+        const known = knownCards.get(row.id);
+        if (known && known.customerId === row.customer_id && known.kind === row.kind && known.last4 === row.last4) {
+          insert.run(row.id, known.status, Number(known.ecom), Number(known.pos), Number(known.atm));
+        } else {
+          // Imported legacy databases have no recorded original values, so keep current protections.
+          insert.run(row.id, row.status, row.ecom, row.pos, row.atm);
+        }
+      }
+      this.db.exec('COMMIT');
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
   loadDataset(customers: BankCustomer[], provenance: DatasetProvenance): void {
     this.db.exec('BEGIN IMMEDIATE');
     try {
       this.db.exec(`
         DELETE FROM bank_transactions;
         DELETE FROM bank_cards;
+        DELETE FROM bank_card_defaults;
         DELETE FROM bank_savings_accounts;
         DELETE FROM bank_customers;
         DELETE FROM bank_idempotency;
@@ -400,6 +442,7 @@ export class SqliteMockBank implements BankClient {
         }
       }
 
+      this.db.exec('INSERT INTO bank_card_defaults SELECT id, status, ecom, pos, atm FROM bank_cards');
       this.db
         .prepare('INSERT OR REPLACE INTO bank_meta (key, value) VALUES (?, ?)')
         .run('provenance', JSON.stringify(provenance));
@@ -522,10 +565,18 @@ export class SqliteMockBank implements BankClient {
   }
 
   resetDemoState(): void {
-    this.db.exec(`
-      UPDATE bank_cards SET status = 'ACTIVE', ecom = 1, pos = 1, atm = 1;
-      DELETE FROM bank_idempotency;
-    `);
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      this.db.exec(`
+        UPDATE bank_cards SET status = defaults.status, ecom = defaults.ecom, pos = defaults.pos, atm = defaults.atm
+        FROM bank_card_defaults AS defaults WHERE bank_cards.id = defaults.id;
+        DELETE FROM bank_idempotency;
+      `);
+      this.db.exec('COMMIT');
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
   }
 
   private ref(): string {
