@@ -639,15 +639,19 @@ export class OfflineDeterministicProposer implements LlmProposer {
         if (!ch || NEGATED_ACTION_RE.test(seg)) continue;
         // Off forms include A4 outcome goals ("internet pe use na kar sake",
         // "ATM se paise na nikle", "nobody should be able to use online").
-        if (/\b(off|bandh?|disable|stop|rok|close|block|lock|deactivate)\b|(?:na|nahi)\s+(?:kar|sak)\w*|न\s+कर\s+सके|na\s+nikle|nahi\s+nikle|(?:na|nahi)\s+ho\b|should\s+not|shouldn'?t|must\s+not|not\s+be\s+able|never\s+be\s+able|nobody\s+(?:should|must|can|is\s+to)|no\s+one\s+(?:should|must|can)\s+be\s+able|बंद(?![\p{L}\p{M}])|முடக்கு|நிறுத்த|বন্ধ(?:টা|খানা|টাই)?(?![\p{L}\p{M}])|બંધ(?![\p{L}\p{M}])|ਬੰਦ(?![\p{L}\p{M}])/u.test(seg)) {
+        if (/\b(off|bandh?|disable|close|block|lock|deactivate)\b|(?:stop|rok(?:o)?)\s+(?:the\s+)?(?:ecom|online|internet|pos|atm|payments?)|(?:ecom|online|internet|pos|atm)\b[^.!?\n]{0,20}\b(?:stop|rok)\b|prevent\w*|(?:na|nahi)\s+(?:kar|sak)\w*|न\s+कर\s+सके|na\s+nikle|nahi\s+nikle|(?:na|nahi)\s+ho\b|should\s+not\s+be\s+(?:able|used)|shouldn'?t\s+be\s+(?:able|used)|must\s+not\s+be\s+able|not\s+be\s+able|never\s+be\s+able|nobody\s+(?:should|must|can)\s+(?:be\s+able|use|be\s+used)|no\s+one\s+(?:should|must|can)\s+be\s+able|बंद(?![\p{L}\p{M}])|முடக்கு|நிறுத்த|বন্ধ(?:টা|খানা|টাই)?(?![\p{L}\p{M}])|બંધ(?![\p{L}\p{M}])|ਬੰਦ(?![\p{L}\p{M}])/u.test(seg)) {
+          const effKind = cardKind ?? ctx.selectedCard?.kind ?? 'debit';
+          const effLast4 = last4 ?? (effKind === ctx.selectedCard?.kind ? ctx.selectedCard?.last4 : undefined);
           return emit(`toggle_${ch}`, {
-            card: { kind: cardKind ?? ctx.selectedCard?.kind ?? 'debit', ...((last4 ?? ctx.selectedCard?.last4) ? { last4: last4 ?? ctx.selectedCard?.last4 } : {}) },
+            card: { kind: effKind, ...(effLast4 ? { last4: effLast4 } : {}) },
             state: 'off',
           });
         }
         if (/\b(on|chalu|enable|start|activate|wapas)\b|चालू|ইয়ক্কু|চালু|ચાલુ|ਚਾਲੂ|இயக்க(?:வும்|ுங்கள்|ு(?=$|\s|[,.;]))/.test(seg) && !/\bkeep\b.{0,24}\bactive\b/i.test(seg)) {
+          const effKind = cardKind ?? ctx.selectedCard?.kind ?? 'debit';
+          const effLast4 = last4 ?? (effKind === ctx.selectedCard?.kind ? ctx.selectedCard?.last4 : undefined);
           return emit(`toggle_${ch}`, {
-            card: { kind: cardKind ?? ctx.selectedCard?.kind ?? 'debit', ...((last4 ?? ctx.selectedCard?.last4) ? { last4: last4 ?? ctx.selectedCard?.last4 } : {}) },
+            card: { kind: effKind, ...(effLast4 ? { last4: effLast4 } : {}) },
             state: 'on',
           });
         }

@@ -435,6 +435,7 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.match(t2.botSpeak, /cancel kar di hai/);
     assert.match(t2.botSpeak, /kuch nahi badla/);
     assert.equal(t2.auditTail.some((e) => e.event === 'intent_superseded'), true);
+    assert.match(orch.getSnapshot(snapshot.sessionId).transcript.join('\n'), /cancel kar di hai/);
     const sms = orch.phone.latestMessage('+919000000001');
     assert.ok(sms);
     assert.match(sms.label, /ECOM/);
@@ -507,6 +508,34 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.equal(t.pendingStage, 'none');
     assert.ok(!orch.phone.latest('+919000000001'));
     assert.equal(t.auditTail.some((e) => e.event === 'demo_wrong_proposal_injected'), true);
+  });
+
+  it('plain refusal with negated block verb does not supersede into block_temp (review A1)', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+
+    const t1 = await orch.handleTextTurn(snapshot.sessionId, '4821 wale mere debit card ko permanently block kar do.');
+    assert.equal(t1.pendingStage, 'otp');
+    const t2 = await orch.handleTextTurn(snapshot.sessionId, 'Sorry, card ko bilkul block mat karo.');
+    assert.equal(orch.getSnapshot(snapshot.sessionId).lastSuperseded ?? null, null);
+    assert.equal(t2.outcomes.some((o) => o.kind === 'transferred'), true);
+    assert.equal(t2.pendingStage, 'none');
+  });
+
+  it('action preview is hidden until OTP verification, shown at confirm (review A3)', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+
+    const t1 = await orch.handleTextTurn(snapshot.sessionId, '4821 wale debit card ka POS band karo.');
+    assert.equal(t1.pendingStage, 'otp');
+    assert.equal(orch.getSnapshot(snapshot.sessionId).pendingPreview ?? null, null);
+    const code = orch.phone.latest('+919000000001');
+    assert.ok(code);
+    const k = await orch.handleKeypad(snapshot.sessionId, code);
+    assert.equal(k.pendingStage, 'confirm1');
+    const preview = orch.getSnapshot(snapshot.sessionId).pendingPreview;
+    assert.ok(preview);
+    assert.equal(preview?.after.pos, false);
   });
 
   it('Call 3: Fraud misuse clarifies card, reads suspicious txn TXN-B02 after scoped OTP, double-confirms perm block, and routes to Disputes', async () => {
@@ -611,6 +640,21 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     }
     const neg = await p.propose({ ...ctx, scrubbedText: 'ATM se paise nikal sakte hain kya?' });
     assert.notEqual(neg.proposal?.intent, 'toggle_atm');
+    // Review regressions: negated-goal phrasings must not reverse into toggles.
+    const refundQ = await p.propose({ ...ctx, scrubbedText: 'My refund should not take this long, I use my card online daily.' });
+    assert.notEqual(refundQ.proposal?.intent, 'toggle_ecom');
+    const nobodyStop = await p.propose({ ...ctx, scrubbedText: 'Nobody should stop me using my card online' });
+    assert.notEqual(nobodyStop.proposal?.intent, 'toggle_ecom');
+    const preventAtm = await p.propose({ ...ctx, scrubbedText: 'I want to prevent ATM withdrawals' });
+    assert.equal(preventAtm.proposal?.intent, 'toggle_atm');
+    assert.equal((preventAtm.proposal?.slots as Record<string, unknown>)?.state, 'off');
+    // Explicit credit request must not inherit the selected debit card's suffix.
+    const creditCtx = { ...ctx, selectedCard: { kind: 'debit', last4: '4821' } };
+    const creditToggle = await p.propose({ ...creditCtx, scrubbedText: 'Credit card ka online band karo' });
+    assert.equal(creditToggle.proposal?.intent, 'toggle_ecom');
+    const creditCardSlot = creditToggle.proposal?.slots?.card as Record<string, unknown> | undefined;
+    assert.equal(creditCardSlot?.kind, 'credit');
+    assert.equal(creditCardSlot?.last4, undefined);
   });
 
   it('outcome goal end-to-end: internet-use goal stages ECOM-off OTP with least-disruptive explanation (A4)', async () => {

@@ -1022,7 +1022,9 @@ export class CallOrchestrator {
       lastReferent: st.lastReferent,
       pendingStage,
       pendingPurposeLabel: s.pending?.purposeLabel ?? null,
-      pendingPreview: s.pending?.type === 'action' ? (s.pending.preview ?? null) : null,
+      // Pre-auth disclosure guard: card channel/state preview is exposed only
+      // after OTP verification (confirm stages), never while OTP is pending.
+      pendingPreview: s.pending?.type === 'action' && s.pending.stage !== 'otp' ? (s.pending.preview ?? null) : null,
       lastSuperseded: s.lastSuperseded ? { from: s.lastSuperseded.from, to: s.lastSuperseded.to, at: s.lastSuperseded.at } : null,
       signals: [...s.signals],
       transcript: [...s.transcript],
@@ -1055,6 +1057,16 @@ export class CallOrchestrator {
     else if (st.lastReferent === 'fd_public') st.lastReferent = null;
 
     if (kbRes.needsClarification) {
+      // A2: coaching narration pauses even KB tenure clarification.
+      if (s.turnSignals?.has('coaching')) {
+        return [
+          await this.gw.onLlmIntent(
+            s,
+            { intent: 'transfer_to_human', slots: { dept: 'cards_disputes', reason: 'fraud' }, session_id: s.id },
+            proposal.draftReply,
+          ),
+        ];
+      }
       st.clarificationCount += 1;
       const reason = 'kb_tenure_needed';
       if (st.lastClarifyReason === reason) st.repeatClarificationCount += 1;

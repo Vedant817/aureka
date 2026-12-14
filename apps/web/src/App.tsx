@@ -328,10 +328,14 @@ export function App() {
         const interruption = interruptionRef.current;
         if (interruption && !await interruption) return null;
         if (gen !== callGenRef.current || needsRecoveryRef.current) return null;
-        const res = await api.sendUtterance(sid, {
-          text,
-          ...(injectWrongRef.current ? { injectWrongProposal: true } : {}),
-        });
+        const res = await api.sendUtterance(
+          sid,
+          {
+            text,
+            ...(injectWrongRef.current ? { injectWrongProposal: true } : {}),
+          },
+          injectWrongRef.current ? operatorToken : undefined,
+        );
         if (gen !== callGenRef.current || sid !== sessionIdRef.current)
           return null;
         await applyTurnResult(res, gen, playback);
@@ -346,7 +350,7 @@ export function App() {
         if (gen === callGenRef.current) { activeSend.current = null; setBusy(false); }
       }
     },
-    [applyTurnResult, recoverCall],
+    [applyTurnResult, recoverCall, operatorToken],
   );
 
   const sendAudioTurn = useCallback(

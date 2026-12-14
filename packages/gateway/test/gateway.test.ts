@@ -415,6 +415,8 @@ test('A2 scam-aware coaching: six scam framings trigger, benign police/KYC/refun
     'Refund ka paisa mere account mein aaya ya nahi, batao.',
     'KYC ke liye kaun se documents chahiye hote hain?',
     'Mera dost keh raha tha ki ATM card pin change kar sakte hain.',
+    'Can customer care reset my password?',
+    'My refund should not take this long, status batao.',
   ];
   for (const b of benign) {
     assert.equal(riskPhrases(b).includes('coaching'), false, `unexpected coaching signal: ${b}`);

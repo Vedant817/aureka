@@ -39,8 +39,8 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
-  sendUtterance: (sessionId: string, body: { text: string; vadMs?: number; synthesizeTts?: boolean; injectWrongProposal?: boolean }) =>
-    jsonFetch<TurnResult>(`/api/call/${sessionId}/utterance`, { method: 'POST', body: JSON.stringify(body) }),
+  sendUtterance: (sessionId: string, body: { text: string; vadMs?: number; synthesizeTts?: boolean; injectWrongProposal?: boolean }, operatorToken?: string) =>
+    jsonFetch<TurnResult>(`/api/call/${sessionId}/utterance`, { method: 'POST', body: JSON.stringify(body) }, operatorToken),
   sendAudio: (sessionId: string, body: { audioBase64: string; vadMs?: number; synthesizeTts?: boolean }) =>
     jsonFetch<TurnResult>(`/api/call/${sessionId}/audio`, { method: 'POST', body: JSON.stringify(body) }),
   sendKeypad: (sessionId: string, digits: string, synthesizeTts = true) =>

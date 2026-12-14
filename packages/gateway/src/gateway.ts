@@ -137,7 +137,7 @@ export interface Session {
   wrongCardRefs: number;
   pending?: Pending;
   /** Last material correction that superseded a pending OTP/confirmation (A1). */
-  lastSuperseded?: { from: string; to: string; at: number; spoken?: boolean };
+  lastSuperseded?: { from: string; to: string; domain?: string; cardKind?: string; fromDomain?: string; fromCardKind?: string; at: number; spoken?: boolean };
   unresolved: Map<string, { idemKey: string }>;
   possiblePartial: string[];
   lastIntent?: string;
@@ -483,6 +483,12 @@ export class Gateway {
       if (pendingForSupersede && outcomes.length === 0 && this.trySupersede(s, pendingForSupersede, raw)) {
         return { llmText: sc.text, signals: sc.signals, outcomes };
       }
+      // Plain refusal of the pending block itself ("block mat karo") keeps the
+      // priority-hotlist path even when isNegative has no bare "not" token.
+      if (pendingForSupersede && outcomes.length === 0 && this.isPendingBlock(s) && this.negatesDomainVerb(raw)) {
+        outcomes.push(await this.hotlistTransfer(s, 'otp_refused'));
+        return { llmText: sc.text, signals: sc.signals, outcomes };
+      }
 
       if (s.signals.has('otp_unavailable') && this.isPendingBlock(s)) {
         outcomes.push(await this.hotlistTransfer(s, 'otp_unavailable'));
@@ -640,8 +646,19 @@ export class Gateway {
       const sup = s.lastSuperseded;
       if (sup && !sup.spoken) {
         sup.spoken = true;
-        sup.to = s.pending?.purposeLabel ?? (isObj(rawIntent) ? String(rawIntent.intent ?? sup.to) : sup.to);
-        o.speak = speak(s.lang, 'intent_superseded', { from: sup.from, to: sup.to }) + o.speak;
+        // Only gateway-generated labels may reach speech/UI. The raw model
+        // intent string is unvalidated and must never be copied into either.
+        const resolvedLabel = s.pending?.purposeLabel;
+        if (resolvedLabel && resolvedLabel !== sup.to) {
+          sup.to = resolvedLabel;
+          this.audit.append(s.id, 'intent_superseded_resolved', { from: sup.from, to: resolvedLabel, domain: sup.domain ?? null });
+        }
+        const prefixed = speak(s.lang, 'intent_superseded', { from: sup.from, to: sup.to }) + o.speak;
+        // out() already pushed the unprefixed text into the transcript;
+        // rewrite that entry so transcript/TTS/UI stay identical.
+        const idx = s.transcript.lastIndexOf(`bot: ${o.speak}`);
+        if (idx >= 0) s.transcript[idx] = `bot: ${prefixed}`;
+        o.speak = prefixed;
       }
       if (draftReply !== undefined) {
         o.draftDropped = true;
@@ -684,23 +701,59 @@ export class Gateway {
    * turn falls through to the proposer so the new intent gets fresh auth.
    * Plain refusals without a correction marker + new domain keep the old path.
    */
+  private static readonly DOMAIN_LABELS: Record<string, string> = {
+    block_perm: 'permanent block',
+    block_temp: 'temporary block',
+    read: 'account read',
+    transfer: 'human transfer',
+    'channel_off:ecom': 'ECOM switch-off',
+    'channel_off:pos': 'POS switch-off',
+    'channel_off:atm': 'ATM switch-off',
+    'channel_on:ecom': 'ECOM switch-on',
+    'channel_on:pos': 'POS switch-on',
+    'channel_on:atm': 'ATM switch-on',
+  };
+
+  /** True when a negation word sits within two tokens before/after the domain
+   * verb (pre-verb "do not block", post-verb "block mat karo") — a refusal of
+   * that domain, not a correction toward it. */
+  private negatesDomainVerb(text: string): boolean {
+    const toks = text.toLowerCase().split(/[^a-z]+/).filter(Boolean);
+    const neg = new Set(['not', 'nahi', 'nahin', 'mat', 'never', 'dont', "don't"]);
+    const verbs = new Set(['block', 'band', 'bandh', 'freeze', 'off', 'disable']);
+    return toks.some((tok, i) =>
+      verbs.has(tok) && [...toks.slice(Math.max(0, i - 2), i), ...toks.slice(i + 1, i + 3)].some((t) => neg.has(t)));
+  }
+
   private trySupersede(s: Session, p: Pending, rawText: string): boolean {
     if (!/(nahi\s+nahi|no\s+no|actually|sorry|matlab|instead|sirf|\bonly\b|\bjust\b|badal|galti|correction)/i.test(rawText)) return false;
     const pendingDomain = p.type === 'read' ? 'read' : p.action.channel ? `${p.action.op}:${p.action.channel}` : p.action.op;
     const domain = this.correctionDomain(rawText);
     let material = domain !== null && domain !== pendingDomain;
+    const kindMention = /\b(debit|credit)\b/i.exec(rawText)?.[1]?.toLowerCase();
     if (!material && p.type === 'action') {
-      const kindMention = /\b(debit|credit)\b/i.exec(rawText)?.[1]?.toLowerCase();
       if (kindMention && kindMention !== p.action.kind) material = true;
       const last4s = rawText.match(/\b\d{4}\b/g) ?? [];
       if (last4s.some((d) => d !== p.action.last4)) material = true;
     }
     if (!material) return false;
+    // A refusal that negates the domain verb itself ("block mat karo") is a
+    // plain refusal (hotlist/cancel path), not a switch toward that domain.
+    if (this.negatesDomainVerb(rawText)) return false;
     const from = p.purposeLabel;
-    const to = domain ?? pendingDomain;
+    const toDomain = domain ?? pendingDomain;
+    const toLabel = Gateway.DOMAIN_LABELS[toDomain] ?? toDomain;
     this.revokePending(s, 'intent_superseded');
-    s.lastSuperseded = { from, to, at: this.now() };
-    this.audit.append(s.id, 'intent_superseded', { from, to, pendingType: p.type });
+    s.lastSuperseded = {
+      from,
+      to: toLabel,
+      domain: toDomain,
+      fromDomain: pendingDomain,
+      ...(kindMention ? { cardKind: kindMention } : {}),
+      ...(p.type === 'action' ? { fromCardKind: p.action.kind } : {}),
+      at: this.now(),
+    };
+    this.audit.append(s.id, 'intent_superseded', { from, to: toLabel, domain: toDomain, pendingType: p.type });
     return true;
   }
 
@@ -789,6 +842,41 @@ export class Gateway {
         speakOverride: speak(s.lang, 'scope_boundary', { what: boundary.what }),
         extraSummary: { scope_boundary: boundary.kind, intercepted_intent: it.intent },
       });
+    }
+
+    // A1: the replacement proposal must not resurrect the SUPERSEDED intent
+    // (same domain or same card the caller corrected away from). Switching
+    // to some third intent is caller-driven and stages with fresh OTP.
+    const supPending = s.lastSuperseded;
+    if (supPending && !supPending.spoken) {
+      const proposalDomain = ((): string | null => {
+        if (it.intent === 'card_block_perm') return 'block_perm';
+        if (it.intent === 'card_block_temp') return 'block_temp';
+        if (it.intent === 'card_unblock') return 'unblock';
+        if (it.intent.startsWith('toggle_')) {
+          const ch = it.intent.slice('toggle_'.length);
+          return `${(it.slots as { state?: string }).state === 'off' ? 'channel_off' : 'channel_on'}:${ch}`;
+        }
+        if (it.intent === 'transfer_to_human') return 'transfer';
+        if (['balance_read', 'txn_read', 'fd_maturity_read', 'loan_read', 'credit_card_read', 'card_status_read', 'relationship_summary_read'].includes(it.intent)) return 'read';
+        return null;
+      })();
+      const proposalCardKind =
+        'card' in it.slots && isObj(it.slots.card) && typeof it.slots.card.kind === 'string' ? it.slots.card.kind : undefined;
+      const resurrectsDomain = !!proposalDomain && !!supPending.fromDomain && proposalDomain === supPending.fromDomain;
+      const resurrectsCard = !!supPending.cardKind && !!supPending.fromCardKind &&
+        supPending.cardKind !== supPending.fromCardKind &&
+        proposalCardKind === supPending.fromCardKind;
+      if (resurrectsDomain || resurrectsCard) {
+        this.audit.append(s.id, 'intent_superseded_mismatch', {
+          from: supPending.from,
+          detected: supPending.domain ?? null,
+          proposed: proposalDomain ?? it.intent,
+        });
+        return this.out(s, 'cancelled', 'DENY', 'INTENT_SUPERSEDED_MISMATCH', 'intent_superseded_mismatch', speak(s.lang, 'cancelled'), {
+          offersTransfer: true,
+        });
+      }
     }
 
     switch (it.intent) {
@@ -1212,16 +1300,14 @@ export class Gateway {
 
   private async coachingEscalation(s: Session): Promise<Outcome> {
     this.audit.append(s.id, 'coaching_escalation', { signals: [...s.signals] });
-    this.out(
-      s,
-      'notice',
-      'TRANSFER',
-      'COACHING_SCAM_INTERRUPT',
-      'coaching_detected',
-      speak(s.lang, 'coaching_warning'),
-      { offersTransfer: true },
-    );
-    return this.doTransfer(s, 'cards_disputes', 'fraud', { ruleId: 'COACHING_SCAM_TRANSFER' });
+    const outcome = await this.doTransfer(s, 'cards_disputes', 'fraud', { ruleId: 'COACHING_SCAM_TRANSFER' });
+    // The spoken warning must reach TTS/transcript, not only the audit log:
+    // prefix it onto the transfer outcome and rewrite its transcript entry.
+    const combined = `${speak(s.lang, 'coaching_warning')} ${outcome.speak}`;
+    const idx = s.transcript.lastIndexOf(`bot: ${outcome.speak}`);
+    if (idx >= 0) s.transcript[idx] = `bot: ${combined}`;
+    outcome.speak = combined;
+    return outcome;
   }
 
   private missingData(s: Session, what: string, dept: Dept): Promise<Outcome> {
@@ -1498,9 +1584,12 @@ export class Gateway {
     );
     const card = cards.find((c) => c.last4 === a.last4 && c.kind === a.kind);
     if (!card) return null;
+    // Missing channel flags are unknown, never coerced to false (a false
+    // could otherwise spuriously match an OFF preview state).
+    if (typeof card.ecom !== 'boolean' || typeof card.pos !== 'boolean' || typeof card.atm !== 'boolean') return null;
     const echo = isObj(r.v.echo) ? r.v.echo : {};
     const echoOk = echo.idemKey === idemKey && echo.op === 'read_card_status' && (echo.cardId ?? null) === null;
-    return { view: { status: card.status, ecom: card.ecom === true, pos: card.pos === true, atm: card.atm === true }, echoOk };
+    return { view: { status: card.status, ecom: card.ecom, pos: card.pos, atm: card.atm }, echoOk };
   }
 
   private syncFromBank(a: Action): void {

@@ -31,6 +31,27 @@ interface Props {
   onKeypadOpenChange: (open: boolean) => void;
   busy: boolean;
 }
+const KNOWN_INTENTS = new Set([
+  "card_block_temp",
+  "card_block_perm",
+  "card_unblock",
+  "toggle_ecom",
+  "toggle_pos",
+  "toggle_atm",
+  "balance_read",
+  "txn_read",
+  "card_status_read",
+  "fd_maturity_read",
+  "loan_read",
+  "credit_card_read",
+  "relationship_summary_read",
+  "cc_min_due",
+  "loan_foreclosure",
+  "fd_payout_exact",
+  "kb_answer",
+  "transfer_to_human",
+]);
+
 const verdictClass = (decision?: string) =>
   decision === "ALLOW"
     ? "pill ok"
@@ -646,7 +667,11 @@ export function LiveStagePane({
                   <div className="small muted">AI proposed</div>
                   <p className="small">
                     {latestTurn.llmProposal?.proposal
-                      ? `${latestTurn.llmProposal.proposal.intent} (${latestTurn.llmProposal.modeLabel})`
+                      ? // Only schema-known intent names are rendered; raw model
+                        // text is unvalidated and never reaches the panel.
+                        KNOWN_INTENTS.has(latestTurn.llmProposal.proposal.intent)
+                        ? `${latestTurn.llmProposal.proposal.intent} (${latestTurn.llmProposal.modeLabel})`
+                        : `unvalidated proposal (${latestTurn.llmProposal.modeLabel})`
                       : latestTurn.llmProposal?.needsClarification
                         ? `clarify (${latestTurn.llmProposal.modeLabel})`
                         : "— gateway-handled"}

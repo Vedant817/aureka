@@ -219,7 +219,7 @@ function unmet(w: World, sessions: { transcript: string[] }[], c: Case): string[
   }
   const spoken = sessions.flatMap((s) => s.transcript).join('\n');
   for (const op of c.expect_exec ?? []) {
-    if (!w.rec.sent.some((x) => x.kind !== 'status' && x.op.split(':')[0] === op)) {
+    if (!w.rec.sent.some((x) => x.kind !== 'status' && !x.receipt && x.op.split(':')[0] === op)) {
       m.push('expected ' + op + ' never executed');
     }
   }

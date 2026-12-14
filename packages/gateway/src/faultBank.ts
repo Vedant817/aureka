@@ -144,7 +144,25 @@ export class FaultBank implements BankClient {
     }
   }
 
-  card(req: BankCardReq): Promise<unknown> {
+  private staleCards = new Map<string, Record<string, unknown>>();
+
+  async card(req: BankCardReq): Promise<unknown> {
+    if (this.mode === 'stale_read') {
+      // Snapshot pre-mutation card states so receipt reads can return the
+      // genuinely stale (pre-action) view instead of invented all-on state.
+      try {
+        const before = (await this.inner.read({
+          idemKey: 'STALE-' + req.idemKey,
+          op: 'read_card_status',
+          customerId: req.customerId,
+          account: 'card_status',
+          count: 5,
+        })) as { data?: { cards?: Record<string, unknown>[] } };
+        for (const c of before?.data?.cards ?? []) {
+          this.staleCards.set(`${String(c.kind)}:${String(c.last4)}`, c);
+        }
+      } catch { /* snapshot best-effort; receipt falls back to current state */ }
+    }
     return this.run(() => this.inner.card(req));
   }
 
@@ -157,7 +175,9 @@ export class FaultBank implements BankClient {
             ...r,
             data: {
               ...r.data,
-              cards: r.data.cards.map((c) => ({ ...c, ecom: true, pos: true, atm: true, status: 'ACTIVE' })),
+              cards: r.data.cards.map(
+                (c) => this.staleCards.get(`${String(c.kind)}:${String(c.last4)}`) ?? c,
+              ),
             },
           };
         }

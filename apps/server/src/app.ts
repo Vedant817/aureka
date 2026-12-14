@@ -645,6 +645,12 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
       if (typeof text !== 'string' || !text.trim()) {
         return reply.code(400).send({ error: 'text must be a non-empty string' });
       }
+      if (injectWrongProposal === true && !isOperatorAuthorized(req, operatorToken)) {
+        return reply.code(401).send({
+          error: 'OPERATOR_AUTH_REQUIRED',
+          message: 'Valid x-operator-token or Bearer token is required for operator actions.',
+        });
+      }
       return await orch.handleTextTurn(req.params.id, text, { vadMs, synthesizeTts, injectWrongProposal: injectWrongProposal === true });
     } catch (err) {
       return sendKnownError(reply, err);

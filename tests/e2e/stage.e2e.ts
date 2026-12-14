@@ -188,6 +188,7 @@ async function main() {
     await page.getByRole('button', { name: 'End Call' }).click();
     await page.getByRole('button', { name: 'Start Call' }).click();
     await waitIdle(page);
+    await page.getByPlaceholder('Operator Token (for admin)').fill(operatorToken);
     await page.getByLabel(/Inject wrong proposal/).check();
     await submitTurn(page, 'Mere savings khaate mein abhi kitna balance pada hai?');
     await page.getByText(/POLICY_THIRD_PARTY_SUBJECT_REFUSED/).first().waitFor({ timeout: 15000 });
