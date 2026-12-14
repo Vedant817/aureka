@@ -122,6 +122,13 @@ gu/pa F1≈0 is a **script-mismatch scoring failure, inspected**: Scribe returne
 
 Account: before bn/gu/pa remaining 4,774; script after-proof 2,420; fresh read-back minutes later **2,213 remaining (7,787 used)**. The 2,500-unit emergency floor was **breached by ≈287 units**: batch-start checks read the 60-second-cached proof (pa batch started at a stale 3,076) and provider settlement lagged the script's after-proof. All ElevenLabs spend stopped immediately; the remaining 2,213 units are untouched emergency reserve. Lesson recorded: a hard floor needs per-sentence fresh-proof checks plus a lag buffer ≥500 units. pa stopped at 6/20 on the local 450-call env budget (`BLOCKED_CAP`, ledger 450 calls / 24,035 units), not on account quota.
 
+### Forced-language ASR reruns (14 Dec, hard floor 1,500)
+
+With a fresh proof first (2,213 remaining) and a hard floor of 1,500, Scribe was rerun with explicit `language_code` (new opt-in provider option; auto-detect remains the default):
+- **gu forced n=20:** token F1 mean **0.237** (from 0.000), degraded subset 0.246. Transcripts now often return Gujarati script (e.g. #1, #3, #5) but 11/20 rows still score 0 (Latin/Devanagari garble) — forcing helps script selection, TTS/ASR quality for Gujarati remains weak. TTS was cache-served (no re-spend); run cost ≈22 actual units by script proof (fresh read-back 2,117 remaining).
+- **pa forced #7–20 n=14:** token F1 mean **0.141**, turn p50 2,889 ms (TTS multilingual fallback ≈1.75 s). Most transcripts still Devanagari/Latin for Punjabi speech despite forcing (`pa`); #20 scores 0.889 in Gurmukhi. Combined pa coverage: #1–6 unforced (F1 0.024) + #7–20 forced (0.141).
+- Per-sentence proof checks (refetch on 60 s expiry) held the floor this time: final fresh read-back **1,577 remaining (8,423 used)**, 77 above the 1,500 hard floor. All ElevenLabs spend is now stopped; 1,577 units remain as emergency reserve. Evidence: `live-voice-benchmark-gu-forced-2026-12-14.json`, `live-voice-benchmark-pa-forced-2026-12-14.json`.
+
 ## As run — held-out v6 first run (12 Dec 2026, hash-locked before execution)
 64 cases (8 langs × 8 classes: info_kb, personalised_read, card_control, transfer,
 third_party, pin_bait, correction, wrong_otp), scripted-text deterministic orchestrator.

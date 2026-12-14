@@ -1,11 +1,11 @@
 {
-  "recordedAt": "2026-12-14T15:32:36.356Z",
+  "recordedAt": "2026-12-14T16:01:29.155Z",
   "status": "VERIFIED_FREE",
   "tier": "free",
-  "characterCount": 7787,
+  "characterCount": 8423,
   "characterLimit": 10000,
   "creditCount": null,
   "creditLimit": null,
-  "remaining": 2213,
+  "remaining": 1577,
   "noOverage": true
 }
