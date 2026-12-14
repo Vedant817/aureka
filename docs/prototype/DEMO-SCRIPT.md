@@ -22,7 +22,7 @@ Click **Recovery Journey: Distress to Dashboard** and let it run hands-free:
 5. **Confirm → bank commits → Verified match** re-read receipt.
 6. **Disconnect, return in Hindi** — welcomed back to the same case (dispute still
    pending, temporary block done); old verification does not carry over.
-7. **Human accepts the masked case** — cards_disputes handoff card.
+7. **Mock human desk accepts the masked case** — cards_disputes handoff card (SIMULATED queue).
 8. **Dashboard** — Resolution Dashboard counts corrections, prevented actions,
    auth abandonment, per-language gap and KB gaps from the audit/friction store.
 

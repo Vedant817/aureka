@@ -16,7 +16,7 @@ permanent request, **nothing has changed at the bank**, and a fresh scoped code 
 temporary block; he confirms, the bank commits, and an independent re-read verifies the result. He
 disconnects, calls back speaking another language, and is welcomed back to the same case (dispute
 still pending, temporary block already done) — earlier verification never authorises new sensitive
-actions. A human from Disputes accepts the masked case, and the resolution dashboard counts every
+actions. The mock Disputes desk accepts the masked case handoff, and the resolution dashboard counts every
 step. Round-2 innovations behind that story: cross-call case continuity with per-call token binding
 (B1), visible multi-intent task queues with per-task auth (B2), a "Why this answer?" panel that flags
 conflicting sources instead of guessing (B3), a resolution dashboard computed from the audit/friction
