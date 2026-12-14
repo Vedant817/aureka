@@ -113,7 +113,7 @@ export const api = {
       `/api/privacy/customer/${customerId}`,
       {
         method: 'DELETE',
-        headers: sessionId ? { 'x-session-id': sessionId } : undefined,
+        headers: sessionId ? { 'x-session-id': sessionId, 'x-call-token': window.sessionStorage.getItem(CALL_TOKEN_STORAGE_KEY) ?? '' } : undefined,
       },
       opToken,
     ),

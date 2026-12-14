@@ -632,6 +632,31 @@ test('Cycle 23: amount compounds join with aur; explicit rupee amount outranks s
   assert.equal(statedFdAmount('2 lakh aur 50 hazaar ki FD'), 250_000);
   assert.equal(statedFdAmount('FD amount ₹250,000 hai, 4K nahi'), 250_000);
   assert.equal(statedFdAmount('ek crore pachas hazaar'), 10_050_000);
+  // Cycle 24: space after ₹ counts; currency-marked compound continues bare.
+  assert.equal(statedFdAmount('FD amount ₹ 250,000 hai, 4K nahi'), 250_000);
+  assert.equal(statedFdAmount('₹2 lakh aur 50 hazaar ki FD'), 250_000);
+});
+
+test('Cycle 24: unrelated-category single rate does not manufacture a conflict', () => {
+  const sav = {
+    ...PUBLIC_KB_CHUNKS[0],
+    id: 'sav_single_24',
+    docTitle: 'Savings Rates Source',
+    category: 'casa_td' as const,
+    text: 'Savings account interest rate is 4% per annum for all balances.',
+    isOfficial: true,
+  };
+  const loan = {
+    ...sav,
+    id: 'loan_single_24',
+    docTitle: 'Home Loan Rates Source',
+    category: 'assets' as const,
+    text: 'Home loan interest rate starts at 8.5% per annum for eligible borrowers.',
+  };
+  const res = answerKbQuery([sav, loan], 'Savings account interest rate batao?');
+  assert.equal(res.answered, true);
+  assert.equal(res.why?.conflicts, undefined);
+  assert.match(res.speak.en, /4%/);
 });
 
 test('Cycle 21 regressions: senior gutter, FD amount bounds, non-callable follow-up, fee product boundary', async () => {

@@ -164,6 +164,30 @@ describe('@aureka/server API & WebSocket integration', () => {
     assert.equal(uttOk.status, 200);
   });
 
+  it('Cycle 24: DPDP self-erasure requires the call token, not a bare session id', async () => {
+    const ctx = await makeServer();
+    const address = await ctx.app.listen({ port: 0, host: '127.0.0.1' });
+    const { snapshot } = await ctx.orch.startCall({ callerLine: '+919000000001', lang: 'en', synthesizeGreeting: false });
+    const sid = snapshot.sessionId;
+    const tok = snapshot.callToken!;
+    await ctx.orch.handleTextTurn(sid, 'Mere savings khaate mein abhi kitna balance pada hai?', { synthesizeTts: false });
+    const code = ctx.orch.phone.latest('+919000000001')!;
+    await ctx.orch.handleKeypad(sid, code, { synthesizeTts: false });
+    assert.equal(ctx.orch.isCustomerVerifiedInSession(sid, 'C001'), true);
+
+    const bare = await fetch(`${address}/api/privacy/customer/C001`, {
+      method: 'DELETE',
+      headers: { 'x-session-id': sid },
+    });
+    assert.equal(bare.status, 403);
+
+    const withTok = await fetch(`${address}/api/privacy/customer/C001`, {
+      method: 'DELETE',
+      headers: { 'x-session-id': sid, 'x-call-token': tok },
+    });
+    assert.equal(withTok.status, 200);
+  });
+
   it('B4 resolution dashboard: seeded store yields non-zero corrected metrics', async () => {
     const ctx = await makeServer();
     const address = await ctx.app.listen({ port: 0, host: '127.0.0.1' });
@@ -219,21 +243,31 @@ describe('@aureka/server API & WebSocket integration', () => {
       kind: 'transferred', decision: 'ALLOW', ruleId: 'HUMAN_TRANSFER_ROUTER',
       reason: 'mock_connected', confirmed: true, op: null, card: null, idem: null,
     });
+    // Cycle 24: an early successful keypad must not mask a LATER unanswered
+    // OTP issuance in an ended, incomplete session (auth abandonment counts it).
+    ctx.auditStore.upsertInteraction(rec({
+      sessionId: 'S-soak-7', lang: 'en', startedAt: '2026-12-14T06:00:00.000Z',
+      outcomeStatus: 'ended', completed: false,
+    }) as never);
+    ctx.orch.audit.append('S-soak-7', 'otp_issued', { purpose: 'read:balance:savings', label: 'Read savings balance' });
+    ctx.orch.audit.append('S-soak-7', 'keypad', { result: 'ok', purpose: 'read:balance:savings' });
+    ctx.orch.audit.append('S-soak-7', 'otp_issued', { purpose: 'protective:block_temp', label: 'Temporary block' });
 
     const body = await (await fetch(`${address}/api/friction`)).json();
     const m = body.resolution;
     assert.ok(m);
-    assert.equal(m.totalSessions, 6);
+    assert.equal(m.totalSessions, 7);
     assert.equal(m.completedSessions, 3);
     // 1 of 2 first contacts completed (S-soak-5 failed first contact counts).
     assert.equal(m.firstContactResolutionRatePct, 50);
-    assert.equal(m.repeatContactRatePct, 66.7);
+    assert.equal(m.repeatContactRatePct, 71.4);
     assert.equal(m.correctionRecoveryRatePct, 100);
     assert.equal(m.correctionSessions, 1);
     // Exactly the coaching escalation; reconcile_needed is not a prevention.
     assert.equal(m.preventedUnsafeActions, 1);
-    assert.equal(m.authenticationAbandonmentRatePct, 50);
-    assert.equal(m.perLanguageGapPct, 33.4);
+    // S-soak-2 never answered; S-soak-7 answered the first OTP but abandoned the second.
+    assert.equal(m.authenticationAbandonmentRatePct, 66.7);
+    assert.equal(m.perLanguageGapPct, 16.7);
     // Exactly the one mock-connected transfer; the bare request did not count.
     assert.equal(m.handoffs.accepted, 1);
     assert.equal(m.handoffs.resolved, 0);

@@ -236,7 +236,7 @@ export function isClarificationOutcome(o: { ruleId?: string }): boolean {
  * untouched so dates and last-4s stay intelligible.
  */
 export function indianiseAmounts(text: string): string {
-  return text.replace(/\b(\d{1,3}(?:,\d{2,3})+|\d{4,}(?:\.\d+)?)\b/g, (m, num: string) => {
+  return text.replace(/\b(\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d{4,}(?:\.\d+)?)\b/g, (m, num: string) => {
     const n = Number(num.replace(/,/g, ''));
     // Cycle 23: never change the value presented. Decimals stay verbatim
     // (no rounding), and plain 4-digit runs are far more often card/account
@@ -441,6 +441,9 @@ export class CallOrchestrator {
     if (gwSession.customerId) {
       try {
         caseRecord = this.auditStore.getCase(this.auditStore.pseudonymizeCustomer(gwSession.customerId));
+        // Cycle 24: retention is enforced at load too — a case older than the
+        // retention window must never be disclosed, even if no purge ran.
+        if (caseRecord && nowMs - Date.parse(caseRecord.updatedAt) > RETENTION_MS) caseRecord = null;
       } catch {
         caseRecord = null;
       }
@@ -1316,7 +1319,10 @@ export class CallOrchestrator {
         st.transferDept = o.transferDept ?? st.transferDept;
         st.transferReason = o.reason;
       } else if (o.kind === 'unconfirmed' || o.kind === 'failed' || o.kind === 'refused') {
-        st.unresolvedIntent = st.gwSession.lastIntent ?? o.reason;
+        // Cycle 24: KB misses are recorded as kb_miss (dashboard KB gaps count
+        // kb_* unresolved intents) — the gateway's lastIntent at refusal time
+        // is the synthetic transfer_to_human, which hid real KB gaps.
+        st.unresolvedIntent = o.ruleId?.startsWith('KB_') ? 'kb_miss' : (st.gwSession.lastIntent ?? o.reason);
       }
     }
   }
@@ -1446,6 +1452,18 @@ export class CallOrchestrator {
         const first = outcomes[0];
         if (first && ['executed', 'answered', 'transferred', 'handed_off'].includes(first.kind)) cur.status = 'done';
         else if (first && ['refused', 'cancelled', 'failed', 'unconfirmed', 'transfer_failed'].includes(first.kind)) cur.status = 'cancelled';
+        else if (!st.gwSession.pending && !st.pendingClarification) {
+          // Cycle 24: the gateway declined/expired the pending authority
+          // (CALLER_DECLINED_OTP after a Rule-4 refusal) — nothing remains to
+          // await, so settle THIS task cancelled instead of stranding the
+          // queue awaiting-with-no-pending-stage. Stop here: processing the
+          // next task in the same compromised turn earns RULE_4 refusals for
+          // every remaining task (probe-verified). The queue resumes on the
+          // caller's next turn via advanceTasks picking the next pending task.
+          cur.status = 'cancelled';
+          st.currentTaskId = st.tasks.find((t) => t.status === 'pending')?.id ?? null;
+          return;
+        }
         else return;
       }
       const next = st.tasks.find((t) => t.status === 'pending');
@@ -1483,10 +1501,17 @@ export class CallOrchestrator {
     const active = st.tasks.filter((t) => t.status === 'pending' || t.status === 'awaiting');
     if (!active.length) return false;
     const s = st.gwSession;
-    // Cycle 23 (Rule 4): while an OTP is outstanding, any digit-bearing
+    // Cycle 23/24 (Rule 4): while an OTP is outstanding, any digit-bearing
     // utterance is NOT a queue command — it falls through to the gateway's
-    // spoken-secret refusal + OTP invalidation path untouched.
-    if (s.pending?.stage === 'otp' && /\d[\d\s-]{2,}\d/.test(rawText)) return false;
+    // spoken-secret refusal + OTP invalidation path untouched. Forms covered:
+    // ASCII digits, Indic digit blocks, and spoken number-word sequences
+    // (the gateway scrubber folds all of these to digit runs ≥3).
+    if (s.pending?.stage === 'otp') {
+      const digitLike = /[\d\u0966-\u096F\u09E6-\u09EF\u0AE6-\u0AF9\u0A66-\u0A6F\u0BE6-\u0BEF\u0C66-\u0CEF\u0D66-\u0D6F]/u.test(rawText);
+      const numberWords = rawText.toLowerCase().match(/\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ek|do|teen|chaar|paanch|chhah|saat|aath|nau|shunya|sunna)\b/g) ?? [];
+      const devanagariWords = rawText.match(/शून्य|एक|दो|तीन|चार|पाँच|पांच|छह|सात|आठ|नौ/g) ?? [];
+      if (digitLike || numberWords.length >= 3 || devanagariWords.length >= 3) return false;
+    }
     let handled = false;
     const notice = (ruleId: string, text: string): Outcome => ({
       kind: 'notice', decision: 'ALLOW', ruleId, speak: text, reason: 'task_queue',
@@ -1641,7 +1666,24 @@ export class CallOrchestrator {
     this.recordCaseProgress(st, tr);
   }
 
+  /** Cycle 24: DPDP erasure must also drop in-memory case state of open calls. */
+  forgetCaseForCustomer(customerId: string): void {
+    for (const st of this.sessions.values()) {
+      if (st.gwSession.customerId === customerId) {
+        st.caseRecord = null;
+        st.welcomePending = false;
+      }
+    }
+  }
+
   private pruneExpiredSessions(): void {
+    // Cycle 24: retention purge now has a runtime caller (every call start /
+    // prune sweep), so expired interactions AND cases are actually deleted.
+    try {
+      this.auditStore.purgeExpired(new Date(this.nowFn()).toISOString());
+    } catch {
+      // Retention sweep is best-effort; load-time age checks still gate disclosure.
+    }
     for (const [id, st] of this.sessions.entries()) {
       this.expireIfIdle(id, st);
     }

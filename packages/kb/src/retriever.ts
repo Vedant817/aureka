@@ -444,7 +444,10 @@ export function answerKbQuery(
   if (!tenure) {
     const singleRateSources: Array<{ hit: (typeof hits)[number]; rate: number }> = [];
     for (const hit of hits) {
-      if (!hit.chunk.isOfficial || hit.score <= 0) continue;
+      // Cycle 24: only same-category official sources can conflict with the
+      // chosen answer — an unrelated product's rate (e.g. home-loan %) that
+      // merely shares a query token is not a competing savings/FD rate.
+      if (!hit.chunk.isOfficial || hit.score <= 0 || hit.chunk.category !== best.category) continue;
       const pcts = [...new Set([...hit.chunk.text.matchAll(/(\d+(?:\.\d+)?)\s*%/g)].map((m) => Number(m[1])))];
       if (pcts.length === 1) singleRateSources.push({ hit, rate: pcts[0]! });
     }

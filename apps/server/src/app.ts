@@ -165,11 +165,19 @@ export function computeResolutionMetrics(
 
   const otpMinSeq = minSeqBySession((e) => e.event === 'otp_issued');
   const otpSessionsSet = new Set(otpMinSeq.keys());
+  // Cycle 24: abandonment is judged against the LAST issuance — an earlier
+  // successful keypad must not mask a later OTP the caller never answered.
+  const otpLastSeq = new Map<string, number>();
+  for (const e of entries) {
+    if (e.event !== 'otp_issued') continue;
+    const cur = otpLastSeq.get(e.session);
+    if (cur === undefined || e.seq > cur) otpLastSeq.set(e.session, e.seq);
+  }
   const byId = new Map(interactions.map((r) => [r.sessionId, r]));
   const abandoned = [...otpSessionsSet].filter((sid) => {
     const rec = byId.get(sid);
     if (!rec || rec.endedAt === null || rec.completed) return false;
-    const issuedSeq = otpMinSeq.get(sid)!;
+    const issuedSeq = otpLastSeq.get(sid)!;
     return !entries.some(
       (e) => e.session === sid && e.event === 'keypad' && (e.data as { result?: string }).result === 'ok' && e.seq > issuedSeq,
     );
@@ -1030,14 +1038,21 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
   app.delete<{ Params: { customerId: string } }>('/api/privacy/customer/:customerId', async (req, reply) => {
     const sessionHeader = req.headers['x-session-id'];
     const sessionId = typeof sessionHeader === 'string' ? sessionHeader.trim() : '';
-    const verifiedSelf = !!sessionId && orch.isCustomerVerifiedInSession(sessionId, req.params.customerId);
+    // Cycle 24: a bare session id is public-ish knowledge (it rides snapshots);
+    // self-service erasure additionally requires possession of that call's
+    // token, exactly like every other per-call route.
+    const verifiedSelf =
+      !!sessionId &&
+      callTokenValid(sessionId, req.headers['x-call-token']) &&
+      orch.isCustomerVerifiedInSession(sessionId, req.params.customerId);
     if (!isOperatorAuthorized(req, operatorToken) && !verifiedSelf) {
       return reply.code(403).send({
         error: 'FORBIDDEN',
-        message: 'DPDP customer erasure requires valid operator authorization or an OTP-verified session for that customer.',
+        message: 'DPDP customer erasure requires valid operator authorization or an OTP-verified session presenting its call token for that customer.',
       });
     }
     const erasedRows = auditStore.eraseCustomerData(req.params.customerId);
+    orch.forgetCaseForCustomer(req.params.customerId);
     orch.audit.append('SYSTEM', 'dpdp_customer_erased', {
       customerPseudoId: auditStore.pseudonymizeCustomer(req.params.customerId),
       erasedRows,

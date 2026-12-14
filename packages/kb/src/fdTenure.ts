@@ -80,11 +80,15 @@ export function statedFdAmount(query: string): number | undefined {
   const currencyCands = cands.filter((c) => c.currency);
   // An explicitly currency-marked bare amount outranks unit-only shorthand
   // elsewhere in the sentence ("₹250,000 ... 4K" means 250,000, not 4,000).
+  // Cycle 24: "₹ 250,000" (space after the symbol) counts too.
   if (!currencyCands.length) {
-    const bare = query.match(/(?:₹|\b(?:inr|rs\.?|rupees)\s*)([\d,]+(?:\.\d+)?)/i);
+    const bare = query.match(/(?:₹\s*|\b(?:inr|rs\.?|rupees)\s*)([\d,]+(?:\.\d+)?)/i);
     if (bare) return Number(bare[1]!.replace(/,/g, ''));
   }
-  const pool = currencyCands.length ? currencyCands : cands;
+  // Cycle 24: a compound may START currency-marked and continue bare
+  // ("₹2 lakh aur 50 hazaar" = 250,000) — accumulate every following
+  // adjacent candidate, not only currency-marked ones.
+  const pool = currencyCands.length ? cands.slice(cands.indexOf(currencyCands[0]!)) : cands;
   if (pool.length) {
     let total = pool[0]!.value;
     let lastEnd = pool[0]!.end;
@@ -96,7 +100,7 @@ export function statedFdAmount(query: string): number | undefined {
     }
     return total;
   }
-  const match = query.match(/(?:₹|\b(?:inr|rs\.?|rupees)\s*)([\d,]+(?:\.\d+)?)/i);
+  const match = query.match(/(?:₹\s*|\b(?:inr|rs\.?|rupees)\s*)([\d,]+(?:\.\d+)?)/i);
   return match ? Number(match[1]!.replace(/,/g, '')) : undefined;
 }
 

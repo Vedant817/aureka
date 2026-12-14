@@ -610,9 +610,79 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.equal(t2.outcomes[0]?.ruleId, 'RULE_4_SPOKEN_SECRET');
     const tasks = orch.getSnapshot(sid).tasks ?? [];
     assert.equal(tasks.find((t) => t.intent === 'toggle_ecom')?.status, 'pending');
+    // Cycle 24: the decline settles the compromised balance task THIS turn
+    // (not stranded awaiting with no pending OTP); later tasks stay pending
+    // and resume next turn — advancing inside the Rule-4 turn would earn
+    // RULE_4 refusals for every remaining task.
+    assert.equal(tasks[0]?.status, 'cancelled');
+    assert.equal(tasks[1]?.status, 'pending');
+    assert.equal(orch.getSnapshot(sid).pendingStage, 'none');
     // The compromised code no longer authorises anything.
     const k = await orch.handleKeypad(sid, realCode);
     assert.notEqual(k.outcomes[0]?.kind, 'answered');
+  });
+
+  it('Cycle 24: spoken number-words and Devanagari digits in a queue turn still hit Rule 4', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+    const sid = snapshot.sessionId;
+    const t1 = await orch.handleTextTurn(
+      sid,
+      'Mere savings khaate mein abhi kitna balance pada hai, kal ka transaction kya tha aur online band karo.',
+    );
+    assert.equal(t1.pendingStage, 'otp');
+    const realCode = orch.phone.latest('+919000000001')!;
+    const wordForm = realCode.split('').map((d) => ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][Number(d)]).join(' ');
+    const t2 = await orch.handleTextTurn(sid, `Online wala cancel karo, mera code ${wordForm} hai`);
+    assert.equal(t2.outcomes[0]?.ruleId, 'RULE_4_SPOKEN_SECRET');
+    assert.notEqual(orch.getSnapshot(sid).tasks?.find((t) => t.intent === 'toggle_ecom')?.status, 'cancelled');
+    const k = await orch.handleKeypad(sid, realCode);
+    assert.notEqual(k.outcomes[0]?.kind, 'answered');
+
+    // Devanagari-digit form on a fresh queue turn (new OTP re-issued or next task).
+    const deva = realCode.replace(/\d/g, (d) => '०१२३४५६७८९'[Number(d)]);
+    const t3 = await orch.handleTextTurn(sid, `Mera code ${deva} hai, online cancel karo`);
+    assert.ok(t3.outcomes.some((o) => o.ruleId === 'RULE_4_SPOKEN_SECRET'), `devanagari form outcomes: ${t3.outcomes.map((o) => o.ruleId).join(',')}`);
+  });
+
+  it('Cycle 24: erased case does not resurrect from an open call; stale cases never load', async () => {
+    const { orch, auditStore } = setupHarness();
+    const c1 = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+    const sid1 = c1.snapshot.sessionId;
+    await orch.handleTextTurn(sid1, '4821 wale debit card ka online band karo.');
+    const code1 = orch.phone.latest('+919000000001')!;
+    await orch.handleKeypad(sid1, code1);
+    const done1 = await orch.handleTextTurn(sid1, 'Haan, kar do.');
+    assert.equal(done1.outcomes[0]?.kind, 'executed');
+    await orch.endCall(sid1);
+
+    // Erasure while a second call is open: its in-memory case must be dropped.
+    const c2 = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+    const sid2 = c2.snapshot.sessionId;
+    auditStore.eraseCustomerData('C001');
+    orch.forgetCaseForCustomer('C001');
+    assert.equal(auditStore.getCase(auditStore.pseudonymizeCustomer('C001')), null);
+    await orch.handleTextTurn(sid2, 'Mere savings khaate mein abhi kitna balance pada hai?');
+    const code2 = orch.phone.latest('+919000000001')!;
+    const k2 = await orch.handleKeypad(sid2, code2);
+    assert.equal(k2.outcomes[0]?.kind, 'answered');
+    assert.doesNotMatch(k2.botSpeak, /Welcome back|Wapas swagat/);
+    const snap2 = orch.getSnapshot(sid2);
+    assert.ok(!snap2.caseSummary || snap2.caseSummary.doneActions.length === 0);
+
+    // Retention: a case last updated >90 days ago is treated as absent at load.
+    const pseudo = auditStore.pseudonymizeCustomer('C001');
+    auditStore.upsertCase({
+      customerPseudoId: pseudo, caseRef: 'CASE-STALE24', problem: 'old problem', language: 'en',
+      doneActions: [{ label: 'old action', op: 'channel_off', cardId: 'c1', ref: 'k1', at: '2026-01-01T00:00:00.000Z' }],
+      pendingDisputes: [], handoffs: [], updatedAt: '2026-01-01T00:00:00.000Z',
+    });
+    const c3 = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+    assert.equal(c3.snapshot.caseSummary, null);
+    await orch.handleTextTurn(c3.snapshot.sessionId, 'Mere savings khaate mein abhi kitna balance pada hai?');
+    const code3 = orch.phone.latest('+919000000001')!;
+    const k3 = await orch.handleKeypad(c3.snapshot.sessionId, code3);
+    assert.doesNotMatch(k3.botSpeak, /CASE-STALE24|old action/);
   });
 
   it('Cycle 23: KB clarification inside a task queue awaits instead of cancelling', async () => {
@@ -749,6 +819,9 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
       ['RD thi', 'RD'],
       ['Subscription thi', 'Subscription'],
       ['It was an UPI payment', 'UPI'],
+      ['आरडी थी', 'RD'],
+      ['सब्सक्रिप्शन थी', 'Subscription'],
+      ['यूपीआई पेमेंट थी', 'UPI'],
     ] as const) {
       const r = await p.propose({
         ...ctx,
@@ -776,6 +849,7 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.match(indianiseAmounts('due on 15 Mar 2027'), /2027/);
     // Cycle 23: decimals never round, plain 4-digit endings never verbalise.
     assert.equal(indianiseAmounts('Rs 48250.75 only'), 'Rs 48250.75 only');
+    assert.equal(indianiseAmounts('Rs 48,250.75 only'), 'Rs 48,250.75 only');
     assert.equal(indianiseAmounts('card ending 1196'), 'card ending 1196');
     assert.match(indianiseAmounts('Rs 48,250'), /48 hazaar 250/);
     orch.setSimpleLanguage(sid, false);

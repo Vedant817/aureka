@@ -831,11 +831,12 @@ export class OfflineDeterministicProposer implements LlmProposer {
     // otherwise swallow "It was an UPI payment" follow-ups forever.)
     if (ctx.pendingClarification?.clarifyReason === 'vague_debit') {
       const own = resolvedOwn.toLowerCase();
-      if (/\brd\b|recurring\s+deposit/i.test(own)) {
+      // Cycle 24: Devanagari-script answers resolve too (आरडी / सब्सक्रिप्शन / यूपीआई).
+      if (/\brd\b|recurring\s+deposit|आरडी/i.test(own)) {
         return emit('txn_read', { account: 'savings', count: 5, keyword: 'RD', dir: 'DR' });
       }
-      if (/subscription|upi/i.test(own)) {
-        return emit('txn_read', { account: 'savings', count: 5, keyword: /upi/i.test(own) ? 'UPI' : 'Subscription', dir: 'DR' });
+      if (/subscription|upi|सब्सक्रिप्शन|यूपीआई/i.test(own)) {
+        return emit('txn_read', { account: 'savings', count: 5, keyword: /upi|यूपीआई/i.test(own) ? 'UPI' : 'Subscription', dir: 'DR' });
       }
     }
 
