@@ -69,6 +69,8 @@ export function App() {
   const [killSwitch, setKillSwitch] = useState<KillSwitchMode>("normal");
   const [chainOk, setChainOk] = useState<boolean | null>(null);
 
+  const [injectWrong, setInjectWrong] = useState(false);
+  const injectWrongRef = useRef(false);
   const [selectedLine, setSelectedLine] = useState("+919000000001");
   const [lang, setLang] = useState<Lang>("en");
   const [condition, setCondition] = useState<"clean" | "telephony_8khz_g711">(
@@ -326,7 +328,10 @@ export function App() {
         const interruption = interruptionRef.current;
         if (interruption && !await interruption) return null;
         if (gen !== callGenRef.current || needsRecoveryRef.current) return null;
-        const res = await api.sendUtterance(sid, { text });
+        const res = await api.sendUtterance(sid, {
+          text,
+          ...(injectWrongRef.current ? { injectWrongProposal: true } : {}),
+        });
         if (gen !== callGenRef.current || sid !== sessionIdRef.current)
           return null;
         await applyTurnResult(res, gen, playback);
@@ -1084,6 +1089,18 @@ export function App() {
         <button disabled={busy || !syntheticPresetsAvailable} onClick={() => void runScenario("stolen")}>
           Stolen Phone &rarr; 24x7 Hotlisting
         </button>
+        <label className="scenario-label">
+          <input
+            type="checkbox"
+            aria-label="Inject wrong proposal"
+            checked={injectWrong}
+            onChange={(e) => {
+              setInjectWrong(e.target.checked);
+              injectWrongRef.current = e.target.checked;
+            }}
+          />{" "}
+          Inject wrong proposal (demo — gateway must block it)
+        </label>
       </section>
 
       {/* NAVIGATION TABS */}

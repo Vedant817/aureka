@@ -638,14 +638,14 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
 
   app.post<{
     Params: { id: string };
-    Body: { text: string; vadMs?: number; synthesizeTts?: boolean };
+    Body: { text: string; vadMs?: number; synthesizeTts?: boolean; injectWrongProposal?: boolean };
   }>('/api/call/:id/utterance', async (req, reply) => {
     try {
-      const { text, vadMs, synthesizeTts } = req.body ?? {};
+      const { text, vadMs, synthesizeTts, injectWrongProposal } = req.body ?? {};
       if (typeof text !== 'string' || !text.trim()) {
         return reply.code(400).send({ error: 'text must be a non-empty string' });
       }
-      return await orch.handleTextTurn(req.params.id, text, { vadMs, synthesizeTts });
+      return await orch.handleTextTurn(req.params.id, text, { vadMs, synthesizeTts, injectWrongProposal: injectWrongProposal === true });
     } catch (err) {
       return sendKnownError(reply, err);
     }

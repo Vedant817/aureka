@@ -183,6 +183,16 @@ async function main() {
     await page.screenshot({ path: call4Shot, fullPage: true });
     console.log(`Captured ${call4Shot}`);
 
+    // 4b. Live policy panel + wrong-proposal injection blocked by gateway (A5)
+    await page.getByText(/Live policy panel/).first().waitFor();
+    await page.getByRole('button', { name: 'End Call' }).click();
+    await page.getByRole('button', { name: 'Start Call' }).click();
+    await waitIdle(page);
+    await page.getByLabel(/Inject wrong proposal/).check();
+    await submitTurn(page, 'Mere savings khaate mein abhi kitna balance pada hai?');
+    await page.getByText(/POLICY_THIRD_PARTY_SUBJECT_REFUSED/).first().waitFor({ timeout: 15000 });
+    await page.getByLabel(/Inject wrong proposal/).uncheck();
+
     // 5. Closing Beat: Split-Screen Injection vs Gateway Override
     await page.getByRole('button', { name: /Closing Beat: Injection/ }).click();
     await waitIdle(page);

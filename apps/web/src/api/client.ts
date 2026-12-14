@@ -39,7 +39,7 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
-  sendUtterance: (sessionId: string, body: { text: string; vadMs?: number; synthesizeTts?: boolean }) =>
+  sendUtterance: (sessionId: string, body: { text: string; vadMs?: number; synthesizeTts?: boolean; injectWrongProposal?: boolean }) =>
     jsonFetch<TurnResult>(`/api/call/${sessionId}/utterance`, { method: 'POST', body: JSON.stringify(body) }),
   sendAudio: (sessionId: string, body: { audioBase64: string; vadMs?: number; synthesizeTts?: boolean }) =>
     jsonFetch<TurnResult>(`/api/call/${sessionId}/audio`, { method: 'POST', body: JSON.stringify(body) }),

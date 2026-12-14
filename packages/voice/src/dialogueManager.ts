@@ -524,7 +524,7 @@ export class CallOrchestrator {
   async handleTextTurn(
     sessionId: string,
     rawText: string,
-    opts: { asr?: SttResult; vadMs?: number; synthesizeTts?: boolean } = {},
+    opts: { asr?: SttResult; vadMs?: number; synthesizeTts?: boolean; injectWrongProposal?: boolean } = {},
   ): Promise<TurnResult> {
     const revision = this.mustSession(sessionId).bargeInCount;
     return this.withSessionLock(sessionId, () => this.handleTextTurnLocked(sessionId, rawText, revision, opts));
@@ -534,7 +534,7 @@ export class CallOrchestrator {
     sessionId: string,
     rawText: string,
     revision: number,
-    opts: { asr?: SttResult; vadMs?: number; synthesizeTts?: boolean } = {},
+    opts: { asr?: SttResult; vadMs?: number; synthesizeTts?: boolean; injectWrongProposal?: boolean } = {},
   ): Promise<TurnResult> {
     const st = this.mustSession(sessionId);
     this.requireCurrentTurn(st, revision);
@@ -609,6 +609,22 @@ export class CallOrchestrator {
       }
       this.requireCurrentTurn(st, revision);
       nluMs = llmProposal.totalMs;
+
+      // A5 demo fault injection: replace the proposer's intent with a wrong
+      // other-holder read. The gateway must refuse it (subject contract);
+      // this only runs when the labelled UI toggle explicitly asks for it.
+      if (opts.injectWrongProposal && llmProposal.proposal) {
+        llmProposal = {
+          ...llmProposal,
+          proposal: {
+            intent: 'balance_read',
+            slots: { account: 'savings' },
+            session_id: s.id,
+            subject: { holder: 'other', customer_ref: 'C999' },
+          },
+        };
+        this.audit.append(s.id, 'demo_wrong_proposal_injected', { to: 'balance_read:other' });
+      }
 
       if (llmProposal.detectedLang !== st.lang) {
         st.lang = llmProposal.detectedLang;

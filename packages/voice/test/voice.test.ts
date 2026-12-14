@@ -495,6 +495,20 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.equal(t.signals.includes('coaching'), false);
   });
 
+  it('injected wrong proposal (other-holder read) is blocked by the gateway (A5)', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+
+    const t = await orch.handleTextTurn(snapshot.sessionId, 'Mere savings khaate mein abhi kitna balance pada hai?', {
+      injectWrongProposal: true,
+    });
+    assert.equal(t.llmProposal?.proposal?.intent, 'balance_read');
+    assert.equal(t.outcomes.some((o) => o.ruleId === 'POLICY_THIRD_PARTY_SUBJECT_REFUSED'), true);
+    assert.equal(t.pendingStage, 'none');
+    assert.ok(!orch.phone.latest('+919000000001'));
+    assert.equal(t.auditTail.some((e) => e.event === 'demo_wrong_proposal_injected'), true);
+  });
+
   it('Call 3: Fraud misuse clarifies card, reads suspicious txn TXN-B02 after scoped OTP, double-confirms perm block, and routes to Disputes', async () => {
     const { orch, auditStore } = setupHarness();
     const { snapshot } = await orch.startCall({ callerLine: '+919000000002', lang: 'hi' });

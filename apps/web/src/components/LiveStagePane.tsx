@@ -627,6 +627,49 @@ export function LiveStagePane({
               )}
             </div>
           </div>
+          {latestTurn && (
+            <div className="card-box" aria-label="Live policy panel">
+              <strong>Live policy panel</strong>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr 1fr",
+                  gap: 12,
+                  marginTop: 8,
+                }}
+              >
+                <div>
+                  <div className="small muted">Customer said</div>
+                  <p className="small">{latestTurn.callerScrubbed || "—"}</p>
+                </div>
+                <div>
+                  <div className="small muted">AI proposed</div>
+                  <p className="small">
+                    {latestTurn.llmProposal?.proposal
+                      ? `${latestTurn.llmProposal.proposal.intent} (${latestTurn.llmProposal.modeLabel})`
+                      : latestTurn.llmProposal?.needsClarification
+                        ? `clarify (${latestTurn.llmProposal.modeLabel})`
+                        : "— gateway-handled"}
+                  </p>
+                </div>
+                <div>
+                  <div className="small muted">Gateway decision + bank state</div>
+                  <p className="small">
+                    {outcome
+                      ? `${outcome.decision} · ${outcome.ruleId} · Bank confirmed: ${outcome.bankConfirmed ? "YES" : "NO"}`
+                      : "—"}
+                    <br />
+                    {snapshot?.cards
+                      .map(
+                        (c) =>
+                          `${c.kind} ending ${c.last4}: ${c.status} (ECOM ${c.ecom ? "ON" : "OFF"}, POS ${c.pos ? "ON" : "OFF"}, ATM ${c.atm ? "ON" : "OFF"})`,
+                      )
+                      .join("; ") || "—"}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
           <div className="section-heading">
             <h3>Decision timeline</h3>
             <span className="small muted">{turns.length} recorded turns</span>
