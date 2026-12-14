@@ -9,7 +9,9 @@ const out = { recordedAt: new Date().toISOString(), status: 'BLOCKED_AUTH' };
 if (key) {
   const ledger = new UsageLedger();
   try {
-    ledger.reserve('elevenlabs_metadata', 0, 0, 4);
+    const max = Number(process.env.ELEVENLABS_METADATA_CALL_BUDGET ?? 4);
+    if (!Number.isInteger(max) || max < 0 || max > 150) throw Object.assign(new Error('invalid ELEVENLABS_METADATA_CALL_BUDGET'), { code: 'BLOCKED_CONFIG' });
+    ledger.reserve('elevenlabs_metadata', 0, 0, max);
     let response;
     try { response = await fetch('https://api.elevenlabs.io/v1/user/subscription', { headers: { 'xi-api-key': key }, redirect: 'error', signal: AbortSignal.timeout(15000) }); }
     finally { ledger.finish('elevenlabs_metadata'); }
