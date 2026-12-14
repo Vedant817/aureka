@@ -421,6 +421,55 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.match(k.botSpeak, /permanent|irreversib/i);
   });
 
+  it('material correction supersedes perm OTP with fresh ECOM-off auth (A1)', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+
+    const t1 = await orch.handleTextTurn(snapshot.sessionId, '4821 wale mere debit card ko permanently block kar do.');
+    assert.equal(t1.pendingStage, 'otp');
+    const oldCode = orch.phone.latest('+919000000001');
+    assert.ok(oldCode);
+
+    const t2 = await orch.handleTextTurn(snapshot.sessionId, 'Nahi nahi, sirf online band karo.');
+    assert.equal(t2.pendingStage, 'otp');
+    assert.match(t2.botSpeak, /cancel kar di hai/);
+    assert.match(t2.botSpeak, /kuch nahi badla/);
+    assert.equal(t2.auditTail.some((e) => e.event === 'intent_superseded'), true);
+    const sms = orch.phone.latestMessage('+919000000001');
+    assert.ok(sms);
+    assert.match(sms.label, /ECOM/);
+    const snapAfter = orch.getSnapshot(snapshot.sessionId);
+    assert.match(snapAfter.lastSuperseded?.from ?? '', /permanently block/i);
+    assert.match(snapAfter.lastSuperseded?.to ?? '', /ECOM/);
+
+    // Old OTP is revoked: rejected against the new purpose, nothing executes.
+    const kOld = await orch.handleKeypad(snapshot.sessionId, oldCode);
+    assert.equal(kOld.outcomes[0]?.ruleId, 'OTP_MISMATCH');
+    assert.equal(kOld.pendingStage, 'otp');
+
+    const newCode = orch.phone.latest('+919000000001');
+    assert.ok(newCode);
+    assert.notEqual(newCode, oldCode);
+    const kNew = await orch.handleKeypad(snapshot.sessionId, newCode);
+    assert.equal(kNew.pendingStage, 'confirm1');
+
+    const t3 = await orch.handleTextTurn(snapshot.sessionId, 'Haan, kar do.');
+    assert.equal(t3.outcomes[0]?.kind, 'executed');
+    const cards = orch.getSnapshot(snapshot.sessionId).cards;
+    assert.equal(cards.find((c) => c.kind === 'debit')?.ecom, false);
+  });
+
+  it('plain refusal without correction marker keeps the existing cancel path (A1 guard)', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+
+    const t1 = await orch.handleTextTurn(snapshot.sessionId, '4821 wale mere debit card ko permanently block kar do.');
+    assert.equal(t1.pendingStage, 'otp');
+    const t2 = await orch.handleTextTurn(snapshot.sessionId, 'Nahi, rehne do.');
+    assert.equal(t2.pendingStage, 'none');
+    assert.equal(orch.getSnapshot(snapshot.sessionId).lastSuperseded ?? null, null);
+  });
+
   it('Call 3: Fraud misuse clarifies card, reads suspicious txn TXN-B02 after scoped OTP, double-confirms perm block, and routes to Disputes', async () => {
     const { orch, auditStore } = setupHarness();
     const { snapshot } = await orch.startCall({ callerLine: '+919000000002', lang: 'hi' });

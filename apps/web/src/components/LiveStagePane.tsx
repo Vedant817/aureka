@@ -189,6 +189,19 @@ export function LiveStagePane({
               ))}
             </div>
           )}
+          {snapshot?.lastSuperseded && (
+            <div className="card-box" aria-label="Request changed">
+              <strong>Request changed</strong>
+              <p className="small">
+                Previous: {snapshot.lastSuperseded.from}
+                <br />
+                Updated: {snapshot.lastSuperseded.to}
+              </p>
+              <p className="small muted">
+                Old verification code cancelled — a fresh code applies to the updated request.
+              </p>
+            </div>
+          )}
           <div className="section-heading">
             <h3>Live transcript</h3>
             {snapshot && (

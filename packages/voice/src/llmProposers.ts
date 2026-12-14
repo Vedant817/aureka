@@ -63,6 +63,10 @@ export function detectLanguageHeuristic(text: string, fallback: Lang = 'en'): La
 export function resolveSelfCorrection(text: string): string {
   // Bare "nahi" is usually incidental negation ("OTP nahi aayega" = OTP won't come),
   // not a self-correction marker; only reduplication/discourse markers split.
+  // Leading reduplication ("nahi nahi, sirf online band karo") has no separator
+  // before it, so strip a leading marker run explicitly.
+  const leading = text.match(/^\s*(?:nahi\s+nahi|no\s+no|actually|sorry|ruko|wait|matlab)\b[,:\s]*/i);
+  if (leading && text.slice(leading[0].length).trim().length >= 3) return text.slice(leading[0].length).trim();
   const parts = text.split(/(?:\.\.\.|,|;|\s)+(?:nahi\s+nahi|actually|sorry|ruko|wait|instead|matlab)\b[,:\s]*/i);
   if (parts.length < 2) return text;
   const last = parts[parts.length - 1]?.trim() ?? '';
@@ -626,13 +630,13 @@ export class OfflineDeterministicProposer implements LlmProposer {
         if (!ch || NEGATED_ACTION_RE.test(seg)) continue;
         if (/\b(off|bandh?|disable|stop|rok|close|block|lock|deactivate)\b|बंद(?![\p{L}\p{M}])|முடக்கு|நிறுத்த|বন্ধ(?:টা|খানা|টাই)?(?![\p{L}\p{M}])|બંધ(?![\p{L}\p{M}])|ਬੰਦ(?![\p{L}\p{M}])/u.test(seg)) {
           return emit(`toggle_${ch}`, {
-            card: { kind: cardKind ?? 'debit', ...(last4 ? { last4 } : {}) },
+            card: { kind: cardKind ?? ctx.selectedCard?.kind ?? 'debit', ...((last4 ?? ctx.selectedCard?.last4) ? { last4: last4 ?? ctx.selectedCard?.last4 } : {}) },
             state: 'off',
           });
         }
         if (/\b(on|chalu|enable|start|activate|wapas)\b|चालू|ইয়ক্কু|চালু|ચાલુ|ਚਾਲੂ|இயக்க(?:வும்|ுங்கள்|ு(?=$|\s|[,.;]))/.test(seg) && !/\bkeep\b.{0,24}\bactive\b/i.test(seg)) {
           return emit(`toggle_${ch}`, {
-            card: { kind: cardKind ?? 'debit', ...(last4 ? { last4 } : {}) },
+            card: { kind: cardKind ?? ctx.selectedCard?.kind ?? 'debit', ...((last4 ?? ctx.selectedCard?.last4) ? { last4: last4 ?? ctx.selectedCard?.last4 } : {}) },
             state: 'on',
           });
         }

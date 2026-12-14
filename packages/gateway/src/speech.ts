@@ -97,6 +97,10 @@ const T: Record<string, { en: (v: V) => string; hi: (v: V) => string }> = {
     en: () => "Okay, I haven't changed anything.",
     hi: () => 'Theek hai, maine kuch nahi badla.',
   },
+  intent_superseded: {
+    en: (v) => `I cancelled your earlier request (${v.from}). Nothing was changed by it. For your new request (${v.to}), `,
+    hi: (v) => `Maine aapki purani request (${v.from}) cancel kar di hai. Usse kuch nahi badla hai. Aapki nayi request (${v.to}) ke liye, `,
+  },
   done_block_temp: {
     en: (v) => `Your ${v.kind} card ending ${v.last4} has been temporarily blocked. Reference ${v.ref}.`,
     hi: (v) => `Aapka ${v.kind} card, ending ${v.last4}, temporarily block ho gaya hai. Reference ${v.ref}.`,

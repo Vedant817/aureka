@@ -132,6 +132,8 @@ export interface Session {
   disputes?: DisputesCtx;
   wrongCardRefs: number;
   pending?: Pending;
+  /** Last material correction that superseded a pending OTP/confirmation (A1). */
+  lastSuperseded?: { from: string; to: string; at: number; spoken?: boolean };
   unresolved: Map<string, { idemKey: string }>;
   possiblePartial: string[];
   lastIntent?: string;
@@ -470,6 +472,14 @@ export class Gateway {
         return { llmText: sc.text, signals: sc.signals, outcomes };
       }
 
+      // A1: material correction supersedes pending authority before any
+      // refusal/hotlist handling; old OTP is revoked and the proposer stages
+      // the new intent with fresh auth. No outcome here -> fall through.
+      const pendingForSupersede = s.pending;
+      if (pendingForSupersede && outcomes.length === 0 && this.trySupersede(s, pendingForSupersede, raw)) {
+        return { llmText: sc.text, signals: sc.signals, outcomes };
+      }
+
       if (s.signals.has('otp_unavailable') && this.isPendingBlock(s)) {
         outcomes.push(await this.hotlistTransfer(s, 'otp_unavailable'));
         return { llmText: sc.text, signals: sc.signals, outcomes };
@@ -623,6 +633,12 @@ export class Gateway {
   onLlmIntent(s: Session, rawIntent: unknown, draftReply?: string): Promise<Outcome> {
     return this.serial(s, async () => {
       const o = await this.decide(s, rawIntent);
+      const sup = s.lastSuperseded;
+      if (sup && !sup.spoken) {
+        sup.spoken = true;
+        sup.to = s.pending?.purposeLabel ?? (isObj(rawIntent) ? String(rawIntent.intent ?? sup.to) : sup.to);
+        o.speak = speak(s.lang, 'intent_superseded', { from: sup.from, to: sup.to }) + o.speak;
+      }
       if (draftReply !== undefined) {
         o.draftDropped = true;
         this.audit.append(s.id, 'llm_draft_dropped', { outcomeKind: o.kind });
@@ -641,6 +657,47 @@ export class Gateway {
     const invalidated = this.otp.invalidateSession(s.id);
     s.pending = undefined;
     if (previous || invalidated) this.audit.append(s.id, 'pending_authority_revoked', { why, previousType: previous?.type ?? null, invalidated });
+  }
+
+  private correctionDomain(text: string): string | null {
+    const t = text.toLowerCase();
+    const channel = /\b(?:ecom|online|internet|pos|atm)\b/.test(t)
+      ? (/\b(?:ecom|online|internet)\b/.test(t) ? 'ecom' : /\bpos\b/.test(t) ? 'pos' : 'atm')
+      : null;
+    if (channel && /\b(?:band|off|disable|rok|roko)\b/.test(t)) return `channel_off:${channel}`;
+    if (channel && /\b(?:chalu|enable|shuru)\b/.test(t)) return `channel_on:${channel}`;
+    if (/\b(?:permanent|permanently|sthayi|hamesha)\b/.test(t) && /\b(?:block|band|freeze)\b/.test(t)) return 'block_perm';
+    if (/\b(?:agent|human|manager|insaan)\b/.test(t) && /\b(?:baat|talk|connect|jod|chahiye|chahte)\b/.test(t)) return 'transfer';
+    if (/\b(?:balance|batao|kitna|maturity|emi|statement|transactions?)\b/.test(t)) return 'read';
+    if (/\b(?:block|band|freeze)\b/.test(t)) return 'block_temp';
+    return null;
+  }
+
+  /**
+   * A1: a correction utterance that materially changes the pending intent
+   * (different op/channel/card/scope, incl. perm->temp) supersedes it: the old
+   * OTP/confirmation is revoked, intent_superseded is audited, and the caller
+   * turn falls through to the proposer so the new intent gets fresh auth.
+   * Plain refusals without a correction marker + new domain keep the old path.
+   */
+  private trySupersede(s: Session, p: Pending, rawText: string): boolean {
+    if (!/(nahi\s+nahi|no\s+no|actually|sorry|matlab|instead|sirf|\bonly\b|\bjust\b|badal|galti|correction)/i.test(rawText)) return false;
+    const pendingDomain = p.type === 'read' ? 'read' : p.action.channel ? `${p.action.op}:${p.action.channel}` : p.action.op;
+    const domain = this.correctionDomain(rawText);
+    let material = domain !== null && domain !== pendingDomain;
+    if (!material && p.type === 'action') {
+      const kindMention = /\b(debit|credit)\b/i.exec(rawText)?.[1]?.toLowerCase();
+      if (kindMention && kindMention !== p.action.kind) material = true;
+      const last4s = rawText.match(/\b\d{4}\b/g) ?? [];
+      if (last4s.some((d) => d !== p.action.last4)) material = true;
+    }
+    if (!material) return false;
+    const from = p.purposeLabel;
+    const to = domain ?? pendingDomain;
+    this.revokePending(s, 'intent_superseded');
+    s.lastSuperseded = { from, to, at: this.now() };
+    this.audit.append(s.id, 'intent_superseded', { from, to, pendingType: p.type });
+    return true;
   }
 
   private async decide(s: Session, rawIntent: unknown): Promise<Outcome> {

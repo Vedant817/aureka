@@ -155,6 +155,7 @@ export interface SessionSnapshot {
   lastReferent: string | null;
   pendingStage: 'none' | 'otp' | 'confirm1' | 'confirm2' | 'clarification';
   pendingPurposeLabel: string | null;
+  lastSuperseded?: { from: string; to: string; at: number } | null;
   signals: string[];
   transcript: string[];
   llmContext: string[];

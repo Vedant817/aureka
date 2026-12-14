@@ -69,6 +69,8 @@ export interface ProposerContext {
   availableSavingsAccounts?: { type: string; last4: string }[];
   hasPendingConfirmation: boolean;
   hasPendingOtp: boolean;
+  /** Card resolved earlier on this call (correction continuity for card-less follow-ups). */
+  selectedCard?: { kind: string; last4: string };
   pendingClarification?: {
     clarifyReason: string;
     originalUtterance: string;

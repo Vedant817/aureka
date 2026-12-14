@@ -126,6 +126,7 @@ export interface SessionSnapshot {
   lastReferent: DialogueSessionState['lastReferent'];
   pendingStage: 'none' | 'otp' | 'confirm1' | 'confirm2' | 'clarification';
   pendingPurposeLabel: string | null;
+  lastSuperseded?: { from: string; to: string; at: number } | null;
   signals: Signal[];
   transcript: string[];
   llmContext: string[];
@@ -587,6 +588,7 @@ export class CallOrchestrator {
         availableSavingsAccounts: cu ? cu.savingsAccounts.map((a) => ({ type: a.type, last4: a.last4 })) : [],
         hasPendingConfirmation: !!s.pending && s.pending.stage !== 'otp',
         hasPendingOtp: !!s.pending && s.pending.stage === 'otp',
+        selectedCard: s.selectedCard ? { kind: s.selectedCard.kind, last4: s.selectedCard.last4 } : undefined,
         pendingClarification: st.pendingClarification,
       };
       try {
@@ -1002,6 +1004,7 @@ export class CallOrchestrator {
       lastReferent: st.lastReferent,
       pendingStage,
       pendingPurposeLabel: s.pending?.purposeLabel ?? null,
+      lastSuperseded: s.lastSuperseded ? { from: s.lastSuperseded.from, to: s.lastSuperseded.to, at: s.lastSuperseded.at } : null,
       signals: [...s.signals],
       transcript: [...s.transcript],
       llmContext: [...s.llmContext],
