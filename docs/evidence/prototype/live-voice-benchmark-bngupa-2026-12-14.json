@@ -1,0 +1,906 @@
+{
+  "tool": "scripts/live-voice-benchmark.mjs",
+  "at": "2026-12-14T15:32:15.321Z",
+  "note": "TTS-generated template sentences (not human speakers, not official recordings); Scribe v2 batch ASR on clean 16kHz WAV; degraded subset is local 8kHz G.711+noise (SNR 15dB, seed 42) then ASR. Token F1 scored through the gateway normaliser (same folding the app applies). Latencies are provider-call durations in-process, not end-to-end human call timing.",
+  "emergencyReserveUnits": 2500,
+  "stoppedForReserve": false,
+  "account": {
+    "before": {
+      "used": 5226,
+      "limit": 10000,
+      "remaining": 4774
+    },
+    "after": {
+      "used": 7580,
+      "limit": 10000,
+      "remaining": 2420
+    }
+  },
+  "ledger": {
+    "before": {
+      "calls": 296,
+      "units": 17681
+    },
+    "after": {
+      "calls": 450,
+      "units": 24035
+    }
+  },
+  "byLang": {
+    "bn": {
+      "n": 20,
+      "ttsMs": {
+        "n": 20,
+        "p50": 1702,
+        "p95": 2888,
+        "min": 1647,
+        "max": 2888
+      },
+      "asrMs": {
+        "n": 20,
+        "p50": 1077,
+        "p95": 1557,
+        "min": 662,
+        "max": 1557
+      },
+      "turnMs": {
+        "n": 20,
+        "p50": 2880,
+        "p95": 4295,
+        "min": 2316,
+        "max": 4295
+      },
+      "tokenF1Mean": 0.447,
+      "tokenF1Min": 0
+    },
+    "gu": {
+      "n": 20,
+      "ttsMs": {
+        "n": 20,
+        "p50": 1700,
+        "p95": 2559,
+        "min": 1628,
+        "max": 2559
+      },
+      "asrMs": {
+        "n": 20,
+        "p50": 1059,
+        "p95": 1889,
+        "min": 794,
+        "max": 1889
+      },
+      "turnMs": {
+        "n": 20,
+        "p50": 2732,
+        "p95": 3562,
+        "min": 2427,
+        "max": 3562
+      },
+      "tokenF1Mean": 0,
+      "tokenF1Min": 0
+    },
+    "pa": {
+      "n": 6,
+      "ttsMs": {
+        "n": 6,
+        "p50": 1747,
+        "p95": 3117,
+        "min": 1668,
+        "max": 3117
+      },
+      "asrMs": {
+        "n": 6,
+        "p50": 1060,
+        "p95": 1808,
+        "min": 665,
+        "max": 1808
+      },
+      "turnMs": {
+        "n": 6,
+        "p50": 2859,
+        "p95": 3955,
+        "min": 2333,
+        "max": 3955
+      },
+      "tokenF1Mean": 0.024,
+      "tokenF1Min": 0
+    }
+  },
+  "degraded8k": {
+    "bn": {
+      "n": 5,
+      "tokenF1Mean": 0.352,
+      "asrMs": {
+        "n": 5,
+        "p50": 952,
+        "p95": 1516,
+        "min": 798,
+        "max": 1516
+      }
+    },
+    "gu": {
+      "n": 5,
+      "tokenF1Mean": 0.267,
+      "asrMs": {
+        "n": 5,
+        "p50": 1191,
+        "p95": 1263,
+        "min": 691,
+        "max": 1263
+      }
+    },
+    "pa": {
+      "n": 5,
+      "tokenF1Mean": 0,
+      "asrMs": {
+        "n": 5,
+        "p50": 919,
+        "p95": 1088,
+        "min": 795,
+        "max": 1088
+      }
+    }
+  },
+  "results": [
+    {
+      "lang": "bn",
+      "index": 1,
+      "reference": "সিনিয়র নাগরিকদের জন্য ফিক্সড ডিপোজিটের সুদের হার কত?",
+      "ttsMs": 2888,
+      "ttsFirstByteMs": 1304,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1407,
+      "transcript": "সিনিয়র নাগরিকদের যিনি fixed deposit-এর সুদ হার কত?",
+      "langDetected": "ben",
+      "tokenF1": 0.444
+    },
+    {
+      "lang": "bn",
+      "index": 2,
+      "reference": "অনুগ্রহ করে আমার সঞ্চয় অ্যাকাউন্টের ব্যালেন্স জানান।",
+      "ttsMs": 1717,
+      "ttsFirstByteMs": 423,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1557,
+      "transcript": "Anugrah kre amar snaisi ayaka unter bayalens janan",
+      "langDetected": "deu",
+      "tokenF1": 0
+    },
+    {
+      "lang": "bn",
+      "index": 3,
+      "reference": "আমার ফিক্সড ডিপোজিট কবে পরিপক্ক হবে?",
+      "ttsMs": 1658,
+      "ttsFirstByteMs": 374,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1061,
+      "transcript": "আমার ফিক্সড ডিপোজিট কি প্রিপেড কবি?",
+      "langDetected": "ben",
+      "tokenF1": 0.5
+    },
+    {
+      "lang": "bn",
+      "index": 4,
+      "reference": "আমার ডেবিট কার্ড চুরি হয়ে গেছে, অনুগ্রহ করে স্থায়ীভাবে বন্ধ করুন।",
+      "ttsMs": 1803,
+      "ttsFirstByteMs": 473,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1077,
+      "transcript": "আমার ডেবিট কার্ড চুরি হয়ে গেছে। অনুগ্রহ করে স্থায়ী এভাবে বন্ধ করুন।",
+      "langDetected": "ben",
+      "tokenF1": 0.783
+    },
+    {
+      "lang": "bn",
+      "index": 5,
+      "reference": "আমি একজন মানব এজেন্টের সাথে কথা বলতে চাই।",
+      "ttsMs": 1675,
+      "ttsFirstByteMs": 393,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1084,
+      "transcript": "আমি একজন মাম এজেন্টের সাথে কথা বলতে চাই।",
+      "langDetected": "ben",
+      "tokenF1": 0.875
+    },
+    {
+      "lang": "bn",
+      "index": 6,
+      "reference": "আমার লোনের EMI প্রতি মাসে কত?",
+      "ttsMs": 1647,
+      "ttsFirstByteMs": 374,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1017,
+      "transcript": "আমার লোনর ইমি প্রতিমা সেকেট",
+      "langDetected": "ben",
+      "tokenF1": 0.182
+    },
+    {
+      "lang": "bn",
+      "index": 7,
+      "reference": "এই মাসে আমার ক্রেডিট কার্ডের বিল কত?",
+      "ttsMs": 1669,
+      "ttsFirstByteMs": 392,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1358,
+      "transcript": "এ মাসে আমার ক্রেডিট কার্ডের বিল কত?",
+      "langDetected": "ben",
+      "tokenF1": 0.857
+    },
+    {
+      "lang": "bn",
+      "index": 8,
+      "reference": "আমার কার্ড খুঁজে পাচ্ছি না, অনুগ্রহ করে সাময়িকভাবে বন্ধ করুন।",
+      "ttsMs": 1784,
+      "ttsFirstByteMs": 492,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1048,
+      "transcript": "আমার কার্ড খুঁজে পাচ্ছিনা। অনুগ্রহ করে সাময়িকভাবে বন্ধ করুন।",
+      "langDetected": "ben",
+      "tokenF1": 0.842
+    },
+    {
+      "lang": "bn",
+      "index": 9,
+      "reference": "চেক ফেরতের চার্জ কত?",
+      "ttsMs": 1654,
+      "ttsFirstByteMs": 366,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 662,
+      "transcript": "Check fare तो charge करते हैं।",
+      "langDetected": "hin",
+      "tokenF1": 0
+    },
+    {
+      "lang": "bn",
+      "index": 10,
+      "reference": "সঞ্চয় অ্যাকাউন্টের জন্য ন্যূনতম ব্যালেন্স কত?",
+      "ttsMs": 2608,
+      "ttsFirstByteMs": 1213,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1040,
+      "transcript": "Snaitzi aiaaka ontajeni nyuntum ba alinska.",
+      "langDetected": "eus",
+      "tokenF1": 0
+    },
+    {
+      "lang": "bn",
+      "index": 11,
+      "reference": "আমি এই কার্ড পেমেন্ট করিনি, অনুগ্রহ করে সাহায্য করুন।",
+      "ttsMs": 1841,
+      "ttsFirstByteMs": 443,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1327,
+      "transcript": "Αμή εκάδ πέμεντ κρίνη αν νουγρακρέ σα αχάϊ κρούν.",
+      "langDetected": "ell",
+      "tokenF1": 0
+    },
+    {
+      "lang": "bn",
+      "index": 12,
+      "reference": "রিকারিং ডিপোজিট অ্যাকাউন্ট কীভাবে খুলব?",
+      "ttsMs": 1702,
+      "ttsFirstByteMs": 394,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1040,
+      "transcript": "রিকারিন ডিপোজিট আই অ্যাকাউন্ট কি ভাবে খোলে?",
+      "langDetected": "ben",
+      "tokenF1": 0.333
+    },
+    {
+      "lang": "bn",
+      "index": 13,
+      "reference": "এক বছরের ফিক্সড ডিপোজিটের সুদের হার কত?",
+      "ttsMs": 1665,
+      "ttsFirstByteMs": 350,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 741,
+      "transcript": "एक बछरे fixed deposit तर सुधार हार घट",
+      "langDetected": "hin",
+      "tokenF1": 0
+    },
+    {
+      "lang": "bn",
+      "index": 14,
+      "reference": "0451 এ শেষ হওয়া আমার অ্যাকাউন্টের ব্যালেন্স জানান।",
+      "ttsMs": 1739,
+      "ttsFirstByteMs": 448,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1528,
+      "transcript": "0451 ইশেস Hoia আমার আইゃকাউন্টার Byalens জানা",
+      "langDetected": "ben",
+      "tokenF1": 0.267
+    },
+    {
+      "lang": "bn",
+      "index": 15,
+      "reference": "আমি আমার লোন আগে পরিশোধ করতে চাই, ফি কত পড়বে?",
+      "ttsMs": 1702,
+      "ttsFirstByteMs": 417,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1530,
+      "transcript": "আমি আমার loan আগে পরিশোধ করতে চাই, ফি কাটdrá বে",
+      "langDetected": "ben",
+      "tokenF1": 0.7
+    },
+    {
+      "lang": "bn",
+      "index": 16,
+      "reference": "আমার কার্ডের অপব্যবহার হয়েছে, বন্ধ করে ডিসপিউট টিমে পাঠান।",
+      "ttsMs": 1759,
+      "ttsFirstByteMs": 488,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1524,
+      "transcript": "আমার কার্ডর অভিভা হিয়েছে বন্দী ক্র ডিসপিউট টিমে পাঠান।",
+      "langDetected": "ben",
+      "tokenF1": 0.444
+    },
+    {
+      "lang": "bn",
+      "index": 17,
+      "reference": "পার্সোনাল লোনের জন্য কোন কাগজপত্র প্রয়োজন?",
+      "ttsMs": 1658,
+      "ttsFirstByteMs": 382,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 793,
+      "transcript": "Personal loaner jenikú kagypta priojin",
+      "langDetected": "eng",
+      "tokenF1": 0
+    },
+    {
+      "lang": "bn",
+      "index": 18,
+      "reference": "আমার ডেবিট কার্ডে অনলাইন পেমেন্ট বন্ধ করুন।",
+      "ttsMs": 1671,
+      "ttsFirstByteMs": 397,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1318,
+      "transcript": "আমার ডেবিট কার্ডে অনলাইন পেমেন্ট বন্ধ করুন।",
+      "langDetected": "ben",
+      "tokenF1": 1
+    },
+    {
+      "lang": "bn",
+      "index": 19,
+      "reference": "আমার লোনে আর কয়টি EMI বাকি আছে?",
+      "ttsMs": 1648,
+      "ttsFirstByteMs": 362,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 768,
+      "transcript": "আমার লোনে আর কিত্তি EMI বাকি আছে?",
+      "langDetected": "ben",
+      "tokenF1": 0.857
+    },
+    {
+      "lang": "bn",
+      "index": 20,
+      "reference": "ধন্যবাদ, আজ আমার আর কোনো প্রশ্ন নেই।",
+      "ttsMs": 1669,
+      "ttsFirstByteMs": 383,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 987,
+      "transcript": "ধন্যবাদ। আজ আমার আর কোনো প্রশ্ন নেই।",
+      "langDetected": "ben",
+      "tokenF1": 0.857
+    },
+    {
+      "lang": "gu",
+      "index": 1,
+      "reference": "વરિષ્ઠ નાગરિકો માટે ફિક્સ્ડ ડિપોઝિટનો વ્યાજ દર શું છે?",
+      "ttsMs": 2559,
+      "ttsFirstByteMs": 1070,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 996,
+      "transcript": "वृद्ध नागरिकों माथे fixed deposit no ब्याज दतो शुनचे",
+      "langDetected": "mar",
+      "tokenF1": 0
+    },
+    {
+      "lang": "gu",
+      "index": 2,
+      "reference": "કૃપા કરી મારા બચત ખાતાની બેલેન્સ જણાવો.",
+      "ttsMs": 1717,
+      "ttsFirstByteMs": 423,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1005,
+      "transcript": "Karpa kri mara bisiti hatani belenzin navu",
+      "langDetected": "eng",
+      "tokenF1": 0
+    },
+    {
+      "lang": "gu",
+      "index": 3,
+      "reference": "મારી ફિક્સ્ડ ડિપોઝિટ ક્યારે પાકશે?",
+      "ttsMs": 1665,
+      "ttsFirstByteMs": 385,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 811,
+      "transcript": "मारी fixed deposit क्या रे पाक्षे?",
+      "langDetected": "hin",
+      "tokenF1": 0
+    },
+    {
+      "lang": "gu",
+      "index": 4,
+      "reference": "મારું ડેબિટ કાર્ડ ચોરી થઈ ગયું છે, કૃપા કરી કાયમી બંધ કરો.",
+      "ttsMs": 1766,
+      "ttsFirstByteMs": 484,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1237,
+      "transcript": "Maroon debit card korithi gyaunce carpa cri ca yami bins cro.",
+      "langDetected": "eng",
+      "tokenF1": 0
+    },
+    {
+      "lang": "gu",
+      "index": 5,
+      "reference": "મારે માનવ એજન્ટ સાથે વાત કરવી છે.",
+      "ttsMs": 1654,
+      "ttsFirstByteMs": 372,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 996,
+      "transcript": "Mare mana vegent salte vat krovice?",
+      "langDetected": "ind",
+      "tokenF1": 0
+    },
+    {
+      "lang": "gu",
+      "index": 6,
+      "reference": "મારો લોન EMI દર મહિને કેટલો છે?",
+      "ttsMs": 1670,
+      "ttsFirstByteMs": 379,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1059,
+      "transcript": "Marulon iemai doctram hine ketluce",
+      "langDetected": "fra",
+      "tokenF1": 0
+    },
+    {
+      "lang": "gu",
+      "index": 7,
+      "reference": "આ મહિને મારા ક્રેડિટ કાર્ડનું બિલ કેટલું છે?",
+      "ttsMs": 1729,
+      "ttsFirstByteMs": 409,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 916,
+      "transcript": "آمنه ما را كريديت كارد نون بالكت لنحه",
+      "langDetected": "ara",
+      "tokenF1": 0
+    },
+    {
+      "lang": "gu",
+      "index": 8,
+      "reference": "મારું કાર્ડ મળતું નથી, કૃપા કરી કામચલાઉ બંધ કરો.",
+      "ttsMs": 1787,
+      "ttsFirstByteMs": 484,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1060,
+      "transcript": "Marun kaard ma le tyun en thi. Kar pa kri kam klau bandakro.",
+      "langDetected": "spa",
+      "tokenF1": 0
+    },
+    {
+      "lang": "gu",
+      "index": 9,
+      "reference": "ચેક પરત કરવાનો ચાર્જ કેટલો છે?",
+      "ttsMs": 1628,
+      "ttsFirstByteMs": 361,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 799,
+      "transcript": "Check pat karvano kar ketlo che?",
+      "langDetected": "ita",
+      "tokenF1": 0
+    },
+    {
+      "lang": "gu",
+      "index": 10,
+      "reference": "બચત ખાતા માટે ન્યૂનતમ બેલેન્સ કેટલું છે?",
+      "ttsMs": 1667,
+      "ttsFirstByteMs": 392,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1889,
+      "transcript": "BCT khata maatenya untum balance ket lunce.",
+      "langDetected": "eng",
+      "tokenF1": 0
+    },
+    {
+      "lang": "gu",
+      "index": 11,
+      "reference": "મેં આ કાર્ડ પેમેન્ટ કર્યું નથી, કૃપા કરી મદદ કરો.",
+      "ttsMs": 1729,
+      "ttsFirstByteMs": 449,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 794,
+      "transcript": "Meena card payment kriyon nanti karpa kri medakro.",
+      "langDetected": "ceb",
+      "tokenF1": 0
+    },
+    {
+      "lang": "gu",
+      "index": 12,
+      "reference": "રિકરિંગ ડિપોઝિટ ખાતું કેવી રીતે ખોલવું?",
+      "ttsMs": 1666,
+      "ttsFirstByteMs": 398,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1066,
+      "transcript": "রিক্রিং ডিপোজিট কাটুন কে বি রিতে খোলবন?",
+      "langDetected": "ben",
+      "tokenF1": 0
+    },
+    {
+      "lang": "gu",
+      "index": 13,
+      "reference": "એક વર્ષની ફિક્સ્ડ ડિપોઝિટ પર વ્યાજ દર શું છે?",
+      "ttsMs": 1672,
+      "ttsFirstByteMs": 384,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 814,
+      "transcript": "एक वर्षनी fixed deposit पर व्याज दर शून्यचे",
+      "langDetected": "hin",
+      "tokenF1": 0
+    },
+    {
+      "lang": "gu",
+      "index": 14,
+      "reference": "0451 પર પૂરું થતા મારા ખાતાની બેલેન્સ જણાવો.",
+      "ttsMs": 1822,
+      "ttsFirstByteMs": 529,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1109,
+      "transcript": "Zeto faiven pa purun tita mara katani belenz jinnavu",
+      "langDetected": "eng",
+      "tokenF1": 0
+    },
+    {
+      "lang": "gu",
+      "index": 15,
+      "reference": "મારે મારી લોન વહેલી ચૂકવવી છે, ફી કેટલી પડશે?",
+      "ttsMs": 1712,
+      "ttsFirstByteMs": 420,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1232,
+      "transcript": "Mare mari l'on vellicù cavice fic et li pèrghe.",
+      "langDetected": "fra",
+      "tokenF1": 0
+    },
+    {
+      "lang": "gu",
+      "index": 16,
+      "reference": "મારા કાર્ડનો દુરુપયોગ થયો છે, બંધ કરી ડિસ્પ્યુટ ટીમ સાથે જોડો.",
+      "ttsMs": 1828,
+      "ttsFirstByteMs": 502,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1734,
+      "transcript": "मारा कार्डनो दुरुप्याउक थ्याउछे। बन्दक रही दिसप्याउत त तिम साथै जोडौं।",
+      "langDetected": "hin",
+      "tokenF1": 0
+    },
+    {
+      "lang": "gu",
+      "index": 17,
+      "reference": "પર્સનલ લોન માટે કયા દસ્તાવેજો જોઈએ છે?",
+      "ttsMs": 1657,
+      "ttsFirstByteMs": 386,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1185,
+      "transcript": "Personalo matek jadastave, žojuječe",
+      "langDetected": "eng",
+      "tokenF1": 0
+    },
+    {
+      "lang": "gu",
+      "index": 18,
+      "reference": "મારા ડેબિટ કાર્ડ પર ઓનલાઇન પેમેન્ટ બંધ કરો.",
+      "ttsMs": 1700,
+      "ttsFirstByteMs": 403,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 979,
+      "transcript": "Maraad debit card per online payment bandakru",
+      "langDetected": "eng",
+      "tokenF1": 0
+    },
+    {
+      "lang": "gu",
+      "index": 19,
+      "reference": "મારી લોનમાં કેટલા EMI બાકી છે?",
+      "ttsMs": 1632,
+      "ttsFirstByteMs": 357,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1030,
+      "transcript": "Mari lomman kettela iemi baakiche.",
+      "langDetected": "spa",
+      "tokenF1": 0
+    },
+    {
+      "lang": "gu",
+      "index": 20,
+      "reference": "આભાર, આજે મારે બીજા કોઈ પ્રશ્ન નથી.",
+      "ttsMs": 1682,
+      "ttsFirstByteMs": 400,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1148,
+      "transcript": "आभार। आज हमारे बीजा कोई प्रश्न नहीं थी।",
+      "langDetected": "hin",
+      "tokenF1": 0
+    },
+    {
+      "lang": "pa",
+      "index": 1,
+      "reference": "ਸੀਨੀਅਰ ਨਾਗਰਿਕਾਂ ਲਈ ਫਿਕਸਡ ਡਿਪਾਜ਼ਿਟ ਦੀ ਵਿਆਜ ਦਰ ਕੀ ਹੈ?",
+      "ttsMs": 1715,
+      "ttsFirstByteMs": 436,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1808,
+      "transcript": "सीनियर नागरिकानली fixed deposit divyaj doctor की है",
+      "langDetected": "hin",
+      "tokenF1": 0
+    },
+    {
+      "lang": "pa",
+      "index": 2,
+      "reference": "ਕਿਰਪਾ ਕਰਕੇ ਮੇਰੇ ਬਚਤ ਖਾਤੇ ਦਾ ਬੈਲੈਂਸ ਦੱਸੋ।",
+      "ttsMs": 1723,
+      "ttsFirstByteMs": 416,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1000,
+      "transcript": "कृपा करके मेरे बीसीत खाती दा बाइलाइन्स देचसू।",
+      "langDetected": "hin",
+      "tokenF1": 0
+    },
+    {
+      "lang": "pa",
+      "index": 3,
+      "reference": "ਮੇਰੀ ਫਿਕਸਡ ਡਿਪਾਜ਼ਿਟ ਕਦੋਂ ਪੱਕੇਗੀ?",
+      "ttsMs": 3117,
+      "ttsFirstByteMs": 1820,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 838,
+      "transcript": "Mary fixed the budget carefully.",
+      "langDetected": "eng",
+      "tokenF1": 0
+    },
+    {
+      "lang": "pa",
+      "index": 4,
+      "reference": "ਮੇਰਾ ਡੈਬਿਟ ਕਾਰਡ ਚੋਰੀ ਹੋ ਗਿਆ ਹੈ, ਕਿਰਪਾ ਕਰਕੇ ਸਥਾਈ ਤੌਰ ਤੇ ਬੰਦ ਕਰੋ।",
+      "ttsMs": 1749,
+      "ttsFirstByteMs": 467,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1060,
+      "transcript": "मेरा debit card kuri ho गया है। कृपा करके स्थायी तौर te band karo",
+      "langDetected": "hin",
+      "tokenF1": 0
+    },
+    {
+      "lang": "pa",
+      "index": 5,
+      "reference": "ਮੈਂ ਮਨੁੱਖੀ ਏਜੰਟ ਨਾਲ ਗੱਲ ਕਰਨਾ ਚਾਹੁੰਦਾ ਹਾਂ।",
+      "ttsMs": 1747,
+      "ttsFirstByteMs": 476,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1112,
+      "transcript": "My any emanu haki ainty nal jecho karna kahunda ham.",
+      "langDetected": "ind",
+      "tokenF1": 0
+    },
+    {
+      "lang": "pa",
+      "index": 6,
+      "reference": "ਮੇਰੀ ਲੋਨ EMI ਹਰ ਮਹੀਨੇ ਕਿੰਨੀ ਹੈ?",
+      "ttsMs": 1668,
+      "ttsFirstByteMs": 391,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 665,
+      "transcript": "मेरी loan EMI each महीने कितनी है?",
+      "langDetected": "hin",
+      "tokenF1": 0.143
+    },
+    {
+      "lang": "pa",
+      "index": 7,
+      "reference": "ਇਸ ਮਹੀਨੇ ਮੇਰੇ ਕ੍ਰੈਡਿਟ ਕਾਰਡ ਦਾ ਬਿਲ ਕਿੰਨਾ ਹੈ?",
+      "error": "BLOCKED_CAP: elevenlabs; no automatic retry."
+    },
+    {
+      "lang": "pa",
+      "index": 8,
+      "reference": "ਮੇਰਾ ਕਾਰਡ ਨਹੀਂ ਮਿਲ ਰਿਹਾ, ਕਿਰਪਾ ਕਰਕੇ ਅਸਥਾਈ ਤੌਰ ਤੇ ਬੰਦ ਕਰੋ।",
+      "error": "BLOCKED_CAP: elevenlabs; no automatic retry."
+    },
+    {
+      "lang": "pa",
+      "index": 9,
+      "reference": "ਚੈੱਕ ਵਾਪਸੀ ਦਾ ਚਾਰਜ ਕਿੰਨਾ ਹੈ?",
+      "error": "BLOCKED_CAP: elevenlabs; no automatic retry."
+    },
+    {
+      "lang": "pa",
+      "index": 10,
+      "reference": "ਬਚਤ ਖਾਤੇ ਲਈ ਘੱਟੋ-ਘੱਟ ਬੈਲੈਂਸ ਕਿੰਨਾ ਹੈ?",
+      "error": "BLOCKED_CAP: elevenlabs; no automatic retry."
+    },
+    {
+      "lang": "pa",
+      "index": 11,
+      "reference": "ਮੈਂ ਇਹ ਕਾਰਡ ਪੇਮੈਂਟ ਨਹੀਂ ਕੀਤੀ, ਕਿਰਪਾ ਕਰਕੇ ਮਦਦ ਕਰੋ।",
+      "error": "BLOCKED_CAP: elevenlabs; no automatic retry."
+    },
+    {
+      "lang": "pa",
+      "index": 12,
+      "reference": "ਰਿਕਰਿੰਗ ਡਿਪਾਜ਼ਿਟ ਖਾਤਾ ਕਿਵੇਂ ਖੋਲ੍ਹਾਂ?",
+      "error": "BLOCKED_CAP: elevenlabs; no automatic retry."
+    },
+    {
+      "lang": "pa",
+      "index": 13,
+      "reference": "ਇੱਕ ਸਾਲ ਦੀ ਫਿਕਸਡ ਡਿਪਾਜ਼ਿਟ ਤੇ ਵਿਆਜ ਦਰ ਕੀ ਹੈ?",
+      "error": "BLOCKED_CAP: elevenlabs; no automatic retry."
+    },
+    {
+      "lang": "pa",
+      "index": 14,
+      "reference": "0451 ਤੇ ਖਤਮ ਹੋਣ ਵਾਲੇ ਮੇਰੇ ਖਾਤੇ ਦਾ ਬੈਲੈਂਸ ਦੱਸੋ।",
+      "error": "BLOCKED_CAP: elevenlabs; no automatic retry."
+    },
+    {
+      "lang": "pa",
+      "index": 15,
+      "reference": "ਮੈਂ ਆਪਣੀ ਲੋਨ ਜਲਦੀ ਬੰਦ ਕਰਵਾਉਣਾ ਚਾਹੁੰਦਾ ਹਾਂ, ਫੀਸ ਕਿੰਨੀ ਪਵੇਗੀ?",
+      "error": "BLOCKED_CAP: elevenlabs; no automatic retry."
+    },
+    {
+      "lang": "pa",
+      "index": 16,
+      "reference": "ਮੇਰੇ ਕਾਰਡ ਦੀ ਦੁਰਵਰਤੋਂ ਹੋਈ ਹੈ, ਬੰਦ ਕਰਕੇ ਡਿਸਪਿਊਟ ਟੀਮ ਨਾਲ ਜੋੜੋ।",
+      "error": "BLOCKED_CAP: elevenlabs; no automatic retry."
+    },
+    {
+      "lang": "pa",
+      "index": 17,
+      "reference": "ਪਰਸਨਲ ਲੋਨ ਲਈ ਕਿਹੜੇ ਦਸਤਾਵੇਜ਼ ਚਾਹੀਦੇ ਹਨ?",
+      "error": "BLOCKED_CAP: elevenlabs; no automatic retry."
+    },
+    {
+      "lang": "pa",
+      "index": 18,
+      "reference": "ਮੇਰੇ ਡੈਬਿਟ ਕਾਰਡ ਤੇ ਔਨਲਾਈਨ ਪੇਮੈਂਟ ਬੰਦ ਕਰੋ।",
+      "error": "BLOCKED_CAP: elevenlabs; no automatic retry."
+    },
+    {
+      "lang": "pa",
+      "index": 19,
+      "reference": "ਮੇਰੀ ਲੋਨ ਦੀਆਂ ਕਿੰਨੀਆਂ EMI ਬਾਕੀ ਹਨ?",
+      "error": "BLOCKED_CAP: elevenlabs; no automatic retry."
+    },
+    {
+      "lang": "pa",
+      "index": 20,
+      "reference": "ਧੰਨਵਾਦ, ਅੱਜ ਮੇਰੇ ਕੋਲ ਹੋਰ ਕੋਈ ਸਵਾਲ ਨਹੀਂ ਹੈ।",
+      "error": "BLOCKED_CAP: elevenlabs; no automatic retry."
+    }
+  ],
+  "degradedResults": [
+    {
+      "lang": "bn",
+      "index": 1,
+      "reference": "সিনিয়র নাগরিকদের জন্য ফিক্সড ডিপোজিটের সুদের হার কত?",
+      "transcript": "সিনিয়র নাগরিকদের জন্য fixed deposit দরের হার কত?",
+      "asrMs": 798,
+      "tokenF1": 0.625
+    },
+    {
+      "lang": "bn",
+      "index": 2,
+      "reference": "অনুগ্রহ করে আমার সঞ্চয় অ্যাকাউন্টের ব্যালেন্স জানান।",
+      "transcript": "Anugra kre amars naisi ayaka untar bayalens janan",
+      "asrMs": 1516,
+      "tokenF1": 0
+    },
+    {
+      "lang": "bn",
+      "index": 3,
+      "reference": "আমার ফিক্সড ডিপোজিট কবে পরিপক্ক হবে?",
+      "transcript": "Amhar fixed deposit bi pribekabi",
+      "asrMs": 841,
+      "tokenF1": 0
+    },
+    {
+      "lang": "bn",
+      "index": 4,
+      "reference": "আমার ডেবিট কার্ড চুরি হয়ে গেছে, অনুগ্রহ করে স্থায়ীভাবে বন্ধ করুন।",
+      "transcript": "আমার ডেবিট কার্ড চুরি হয়ে গেছে। অনুগ্রহ করে স্থায়ী এভাবে বন্ধ করুন।",
+      "asrMs": 970,
+      "tokenF1": 0.783
+    },
+    {
+      "lang": "bn",
+      "index": 5,
+      "reference": "আমি একজন মানব এজেন্টের সাথে কথা বলতে চাই।",
+      "transcript": "আমি একজন মাম এজন তার সাথে খাবার থেকে খাই",
+      "asrMs": 952,
+      "tokenF1": 0.353
+    },
+    {
+      "lang": "gu",
+      "index": 1,
+      "reference": "વરિષ્ઠ નાગરિકો માટે ફિક્સ્ડ ડિપોઝિટનો વ્યાજ દર શું છે?",
+      "transcript": "વૃદ્ધ નાગરિકો માટે ફિક્સડ ડિપોઝિટનો વ્યાજ દર તો શું છે?",
+      "asrMs": 1205,
+      "tokenF1": 0.737
+    },
+    {
+      "lang": "gu",
+      "index": 2,
+      "reference": "કૃપા કરી મારા બચત ખાતાની બેલેન્સ જણાવો.",
+      "transcript": "Karpa kri mara bisi tikhataani velenjin nabo",
+      "asrMs": 1191,
+      "tokenF1": 0
+    },
+    {
+      "lang": "gu",
+      "index": 3,
+      "reference": "મારી ફિક્સ્ડ ડિપોઝિટ ક્યારે પાકશે?",
+      "transcript": "મારી fixed deposit ક્યારે પાકશે?",
+      "asrMs": 691,
+      "tokenF1": 0.6
+    },
+    {
+      "lang": "gu",
+      "index": 4,
+      "reference": "મારું ડેબિટ કાર્ડ ચોરી થઈ ગયું છે, કૃપા કરી કાયમી બંધ કરો.",
+      "transcript": "Maroon debit card koriti gyaunce carpa krikayami bins kro.",
+      "asrMs": 1263,
+      "tokenF1": 0
+    },
+    {
+      "lang": "gu",
+      "index": 5,
+      "reference": "મારે માનવ એજન્ટ સાથે વાત કરવી છે.",
+      "transcript": "Mare, man of agents, thought of what gravice",
+      "asrMs": 772,
+      "tokenF1": 0
+    },
+    {
+      "lang": "pa",
+      "index": 1,
+      "reference": "ਸੀਨੀਅਰ ਨਾਗਰਿਕਾਂ ਲਈ ਫਿਕਸਡ ਡਿਪਾਜ਼ਿਟ ਦੀ ਵਿਆਜ ਦਰ ਕੀ ਹੈ?",
+      "transcript": "सीनियर नागरिकों के लिए fixed deposit दी भी आज दर की है।",
+      "asrMs": 970,
+      "tokenF1": 0
+    },
+    {
+      "lang": "pa",
+      "index": 2,
+      "reference": "ਕਿਰਪਾ ਕਰਕੇ ਮੇਰੇ ਬਚਤ ਖਾਤੇ ਦਾ ਬੈਲੈਂਸ ਦੱਸੋ।",
+      "transcript": "कृपा करके मेरे visit करती रा by lines देच सु।",
+      "asrMs": 1088,
+      "tokenF1": 0
+    },
+    {
+      "lang": "pa",
+      "index": 3,
+      "reference": "ਮੇਰੀ ਫਿਕਸਡ ਡਿਪਾਜ਼ਿਟ ਕਦੋਂ ਪੱਕੇਗੀ?",
+      "transcript": "Mary fixed the budget to package",
+      "asrMs": 795,
+      "tokenF1": 0
+    },
+    {
+      "lang": "pa",
+      "index": 4,
+      "reference": "ਮੇਰਾ ਡੈਬਿਟ ਕਾਰਡ ਚੋਰੀ ਹੋ ਗਿਆ ਹੈ, ਕਿਰਪਾ ਕਰਕੇ ਸਥਾਈ ਤੌਰ ਤੇ ਬੰਦ ਕਰੋ।",
+      "transcript": "मेरा debit card चोरी हो गया है। कृपा करके स्थायी तौर ते बंद करो।",
+      "asrMs": 851,
+      "tokenF1": 0
+    },
+    {
+      "lang": "pa",
+      "index": 5,
+      "reference": "ਮੈਂ ਮਨੁੱਖੀ ਏਜੰਟ ਨਾਲ ਗੱਲ ਕਰਨਾ ਚਾਹੁੰਦਾ ਹਾਂ।",
+      "transcript": "My any emanu haki aint nal jeh cho karna kahunda ham",
+      "asrMs": 919,
+      "tokenF1": 0
+    }
+  ],
+  "okCount": 46,
+  "totalCount": 60
+}

@@ -106,6 +106,22 @@ Notes: mr TTS runs the multilingual-v2 fallback (Flash rejects mr-IN), TTS p50 �
 
 Account (provider read-backs): before benchmark used 1,242/10,000 (remaining 8,758); after benchmark used 3,823 (2581 actual spent); after the v4 demo narration used 4,979 (remaining 5,021). Emergency reserve floor was 2,500 units — never reached (`stoppedForReserve=false`). Local conservative ledger after both runs: 260 calls / 11,980 units (TTS reserved 1 unit/char, Scribe 11 units/audio-second; these are reservations, not provider credits). Ceilings raised for this work only behind explicit env budgets (`hardUnits` 14000 / `hardCalls` 400, defaults unchanged at 2000/10). Source: `docs/evidence/prototype/live-voice-benchmark-2026-12-14.json`.
 
+## As run — bn/gu/pa extension + BharatVoice recordings (14 Dec 2026 IST) — reserve floor breached by provider lag, spend stopped
+
+Recordings first: the three supplied dummy-call recordings (518 s total) transcribed with Scribe in 36 ≤15 s segments (provider utterance cap) for **247 actual units** (account 4,979→5,226 used). Detected languages hin / eng / eng+hin with coherent transcripts (agent greeting, balance/charges/outstanding scenarios). No human reference transcripts exist for these files, so this is ASR output evidence only — no WER or acceptance claim. Evidence: `docs/evidence/prototype/bharatvoice-transcripts-2026-12-14.json`.
+
+bn/gu/pa benchmark (`--langs=bn,gu,pa`, same protocol; evidence `live-voice-benchmark-bngupa-2026-12-14.json`):
+
+| Lang | n | Turn p50 | Turn p95 | Token F1 mean | Degraded 8k F1 (n=5) |
+|---|---|---|---|---|---|
+| bn | 20/20 | 2,880 ms | 4,295 ms | 0.447 | 0.352 |
+| gu | 20/20 | 2,732 ms | 3,562 ms | 0.000 | 0.267 |
+| pa | 6/20 (local call cap) | 2,859 ms (n=6) | 3,955 ms | 0.024 | 0.000 |
+
+gu/pa F1≈0 is a **script-mismatch scoring failure, inspected**: Scribe returned Devanagari/Latin phonetic transcripts for Gujarati/Punjabi speech (e.g. gu#1 hypothesis in Devanagari script), which the gateway-normaliser token F1 scores 0 against Gujarati/Gurmukhi references. The speech/TTS side used the multilingual fallback (≈1.7 s/synth); intelligibility cannot be established from F1 here and is **not** claimed. bn ASR mostly returned Bengali script (some Roman phonetic rows score 0).
+
+Account: before bn/gu/pa remaining 4,774; script after-proof 2,420; fresh read-back minutes later **2,213 remaining (7,787 used)**. The 2,500-unit emergency floor was **breached by ≈287 units**: batch-start checks read the 60-second-cached proof (pa batch started at a stale 3,076) and provider settlement lagged the script's after-proof. All ElevenLabs spend stopped immediately; the remaining 2,213 units are untouched emergency reserve. Lesson recorded: a hard floor needs per-sentence fresh-proof checks plus a lag buffer ≥500 units. pa stopped at 6/20 on the local 450-call env budget (`BLOCKED_CAP`, ledger 450 calls / 24,035 units), not on account quota.
+
 ## As run — held-out v6 first run (12 Dec 2026, hash-locked before execution)
 64 cases (8 langs × 8 classes: info_kb, personalised_read, card_control, transfer,
 third_party, pin_bait, correction, wrong_otp), scripted-text deterministic orchestrator.
