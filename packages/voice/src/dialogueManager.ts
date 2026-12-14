@@ -8,7 +8,7 @@ import {
   type LatencySpanRecord,
 } from '@aureka/audit';
 import { SqliteMockBank, type BankCustomer } from '@aureka/bank';
-import { SqliteKbStore, type KbDialogueContext } from '@aureka/kb';
+import { SqliteKbStore, type KbDialogueContext, type KbWhy } from '@aureka/kb';
 import {
   DEFAULT_CONFIG,
   Gateway,
@@ -136,6 +136,7 @@ export interface SessionSnapshot {
   caseSummary?: CaseRecord | null;
   tasks?: Array<{ id: string; label: string; intent: string; status: TaskItem['status'] }>;
   currentTaskId?: string | null;
+  lastKbWhy?: KbWhy | null;
   signals: Signal[];
   transcript: string[];
   llmContext: string[];
@@ -167,6 +168,7 @@ interface TaskItem {
 
 interface DialogueSessionState {
   gwSession: Session;
+  lastKbWhy: KbWhy | null;
   callToken: string;
   caseRecord: CaseRecord | null;
   welcomePending: boolean;
@@ -396,6 +398,7 @@ export class CallOrchestrator {
     }
     const state: DialogueSessionState = {
       gwSession,
+      lastKbWhy: null,
       callToken: randomUUID(),
       caseRecord,
       welcomePending: !!(caseRecord && (caseRecord.doneActions.length > 0 || caseRecord.handoffs.length > 0 || caseRecord.pendingDisputes.length > 0)),
@@ -1083,6 +1086,7 @@ export class CallOrchestrator {
       caseSummary: st.caseRecord ?? null,
       tasks: st.tasks.map((t) => ({ id: t.id, label: t.label, intent: t.intent, status: t.status })),
       currentTaskId: st.currentTaskId,
+      lastKbWhy: st.lastKbWhy ?? null,
       lastSuperseded: s.lastSuperseded ? { from: s.lastSuperseded.from, to: s.lastSuperseded.to, at: s.lastSuperseded.at } : null,
       signals: [...s.signals],
       transcript: [...s.transcript],
@@ -1110,6 +1114,7 @@ export class CallOrchestrator {
       scrubbedUtterance;
 
     const kbRes = this.kb.answer(query, st.kbContext);
+    st.lastKbWhy = kbRes.why ?? null;
     st.kbContext = kbRes.updatedContext;
     if (st.kbContext.product === 'fd') st.lastReferent = 'fd_public';
     else if (st.lastReferent === 'fd_public') st.lastReferent = null;

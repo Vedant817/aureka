@@ -34,6 +34,19 @@ export interface KbDialogueContext {
   fdNonCallable?: boolean;
 }
 
+export interface KbWhy {
+  document: string;
+  asOf: string;
+  passage: string;
+  conditions: {
+    tenure?: string;
+    segment?: string;
+    amount?: number;
+    nonCallable?: boolean;
+  };
+  conflicts?: string[];
+}
+
 export interface KbAnswerResult {
   answered: boolean;
   needsClarification?: boolean;
@@ -42,6 +55,7 @@ export interface KbAnswerResult {
   transferDept?: 'deposits' | 'loans' | 'wealth_insurance' | 'cards_disputes';
   chunk?: KbChunk;
   score: number;
+  why?: KbWhy;
   citation?: string;
   asOf?: string;
   speak: { en: string; hi: string };

@@ -254,6 +254,32 @@ export function LiveStagePane({
               </ol>
             </div>
           )}
+          {snapshot?.lastKbWhy && (
+            <div className="card-box" aria-label="Why this answer">
+              <strong>Why this answer?</strong>
+              <p className="small">
+                {snapshot.lastKbWhy.document} · effective {snapshot.lastKbWhy.asOf}
+              </p>
+              <p className="small muted">
+                {[
+                  snapshot.lastKbWhy.conditions.tenure ? `Tenure: ${snapshot.lastKbWhy.conditions.tenure}` : "Tenure: not asked yet",
+                  snapshot.lastKbWhy.conditions.segment ? `Segment: ${snapshot.lastKbWhy.conditions.segment}` : null,
+                  snapshot.lastKbWhy.conditions.amount !== undefined ? `Amount: ₹${snapshot.lastKbWhy.conditions.amount.toLocaleString("en-IN")}` : null,
+                  snapshot.lastKbWhy.conditions.nonCallable !== undefined
+                    ? `Callable: ${snapshot.lastKbWhy.conditions.nonCallable ? "Non-callable" : "Callable"}`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+              <p className="small">“{snapshot.lastKbWhy.passage}”</p>
+              {snapshot.lastKbWhy.conflicts && snapshot.lastKbWhy.conflicts.length > 0 && (
+                <p className="small" style={{ color: "var(--red)" }}>
+                  Conflicting sources ({snapshot.lastKbWhy.conflicts.join(", ")}) — no rate was guessed; transferred instead.
+                </p>
+              )}
+            </div>
+          )}
           {snapshot?.pendingPreview && (
             <div className="card-box" aria-label="Action preview">
               <strong>

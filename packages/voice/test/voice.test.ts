@@ -651,6 +651,25 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.match(orch.phone.latestMessage('+919000000001')?.label ?? '', /Loan/i);
   });
 
+  it('KB why-this-answer snapshot carries conditions and passage (B3)', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001' });
+
+    const t1 = await orch.handleTextTurn(snapshot.sessionId, 'Varisht nagrik ke liye fixed deposit par byaj rate kya hai?');
+    assert.equal(t1.pendingStage, 'clarification');
+    const why1 = orch.getSnapshot(snapshot.sessionId).lastKbWhy;
+    assert.ok(why1);
+    assert.equal(why1?.conditions.tenure, undefined);
+    assert.equal(why1?.conditions.segment, 'senior_citizen');
+
+    const t2 = await orch.handleTextTurn(snapshot.sessionId, 'Do saal ke liye.');
+    assert.match(t2.botSpeak, /7\.50%/);
+    const why2 = orch.getSnapshot(snapshot.sessionId).lastKbWhy;
+    assert.match(why2?.conditions.tenure ?? '', /2 years|24 months/);
+    assert.match(why2?.passage ?? '', /7\.50%/);
+    assert.ok((why2?.document.length ?? 0) > 0);
+  });
+
   it('Call 3: Fraud misuse clarifies card, reads suspicious txn TXN-B02 after scoped OTP, double-confirms perm block, and routes to Disputes', async () => {
     const { orch, auditStore } = setupHarness();
     const { snapshot } = await orch.startCall({ callerLine: '+919000000002', lang: 'hi' });

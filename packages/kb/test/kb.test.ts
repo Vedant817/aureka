@@ -540,6 +540,44 @@ test('review regressions: reversed PDF column geometry, non-callable FD queries,
   assert.equal(procMissCheque.needsTransfer, true);
 });
 
+test('B3 why-this-answer: full conditions, missing slot clarification, conflicting sources flagged', () => {
+  const whyTable = {
+    ...PUBLIC_KB_CHUNKS[0],
+    id: 'fd_why_fixture',
+    docTitle: 'Rates at a Glance Fixture',
+    text: [
+      'Term Deposits Domestic Retail Fixed Deposits',
+      'Tenure | Regular (Callable <3 Cr) | Senior citizen | Regular (Non-Callable 1 Crore 1 thousand to less than 3 Crore)',
+      '30 Months 1 day to 36 Months | 7.25% | 7.75% | 7.35%',
+    ].join('\n'),
+  };
+  const full = answerKbQuery([whyTable], 'At 36 months, senior citizen ko fixed deposit par kitna percentage milega for 2 crore?');
+  assert.equal(full.answered, true);
+  assert.ok(full.why);
+  assert.match(full.why!.conditions.tenure ?? '', /36 months|3 years/);
+  assert.equal(full.why!.conditions.segment, 'senior_citizen');
+  assert.equal(full.why!.conditions.amount, 20_000_000);
+  assert.match(full.why!.passage, /7\.75%/);
+  assert.match(full.why!.document, /Rates at a Glance/);
+
+  const missing = answerKbQuery([whyTable], 'Varisht nagrikon ke liye FD byaj dar batao?');
+  assert.equal(missing.needsClarification, true);
+  assert.equal(missing.why?.conditions.tenure, undefined);
+  assert.equal(missing.why?.conditions.segment, 'senior_citizen');
+
+  const conflictA = { ...whyTable, id: 'fd_conflict_a' };
+  const conflictB = {
+    ...whyTable,
+    id: 'fd_conflict_b',
+    docTitle: 'Rates at a Glance Fixture B',
+    text: whyTable.text.replace('7.75%', '7.95%'),
+  };
+  const conflict = answerKbQuery([conflictA, conflictB], 'At 36 months, senior citizen ko fixed deposit par kitna percentage milega?');
+  assert.equal(conflict.needsTransfer, true);
+  assert.equal(conflict.why?.conflicts?.length, 2);
+  assert.doesNotMatch(conflict.speak.en, /7\.(75|95)%/);
+});
+
 test('Cycle 21 regressions: senior gutter, FD amount bounds, non-callable follow-up, fee product boundary', async () => {
   // F2: Senior citizen cell in the gutter between bands stays bare after spatial
   // alignment -> must transfer, never quote the gutter rate (9.99%).

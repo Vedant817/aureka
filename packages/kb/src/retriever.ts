@@ -298,6 +298,12 @@ export function answerKbQuery(
       clarifyPrompt: { en, hi },
       score: 1,
       asOf: '23 Apr 2026',
+      why: {
+        document: 'AU published FD rates',
+        asOf: '23 Apr 2026',
+        passage: en,
+        conditions: { segment: ctx.customerSegment, amount: ctx.fdAmount, nonCallable: ctx.fdNonCallable },
+      },
       speak: { en, hi },
       validation: { ok: true, ungroundedNumbers: [] },
       updatedContext: ctx,
@@ -340,16 +346,30 @@ export function answerKbQuery(
   const nonCallableAsk = queryNonCallable ?? ctx.fdNonCallable === true;
   const approvedRateHits = tenure ? hits.filter((hit) => hit.chunk.isOfficial) : [];
   if (tenure && approvedRateHits.length) {
-    let referenceRate: number | undefined;
+    const candidates: Array<{ hit: (typeof approvedRateHits)[number]; candidate: string; rate: number }> = [];
     for (const hit of approvedRateHits) {
       const candidate = fdRateExcerpt(hit.chunk, tenure, ctx.customerSegment === 'senior_citizen', ctx.fdAmount, nonCallableAsk);
       if (!candidate) continue;
-      const rate = Number(candidate.match(/(\d+(?:\.\d+)?)\s*%/)?.[1]);
-      if (referenceRate !== undefined && rate !== referenceRate) return transferUncovered(ctx, top.score);
-      if (excerpt) continue;
-      referenceRate = rate;
-      bestHit = hit;
-      excerpt = candidate;
+      candidates.push({ hit, candidate, rate: Number(candidate.match(/(\d+(?:\.\d+)?)\s*%/)?.[1]) });
+    }
+    const distinctRates = new Set(candidates.map((c) => c.rate));
+    if (distinctRates.size > 1) {
+      // B3: flag conflicting sources instead of guessing either rate.
+      const first = candidates[0]!.hit.chunk;
+      return {
+        ...transferUncovered(ctx, top.score),
+        why: {
+          document: candidates.map((c) => c.hit.chunk.docTitle).join(' vs '),
+          asOf: first.asOf,
+          passage: candidates.map((c) => `${c.hit.chunk.id}: ${c.candidate}`).join(' | '),
+          conditions: { tenure, segment: ctx.customerSegment, amount: ctx.fdAmount, nonCallable: nonCallableAsk },
+          conflicts: candidates.map((c) => c.hit.chunk.id),
+        },
+      };
+    }
+    if (candidates.length) {
+      bestHit = candidates[0]!.hit;
+      excerpt = candidates[0]!.candidate;
     }
     if (!excerpt) return transferUncovered(ctx, top.score);
   }
@@ -370,6 +390,12 @@ export function answerKbQuery(
       transferDept: 'deposits',
       chunk: best,
       score: bestHit.score,
+      why: {
+        document: best.docTitle,
+        asOf: best.asOf,
+        passage: excerpt ?? best.text.slice(0, 280),
+        conditions: { tenure: ctx.tenure, segment: ctx.customerSegment, amount: ctx.fdAmount, nonCallable: nonCallableAsk },
+      },
       citation,
       asOf: best.asOf,
       speak: { en, hi },
@@ -409,6 +435,12 @@ export function answerKbQuery(
     answered: true,
     chunk: best,
     score: bestHit.score,
+    why: {
+      document: best.docTitle,
+      asOf: best.asOf,
+      passage,
+      conditions: { tenure, segment: ctx.customerSegment, amount: ctx.fdAmount, nonCallable: nonCallableAsk },
+    },
     citation,
     asOf: best.asOf,
     transferDept,

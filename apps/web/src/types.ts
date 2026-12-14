@@ -187,6 +187,13 @@ export interface SessionSnapshot {
   callToken?: string;
   tasks?: Array<{ id: string; label: string; intent: string; status: "pending" | "awaiting" | "done" | "cancelled" }>;
   currentTaskId?: string | null;
+  lastKbWhy?: {
+    document: string;
+    asOf: string;
+    passage: string;
+    conditions: { tenure?: string; segment?: string; amount?: number; nonCallable?: boolean };
+    conflicts?: string[];
+  } | null;
   caseSummary?: {
     caseRef: string;
     problem: string | null;
