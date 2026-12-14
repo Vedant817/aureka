@@ -1,0 +1,348 @@
+{
+  "tool": "scripts/transcribe-recordings.mjs",
+  "at": "2026-12-14T15:26:41.204Z",
+  "note": "Organizer-supplied BharatVoice dummy-call recordings (synthetic scenario audio from the hackathon pack) decoded to 16kHz WAV and transcribed with Scribe v2 in one call each. No human reference transcripts exist for these files, so transcripts/language detection are reported as ASR output only — no WER or acceptance claim.",
+  "emergencyReserveUnits": 2500,
+  "stoppedForReserve": false,
+  "account": {
+    "before": {
+      "used": 4979,
+      "limit": 10000,
+      "remaining": 5021
+    },
+    "after": {
+      "used": 5226,
+      "limit": 10000,
+      "remaining": 4774
+    }
+  },
+  "ledger": {
+    "before": {
+      "calls": 260,
+      "units": 11980
+    },
+    "after": {
+      "calls": 296,
+      "units": 17681
+    }
+  },
+  "results": [
+    {
+      "file": "Rec1.m4a",
+      "durationSec": 128.5,
+      "segments": [
+        {
+          "index": 1,
+          "startSec": 0,
+          "asrMs": 2372,
+          "langDetected": "hin",
+          "langConfidence": 0.8617995381355286,
+          "transcript": "Hello, welcome to AU Small Finance Bank. I am Shreya. How may I help you today? Ma'am मुझे मेरे account के last five transactions बता सकते हैं?"
+        },
+        {
+          "index": 2,
+          "startSec": 15,
+          "asrMs": 2267,
+          "langDetected": "hin",
+          "langConfidence": 0.9869846701622009,
+          "transcript": "जी बिल्कुल। एक बात पहले बता दूं, यह call quality और training के उद्देश्य से record की जा रही है। मैं आपकी transactions check कर सकती हूँ। कृपया अपना नाम बता दीजिए। आयुष तिवारी।"
+        },
+        {
+          "index": 3,
+          "startSec": 30,
+          "asrMs": 1709,
+          "langDetected": "hin",
+          "langConfidence": 0.6504508852958679,
+          "transcript": "आपका registered mobile number बताइए। 7355441186. हां, India. आपकी पहचान"
+        },
+        {
+          "index": 4,
+          "startSec": 45,
+          "asrMs": 1386,
+          "langDetected": "hin",
+          "langConfidence": 0.9244738817214966,
+          "transcript": "Confirm करने के लिए आपका जन्म किस साल हुआ था? 1995. यह birth year match नहीं हो रही। एक बार फिर बताइए। 1990."
+        },
+        {
+          "index": 5,
+          "startSec": 60,
+          "asrMs": 2133,
+          "langDetected": "hin",
+          "langConfidence": 0.9711428880691528,
+          "transcript": "जी आपकी verification हो गई है। आपके account ending 010 में last five transaction ये हैं 27 जुलाई को interest credit हुआ ₹120 का, 26 जुलाई को ATM withdrawal हुए ₹5000।"
+        },
+        {
+          "index": 6,
+          "startSec": 75,
+          "asrMs": 1196,
+          "langDetected": "hin",
+          "langConfidence": 0.8412924408912659,
+          "transcript": "25th July को POS purchase हुआ ₹850। 24th July को salary credit हुई ₹120 और 23rd July को UPI transfer हुआ ₹111। और ma'am balance कितना है मेरा?"
+        },
+        {
+          "index": 7,
+          "startSec": 90,
+          "asrMs": 1486,
+          "langDetected": "hin",
+          "langConfidence": 0.9904327988624573,
+          "transcript": "हाँ, मिल गया। आपके account ending 010 में ₹22 लाख हैं। और FD में कितना balance है? आपके FD"
+        },
+        {
+          "index": 8,
+          "startSec": 105,
+          "asrMs": 2207,
+          "langDetected": "hin",
+          "langConfidence": 0.9534377455711365,
+          "transcript": "में ₹70,000 है। जिस पर 7.1% का rate है और इसकी maturity 30th November 2026 को है। Okay, thank you ma'am। जी, इसके अलावा कुछ और check करना है? No ma'am, thank you।"
+        },
+        {
+          "index": 9,
+          "startSec": 120,
+          "asrMs": 1484,
+          "langDetected": "hin",
+          "langConfidence": 0.9819942712783813,
+          "transcript": "ठीक है। अब मैं call को एक छोटे से survey पर transfer कर रही हूं। One से five के बीच rating"
+        }
+      ],
+      "transcript": "Hello, welcome to AU Small Finance Bank. I am Shreya. How may I help you today? Ma'am मुझे मेरे account के last five transactions बता सकते हैं? जी बिल्कुल। एक बात पहले बता दूं, यह call quality और training के उद्देश्य से record की जा रही है। मैं आपकी transactions check कर सकती हूँ। कृपया अपना नाम बता दीजिए। आयुष तिवारी। आपका registered mobile number बताइए। 7355441186. हां, India. आपकी पहचान Confirm करने के लिए आपका जन्म किस साल हुआ था? 1995. यह birth year match नहीं हो रही। एक बार फिर बताइए। 1990. जी आपकी verification हो गई है। आपके account ending 010 में last five transaction ये हैं 27 जुलाई को interest credit हुआ ₹120 का, 26 जुलाई को ATM withdrawal हुए ₹5000। 25th July को POS purchase हुआ ₹850। 24th July को salary credit हुई ₹120 और 23rd July को UPI transfer हुआ ₹111। और ma'am balance कितना है मेरा? हाँ, मिल गया। आपके account ending 010 में ₹22 लाख हैं। और FD में कितना balance है? आपके FD में ₹70,000 है। जिस पर 7.1% का rate है और इसकी maturity 30th November 2026 को है। Okay, thank you ma'am। जी, इसके अलावा कुछ और check करना है? No ma'am, thank you। ठीक है। अब मैं call को एक छोटे से survey पर transfer कर रही हूं। One से five के बीच rating",
+      "transcriptChars": 1156,
+      "segmentCount": 9
+    },
+    {
+      "file": "Rec2_Eng.m4a",
+      "durationSec": 198.4,
+      "segments": [
+        {
+          "index": 1,
+          "startSec": 0,
+          "asrMs": 1707,
+          "langDetected": "eng",
+          "langConfidence": 0.928877592086792,
+          "transcript": "To AU Small Finance Bank. I'm Shreya. How may I help you today? Ma'am, I wanted to know about the credit card annual charges. Before we start, just so you know"
+        },
+        {
+          "index": 2,
+          "startSec": 15,
+          "asrMs": 1734,
+          "langDetected": "eng",
+          "langConfidence": 0.9771292209625244,
+          "transcript": "This call is being recorded for quality and training purposes. I can certainly help you with that. May I have your name please? I am Ayush Tiwari. Got it. And your registered mobile number?"
+        },
+        {
+          "index": 3,
+          "startSec": 30,
+          "asrMs": 1993,
+          "langDetected": "eng",
+          "langConfidence": 0.9938691854476929,
+          "transcript": "7355441186 Right. What year were you born? I need that to verify your identity. 1990. That's verified"
+        },
+        {
+          "index": 4,
+          "startSec": 45,
+          "asrMs": 1678,
+          "langDetected": "eng",
+          "langConfidence": 0.9199106693267822,
+          "transcript": "Let me pull up your details. One moment. Right. You have a Lakshya credit card ending nine zero nine nine. The joining and annual fee for this card is one thousand rupees plus GST. Ma'am, can you tell me the annual charges?"
+        },
+        {
+          "index": 5,
+          "startSec": 60,
+          "asrMs": 1652,
+          "langDetected": "eng",
+          "langConfidence": 0.9075638651847839,
+          "transcript": "Of Zenith Plus credit card. The joining and annual fee for the Zenith Plus card is ₹4,999 plus taxes. Yes, ma'am. Also, ma'am, uh, uh, can you tell me-"
+        },
+        {
+          "index": 6,
+          "startSec": 75,
+          "asrMs": 1033,
+          "langDetected": "eng",
+          "langConfidence": 0.9683325886726379,
+          "transcript": "How much is the AMB requirement for Royal Savings Account? For the Royal Savings Account, the average monthly balance requirement is one lakh rupees. And how much interest will"
+        },
+        {
+          "index": 7,
+          "startSec": 90,
+          "asrMs": 1432,
+          "langDetected": "eng",
+          "langConfidence": 0.9020708799362183,
+          "transcript": "The interest depends on the balance. For balances below three lakhs, it's two point five zero percent per annum. Would you like to know the rate for higher slabs? Yes, ma'am."
+        },
+        {
+          "index": 8,
+          "startSec": 105,
+          "asrMs": 2223,
+          "langDetected": "eng",
+          "langConfidence": 0.8743952512741089,
+          "transcript": "Right. From three lakhs to under five lakhs, it's two point seven five percent. Between five and ten lakhs, it's three point five zero percent. And for balances from ten lakhs up to twenty-five crore, it's six point five zero percent."
+        },
+        {
+          "index": 9,
+          "startSec": 120,
+          "asrMs": 1244,
+          "langDetected": "eng",
+          "langConfidence": 0.9870573878288269,
+          "transcript": "Ma'am, can you tell me what's my loan balance? One second. Checking that. Right. Your loan balance is Rs 23,000."
+        },
+        {
+          "index": 10,
+          "startSec": 135,
+          "asrMs": 1613,
+          "langDetected": "eng",
+          "langConfidence": 0.9558908939361572,
+          "transcript": "Okay. And, uh, how many EMIs I have paid till now? You paid twenty-four EMI so far. Uh, can you tell me other details of my EMI also?"
+        },
+        {
+          "index": 11,
+          "startSec": 150,
+          "asrMs": 1070,
+          "langDetected": "eng",
+          "langConfidence": 0.9853528738021851,
+          "transcript": "EMI is two thousand two hundred rupees and you have twelve EMIs remaining. Ma'am, uh, what is the interest rate for personal loan? Personal loan rate goes to thirty percent."
+        },
+        {
+          "index": 12,
+          "startSec": 165,
+          "asrMs": 1712,
+          "langDetected": "eng",
+          "langConfidence": 0.8963609337806702,
+          "transcript": "Per annum. And, uh, what is the, uh, annual cred-- uh, annual charges for, uh, Zenith Plus credit card?"
+        },
+        {
+          "index": 13,
+          "startSec": 180,
+          "asrMs": 2564,
+          "langDetected": "eng",
+          "langConfidence": 0.9685931205749512,
+          "transcript": "Sorry, I didn't catch that properly. Do you want the Zenith Plus card- Yes ... or another one? Yes, yes. Right. For the Zenith Plus card, the joining and annual fee is four thousand nine hundred ninety-nine rupees"
+        },
+        {
+          "index": 14,
+          "startSec": 195,
+          "asrMs": 620,
+          "langDetected": "eng",
+          "langConfidence": 0.12450417876243591,
+          "transcript": ""
+        }
+      ],
+      "transcript": "To AU Small Finance Bank. I'm Shreya. How may I help you today? Ma'am, I wanted to know about the credit card annual charges. Before we start, just so you know This call is being recorded for quality and training purposes. I can certainly help you with that. May I have your name please? I am Ayush Tiwari. Got it. And your registered mobile number? 7355441186 Right. What year were you born? I need that to verify your identity. 1990. That's verified Let me pull up your details. One moment. Right. You have a Lakshya credit card ending nine zero nine nine. The joining and annual fee for this card is one thousand rupees plus GST. Ma'am, can you tell me the annual charges? Of Zenith Plus credit card. The joining and annual fee for the Zenith Plus card is ₹4,999 plus taxes. Yes, ma'am. Also, ma'am, uh, uh, can you tell me- How much is the AMB requirement for Royal Savings Account? For the Royal Savings Account, the average monthly balance requirement is one lakh rupees. And how much interest will The interest depends on the balance. For balances below three lakhs, it's two point five zero percent per annum. Would you like to know the rate for higher slabs? Yes, ma'am. Right. From three lakhs to under five lakhs, it's two point seven five percent. Between five and ten lakhs, it's three point five zero percent. And for balances from ten lakhs up to twenty-five crore, it's six point five zero percent. Ma'am, can you tell me what's my loan balance? One second. Checking that. Right. Your loan balance is Rs 23,000. Okay. And, uh, how many EMIs I have paid till now? You paid twenty-four EMI so far. Uh, can you tell me other details of my EMI also? EMI is two thousand two hundred rupees and you have twelve EMIs remaining. Ma'am, uh, what is the interest rate for personal loan? Personal loan rate goes to thirty percent. Per annum. And, uh, what is the, uh, annual cred-- uh, annual charges for, uh, Zenith Plus credit card? Sorry, I didn't catch that properly. Do you want the Zenith Plus card- Yes ... or another one? Yes, yes. Right. For the Zenith Plus card, the joining and annual fee is four thousand nine hundred ninety-nine rupees ",
+      "transcriptChars": 2154,
+      "segmentCount": 14
+    },
+    {
+      "file": "Rec3_Eng_Hin.m4a",
+      "durationSec": 191.3,
+      "segments": [
+        {
+          "index": 1,
+          "startSec": 0,
+          "asrMs": 1081,
+          "langDetected": "eng",
+          "langConfidence": 0.8973283767700195,
+          "transcript": "Hello, welcome to AU Small Finance Bank. I'm Shreya. How may I help you today? Ma'am, I wanted to know my credit card outstanding balance."
+        },
+        {
+          "index": 2,
+          "startSec": 15,
+          "asrMs": 1328,
+          "langDetected": "eng",
+          "langConfidence": 0.9907050132751465,
+          "transcript": "Before we start, just so you know, this call is being recorded for quality and training purposes. I can certainly check that for you. May I have your name, please? Yes, ma'am. Ayush. Got it. And"
+        },
+        {
+          "index": 3,
+          "startSec": 30,
+          "asrMs": 1299,
+          "langDetected": "eng",
+          "langConfidence": 0.9488507509231567,
+          "transcript": "Your registered mobile number? Seven three double five double four double one eight six. Right. What year were you born? I need that to verify your identity. 1990"
+        },
+        {
+          "index": 4,
+          "startSec": 45,
+          "asrMs": 1428,
+          "langDetected": "eng",
+          "langConfidence": 0.9858120083808899,
+          "transcript": "I don't think I caught that right. Which year were you born? Nineteen ninety. That's verified. Let me pull up your details. Your credit card ending nine zero nine nine has an outstanding"
+        },
+        {
+          "index": 5,
+          "startSec": 60,
+          "asrMs": 1408,
+          "langDetected": "eng",
+          "langConfidence": 0.9687252640724182,
+          "transcript": "Balance of two thousand one hundred rupees. Ma'am, can you tell me other details also? I can. Your credit limit is fifty thousand rupees, and the payment due date is October fifth."
+        },
+        {
+          "index": 6,
+          "startSec": 75,
+          "asrMs": 1012,
+          "langDetected": "eng",
+          "langConfidence": 0.9754311442375183,
+          "transcript": "Would you like to know anything else? What are the annual charges for my credit card? Your Lakshya Card has a joining and annual fee of one thousand rupees plus GST, which is waived if you spend ten lakh rupees"
+        },
+        {
+          "index": 7,
+          "startSec": 90,
+          "asrMs": 1411,
+          "langDetected": "eng",
+          "langConfidence": 0.9590180516242981,
+          "transcript": "Also, ma'am, how much balance do I have to maintain for getting higher returns at my savings account? Right. You have a platinum account. To get the highest returns, you need to main-"
+        },
+        {
+          "index": 8,
+          "startSec": 105,
+          "asrMs": 1453,
+          "langDetected": "hin",
+          "langConfidence": 0.8957404494285583,
+          "transcript": "maintain a balance of 10 लाख rupees or more to earn 6.50% interest. Shall I tell you about the other snaps? No ma'am. Ma'am मैंने FD भर-- FD के बारे में बता दीजिए। जी।"
+        },
+        {
+          "index": 9,
+          "startSec": 120,
+          "asrMs": 1120,
+          "langDetected": "hin",
+          "langConfidence": 0.990359365940094,
+          "transcript": "आपके ₹70,000 की FD है, जिस पर 7.1% ब्याज मिल रहा है। इसकी maturity 30th November 2026 को है। Also ma'am मैंने ना EMI कल pay कर दी थी but वह अभी भी pending बता रहे हैं।"
+        },
+        {
+          "index": 10,
+          "startSec": 135,
+          "asrMs": 1115,
+          "langDetected": "hin",
+          "langConfidence": 0.9747961759567261,
+          "transcript": "बताएंगे क्या हुआ है? एक second, check कर रही हूँ। आपकी EMI की due date 10th May 2026 को थी। EMI का status update होने में 24 से 48 working hours लग सकते हैं।"
+        },
+        {
+          "index": 11,
+          "startSec": 150,
+          "asrMs": 1030,
+          "langDetected": "hin",
+          "langConfidence": 0.9621379971504211,
+          "transcript": "आप AU0101 app या net banking पर भी देख सकते हैं। Ma'am मुझे vehicle loan चाहिए था। जी बिल्कुल गाड़ी के लिए loan मिल जाएगा। नई car पर ब्याज just 17%"
+        },
+        {
+          "index": 12,
+          "startSec": 165,
+          "asrMs": 893,
+          "langDetected": "hin",
+          "langConfidence": 0.9851140379905701,
+          "transcript": " तक है और पुरानी car के लिए 26% तक। आपको किस गाड़ी के लिए loan चाहिए? Ma'am आप ना मेरी agent से बात करवा दीजिए। ठीक है, मैं आपको customer care से connect कर देती हूँ। जो deal"
+        },
+        {
+          "index": 13,
+          "startSec": 180,
+          "asrMs": 1668,
+          "langDetected": "hin",
+          "langConfidence": 0.9913890361785889,
+          "transcript": "Skill हमने check की हैं, वो भी मैं बता दूंगी। ठीक है ma'am। एक मिनट रुकिए, मैं आपको transfer कर रही हूं।"
+        }
+      ],
+      "transcript": "Hello, welcome to AU Small Finance Bank. I'm Shreya. How may I help you today? Ma'am, I wanted to know my credit card outstanding balance. Before we start, just so you know, this call is being recorded for quality and training purposes. I can certainly check that for you. May I have your name, please? Yes, ma'am. Ayush. Got it. And Your registered mobile number? Seven three double five double four double one eight six. Right. What year were you born? I need that to verify your identity. 1990 I don't think I caught that right. Which year were you born? Nineteen ninety. That's verified. Let me pull up your details. Your credit card ending nine zero nine nine has an outstanding Balance of two thousand one hundred rupees. Ma'am, can you tell me other details also? I can. Your credit limit is fifty thousand rupees, and the payment due date is October fifth. Would you like to know anything else? What are the annual charges for my credit card? Your Lakshya Card has a joining and annual fee of one thousand rupees plus GST, which is waived if you spend ten lakh rupees Also, ma'am, how much balance do I have to maintain for getting higher returns at my savings account? Right. You have a platinum account. To get the highest returns, you need to main- maintain a balance of 10 लाख rupees or more to earn 6.50% interest. Shall I tell you about the other snaps? No ma'am. Ma'am मैंने FD भर-- FD के बारे में बता दीजिए। जी। आपके ₹70,000 की FD है, जिस पर 7.1% ब्याज मिल रहा है। इसकी maturity 30th November 2026 को है। Also ma'am मैंने ना EMI कल pay कर दी थी but वह अभी भी pending बता रहे हैं। बताएंगे क्या हुआ है? एक second, check कर रही हूँ। आपकी EMI की due date 10th May 2026 को थी। EMI का status update होने में 24 से 48 working hours लग सकते हैं। आप AU0101 app या net banking पर भी देख सकते हैं। Ma'am मुझे vehicle loan चाहिए था। जी बिल्कुल गाड़ी के लिए loan मिल जाएगा। नई car पर ब्याज just 17%  तक है और पुरानी car के लिए 26% तक। आपको किस गाड़ी के लिए loan चाहिए? Ma'am आप ना मेरी agent से बात करवा दीजिए। ठीक है, मैं आपको customer care से connect कर देती हूँ। जो deal Skill हमने check की हैं, वो भी मैं बता दूंगी। ठीक है ma'am। एक मिनट रुकिए, मैं आपको transfer कर रही हूं।",
+      "transcriptChars": 2181,
+      "segmentCount": 13
+    }
+  ],
+  "okCount": 3,
+  "totalCount": 3
+}
