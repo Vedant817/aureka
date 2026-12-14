@@ -30,5 +30,19 @@
     "cards_disputes text was already present at click+1s from the persistent case card of earlier local runs; the handoff in this run re-rendered it.",
     "Cloud-browser speechSynthesis is unavailable (banner shown); the proof is transcript/state driven, digits never rendered.",
     "Remote-forward SSH tunnel option did not take effect in this Kernel setup; cloudflared quick tunnel used instead, then closed."
-  ]
+  ],
+  "replayRecording": {
+    "date": "2026-12-15",
+    "method": "Kernel manage_replays session recording (1280x800) of the recovery-journey drive over a temporary cloudflared tunnel; stopped, video downloaded from the VM (988,665 bytes, 46.6s raw, 13.5s browser-start head trimmed)",
+    "milestonesSeenSecFromClick": {
+      "Request changed": 7,
+      "Verified match": 12,
+      "Wapas swagat": 12,
+      "cards_disputes": 12,
+      "Resolution Dashboard": 22
+    },
+    "usedIn": "docs/final/AUreka-prototype-demo-v5.mp4 recovery segment (rebuilt via KERNEL_RECOVERY_WEBM in scripts/record-demo.mjs; other segments remain local Playwright takes with SAPI narration)",
+    "sessionClosed": true,
+    "tunnelClosed": true
+  }
 }

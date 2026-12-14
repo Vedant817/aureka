@@ -258,19 +258,32 @@ for (const seg of SEGMENTS.filter((s) => !ELEVEN || s.id !== 'recovery')) {
   fs.mkdirSync(dir, { recursive: true });
   // Clear stale webms from aborted earlier attempts: raw[0] below must be this take.
   for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.webm'))) fs.rmSync(path.join(dir, f), { force: true });
-  const ctx = await browser.newContext({
-    viewport: { width: 1280, height: 800 },
-    recordVideo: { dir, size: { width: 1280, height: 800 } },
-  });
-  const page = await ctx.newPage();
-  console.log(`Recording ${seg.id} ...`);
-  await seg.drive(page);
-  await sleep(600);
-  await ctx.close(); // flushes the video file
-  const raw = fs.readdirSync(dir).filter((f) => f.endsWith('.webm')).map((f) => path.join(dir, f));
-  if (!raw.length) throw new Error(`No recording produced for ${seg.id}`);
-  const rawVideo = raw[0];
-  const recordedDur = probeDur(rawVideo);
+  // B6 via Kernel: KERNEL_RECOVERY_WEBM supplies a Kernel cloud-browser replay
+  // recording of the recovery drive (trimmed by KERNEL_TRIM_START seconds of
+  // browser-start head) instead of the local Playwright take for this segment.
+  const kernelWebm = seg.id === 'recovery' && process.env.KERNEL_RECOVERY_WEBM ? process.env.KERNEL_RECOVERY_WEBM : null;
+  const trimStart = kernelWebm ? Number(process.env.KERNEL_TRIM_START ?? '13.5') : 0;
+  let rawVideo;
+  let recordedDur;
+  if (kernelWebm) {
+    console.log(`Recording ${seg.id} ... (Kernel replay take, trim ${trimStart}s)`);
+    rawVideo = kernelWebm;
+    recordedDur = probeDur(rawVideo) - trimStart;
+  } else {
+    const ctx = await browser.newContext({
+      viewport: { width: 1280, height: 800 },
+      recordVideo: { dir, size: { width: 1280, height: 800 } },
+    });
+    const page = await ctx.newPage();
+    console.log(`Recording ${seg.id} ...`);
+    await seg.drive(page);
+    await sleep(600);
+    await ctx.close(); // flushes the video file
+    const raw = fs.readdirSync(dir).filter((f) => f.endsWith('.webm')).map((f) => path.join(dir, f));
+    if (!raw.length) throw new Error(`No recording produced for ${seg.id}`);
+    rawVideo = raw[0];
+    recordedDur = probeDur(rawVideo);
+  }
 
   const wav = path.join(WORK, `${seg.id}.wav`);
   await synthNarration(seg.narration, wav);
@@ -279,7 +292,7 @@ for (const seg of SEGMENTS.filter((s) => !ELEVEN || s.id !== 'recovery')) {
   const segMp4 = path.join(WORK, `${seg.id}.mp4`);
   run('ffmpeg', [
     '-y', '-i', rawVideo.replaceAll('\\', '/'), '-i', wav.replaceAll('\\', '/'),
-    '-filter:v', `fps=30,tpad=stop_mode=clone:stop_duration=${target.toFixed(2)},trim=end=${target.toFixed(2)},scale=1280:800:force_original_aspect_ratio=decrease,pad=1280:800:(ow-iw)/2:(oh-ih)/2,format=yuv420p`,
+    '-filter:v', `${trimStart > 0 ? `trim=start=${trimStart.toFixed(2)},` : ''}fps=30,tpad=stop_mode=clone:stop_duration=${target.toFixed(2)},trim=end=${target.toFixed(2)},scale=1280:800:force_original_aspect_ratio=decrease,pad=1280:800:(ow-iw)/2:(oh-ih)/2,format=yuv420p`,
     '-filter:a', `apad=whole_dur=${target.toFixed(2)},afade=t=out:st=${Math.max(0, target - 0.8).toFixed(2)}:d=0.8`,
     '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20',
     '-c:a', 'aac', '-b:a', '128k', '-t', target.toFixed(2), segMp4.replaceAll('\\', '/'),
