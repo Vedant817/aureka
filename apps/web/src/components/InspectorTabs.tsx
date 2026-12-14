@@ -201,12 +201,12 @@ export function AuditTab({ operatorToken, customers, activeSessionId, onError, o
 }
 
 export function FrictionTab({ onError }: { onError: (msg: string) => void }) {
-  const [data, setData] = useState<{ summary: Record<string, unknown>; interactions: Record<string, unknown>[]; latencySpans: Record<string, unknown>[] } | null>(null);
+  const [data, setData] = useState<{ summary: Record<string, unknown>; interactions: Record<string, unknown>[]; latencySpans: Record<string, unknown>[]; resolution?: Record<string, unknown> } | null>(null);
 
   const refresh = async () => {
     try {
       const res = await api.friction();
-      setData(res as { summary: Record<string, unknown>; interactions: Record<string, unknown>[]; latencySpans: Record<string, unknown>[] });
+      setData(res as { summary: Record<string, unknown>; interactions: Record<string, unknown>[]; latencySpans: Record<string, unknown>[]; resolution?: Record<string, unknown> });
     } catch (err) {
       onError(err instanceof Error ? err.message : String(err));
     }
@@ -278,6 +278,31 @@ export function FrictionTab({ onError }: { onError: (msg: string) => void }) {
                 <strong style={{ fontSize: '0.92rem', color: 'var(--amber)' }}>Target &le;1200ms • Kill &le;2500ms</strong>
               </div>
             </div>
+
+            {data?.resolution && (
+              <div className="card-box" style={{ marginTop: 12 }}>
+                <strong style={{ fontSize: '0.8rem', display: 'block', marginBottom: 6 }}>Resolution Dashboard (from audit/friction store)</strong>
+                <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: '0.8rem' }}>
+                  <span>First-contact resolution: <strong>{String(data.resolution.firstContactResolutionRatePct)}%</strong></span>
+                  <span>Repeat contact: <strong>{String(data.resolution.repeatContactRatePct)}%</strong></span>
+                  <span>Correction recovery: <strong>{String(data.resolution.correctionRecoveryRatePct)}%</strong> ({String(data.resolution.correctionSessions)} corrected)</span>
+                  <span>Prevented unsafe actions: <strong>{String(data.resolution.preventedUnsafeActions)}</strong></span>
+                  <span>Auth abandonment: <strong>{String(data.resolution.authenticationAbandonmentRatePct)}%</strong> ({String(data.resolution.otpSessions)} OTP sessions)</span>
+                  <span>Per-language completion gap: <strong>{String(data.resolution.perLanguageGapPct)} pts</strong></span>
+                  <span>
+                    Handoffs accepted/resolved: <strong>
+                      {String((data.resolution.handoffs as Record<string, unknown>)?.accepted ?? 0)} / {String((data.resolution.handoffs as Record<string, unknown>)?.resolved ?? 0)}
+                    </strong>
+                  </span>
+                  <span>
+                    KB gaps: <strong>{((data.resolution.kbGaps as Array<{ intent: string; count: number }>) ?? []).map((g) => `${g.intent}×${g.count}`).join(', ') || 'none'}</strong>
+                  </span>
+                </div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--muted)', marginTop: 4 }}>
+                  {String((data.resolution.handoffs as Record<string, unknown>)?.note ?? '')}
+                </div>
+              </div>
+            )}
 
             <div className="split-grid">
               <div className="card-box">

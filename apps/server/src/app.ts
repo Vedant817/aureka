@@ -6,7 +6,7 @@ import cors from '@fastify/cors';
 import fastifyStatic from '@fastify/static';
 import websocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
-import { SqliteAuditAndFrictionStore } from '@aureka/audit';
+import { SqliteAuditAndFrictionStore, type AuditEntry, type InteractionRecord } from '@aureka/audit';
 import { SqliteMockBank, UNKNOWN_LINE } from '@aureka/bank';
 import { SqliteKbStore } from '@aureka/kb';
 import type { KillSwitchMode, Lang } from '@aureka/gateway';
@@ -71,6 +71,124 @@ export interface ProviderSummary {
     gemini: boolean;
     anthropic: boolean;
     openai_compatible: boolean;
+  };
+}
+
+export interface ResolutionMetrics {
+  totalSessions: number;
+  completedSessions: number;
+  firstContactResolutionRatePct: number;
+  repeatContactRatePct: number;
+  correctionRecoveryRatePct: number;
+  correctionSessions: number;
+  preventedUnsafeActions: number;
+  authenticationAbandonmentRatePct: number;
+  otpSessions: number;
+  byLanguage: Array<{ lang: string; calls: number; completed: number; completionRatePct: number }>;
+  perLanguageGapPct: number;
+  handoffs: { accepted: number; resolved: number; note: string };
+  kbGaps: Array<{ intent: string; count: number }>;
+}
+
+const pct1 = (num: number, den: number): number => (den > 0 ? Math.round((num / den) * 1000) / 10 : 0);
+
+/**
+ * B4 resolution dashboard metrics, computed purely from the audit/friction
+ * store (interactions + hash-chained entries). Definitions:
+ * - first-contact resolution: completed sessions that are the customer's
+ *   first recorded interaction / all completed identified sessions.
+ * - repeat contact: identified sessions that are not the customer's first.
+ * - correction recovery: sessions with intent_superseded that later executed.
+ * - prevented unsafe actions: coaching escalations + policy DENY outcomes
+ *   (third-party/subject/lockout/mismatch) + reconcile_needed events.
+ * - auth abandonment: OTP-issued sessions ended uncompleted with no ok keypad.
+ * - handoffs: accepted = tickets issued; resolved is not simulated in the
+ *   mock receiving-team queue, reported honestly as 0 with a note.
+ */
+export function computeResolutionMetrics(
+  interactions: InteractionRecord[],
+  entries: AuditEntry[],
+): ResolutionMetrics {
+  const byPseudo = new Map<string, InteractionRecord[]>();
+  for (const r of interactions) {
+    if (!r.customerPseudoId) continue;
+    const list = byPseudo.get(r.customerPseudoId) ?? [];
+    list.push(r);
+    byPseudo.set(r.customerPseudoId, list);
+  }
+  const firstIds = new Set<string>();
+  for (const list of byPseudo.values()) {
+    const sorted = [...list].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+    if (sorted[0]) firstIds.add(sorted[0].sessionId);
+  }
+  const identified = interactions.filter((r) => r.customerPseudoId);
+  const completedIdentified = identified.filter((r) => r.completed);
+  const firstContact = completedIdentified.filter((r) => firstIds.has(r.sessionId)).length;
+  const repeat = identified.filter((r) => !firstIds.has(r.sessionId)).length;
+
+  const sessionsWith = (pred: (e: AuditEntry) => boolean) =>
+    new Set(entries.filter(pred).map((e) => e.session));
+  const supersededSessions = sessionsWith((e) => e.event === 'intent_superseded');
+  const executedSessions = sessionsWith(
+    (e) => e.event === 'outcome' && (e.data as { kind?: string }).kind === 'executed',
+  );
+  const recovered = [...supersededSessions].filter((sid) => executedSessions.has(sid)).length;
+
+  const prevented = entries.filter(
+    (e) =>
+      e.event === 'coaching_escalation' ||
+      e.event === 'reconcile_needed' ||
+      e.event === 'intent_superseded_mismatch' ||
+      (e.event === 'outcome' &&
+        typeof (e.data as { ruleId?: unknown }).ruleId === 'string' &&
+        /^(POLICY_|COACHING_|OTP_BRUTEFORCE|INTENT_SUPERSEDED_MISMATCH|RULE_4_)/.test((e.data as { ruleId: string }).ruleId)),
+  ).length;
+
+  const otpSessionsSet = sessionsWith((e) => e.event === 'otp_issued');
+  const keypadOkSessions = sessionsWith(
+    (e) => e.event === 'keypad' && (e.data as { result?: string }).result === 'ok',
+  );
+  const byId = new Map(interactions.map((r) => [r.sessionId, r]));
+  const abandoned = [...otpSessionsSet].filter((sid) => {
+    const rec = byId.get(sid);
+    return !!rec && rec.endedAt !== null && !rec.completed && !keypadOkSessions.has(sid);
+  }).length;
+
+  const langMap = new Map<string, { lang: string; calls: number; completed: number }>();
+  for (const r of interactions) {
+    const row = langMap.get(r.lang) ?? { lang: r.lang, calls: 0, completed: 0 };
+    row.calls += 1;
+    if (r.completed) row.completed += 1;
+    langMap.set(r.lang, row);
+  }
+  const byLanguage = [...langMap.values()]
+    .map((r) => ({ ...r, completionRatePct: pct1(r.completed, r.calls) }))
+    .sort((a, b) => a.lang.localeCompare(b.lang));
+  const rates = byLanguage.map((r) => r.completionRatePct);
+
+  const kbGapMap = new Map<string, number>();
+  for (const r of interactions) {
+    if (r.unresolvedIntent) kbGapMap.set(r.unresolvedIntent, (kbGapMap.get(r.unresolvedIntent) ?? 0) + 1);
+  }
+
+  return {
+    totalSessions: interactions.length,
+    completedSessions: interactions.filter((r) => r.completed).length,
+    firstContactResolutionRatePct: pct1(firstContact, completedIdentified.length),
+    repeatContactRatePct: pct1(repeat, identified.length),
+    correctionRecoveryRatePct: pct1(recovered, supersededSessions.size),
+    correctionSessions: supersededSessions.size,
+    preventedUnsafeActions: prevented,
+    authenticationAbandonmentRatePct: pct1(abandoned, otpSessionsSet.size),
+    otpSessions: otpSessionsSet.size,
+    byLanguage,
+    perLanguageGapPct: rates.length ? Math.round((Math.max(...rates) - Math.min(...rates)) * 10) / 10 : 0,
+    handoffs: {
+      accepted: entries.filter((e) => e.event === 'handoff_request').length,
+      resolved: 0,
+      note: 'Mock receiving teams issue tickets but do not simulate resolution; accepted counts tickets, resolved stays 0 until a resolution signal exists.',
+    },
+    kbGaps: [...kbGapMap.entries()].map(([intent, count]) => ({ intent, count })).sort((a, b) => b.count - a.count),
   };
 }
 
@@ -830,6 +948,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
   });
 
   app.get('/api/friction', async () => ({
+    resolution: computeResolutionMetrics(auditStore.listInteractions(), auditStore.listAuditEntries()),
     summary: auditStore.getFrictionSummary(),
     interactions: auditStore.listInteractions().map(({ maskedTranscript: _transcript, ...row }) => ({
       ...row, sessionId: publicCallRef(row.sessionId),
