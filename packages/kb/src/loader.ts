@@ -88,7 +88,7 @@ function chunkText(text: string, maxChars = 1050): string[] {
     if (!buf) {
       const prefix = topic ? '' : prefixForNewChunk(p);
       buf = prefix ? `${prefix}\n\n${p}` : p;
-    } else if (topic && buf.length > 80) {
+    } else if (topic && (buf.length > 80 || (activeTopic && topic !== activeTopic))) {
       chunks.push(buf.trim());
       buf = p;
     } else if (buf.length + p.length + 2 <= limit) {

@@ -84,6 +84,7 @@ function detectContextUpdate(query: string, prev: KbDialogueContext): { ctx: KbD
       delete ctx.tenure;
       delete ctx.customerSegment;
       delete ctx.fdAmount;
+      delete ctx.fdNonCallable;
     }
     ctx.product = detectedProduct;
   }
@@ -95,6 +96,13 @@ function detectContextUpdate(query: string, prev: KbDialogueContext): { ctx: KbD
   if (tenure) ctx.tenure = tenure;
   const fdAmount = ctx.product === 'fd' ? statedFdAmount(q) : undefined;
   if (fdAmount !== undefined) ctx.fdAmount = fdAmount;
+  // Callable qualification persists across FD follow-ups ("And for 24 months?")
+  // until the caller states a different one; a bare tenures-only follow-up
+  // must not silently fall back to the Callable slab.
+  if (ctx.product === 'fd') {
+    if (/non-?\s*callable/i.test(q)) ctx.fdNonCallable = true;
+    else if (/\bcallable\b/i.test(q)) ctx.fdNonCallable = false;
+  }
 
   const asksExactRate =
     /\b(?:rates?|interest|kitna|percent|byaj)\b|%|ब्याज|कितना/.test(q) ||
@@ -133,8 +141,13 @@ function feePassage(chunk: KbChunk, topic: RegExp): string | undefined {
     /^(?:Stamp Duty|Overdue Interest|Documentation|Administration|Important|Best Suited|Processing Fee|Foreclosure|Prepayment|Pre-?closure|Account Closure|Late Payment|Exit Load|Cheque Return|ECS|NACH|Bounce|SMS Alert|Locker|Statement|Duplicate|Re-?issue|Collection|Valuation|Legal|NOC)\b/i;
   const CONTINUATION_FEE_MODIFIER =
     /^(?:minimum|maximum|max|min|standard|applicable|service|total|base|actual|additional|revised|effective|plus|incl\w*|gst|tax)\b/i;
+  const PRODUCT_HEADING =
+    /^(?:AU\s+[A-Z][A-Za-z ]*|(?:Personal|Home|Vehicle|Gold|Education(?:al)?|Business)\s+Loans?|Fixed\s+Deposits?|Term\s+Deposits?|Savings\s+Accounts?|Credit\s+Cards?|Debit\s+Cards?|Mutual\s+Funds?)\b/i;
   const isAnotherFeeHeading = (line: string): boolean => {
     if (topic.test(line)) return false;
+    // A new product heading ends this product's fee window, even when the
+    // chunk (loader-merged short sections) contains the next product's figure.
+    if (line.length <= 78 && !FEE_FIGURE.test(line) && PRODUCT_HEADING.test(line)) return true;
     if (OTHER_FEE_HEADING.test(line)) return true;
     if (FEE_TOPICS.some((ft) => ft !== topic && ft.test(line))) return true;
     return FEE_TERMS.test(line) && !CONTINUATION_FEE_MODIFIER.test(line);
@@ -319,7 +332,12 @@ export function answerKbQuery(
 
   let bestHit = top;
   let excerpt: string | undefined;
-  const nonCallableAsk = /non-?\s*callable/i.test(query);
+  const queryNonCallable = /non-?\s*callable/i.test(query)
+    ? true
+    : /\bcallable\b/i.test(query)
+      ? false
+      : undefined;
+  const nonCallableAsk = queryNonCallable ?? ctx.fdNonCallable === true;
   const approvedRateHits = tenure ? hits.filter((hit) => hit.chunk.isOfficial) : [];
   if (tenure && approvedRateHits.length) {
     let referenceRate: number | undefined;

@@ -30,6 +30,8 @@ export interface KbDialogueContext {
   customerSegment?: 'senior_citizen' | 'general';
   tenure?: string;
   fdAmount?: number;
+  /** FD callable qualification carried across follow-ups until explicitly changed. */
+  fdNonCallable?: boolean;
 }
 
 export interface KbAnswerResult {

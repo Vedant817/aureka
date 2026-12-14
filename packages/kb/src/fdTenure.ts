@@ -92,12 +92,70 @@ function matchesFdColumn(
   return !requireCallableTag && /^(?:regular|general)(?:\s+rate)?$/i.test(norm);
 }
 
-function delimitedRateExcerpts(text: string, requested: Tenure, senior: boolean, nonCallable = false): string[] {
+const AMOUNT_UNITS: Record<string, number> = {
+  crore: 10_000_000, crores: 10_000_000, cr: 10_000_000,
+  lakh: 100_000, lakhs: 100_000, lac: 100_000, lacs: 100_000,
+  thousand: 1_000, thousands: 1_000, k: 1_000,
+};
+const AMOUNT_MENTION_RE =
+  /(?:\d+(?:\.\d+)?\s*(?:crores?|cr|lakhs?|lacs?|thousands?|k)\.?\s*(?:and\s*)?)+(?:\d+(?:\.\d+)?\.?)?|\d[\d,]*(?:\.\d+)?/gi;
+
+function parseCompoundAmount(text: string): number | undefined {
+  let total = 0;
+  let matched = false;
+  for (const m of text.matchAll(/(\d+(?:\.\d+)?)\s*(crores?|cr|lakhs?|lacs?|thousands?|k)?/gi)) {
+    const unit = (m[2] ?? '').toLowerCase();
+    total += Number(m[1]) * (AMOUNT_UNITS[unit] ?? 1);
+    matched = true;
+  }
+  return matched ? total : undefined;
+}
+
+interface AmountBounds { lower?: number; lowerExclusive?: boolean; upper?: number; upperExclusive?: boolean }
+
+/** Bounds stated in a column label, e.g. "1 Crore 1 thousand to less than 3 Crore". */
+function parseAmountBounds(label: string): AmountBounds | undefined {
+  const mentions: { value: number; start: number; end: number }[] = [];
+  for (const m of label.matchAll(AMOUNT_MENTION_RE)) {
+    const value = parseCompoundAmount(m[0]);
+    if (value !== undefined) mentions.push({ value, start: m.index, end: m.index + m[0].length });
+  }
+  if (!mentions.length) return undefined;
+  if (mentions.length >= 2) {
+    const connector = label.slice(mentions[0].end, mentions[1].start).trim().toLowerCase();
+    const cm = connector.match(/^(?:to|[-–—])\s*(less than|<|below)?$/);
+    if (cm) {
+      return { lower: mentions[0].value, upper: mentions[1].value, upperExclusive: Boolean(cm[1]) };
+    }
+    return undefined;
+  }
+  const only = mentions[0];
+  const prefix = label.slice(0, only.start).trim().toLowerCase();
+  const suffix = label.slice(only.end).trim().toLowerCase();
+  if (/(?:less than|<|below|under)\s*$/.test(prefix)) return { upper: only.value, upperExclusive: true };
+  if (/(?:more than|greater than|above|over)\s*$/.test(prefix)) return { lower: only.value, lowerExclusive: true };
+  if (/(?:up to|maximum|max\.?|<=)\s*$/.test(prefix)) return { upper: only.value };
+  if (/^and\s+above\b|^onwards\b|^or\s+more\b/.test(suffix)) return { lower: only.value };
+  return undefined;
+}
+
+function withinAmountBounds(amount: number, bounds: AmountBounds): boolean {
+  if (bounds.lower !== undefined && (bounds.lowerExclusive ? amount <= bounds.lower : amount < bounds.lower)) return false;
+  if (bounds.upper !== undefined && (bounds.upperExclusive ? amount >= bounds.upper : amount > bounds.upper)) return false;
+  return true;
+}
+
+function delimitedRateExcerpts(text: string, requested: Tenure, senior: boolean, nonCallable = false, amount?: number): string[] {
   let header: string[] = [];
+  // A separate band row (Callable/Non-Callable parent bands above the header
+  // row) means bare labels were NOT aligned under a band — gutter columns.
+  let bandRowSeen = false;
   const excerpts: string[] = [];
   for (const line of text.split('\n')) {
     const cells = line.split('|').map((cell) => cell.trim());
-    if (cells.length < 2 || /\b(?:tenure|duration|period)\b/i.test(cells[0])) {
+    const tenureFirst = /\b(?:tenure|duration|period)\b/i.test(cells[0] ?? '');
+    if (cells.length >= 2 && !tenureFirst && /\bcallable\b|non-?\s*callable/i.test(line)) bandRowSeen = true;
+    if (cells.length < 2 || tenureFirst) {
       header = cells.length >= 2 ? cells : [];
       continue;
     }
@@ -110,6 +168,17 @@ function delimitedRateExcerpts(text: string, requested: Tenure, senior: boolean,
     );
     if (matching.length !== 1) continue;
     const column = matching[0];
+    const columnLabel = header[column].trim();
+    // Gutter guard: a bare label under a separate band row sits in no band;
+    // its cell must not be quoted as that segment's rate.
+    if (bandRowSeen && !/\s*\(.+\)$/.test(columnLabel) &&
+      (/^senior citizens?(?:\s+rate)?$/i.test(columnLabel) || /^(?:regular|general)(?:\s+rate)?$/i.test(columnLabel))) {
+      continue;
+    }
+    if (amount !== undefined) {
+      const bounds = parseAmountBounds(columnLabel);
+      if (bounds && !withinAmountBounds(amount, bounds)) continue;
+    }
     if (!/^\d+(?:\.\d+)?\s*%$/.test(cells[column])) continue;
     excerpts.push(`${cells[0]}: ${header[column]} ${cells[column]}.`);
   }
@@ -132,7 +201,7 @@ export function fdRateExcerpt(
   if (maximum !== undefined && amount !== undefined && amount >= maximum) return undefined;
   const condition = retailLimit ? ` (deposits below ${retailLimit})` : '';
 
-  const combined = delimitedRateExcerpts(source.text, requested, senior, nonCallable);
+  const combined = delimitedRateExcerpts(source.text, requested, senior, nonCallable, amount);
   if (combined.length > 0) {
     return combined.length === 1 ? `Published FD slab${condition}: ${combined[0]}` : undefined;
   }

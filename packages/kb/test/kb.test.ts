@@ -539,3 +539,124 @@ test('review regressions: reversed PDF column geometry, non-callable FD queries,
   assert.equal(procMissCheque.answered, false);
   assert.equal(procMissCheque.needsTransfer, true);
 });
+
+test('Cycle 21 regressions: senior gutter, FD amount bounds, non-callable follow-up, fee product boundary', async () => {
+  // F2: Senior citizen cell in the gutter between bands stays bare after spatial
+  // alignment -> must transfer, never quote the gutter rate (9.99%).
+  const seniorGutterLines = normalizePdfPageRows([
+    [
+      { x: 40, endX: 120, text: 'Term Deposits' },
+      { x: 60, endX: 180, text: 'Less than 3 Crore (Callable)' },
+      { x: 340, endX: 500, text: '1 Crore to 3 Crore (Non-Callable)' },
+    ],
+    [{ x: 40, endX: 110, text: 'Tenure' }],
+    [
+      { x: 220, endX: 260, text: 'Senior citizen' },
+      { x: 380, endX: 460, text: 'Regular' },
+    ],
+    [
+      { x: 40, endX: 150, text: '6 Months 1 Day to 12 Months' },
+      { x: 225, endX: 255, text: '9.99%' },
+      { x: 400, endX: 440, text: '6.95%' },
+    ],
+  ]);
+  const seniorGutter = {
+    ...PUBLIC_KB_CHUNKS[0],
+    id: 'senior_gutter_fd',
+    docTitle: 'Senior Gutter FD Fixture',
+    text: seniorGutterLines.join('\n'),
+  };
+  const gutterAns = answerKbQuery([seniorGutter], 'At 12 months, fixed deposit par senior citizen ko kitna percentage milega?');
+  assert.doesNotMatch(gutterAns.speak.en, /9\.99%/);
+  assert.equal(gutterAns.needsTransfer, true);
+
+  // Aligned senior (band merged into the label by spatial alignment) still answers.
+  const alignedSenior = {
+    ...PUBLIC_KB_CHUNKS[0],
+    id: 'aligned_senior_fd',
+    docTitle: 'Aligned Senior FD Fixture',
+    text: [
+      'Term Deposits | 1 Crore 1 thousand to less than 3 Crore (Non-Callable) | Less than 3 Crore (Callable)',
+      'Tenure | Regular (1 Crore 1 thousand to less than 3 Crore (Non-Callable)) | Regular (Less than 3 Crore (Callable)) | Senior citizen (Less than 3 Crore (Callable))',
+      '6 Months 1 Day to 12 Months | - | 6.35% | 6.85%',
+    ].join('\n'),
+  };
+  const alignedAns = answerKbQuery([alignedSenior], 'At 12 months, fixed deposit par senior citizen ko kitna percentage milega?');
+  assert.equal(alignedAns.answered, true);
+  assert.match(alignedAns.speak.en, /6\.85%/);
+
+  // F4: stated amount must sit inside the column's labelled amount bounds.
+  const amtTable = {
+    ...PUBLIC_KB_CHUNKS[0],
+    id: 'fd_amount_bounds',
+    docTitle: 'FD Amount Bounds Fixture',
+    text: [
+      'Term Deposits Domestic Retail Fixed Deposits',
+      'Tenure | Regular (Callable <3 Cr) | Senior citizen | Regular (Non-Callable 1 Crore 1 thousand to less than 3 Crore)',
+      '30 Months 1 day to 36 Months | 7.25% | 7.75% | 7.35%',
+    ].join('\n'),
+  };
+  for (const q of [
+    'At 36 months, what non-callable fixed deposit percentage applies for 2 lakh?',
+    'At 36 months, what non-callable fixed deposit percentage applies for 4 crore?',
+  ]) {
+    const out = answerKbQuery([amtTable], q);
+    assert.equal(out.needsTransfer, true, q);
+    assert.doesNotMatch(out.speak.en, /7\.35%/);
+  }
+  const inBounds = answerKbQuery([amtTable], 'At 36 months, what non-callable fixed deposit percentage applies for 1.5 crore?');
+  assert.equal(inBounds.answered, true);
+  assert.match(inBounds.speak.en, /7\.35%/);
+
+  // F5: non-callable qualification persists across a tenure-only follow-up.
+  const followTable = {
+    ...PUBLIC_KB_CHUNKS[0],
+    id: 'fd_followup_noncallable',
+    docTitle: 'FD Follow-up Fixture',
+    text: [
+      'Term Deposits Domestic Retail Fixed Deposits',
+      'Tenure | Regular (Callable <3 Cr) | Senior citizen | Regular (Non-Callable 1 Crore 1 thousand to less than 3 Crore)',
+      '18 Months 1 day to 24 Months | 7.05% | 7.55% | 7.15%',
+      '30 Months 1 day to 36 Months | 7.25% | 7.75% | 7.35%',
+    ].join('\n'),
+  };
+  const first = answerKbQuery([followTable], 'At 36 months, what non-callable fixed deposit percentage applies?');
+  assert.equal(first.answered, true);
+  assert.match(first.speak.en, /7\.35%/);
+  const second = answerKbQuery([followTable], 'And for 24 months?', first.updatedContext);
+  assert.equal(second.answered, true);
+  assert.match(second.speak.en, /7\.15%/);
+  assert.doesNotMatch(second.speak.en, /7\.05%/);
+  const third = answerKbQuery([followTable], 'And at 36 months for callable?', second.updatedContext);
+  assert.equal(third.answered, true);
+  assert.match(third.speak.en, /7\.25%/);
+
+  // F6a: fee passage extraction stops at the next product heading.
+  const crossFee = {
+    ...PUBLIC_KB_CHUNKS[3],
+    id: 'fee_product_boundary',
+    docTitle: 'Assets Product Boundary Fixture',
+    sourceUrl: undefined,
+    text: ['AU Personal Loan', 'Processing Fee', 'AU Home Loan', 'Rs 999'].join('\n'),
+  };
+  const crossAns = answerKbQuery([crossFee], 'What processing fee applies on Personal Loan?');
+  assert.equal(crossAns.answered, false);
+  assert.equal(crossAns.needsTransfer, true);
+  assert.doesNotMatch(crossAns.speak.en, /999/);
+
+  // F6b: loader splits chunks at a product change even for short sections.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-kb-boundary-'));
+  try {
+    fs.writeFileSync(
+      path.join(dir, 'loans.txt'),
+      ['AU Personal Loan', 'Processing Fee', 'Standard service applicable', 'AU Home Loan', 'Rs 999'].join('\n\n'),
+    );
+    const loaded = await loadKbFromPath(dir);
+    for (const chunk of loaded.chunks) {
+      assert.equal(chunk.text.includes('AU Personal Loan') && chunk.text.includes('Rs 999'), false);
+    }
+    assert.ok(loaded.chunks.some((c) => c.text.includes('AU Home Loan')));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
