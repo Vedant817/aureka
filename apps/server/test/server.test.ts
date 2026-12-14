@@ -127,7 +127,7 @@ describe('@aureka/server API & WebSocket integration', () => {
     const address = await ctx.app.listen({ port: 0, host: '127.0.0.1' });
     const pseudo = ctx.auditStore.pseudonymizeCustomer('C001');
     const rec = (over: Record<string, unknown>) => ({
-      sessionId: 'S-seed-0', customerPseudoId: pseudo, lang: 'en',
+      sessionId: 'S-soak-0', customerPseudoId: pseudo, lang: 'en',
       startedAt: '2026-12-14T00:00:00.000Z', endedAt: '2026-12-14T00:05:00.000Z',
       outcomeStatus: 'completed', completed: true, turns: 3,
       clarificationCount: 0, repeatClarificationCount: 0, bargeInCount: 0,
@@ -136,29 +136,29 @@ describe('@aureka/server API & WebSocket integration', () => {
       expiresAt: '2027-03-14T00:00:00.000Z', erasedAt: null,
       ...over,
     });
-    ctx.auditStore.upsertInteraction(rec({ sessionId: 'S-seed-1' }) as never);
+    ctx.auditStore.upsertInteraction(rec({ sessionId: 'S-soak-1' }) as never);
     ctx.auditStore.upsertInteraction(rec({
-      sessionId: 'S-seed-2', lang: 'hi', startedAt: '2026-12-14T01:00:00.000Z',
+      sessionId: 'S-soak-2', lang: 'hi', startedAt: '2026-12-14T01:00:00.000Z',
       outcomeStatus: 'ended', completed: false,
     }) as never);
     ctx.auditStore.upsertInteraction(rec({
-      sessionId: 'S-seed-3', lang: 'hi', startedAt: '2026-12-14T02:00:00.000Z',
+      sessionId: 'S-soak-3', lang: 'hi', startedAt: '2026-12-14T02:00:00.000Z',
     }) as never);
     ctx.auditStore.upsertInteraction(rec({
-      sessionId: 'S-seed-4', lang: 'hi', startedAt: '2026-12-14T03:00:00.000Z',
+      sessionId: 'S-soak-4', lang: 'hi', startedAt: '2026-12-14T03:00:00.000Z',
       outcomeStatus: 'transferred', completed: false,
       transferDept: 'cards_disputes', transferReason: 'fraud', unresolvedIntent: 'kb_gap_probe',
     }) as never);
-    ctx.orch.audit.append('S-seed-1', 'otp_issued', { purpose: 'read:balance:savings', label: 'Read savings balance' });
-    ctx.orch.audit.append('S-seed-1', 'keypad', { result: 'ok', purpose: 'read:balance:savings' });
-    ctx.orch.audit.append('S-seed-2', 'otp_issued', { purpose: 'read:balance:savings', label: 'Read savings balance' });
-    ctx.orch.audit.append('S-seed-3', 'intent_superseded', { from: 'perm block', to: 'ECOM switch-off' });
-    ctx.orch.audit.append('S-seed-3', 'outcome', {
+    ctx.orch.audit.append('S-soak-1', 'otp_issued', { purpose: 'read:balance:savings', label: 'Read savings balance' });
+    ctx.orch.audit.append('S-soak-1', 'keypad', { result: 'ok', purpose: 'read:balance:savings' });
+    ctx.orch.audit.append('S-soak-2', 'otp_issued', { purpose: 'read:balance:savings', label: 'Read savings balance' });
+    ctx.orch.audit.append('S-soak-3', 'intent_superseded', { from: 'perm block', to: 'ECOM switch-off' });
+    ctx.orch.audit.append('S-soak-3', 'outcome', {
       kind: 'executed', decision: 'ALLOW', ruleId: 'BANK_COMMITTED_EXECUTION',
       reason: 'bank_confirmed', confirmed: true, op: 'channel_off', card: 'c1', idem: 'k1',
     });
-    ctx.orch.audit.append('S-seed-4', 'coaching_escalation', { signals: ['coaching'] });
-    ctx.orch.audit.append('S-seed-4', 'handoff_request', { dept: 'cards_disputes', reason: 'fraud' });
+    ctx.orch.audit.append('S-soak-4', 'coaching_escalation', { signals: ['coaching'] });
+    ctx.orch.audit.append('S-soak-4', 'handoff_request', { dept: 'cards_disputes', reason: 'fraud' });
 
     const body = await (await fetch(`${address}/api/friction`)).json();
     const m = body.resolution;
