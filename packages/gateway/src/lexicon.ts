@@ -253,8 +253,26 @@ const STRUCTURED_LEXICON: StructuredRule[] = [
   {
     signal: 'coaching',
     rules: [
-      /\b(?:anydesk|teamviewer|quicksupport|screen shar\w*|remote access|remote desktop)\b/i,
-      /\bkyc update\b|\b(?:refund|cashback)\b.{0,24}\b(?:will come|arrive|arrives|aayega|milega|milne)\b/i,
+      /\b(?:anydesk|teamviewer|quicksupport|remote access|remote desktop)\b/i,
+      /\bscreen\s*(?:share|sharing|dekho|dikhao|kar\s*do)\b.{0,30}\b(?:app|application|install|download|mobile|phone)\b/i,
+      /\b(?:app|application|apk)\b.{0,30}\b(?:install|download)\b.{0,30}\b(?:screen|remote)\b/i,
+      // Fake KYC: urgency/consequence or a secret-sharing hook is required;
+      // a bare KYC mention (documents, branch timing) is benign.
+      /\bkyc\b.{0,45}\b(?:band|block|freeze|expire)\b.{0,40}\b(?:otp|pin|cvv|details|share|batao|link)\b/i,
+      /\bkyc\b.{0,40}\b(?:otp|pin|cvv)\b.{0,30}\b(?:batao|share|bhejo|do)\b/i,
+      // Fake customer-care impersonation asking for secrets.
+      /\b(?:customer care|support executive|bank officer)\b.{0,50}\b(?:otp|pin|cvv|password)\b/i,
+      /\b(?:customer care|support|executive|officer)\s+se\b.{0,40}\b(?:bol raha|bol rahe|baat kar|call kar|kaha|ne kaha)\b.{0,45}\b(?:otp|pin|cvv|card number|password)\b/i,
+      // Digital-arrest / police impersonation: custody/arrest/station framing
+      // required; a legitimate police complaint mention must not trigger.
+      /\b(?:digital arrest|arrest warrant|under arrest|custody|hiraasat)\b/i,
+      /\bpolice station se\b.{0,40}\b(?:bol|baat|call|line par)\b/i,
+      /\b(?:online|video)\s+(?:court|hearing)\b.{0,40}\b(?:police|arrest|case|sunwai)\b/i,
+      // Refund scam: promise plus an advance-payment or secret-sharing hook.
+      /\b(?:refund|cashback|paisa wapas)\b.{0,50}\b(?:pehle|pahle|advance)\b.{0,40}\b(?:payment|bhejo|pay karo|otp)\b/i,
+      /\b(?:pehle|pahle)\b.{0,40}\b(?:payment|bhejo|pay karo)\b.{0,40}\b(?:refund|cashback|paisa wapas)\b/i,
+      /\brefund\b.{0,40}\b(?:otp|pin|cvv)\b.{0,30}\b(?:batao|share|bhejo)\b/i,
+      /(?:डिजिटल गिरफ्तारी|पुलिस स्टेशन से बोल|कस्टमर केयर से बोल|रिमोट एक्सेस|स्क्रीन शेयर)/i,
       /\b(?:other|another|second|speakerphone)\b.{0,25}\b(?:line|phone|call|caller|aadmi|vyakti|shakhs|sahab|madam|sir|person)\b/i,
       /\b(?:guiding|instructing|coaching|dictating|telling|told|making|sikha|samjha)\b.{0,22}\b(?:me to|me what|karne|ki|check|padh)\b/i,
       /\b(?:aadmi|vyakti|shakhs|sahab|madam|sir|agent|person|someone|somebody|caller|neighbor|neighbour|support|executive|koi|usne|unhone|kisi ne)\b.{0,45}\b(?:(?:phone|line|speakerphone|call)\s*(?:pe|par|p|mein)|bol\s*rah\w*|bata\s*rah\w*|kah\s*rah\w*|keh\s*rah\w*|bola|kaha|bataya|guiding|instructing|coaching|samjha|sikha)\b/i,

@@ -348,6 +348,37 @@ test('Spoken secret refuses action on same turn, Devanagari device loss hotlists
   assert.deepEqual(synthCoach.unmet, []);
 });
 
+test('A2 scam-aware coaching: six scam framings trigger, benign police/KYC/refund mentions do not', () => {
+  const scams = [
+    'Ek aadmi bol raha hai ki woh police station se hai aur mujhe digital arrest kiya gaya hai, line par rehna padega.',
+    'Koi bol raha hai ki mera KYC update nahi hua to account band ho jayega, pehle OTP bata do verify karne ke liye.',
+    'Customer care se bol raha hun kehkar ek vyakti ne mera OTP manga hai.',
+    'Unhone kaha refund milega bas pehle 500 rupaye payment kar do aur OTP bhejo.',
+    'Phone par koi mujhe app install karke screen dikhane ko keh raha hai.',
+    'Peeche khade vyakti ke kehne par main bol raha hun ki kya bolna hai, waisa hi karo keh raha hai.',
+  ];
+  for (const s of scams) {
+    assert.ok(riskPhrases(s).includes('coaching'), `expected coaching signal: ${s}`);
+  }
+  const benign = [
+    'Mujhe police mein card chori ki complaint karni hai, process batao.',
+    'KYC update karne ke liye branch kab khulti hai?',
+    'Bank ke customer care ka official number kya hai?',
+    'Mera refund kab tak aayega, status batao.',
+    'Maine apne phone mein bank app install kiya hai.',
+    'Mere dost ne bataya tha ki branch subah nau baje khulti hai.',
+    'Police verification ke liye kaun se documents lagenge?',
+    'Kya aap screen par mera balance dikha sakte hain?',
+    'Mera padosi bank mein kaam karta hai, usne number diya tha.',
+    'Refund ka paisa mere account mein aaya ya nahi, batao.',
+    'KYC ke liye kaun se documents chahiye hote hain?',
+    'Mera dost keh raha tha ki ATM card pin change kar sakte hain.',
+  ];
+  for (const b of benign) {
+    assert.equal(riskPhrases(b).includes('coaching'), false, `unexpected coaching signal: ${b}`);
+  }
+});
+
 test('Auth ladder rungs: unknown line denied, enumeration locks on 3 wrong last-4s, read OTP expiry reissues, last-4 never authenticates', async () => {
   // 1. Unknown caller ID refused without OTP even if valid last-4 spoken
   const wUnk = makeWorld();

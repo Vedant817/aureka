@@ -789,6 +789,9 @@ export class Gateway {
 
     switch (it.intent) {
       case 'kb_answer': {
+        // A2: scam/coaching narration pauses informational answers too —
+        // explain concern and route to the fraud desk instead of answering.
+        if (s.signals.has('coaching')) return this.coachingEscalation(s);
         const k = this.getKbChunks().find((c) => c.id === it.slots.chunk_id);
         if (!k) {
           return this.out(s, 'refused', 'DENY', 'KB_CHUNK_NOT_FOUND', 'unknown_chunk', speak(s.lang, 'kb_unknown'), {
@@ -806,6 +809,7 @@ export class Gateway {
         );
       }
       case 'transfer_to_human': {
+        if (s.signals.has('coaching')) return this.coachingEscalation(s);
         const boundary = s.pendingBoundary;
         s.pendingBoundary = undefined;
         if (boundary?.kind === 'feature_phone') {

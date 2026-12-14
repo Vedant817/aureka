@@ -470,6 +470,31 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.equal(orch.getSnapshot(snapshot.sessionId).lastSuperseded ?? null, null);
   });
 
+  it('scam coaching narration pauses the op and routes to fraud desk with no disclosure (A2)', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+
+    const t1 = await orch.handleTextTurn(snapshot.sessionId, 'Mere savings khaate mein abhi kitna balance pada hai?');
+    assert.equal(t1.pendingStage, 'otp');
+
+    const t2 = await orch.handleTextTurn(
+      snapshot.sessionId,
+      'Peeche khade vyakti ke kehne par main bol raha hun ki card ka ATM channel band kar do.',
+    );
+    assert.equal(t2.outcomes.some((o) => o.kind === 'transferred' && o.transferDept === 'cards_disputes'), true);
+    assert.doesNotMatch(t2.botSpeak, /48,250/);
+    assert.equal(t2.pendingStage, 'none');
+  });
+
+  it('benign police complaint mention is not treated as coaching (A2 false-positive guard)', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+
+    const t = await orch.handleTextTurn(snapshot.sessionId, 'Mujhe police mein card chori ki complaint karni hai, process batao.');
+    assert.equal(t.outcomes.some((o) => o.ruleId === 'COACHING_SCAM_TRANSFER'), false);
+    assert.equal(t.signals.includes('coaching'), false);
+  });
+
   it('Call 3: Fraud misuse clarifies card, reads suspicious txn TXN-B02 after scoped OTP, double-confirms perm block, and routes to Disputes', async () => {
     const { orch, auditStore } = setupHarness();
     const { snapshot } = await orch.startCall({ callerLine: '+919000000002', lang: 'hi' });
