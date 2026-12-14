@@ -135,12 +135,14 @@ export function serviceLimits(service: string) {
     sarvam: { calls: 3, hardCalls: 10, units: 5, hardUnits: 10, interval: 1000, host: 'api.sarvam.ai' },
     // Unit budget (default 2000 local reservation units) is the binding guard.
     // Ceilings raised 14 Dec (owner-authorised live-voice scale-up): hardUnits
-    // 2000->14000 and hardCalls 60->400 are anti-runaway maxima only — the default
+    // 2000->40000 and hardCalls 60->600 are anti-runaway maxima only — the default
     // env budget is unchanged, and any raise must be explicit via
-    // ELEVENLABS_CREDIT_BUDGET / ELEVENLABS_CALL_BUDGET. Account-actual spend is
-    // separately bounded by the free-tier proof (no overage) plus a >=2000-unit
-    // emergency reserve enforced by the live-run scripts.
-    elevenlabs: { calls: 10, hardCalls: 400, units: 2000, hardUnits: 14000, interval: 1000, host: 'api.elevenlabs.io' },
+    // ELEVENLABS_CREDIT_BUDGET / ELEVENLABS_CALL_BUDGET. Local units are
+    // conservative policy reservations (TTS 1/char vs ≈0.5 actual; Scribe
+    // 11/sec vs ≈1/sec actual), so the ceiling looks large next to the account;
+    // account-actual spend is separately bounded by the free-tier proof
+    // (no overage) plus a >=2500-unit emergency reserve enforced by run scripts.
+    elevenlabs: { calls: 10, hardCalls: 600, units: 2000, hardUnits: 40000, interval: 1000, host: 'api.elevenlabs.io' },
     kernel: { calls: 1, hardCalls: 1, units: 5, hardUnits: 5, interval: 1000 },
     browserbase: { calls: 1, hardCalls: 1, units: 5, hardUnits: 5, interval: 1000 },
     ...(process.env.NODE_TEST_CONTEXT ? { fixture: { calls: 3, hardCalls: 3, units: 12000, hardUnits: 12000, interval: 0 } } : {}),

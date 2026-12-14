@@ -35,12 +35,12 @@ test('Service ceilings reject paid-only adapters and invalid budgets; rate guard
     assert.equal(serviceLimits('elevenlabs').cap, 2000);
     process.env.ELEVENLABS_CREDIT_BUDGET = '8500';
     assert.equal(serviceLimits('elevenlabs').cap, 8500);
-    process.env.ELEVENLABS_CREDIT_BUDGET = '14001';
+    process.env.ELEVENLABS_CREDIT_BUDGET = '40001';
     assert.throws(() => serviceLimits('elevenlabs'), /BLOCKED_CONFIG/);
     delete process.env.ELEVENLABS_CREDIT_BUDGET;
-    process.env.ELEVENLABS_CALL_BUDGET = '400';
-    assert.equal(serviceLimits('elevenlabs').calls, 400);
-    process.env.ELEVENLABS_CALL_BUDGET = '401';
+    process.env.ELEVENLABS_CALL_BUDGET = '600';
+    assert.equal(serviceLimits('elevenlabs').calls, 600);
+    process.env.ELEVENLABS_CALL_BUDGET = '601';
     assert.throws(() => serviceLimits('elevenlabs'), /BLOCKED_CONFIG/);
   } finally {
     if (previous === undefined) delete process.env.ELEVENLABS_CREDIT_BUDGET; else process.env.ELEVENLABS_CREDIT_BUDGET = previous;
