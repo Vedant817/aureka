@@ -40,6 +40,27 @@ test('Scribe HTTP FIXTURE submits bounded audio only, auto-language, no paid add
   } finally { await new Promise<void>((resolve) => server.close(() => resolve())); }
 });
 
+test('Scribe forced language_code is sent only when explicitly requested (Cycle 21 follow-up)', async () => {
+  const apiKey = randomUUID();
+  const seen: (string | null)[] = [];
+  const server = http.createServer(async (req, res) => {
+    try {
+      const chunks: Buffer[] = []; for await (const chunk of req) chunks.push(chunk);
+      const form = await new Response(Buffer.concat(chunks), { headers: { 'Content-Type': req.headers['content-type']! } }).formData();
+      seen.push(form.get('language_code') as string | null);
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ text: 'FIXTURE_TRANSCRIPT', language_code: 'guj', language_probability: 0.9 }));
+    } catch { res.writeHead(500).end(); }
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const adapter = new ElevenLabsScribeProvider({ apiKey, baseUrl: `http://127.0.0.1:${(server.address() as { port: number }).port}` });
+    await adapter.transcribe(wav(), { languageCode: 'GU' });
+    assert.deepEqual(seen, ['gu']);
+    await assert.rejects(adapter.transcribe(wav(), { languageCode: 'gu-IN!' }), /BLOCKED_CONFIG/);
+    assert.deepEqual(seen, ['gu']);
+  } finally { await new Promise<void>((resolve) => server.close(() => resolve())); }
+});
+
 test('Scribe duration validation rejects generated malformed headers before a provider request', () => {
   let checked = 0;
   // Generated field corruptions, independent of evaluation text; seed 0x73ab21d9.

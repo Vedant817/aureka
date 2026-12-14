@@ -32,7 +32,7 @@ export interface SttProvider {
   isAvailable(): { ok: boolean; missingKey?: string };
   transcribe(
     wavBuf: Buffer,
-    opts?: { lang?: string; mode?: string; keyterms?: string[] },
+    opts?: { lang?: string; mode?: string; keyterms?: string[]; languageCode?: string },
   ): Promise<SttResult>;
 }
 

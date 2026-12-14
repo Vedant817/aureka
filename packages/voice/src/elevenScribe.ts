@@ -43,7 +43,7 @@ export class ElevenLabsScribeProvider implements SttProvider {
     this.modeLabel = fixtureTransport(this.base) ? 'FIXTURE' as const : 'CLOUD_ELEVENLABS' as const;
   }
   isAvailable() { return this.key ? { ok: true } : { ok: false, missingKey: 'ELEVENLABS_API_KEY' }; }
-  async transcribe(wav: Buffer): Promise<SttResult> {
+  async transcribe(wav: Buffer, opts?: { languageCode?: string }): Promise<SttResult> {
     if (!this.key) throw new ProviderMissingKeyError(this.id, 'ELEVENLABS_API_KEY');
     const t0 = performance.now();
     const duration = pcmWavDuration(wav);
@@ -52,6 +52,12 @@ export class ElevenLabsScribeProvider implements SttProvider {
     const body = new FormData();
     body.append('file', new Blob([new Uint8Array(wav)], { type: 'audio/wav' }), 'utterance.wav');
     body.append('model_id', 'scribe_v2');
+    // Opt-in forced language (benchmarks): auto-detection can return the wrong
+    // script for gu/pa speech. Default remains auto-detect (no field sent).
+    if (opts?.languageCode !== undefined) {
+      if (!/^[a-z]{2,3}$/i.test(opts.languageCode)) throw new UsageBlockedError('BLOCKED_CONFIG', 'elevenlabs');
+      body.append('language_code', opts.languageCode.toLowerCase());
+    }
     body.append('diarize', 'false'); body.append('tag_audio_events', 'false');
     body.append('timestamps_granularity', 'none');
     // No keyterms, transcript editing, speaker-role inference, remote URLs or paid add-ons.
