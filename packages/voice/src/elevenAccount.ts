@@ -12,7 +12,10 @@ export async function requireElevenFreeAccount(key: string, reservation: number)
   const age = Date.now() - Date.parse(proof?.recordedAt);
   if (proof?.credentialFingerprint !== fingerprint || !Number.isFinite(age) || age < 0 || age > 60000) {
     const max = Number(process.env.ELEVENLABS_METADATA_CALL_BUDGET ?? 12);
-    if (!Number.isInteger(max) || max < 0 || max > 20) throw new UsageBlockedError('BLOCKED_CONFIG', 'elevenlabs_metadata');
+    // Ceiling raised 20->150 (14 Dec): long live-voice runs refresh the 60s proof
+    // many times. Default stays 12 unless explicitly raised; metadata reads are
+    // credit-free subscription GETs, still ledger-capped and sequential.
+    if (!Number.isInteger(max) || max < 0 || max > 150) throw new UsageBlockedError('BLOCKED_CONFIG', 'elevenlabs_metadata');
     const ledger = new UsageLedger();
     let reserved = false;
     try {

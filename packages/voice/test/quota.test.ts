@@ -29,7 +29,23 @@ test('Service ceilings reject paid-only adapters and invalid budgets; rate guard
   assert.throws(() => serviceLimits('anthropic'), /BLOCKED_BILLING/);
   assert.throws(() => serviceLimits('openai_compatible'), /BLOCKED_BILLING/);
   const previous = process.env.ELEVENLABS_CREDIT_BUDGET;
-  try { process.env.ELEVENLABS_CREDIT_BUDGET = '2001'; assert.throws(() => serviceLimits('elevenlabs'), /BLOCKED_CONFIG/); } finally { if (previous === undefined) delete process.env.ELEVENLABS_CREDIT_BUDGET; else process.env.ELEVENLABS_CREDIT_BUDGET = previous; }
+  const previousCalls = process.env.ELEVENLABS_CALL_BUDGET;
+  try {
+    delete process.env.ELEVENLABS_CREDIT_BUDGET;
+    assert.equal(serviceLimits('elevenlabs').cap, 2000);
+    process.env.ELEVENLABS_CREDIT_BUDGET = '8500';
+    assert.equal(serviceLimits('elevenlabs').cap, 8500);
+    process.env.ELEVENLABS_CREDIT_BUDGET = '14001';
+    assert.throws(() => serviceLimits('elevenlabs'), /BLOCKED_CONFIG/);
+    delete process.env.ELEVENLABS_CREDIT_BUDGET;
+    process.env.ELEVENLABS_CALL_BUDGET = '400';
+    assert.equal(serviceLimits('elevenlabs').calls, 400);
+    process.env.ELEVENLABS_CALL_BUDGET = '401';
+    assert.throws(() => serviceLimits('elevenlabs'), /BLOCKED_CONFIG/);
+  } finally {
+    if (previous === undefined) delete process.env.ELEVENLABS_CREDIT_BUDGET; else process.env.ELEVENLABS_CREDIT_BUDGET = previous;
+    if (previousCalls === undefined) delete process.env.ELEVENLABS_CALL_BUDGET; else process.env.ELEVENLABS_CALL_BUDGET = previousCalls;
+  }
   const ledger = new UsageLedger(':memory:');
   try { ledger.reserve('rate', 1, 3, 3); ledger.finish('rate'); assert.throws(() => ledger.reserve('rate', 1, 3, 3, 0, 1000), /BLOCKED_RATE/); } finally { ledger.close(); }
 });

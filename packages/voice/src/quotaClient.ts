@@ -133,9 +133,14 @@ export function serviceLimits(service: string) {
     nvidia: { calls: 100, hardCalls: 100, units: 250000, hardUnits: 300000, interval: 5000, host: 'integrate.api.nvidia.com' },
     gemini: { calls: 3, hardCalls: 30, units: 12000, hardUnits: 100000, interval: 20000, host: 'generativelanguage.googleapis.com' },
     sarvam: { calls: 3, hardCalls: 10, units: 5, hardUnits: 10, interval: 1000, host: 'api.sarvam.ai' },
-    // Unit budget (2000) is the binding guard; hard call cap raised 20->60 (12 Dec) so
-    // measured voice trials fit inside the same unit budget. Default env budget stays 10->20 via ELEVENLABS_CALL_BUDGET.
-    elevenlabs: { calls: 10, hardCalls: 60, units: 2000, hardUnits: 2000, interval: 1000, host: 'api.elevenlabs.io' },
+    // Unit budget (default 2000 local reservation units) is the binding guard.
+    // Ceilings raised 14 Dec (owner-authorised live-voice scale-up): hardUnits
+    // 2000->14000 and hardCalls 60->400 are anti-runaway maxima only — the default
+    // env budget is unchanged, and any raise must be explicit via
+    // ELEVENLABS_CREDIT_BUDGET / ELEVENLABS_CALL_BUDGET. Account-actual spend is
+    // separately bounded by the free-tier proof (no overage) plus a >=2000-unit
+    // emergency reserve enforced by the live-run scripts.
+    elevenlabs: { calls: 10, hardCalls: 400, units: 2000, hardUnits: 14000, interval: 1000, host: 'api.elevenlabs.io' },
     kernel: { calls: 1, hardCalls: 1, units: 5, hardUnits: 5, interval: 1000 },
     browserbase: { calls: 1, hardCalls: 1, units: 5, hardUnits: 5, interval: 1000 },
     ...(process.env.NODE_TEST_CONTEXT ? { fixture: { calls: 3, hardCalls: 3, units: 12000, hardUnits: 12000, interval: 0 } } : {}),
