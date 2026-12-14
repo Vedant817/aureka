@@ -69,7 +69,10 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ lang }),
     }),
-  callState: (sessionId: string) => jsonFetch<SessionSnapshot>(`/api/call/${sessionId}/state`),
+  callState: (sessionId: string, callToken?: string) =>
+    jsonFetch<SessionSnapshot>(`/api/call/${sessionId}/state`, {
+      headers: callToken ? { 'x-call-token': callToken } : undefined,
+    }),
   endCall: (sessionId: string) => jsonFetch<{ ok: true }>(`/api/call/${sessionId}`, { method: 'DELETE' }),
   retryTts: (sessionId: string, text: string) =>
     jsonFetch<{ tts?: TurnResult['tts'] }>(`/api/call/${sessionId}/tts`, {

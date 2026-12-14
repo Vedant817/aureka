@@ -1,12 +1,15 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  CALL_TOKEN_STORAGE_KEY,
   SESSION_STORAGE_KEY,
   clearStoredSessionId,
   getStoredValue,
+  readCallToken,
   readStoredSessionId,
   safeSessionStorage,
   setStoredValue,
+  storeCallToken,
   storeSessionId,
 } from "../src/sessionPersist.ts";
 
@@ -39,6 +42,17 @@ describe("session persistence for reload-resume (F2)", () => {
     storeSessionId(storage, "S-0042");
     assert.equal(storage.map.get(SESSION_STORAGE_KEY), "S-0042");
     assert.equal(readStoredSessionId(storage), "S-0042");
+  });
+
+  it("round-trips the call token and clearing removes it with the session id (B1)", () => {
+    const storage = fakeStorage();
+    storeCallToken(storage, "tok-123");
+    assert.equal(storage.map.get(CALL_TOKEN_STORAGE_KEY), "tok-123");
+    assert.equal(readCallToken(storage), "tok-123");
+    storeSessionId(storage, "S-9");
+    clearStoredSessionId(storage);
+    assert.equal(readCallToken(storage), null);
+    assert.equal(readStoredSessionId(storage), null);
   });
 
   it("clearing removes the stored id (End Call / new call)", () => {

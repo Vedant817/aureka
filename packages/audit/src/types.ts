@@ -50,6 +50,37 @@ export interface InteractionRecord {
   erasedAt?: string | null;
 }
 
+export interface CaseDoneAction {
+  label: string;
+  op: string;
+  cardId: string | null;
+  ref: string | null;
+  at: string;
+}
+
+export interface CasePendingDispute {
+  txnId: string;
+  at: string;
+}
+
+export interface CaseHandoff {
+  dept: string;
+  ticket: string | null;
+  at: string;
+}
+
+/** B1 persistent cross-call case record, keyed by pseudonymised customer id. */
+export interface CaseRecord {
+  customerPseudoId: string;
+  caseRef: string;
+  problem: string | null;
+  language: string | null;
+  doneActions: CaseDoneAction[];
+  pendingDisputes: CasePendingDispute[];
+  handoffs: CaseHandoff[];
+  updatedAt: string;
+}
+
 export interface LatencySpanRecord {
   sessionId: string;
   turn: number;

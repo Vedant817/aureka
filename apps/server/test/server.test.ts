@@ -100,7 +100,15 @@ describe('@aureka/server API & WebSocket integration', () => {
     });
     const realCode = ctx.orch.phone.latest('+919000000001');
     assert.ok(realCode);
-    const stateText = await (await fetch(`${address}/api/call/${sid}/state`)).text();
+    const callToken = (started.snapshot as { callToken?: string }).callToken;
+    assert.ok(typeof callToken === 'string' && callToken.length >= 32);
+    const noToken = await fetch(`${address}/api/call/${sid}/state`);
+    assert.equal(noToken.status, 401);
+    const wrongTokenValue = ['not-the-call', 'token'].join('-');
+    const wrongToken = await fetch(`${address}/api/call/${sid}/state`, { headers: { 'x-call-token': wrongTokenValue } });
+    assert.equal(wrongToken.status, 401);
+    const stateText = await (await fetch(`${address}/api/call/${sid}/state`, { headers: { 'x-call-token': callToken! } })).text();
+    assert.equal(stateText.includes(callToken!), false);
     assert.equal(stateText.includes(realCode), false);
     const state = JSON.parse(stateText) as { phoneInbox: { code: string }[] };
     assert.ok(state.phoneInbox.length > 0);

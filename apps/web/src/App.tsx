@@ -26,9 +26,11 @@ import { ProviderSummaryPill } from "./components/ProviderSummaryPill.tsx";
 import {
   clearStoredSessionId,
   getStoredValue,
+  readCallToken,
   readStoredSessionId,
   safeSessionStorage,
   setStoredValue,
+  storeCallToken,
   storeSessionId,
 } from "./sessionPersist.ts";
 import type {
@@ -186,7 +188,7 @@ export function App() {
       const sequence = ++sessionReadSequence.current;
       const isCurrent = () => gen === callGenRef.current && sequence === sessionReadSequence.current && sid === sessionIdRef.current;
       try {
-        const snap = await api.callState(sid);
+        const snap = await api.callState(sid, readCallToken(safeSessionStorage()) ?? undefined);
         if (!isCurrent()) return "superseded";
         applySnapshot(snap);
         setKillSwitch(snap.killSwitch);
@@ -424,6 +426,7 @@ export function App() {
         if (gen !== callGenRef.current) return null;
         sessionIdRef.current = started.snapshot.sessionId;
         storeSessionId(safeSessionStorage(), started.snapshot.sessionId);
+        if (started.snapshot.callToken) storeCallToken(safeSessionStorage(), started.snapshot.callToken);
         applySnapshot(started.snapshot);
 
         connectStream(started.snapshot.sessionId, gen);

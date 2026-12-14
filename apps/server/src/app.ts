@@ -741,7 +741,15 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
 
   app.get<{ Params: { id: string } }>('/api/call/:id/state', async (req, reply) => {
     try {
-      return orch.getSnapshot(req.params.id);
+      const snap = orch.getSnapshot(req.params.id);
+      // B1: state reads are bound to the call's own session token (issued at
+      // call start to the starter only). The token itself is never echoed.
+      const provided = req.headers['x-call-token'];
+      if (!snap.callToken || provided !== snap.callToken) {
+        return reply.code(401).send({ error: 'CALL_TOKEN_REQUIRED', message: 'Valid x-call-token is required for call state.' });
+      }
+      const { callToken: _omitted, ...publicSnap } = snap;
+      return publicSnap;
     } catch (err) {
       return sendKnownError(reply, err);
     }

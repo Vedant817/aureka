@@ -1,4 +1,5 @@
 export const SESSION_STORAGE_KEY = "aureka_session_id";
+export const CALL_TOKEN_STORAGE_KEY = "aureka_call_token";
 
 type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -25,6 +26,29 @@ export function clearStoredSessionId(storage: StorageLike): void {
     storage.removeItem(SESSION_STORAGE_KEY);
   } catch {
     // Ignore unavailable storage.
+  }
+  try {
+    storage.removeItem(CALL_TOKEN_STORAGE_KEY);
+  } catch {
+    // Ignore unavailable storage.
+  }
+}
+
+/** Per-call bearer token for GET state (B1); issued at call start, never rendered. */
+export function storeCallToken(storage: StorageLike, token: string): void {
+  try {
+    storage.setItem(CALL_TOKEN_STORAGE_KEY, token);
+  } catch {
+    // Storage unavailable (private mode); state reads will prompt a refresh.
+  }
+}
+
+export function readCallToken(storage: StorageLike): string | null {
+  try {
+    const value = storage.getItem(CALL_TOKEN_STORAGE_KEY);
+    return value && value.length > 0 ? value : null;
+  } catch {
+    return null;
   }
 }
 

@@ -223,6 +223,22 @@ export function LiveStagePane({
               </p>
             </div>
           )}
+          {snapshot?.caseSummary && (
+            <div className="card-box" aria-label="Case continuity">
+              <strong>Case {snapshot.caseSummary.caseRef}</strong>
+              <p className="small">
+                {snapshot.caseSummary.doneActions.length > 0 &&
+                  `Done earlier: ${snapshot.caseSummary.doneActions.slice(-3).map((d) => d.label).join("; ")}. `}
+                {snapshot.caseSummary.pendingDisputes.length > 0 &&
+                  `Dispute ${snapshot.caseSummary.pendingDisputes[snapshot.caseSummary.pendingDisputes.length - 1].txnId} still pending. `}
+                {snapshot.caseSummary.handoffs.length > 0 &&
+                  `Last handoff: ${snapshot.caseSummary.handoffs[snapshot.caseSummary.handoffs.length - 1].dept}.`}
+              </p>
+              <p className="small muted">
+                Earlier verification does not carry over — sensitive actions on this call need a fresh code.
+              </p>
+            </div>
+          )}
           {snapshot?.pendingPreview && (
             <div className="card-box" aria-label="Action preview">
               <strong>

@@ -538,6 +538,52 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.equal(preview?.after.pos, false);
   });
 
+  it('cross-call case continuity: welcome back in another language, old auth replay refused (B1)', async () => {
+    const { orch } = setupHarness();
+
+    // Call 1: ECOM off executed and recorded on the persistent case.
+    const c1 = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+    const sid1 = c1.snapshot.sessionId;
+    const token1 = c1.snapshot.callToken;
+    assert.ok(token1 && token1.length >= 32);
+    const t1 = await orch.handleTextTurn(sid1, '4821 wale debit card ka online band karo.');
+    assert.equal(t1.pendingStage, 'otp');
+    const oldCode = orch.phone.latest('+919000000001');
+    assert.ok(oldCode);
+    const k1 = await orch.handleKeypad(sid1, oldCode);
+    assert.equal(k1.pendingStage, 'confirm1');
+    const done1 = await orch.handleTextTurn(sid1, 'Haan, kar do.');
+    assert.equal(done1.outcomes[0]?.kind, 'executed');
+    await orch.endCall(sid1);
+
+    // Call 2 (Hindi): case summary present, token differs, replayed code refused.
+    const c2 = await orch.startCall({ callerLine: '+919000000001', lang: 'hi' });
+    const sid2 = c2.snapshot.sessionId;
+    assert.ok(c2.snapshot.callToken && c2.snapshot.callToken !== token1);
+    const summary = c2.snapshot.caseSummary;
+    assert.ok(summary);
+    assert.match(summary?.caseRef ?? '', /^CASE-/);
+    assert.equal(summary?.doneActions.length, 1);
+    assert.match(summary?.doneActions[0]?.label ?? '', /channel switched off|ECOM/i);
+    assert.match(summary?.doneActions[0]?.label ?? '', /4821/);
+
+    const replay = await orch.handleKeypad(sid2, oldCode);
+    assert.equal(replay.outcomes[0]?.ruleId, 'OTP_UNEXPECTED');
+    assert.notEqual(replay.outcomes[0]?.kind, 'executed');
+
+    // Fresh verification on call 2 triggers the welcome-back prefix.
+    const t2 = await orch.handleTextTurn(sid2, 'Mere savings khaate mein abhi kitna balance pada hai?');
+    assert.equal(t2.pendingStage, 'otp');
+    const code2 = orch.phone.latest('+919000000001');
+    assert.ok(code2);
+    assert.notEqual(code2, oldCode);
+    const k2 = await orch.handleKeypad(sid2, code2);
+    assert.equal(k2.outcomes[0]?.kind, 'answered');
+    assert.match(k2.botSpeak, /Wapas swagat|Welcome back/);
+    assert.match(k2.botSpeak, new RegExp(summary!.caseRef));
+    assert.match(k2.botSpeak, /48,250/);
+  });
+
   it('Call 3: Fraud misuse clarifies card, reads suspicious txn TXN-B02 after scoped OTP, double-confirms perm block, and routes to Disputes', async () => {
     const { orch, auditStore } = setupHarness();
     const { snapshot } = await orch.startCall({ callerLine: '+919000000002', lang: 'hi' });

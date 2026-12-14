@@ -6,6 +6,10 @@ import { AuditLog } from './auditLog.ts';
 import { ExternalAnchorStore } from './externalAnchor.ts';
 import type {
   AuditEntry,
+  CaseDoneAction,
+  CaseHandoff,
+  CasePendingDispute,
+  CaseRecord,
   ChainVerificationResult,
   FrictionSummary,
   InteractionRecord,
@@ -82,6 +86,17 @@ export class SqliteAuditAndFrictionStore {
         tts_first_byte_ms REAL NOT NULL,
         e2e_ms REAL NOT NULL,
         created_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS cases (
+        customer_pseudo_id TEXT PRIMARY KEY,
+        case_ref TEXT NOT NULL,
+        problem TEXT,
+        language TEXT,
+        done_json TEXT NOT NULL,
+        pending_json TEXT NOT NULL,
+        handoff_json TEXT NOT NULL,
+        updated_at TEXT NOT NULL
       );
 
       CREATE VIEW IF NOT EXISTS v_friction_by_language AS
@@ -222,6 +237,50 @@ export class SqliteAuditAndFrictionStore {
         rec.consentRecorded ? 1 : 0,
         rec.expiresAt,
         rec.erasedAt ?? null,
+      );
+  }
+
+  /** B1 cross-call case continuity keyed by pseudonymised customer id. */
+  getCase(customerPseudoId: string): CaseRecord | null {
+    const r = this.db
+      .prepare('SELECT * FROM cases WHERE customer_pseudo_id = ?')
+      .get(customerPseudoId) as Record<string, unknown> | undefined;
+    if (!r) return null;
+    return {
+      customerPseudoId: String(r.customer_pseudo_id),
+      caseRef: String(r.case_ref),
+      problem: r.problem ? String(r.problem) : null,
+      language: r.language ? String(r.language) : null,
+      doneActions: JSON.parse(String(r.done_json)) as CaseDoneAction[],
+      pendingDisputes: JSON.parse(String(r.pending_json)) as CasePendingDispute[],
+      handoffs: JSON.parse(String(r.handoff_json)) as CaseHandoff[],
+      updatedAt: String(r.updated_at),
+    };
+  }
+
+  upsertCase(rec: CaseRecord): void {
+    this.db
+      .prepare(`
+        INSERT INTO cases (customer_pseudo_id, case_ref, problem, language, done_json, pending_json, handoff_json, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(customer_pseudo_id) DO UPDATE SET
+          case_ref = excluded.case_ref,
+          problem = excluded.problem,
+          language = excluded.language,
+          done_json = excluded.done_json,
+          pending_json = excluded.pending_json,
+          handoff_json = excluded.handoff_json,
+          updated_at = excluded.updated_at
+      `)
+      .run(
+        rec.customerPseudoId,
+        rec.caseRef,
+        rec.problem,
+        rec.language,
+        JSON.stringify(rec.doneActions),
+        JSON.stringify(rec.pendingDisputes),
+        JSON.stringify(rec.handoffs),
+        rec.updatedAt,
       );
   }
 

@@ -105,6 +105,10 @@ const T: Record<string, { en: (v: V) => string; hi: (v: V) => string }> = {
     en: (v) => `Current card state: ${v.before}. After this action: ${v.after}.`,
     hi: (v) => `Abhi card ki sthiti: ${v.before}. Is action ke baad: ${v.after}.`,
   },
+  welcome_back: {
+    en: (v) => `Welcome back — case ${v.caseRef}. Earlier on this case: ${v.done} ${v.pending}`.trim(),
+    hi: (v) => `Wapas swagat hai — case ${v.caseRef}. Is case par pehle: ${v.done} ${v.pending}`.trim(),
+  },
   outcome_options_channel: {
     en: (v) => `This is the least disruptive option: only ${v.channel} changes; ${v.others} stay on, and it can be switched back on later.`,
     hi: (v) => `Yeh sabse kam badlav wala vikalp hai: sirf ${v.channel} band hoga; ${v.others} chalu rahenge, aur baad mein wapas chalu ho sakta hai.`,

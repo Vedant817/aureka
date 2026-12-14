@@ -1,7 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import {
   AuditLog,
   SqliteAuditAndFrictionStore,
+  type CaseRecord,
   type InteractionRecord,
   type LatencySpanRecord,
 } from '@aureka/audit';
@@ -18,6 +20,7 @@ import {
   type GatewayConfig,
   type KillSwitchMode,
   type Lang,
+  speak,
   type Outcome,
   type Session,
   type Signal,
@@ -129,6 +132,8 @@ export interface SessionSnapshot {
   pendingPurposeLabel: string | null;
   pendingPreview?: ActionPreview | null;
   lastSuperseded?: { from: string; to: string; at: number } | null;
+  callToken?: string;
+  caseSummary?: CaseRecord | null;
   signals: Signal[];
   transcript: string[];
   llmContext: string[];
@@ -152,6 +157,9 @@ export interface SessionSnapshot {
 
 interface DialogueSessionState {
   gwSession: Session;
+  callToken: string;
+  caseRecord: CaseRecord | null;
+  welcomePending: boolean;
   lang: Lang;
   condition: 'clean' | 'telephony_8khz_g711';
   startedIso: string;
@@ -366,8 +374,19 @@ export class CallOrchestrator {
     const gwSession = this.gw.startCall(opts.callerLine, lang);
     const nowMs = this.nowFn();
     const nowIso = new Date(nowMs).toISOString();
+    let caseRecord: CaseRecord | null = null;
+    if (gwSession.customerId) {
+      try {
+        caseRecord = this.auditStore.getCase(this.auditStore.pseudonymizeCustomer(gwSession.customerId));
+      } catch {
+        caseRecord = null;
+      }
+    }
     const state: DialogueSessionState = {
       gwSession,
+      callToken: randomUUID(),
+      caseRecord,
+      welcomePending: !!(caseRecord && (caseRecord.doneActions.length > 0 || caseRecord.handoffs.length > 0 || caseRecord.pendingDisputes.length > 0)),
       lang,
       condition,
       startedIso: nowIso,
@@ -703,6 +722,7 @@ export class CallOrchestrator {
       st.pendingClarification = null;
     }
 
+    this.applyWelcomeBack(st, outcomes);
     const botSpeak = outcomes.map((o) => o.speak).filter(Boolean).join(' ') || GREETINGS[st.lang];
     const gatewayMs = preGwMs + postGwMs;
     const m1 = this.audit.getSessionMetrics(s.id);
@@ -917,6 +937,7 @@ export class CallOrchestrator {
       } else if (outcome.kind === 'answered') {
         st.pendingClarification = null;
       }
+      this.applyWelcomeBack(st, [outcome]);
       const botSpeak = outcome.speak;
       const turnLang = st.lang;
       const gatewayMs = performance.now() - t0;
@@ -1025,6 +1046,8 @@ export class CallOrchestrator {
       // Pre-auth disclosure guard: card channel/state preview is exposed only
       // after OTP verification (confirm stages), never while OTP is pending.
       pendingPreview: s.pending?.type === 'action' && s.pending.stage !== 'otp' ? (s.pending.preview ?? null) : null,
+      callToken: st.callToken,
+      caseSummary: st.caseRecord ?? null,
       lastSuperseded: s.lastSuperseded ? { from: s.lastSuperseded.from, to: s.lastSuperseded.to, at: s.lastSuperseded.at } : null,
       signals: [...s.signals],
       transcript: [...s.transcript],
@@ -1260,6 +1283,97 @@ export class CallOrchestrator {
     }
   }
 
+  /** B1: after fresh verification on a returning call, greet with case continuity. */
+  private applyWelcomeBack(st: DialogueSessionState, outcomes: Outcome[]): void {
+    if (!st.welcomePending || !st.caseRecord) return;
+    const target = outcomes.find((o) => o.bankConfirmed);
+    if (!target) return;
+    st.welcomePending = false;
+    const rec = st.caseRecord;
+    const done = rec.doneActions.slice(-3).map((d) => d.label).join('; ');
+    const lastDispute = rec.pendingDisputes[rec.pendingDisputes.length - 1];
+    const lastHandoff = rec.handoffs[rec.handoffs.length - 1];
+    const pending = lastDispute
+      ? st.lang === 'hi' ? `विवाद ${lastDispute.txnId} अभी भी लंबित है।` : `Dispute ${lastDispute.txnId} is still pending.`
+      : lastHandoff
+        ? st.lang === 'hi' ? `पिछला हैंडऑफ़: ${lastHandoff.dept}।` : `Last handoff: ${lastHandoff.dept}.`
+        : '';
+    const prefix = speak(st.lang, 'welcome_back', { caseRef: rec.caseRef, done, pending });
+    const old = target.speak;
+    target.speak = `${prefix} ${old}`.trim();
+    const idx = st.gwSession.transcript.lastIndexOf(`bot: ${old}`);
+    if (idx >= 0) st.gwSession.transcript[idx] = `bot: ${target.speak}`;
+  }
+
+  /** B1: persist case progress (done actions, disputes, handoffs) after each turn. */
+  private recordCaseProgress(st: DialogueSessionState, tr: TurnResult): void {
+    const s = st.gwSession;
+    if (!s.customerId) return;
+    const pseudo = this.auditStore.pseudonymizeCustomer(s.customerId);
+    const nowIso = new Date(this.nowFn()).toISOString();
+    const rec: CaseRecord = st.caseRecord ?? {
+      customerPseudoId: pseudo,
+      caseRef: 'CASE-' + pseudo.slice(5, 13).toUpperCase(),
+      problem: null,
+      language: st.lang,
+      doneActions: [],
+      pendingDisputes: [],
+      handoffs: [],
+      updatedAt: nowIso,
+    };
+    let changed = false;
+    const OP_LABELS: Record<string, string> = {
+      block_perm: 'permanent block',
+      block_temp: 'temporary block',
+      channel_off: 'channel switched off',
+      channel_on: 'channel switched on',
+      unblock: 'unblock requested',
+    };
+    const customer = this.bank.getCustomerById(s.customerId);
+    for (const o of tr.outcomes) {
+      if (o.kind === 'executed' && o.op) {
+        const card = o.cardId ? customer?.cards.find((c) => c.id === o.cardId) : undefined;
+        const label = `${OP_LABELS[o.op] ?? o.op}${card ? ` on ${card.kind} ending ${card.last4}` : ''}`;
+        const entry = { label, op: o.op, cardId: o.cardId ?? null, ref: o.idemKey ?? null, at: nowIso };
+        if (!rec.doneActions.some((d) => d.label === entry.label && d.ref === entry.ref)) {
+          rec.doneActions.push(entry);
+          changed = true;
+        }
+      }
+      if (o.kind === 'transferred' && o.transferTicket) {
+        const entry = { dept: o.transferDept ?? 'unknown', ticket: o.transferTicket, at: nowIso };
+        if (!rec.handoffs.some((h) => h.ticket === entry.ticket)) {
+          rec.handoffs.push(entry);
+          changed = true;
+        }
+      }
+    }
+    if (s.disputes && !rec.pendingDisputes.some((d) => d.txnId === s.disputes!.txnId)) {
+      rec.pendingDisputes.push({ txnId: s.disputes.txnId, at: nowIso });
+      changed = true;
+    }
+    if (tr.callerScrubbed && !tr.callerScrubbed.startsWith('[DTMF')) {
+      const problem = tr.callerScrubbed.slice(0, 120);
+      if (problem !== rec.problem) {
+        rec.problem = problem;
+        changed = true;
+      }
+    }
+    if (rec.language !== st.lang) {
+      rec.language = st.lang;
+      changed = true;
+    }
+    if (changed) {
+      rec.updatedAt = nowIso;
+      try {
+        this.auditStore.upsertCase(rec);
+      } catch {
+        // Case continuity is best-effort; never fail the call on its write.
+      }
+      st.caseRecord = rec;
+    }
+  }
+
   private appendTurnHistory(st: DialogueSessionState, tr: TurnResult): void {
     const compactPrevious = st.turnsHistory.map((item) =>
       item.tts?.audioBase64 ? { ...item, tts: { ...item.tts, audioBase64: '' } } : item,
@@ -1269,6 +1383,7 @@ export class CallOrchestrator {
       compactPrevious.splice(0, compactPrevious.length - MAX_TURNS_HISTORY);
     }
     st.turnsHistory = compactPrevious;
+    this.recordCaseProgress(st, tr);
   }
 
   private pruneExpiredSessions(): void {

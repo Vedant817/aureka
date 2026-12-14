@@ -184,6 +184,16 @@ export interface SessionSnapshot {
   pendingPurposeLabel: string | null;
   pendingPreview?: ActionPreviewView | null;
   lastSuperseded?: { from: string; to: string; at: number } | null;
+  callToken?: string;
+  caseSummary?: {
+    caseRef: string;
+    problem: string | null;
+    language: string | null;
+    doneActions: { label: string; op: string; cardId: string | null; ref: string | null; at: string }[];
+    pendingDisputes: { txnId: string; at: string }[];
+    handoffs: { dept: string; ticket: string | null; at: string }[];
+    updatedAt: string;
+  } | null;
   signals: string[];
   transcript: string[];
   llmContext: string[];
