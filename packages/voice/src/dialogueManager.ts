@@ -1291,7 +1291,10 @@ export class CallOrchestrator {
       lang: st.lang,
       condition: st.condition,
       callerScrubbed,
-      asr,
+      // Rule 4: never retain the raw ASR transcript in a TurnResult/snapshot.
+      // It can contain a spoken OTP/PIN/CVV exactly as heard; the retained
+      // transcript is the gateway-scrubbed caller text instead.
+      asr: asr ? { ...asr, transcript: callerScrubbed } : asr,
       llmProposal,
       outcomes,
       botSpeak,

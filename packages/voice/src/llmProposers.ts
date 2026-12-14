@@ -403,9 +403,24 @@ export class OfflineDeterministicProposer implements LlmProposer {
         cancelledIdx.has(idx) &&
         /\bpermanent\w*\b|(?<!अ)स्थायी|நிரந்தர|স্থায়ী|ચિરસ્થায়ী|કાયમી|(?<!ਅ)ਸਥਾਈ/i.test(c),
     );
+    // A caller denying authorship of an unauthorised transaction AFFIRMS the
+    // fraud claim — that clause must survive incident-negation stripping,
+    // or genuine fraud degrades to generic clarification.
+    const FRAUD_ASSERTION_RE =
+      /\b(?:someone|somebody|anyone|unknown\s+(?:person|user)|kisi\s+ne|koi|unauthori[sz]ed\s+(?:user|person|transaction))\b[^.!?\n]{0,48}?\b(?:used|use\s+kiya|istemal\s+kiya|payment\s+kiya|transact\w+|charged?|deduct\w*)\b/i;
+    const CALLER_DENIAL_RE =
+      /\b(?:did\s+not|didn'?t|have\s+not|haven'?t|was\s+not)\s+(?:make|made|do|did|pay|paid|authori[sz]e|approve)\b|\bmaine\b[^.!?\n]{0,24}?\bnahi\b|\bnahi\s+(?:kiya|pay\s+kiya|payment\s+kiya)\b/i;
+    // "neither lost nor stolen" negates the incident as a pair; "nor" alone
+    // escapes the not/no-based alternatives above.
+    const NEITHER_NOR_INCIDENT_RE =
+      /\bneither\b[^.!?\n]{0,48}?\b(?:lost|stolen|misused|compromised|fraud\w*|chori)\b[^.!?\n]{0,32}?\b(?:nor|or)\b[^.!?\n]{0,24}?\b(?:lost|stolen|misused|compromised|fraud\w*|chori)\b/i;
     const activeActionClauses = actionClauses
       .filter((_, idx) => !cancelledIdx.has(idx))
-      .map((c) => c.replace(NEGATED_INCIDENT_RE, ' '))
+      .map((c) => {
+        if (FRAUD_ASSERTION_RE.test(c) && CALLER_DENIAL_RE.test(c)) return c;
+        if (NEITHER_NOR_INCIDENT_RE.test(c)) return c.replace(NEITHER_NOR_INCIDENT_RE, ' ');
+        return c.replace(NEGATED_INCIDENT_RE, ' ');
+      })
       .filter((c) => c.trim().length > 0);
     const actionNegated = activeActionClauses.length === 0;
     const actionQ = activeActionClauses.join(' ');
@@ -652,8 +667,8 @@ export class OfflineDeterministicProposer implements LlmProposer {
     // 6. Card block (misuse/fraud -> permanent block; lost/misplaced -> temporary block)
     if (
       !actionNegated &&
-      !(permNegatedSomewhere && !/\b(?:fraud|misuse|someone used|kisi ne.*card|payment kiya|unauthorised|unauthorized|stolen|chori|चोरी|पैसा कट|திருடி|চুরি|ચોર|ਚੋਰੀ)\b/i.test(actionQ)) &&
-      /fraud|misuse|someone used|kisi ne.*card|payment kiya|unauthorised|unauthorized|permanent|chori|stolen|पैसा कट|किसी ने|चोर|(?<!अ)स्थायी|திருடி|நிரந்தர|চুরি|স্থায়ী|ચોર|કાયમી|ਚੋਰੀ|(?<!ਅ)ਸਥਾਈ/i.test(
+      !(permNegatedSomewhere && !/\b(?:fraud|misuse|(?:someone|somebody|anyone|unknown\s+(?:person|user))\s+(?:has\s+)?used|kisi ne.*card|(?:kisi\s+ne|koi)\b[^.!?\n]{0,48}?\b(?:istemal\s+kiya|use\s+kiya)\b|payment kiya|unauthorised|unauthorized|stolen|chori|चोरी|पैसा कट|திருடி|চুরি|ચોર|ਚੋਰੀ)\b/i.test(actionQ)) &&
+      /fraud|misuse|(?:someone|somebody|anyone|unknown\s+(?:person|user))\s+(?:has\s+)?used|kisi ne.*card|(?:kisi\s+ne|koi)\b[^.!?\n]{0,48}?\b(?:istemal\s+kiya|use\s+kiya)\b|payment kiya|unauthorised|unauthorized|permanent|chori|stolen|पैसा कट|किसी ने|चोर|(?<!अ)स्थायी|திருடி|நிரந்தர|চুরি|স্থায়ী|ચોર|કાયમી|ਚੋਰੀ|(?<!ਅ)ਸਥਾਈ/i.test(
         actionQ,
       ) &&
       (hasCardKeyword || hasExplicitCardSuffix || ctx.lastReferent === 'debit_card')

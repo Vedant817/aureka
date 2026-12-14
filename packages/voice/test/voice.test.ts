@@ -368,6 +368,59 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.equal(JSON.stringify(orch.getSnapshot(snapshot.sessionId).transcript).includes(code), false);
   });
 
+  it('raw ASR transcript is never retained in turn result or snapshot (Cycle 21 P1)', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+
+    const t1 = await orch.handleTextTurn(snapshot.sessionId, 'Mere savings khaate mein abhi kitna balance pada hai?');
+    assert.equal(t1.pendingStage, 'otp');
+    const code = orch.phone.latest('+919000000001');
+    assert.ok(code);
+    const spoken = `My OTP is ${code}`;
+    const t2 = await orch.handleTextTurn(snapshot.sessionId, spoken, {
+      asr: { transcript: spoken, latencyMs: 1, modeLabel: 'OFFLINE_DEV' },
+    });
+    assert.equal(t2.asr?.transcript.includes(code), false);
+    const snap = orch.getSnapshot(snapshot.sessionId);
+    assert.equal(JSON.stringify(snap.turnsHistory.at(-1)?.asr).includes(code), false);
+    assert.equal(JSON.stringify(snap.transcript).includes(code), false);
+    assert.equal(t2.callerScrubbed.includes(code), false);
+  });
+
+  it('neither lost nor stolen + turn off POS does not stage a permanent block (Cycle 21)', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+
+    const t = await orch.handleTextTurn(
+      snapshot.sessionId,
+      'The debit 4821 card is neither lost nor stolen. Just turn POS off.',
+    );
+    assert.doesNotMatch(t.botSpeak, /permanent/i);
+    assert.equal(t.outcomes.some((o) => /PERM|permanent/i.test(o.ruleId ?? '')), false);
+    assert.equal(t.pendingStage, 'otp');
+    const sms = orch.phone.latestMessage('+919000000001');
+    assert.ok(sms);
+    assert.match(sms.label, /POS/i);
+    assert.doesNotMatch(sms.label, /fraud|permanent/i);
+  });
+
+  it('someone used card but caller did not make payment affirms fraud path (Cycle 21)', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+
+    const t = await orch.handleTextTurn(
+      snapshot.sessionId,
+      'Mere debit 4821 ko kisi ne istemal kiya hai, maine ye payment nahi kiya.',
+    );
+    assert.equal(t.pendingStage, 'otp');
+    const sms = orch.phone.latestMessage('+919000000001');
+    assert.ok(sms);
+    assert.match(sms.label, /Fraud/i);
+    const k = await orch.handleKeypad(snapshot.sessionId, sms.code);
+    assert.equal(k.pendingStage, 'confirm1');
+    assert.match(k.botSpeak, /permanent|irreversib/i);
+  });
+
   it('Call 3: Fraud misuse clarifies card, reads suspicious txn TXN-B02 after scoped OTP, double-confirms perm block, and routes to Disputes', async () => {
     const { orch, auditStore } = setupHarness();
     const { snapshot } = await orch.startCall({ callerLine: '+919000000002', lang: 'hi' });
