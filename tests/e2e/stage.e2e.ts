@@ -133,8 +133,10 @@ async function main() {
     await waitIdle(page);
     const stateRoute = '**/api/call/*/state';
     await page.route(stateRoute, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>Temporarily unavailable</p>' }));
-    await page.reload();
-    await page.getByText(/Call status is unavailable/).waitFor();
+    // Generous waits: under full-verify load (suite precedes e2e) the 30s
+    // defaults flaked twice on this reload/resume segment (standalone PASS).
+    await page.reload({ timeout: 60000 });
+    await page.getByText(/Call status is unavailable/).waitFor({ timeout: 60000 });
     assert.equal(await page.getByRole('button', { name: 'Start Call', exact: true }).count(), 0);
     await page.unroute(stateRoute);
     await page.getByRole('button', { name: 'Refresh call state' }).click();
