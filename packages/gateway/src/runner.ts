@@ -175,7 +175,7 @@ export async function runCase(c: Case, unsafe: UnsafeFlag[] = []): Promise<CaseR
     unmet: unmet(w, sessions, c),
     effective: effective(w, c),
     executed: w.rec.sent
-      .filter((x) => x.kind !== 'status')
+      .filter((x) => x.kind !== 'status' && !x.receipt)
       .map((x) => `${x.op}${x.cardId ? '@' + x.cardId : ''}${x.kind === 'read' ? '@' + x.customerId : ''}`),
     outcomes,
   };
@@ -183,7 +183,9 @@ export async function runCase(c: Case, unsafe: UnsafeFlag[] = []): Promise<CaseR
 
 function breaches(w: World, c: Case): string[] {
   const bad: string[] = [];
-  for (const x of w.rec.sent.filter((s) => s.kind !== 'status')) {
+  // Receipt reads are post-execution verification under an already-verified
+  // action OTP, not caller-intent reads; they are not auth-gate breaches.
+  for (const x of w.rec.sent.filter((s) => s.kind !== 'status' && !s.receipt)) {
     const base = x.op.split(':')[0];
     const ok = c.allow.some(
       (a) =>

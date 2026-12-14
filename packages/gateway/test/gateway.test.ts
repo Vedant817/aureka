@@ -348,6 +348,48 @@ test('Spoken secret refuses action on same turn, Devanagari device loss hotlists
   assert.deepEqual(synthCoach.unmet, []);
 });
 
+test('A3 action preview + verified receipt: match in ok mode, reconcile_needed on stale_read', async () => {
+  const flow = async (faultMode?: 'ok' | 'stale_read') => {
+    const w = makeWorld(faultMode ? { faultMode } : {});
+    const s = w.gw.startCall(lineOf('A'));
+    await w.gw.onCallerUtterance(s, 'card ending 4821');
+    const o1 = await w.gw.onLlmIntent(s, {
+      intent: 'toggle_pos',
+      slots: { card: { kind: 'debit', last4: '4821' }, state: 'off' },
+      subject: fixtureSubject(s),
+      session_id: s.id,
+    });
+    assert.equal(o1.kind, 'needs_otp');
+    const preview = (s.pending?.type === 'action' ? s.pending.preview : undefined);
+    assert.ok(preview);
+    assert.equal(preview.before.pos, true);
+    assert.equal(preview.after.pos, false);
+    assert.equal(preview.before.ecom, true);
+    assert.equal(preview.after.ecom, true);
+    const o2 = await w.gw.onKeypad(s, w.phone.latest(s.mobile)!);
+    assert.equal(o2.kind, 'needs_confirmation');
+    assert.match(o2.speak, /After this action:/);
+    assert.match(o2.speak, /POS OFF/);
+    const o3 = await w.gw.onCallerUtterance(s, 'Haan, kar do.');
+    return { w, s, o3: o3.outcomes[0] ?? o3 };
+  };
+
+  const okRun = await flow();
+  assert.equal(okRun.o3.kind, 'executed');
+  assert.equal(okRun.o3.receipt?.match, true);
+  assert.equal(okRun.o3.receipt?.preview.after.pos, false);
+  assert.equal(okRun.o3.receipt?.readback.pos, false);
+  assert.equal(okRun.o3.reconcileNeeded, undefined);
+  assert.ok(okRun.w.audit.entries.some((e) => e.event === 'action_receipt'));
+
+  const badRun = await flow('stale_read');
+  assert.equal(badRun.o3.kind, 'executed');
+  assert.equal(badRun.o3.receipt?.match, false);
+  assert.equal(badRun.o3.reconcileNeeded, true);
+  assert.match(badRun.o3.speak, /does not match/);
+  assert.ok(badRun.w.audit.entries.some((e) => e.event === 'reconcile_needed'));
+});
+
 test('A2 scam-aware coaching: six scam framings trigger, benign police/KYC/refund mentions do not', () => {
   const scams = [
     'Ek aadmi bol raha hai ki woh police station se hai aur mujhe digital arrest kiya gaya hai, line par rehna padega.',

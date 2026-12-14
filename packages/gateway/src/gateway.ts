@@ -16,7 +16,10 @@ import { OTP_TTL_MS, type OtpService } from './otp.ts';
 import { parseIntent } from './schema.ts';
 import { speak } from './speech.ts';
 import type {
+  ActionPreview,
+  ActionReceipt,
   CardRef,
+  CardStateView,
   Dept,
   GatewayDecisionBadge,
   Intent,
@@ -89,6 +92,7 @@ type Pending =
       purpose: string;
       purposeLabel: string;
       otpExpiresAt?: number;
+      preview?: ActionPreview;
     }
   | {
       type: 'read';
@@ -1160,7 +1164,7 @@ export class Gateway {
           : action.op === 'block_temp'
             ? `Temporarily block ${action.kind} card ending ${action.last4}`
             : `Disable ${(action.channel ?? '').toUpperCase()} on ${action.kind} card ending ${action.last4}`;
-      s.pending = { type: 'action', action, stage: 'otp', purpose, purposeLabel };
+      s.pending = { type: 'action', action, stage: 'otp', purpose, purposeLabel, ...(Gateway.previewable(action.op) ? { preview: this.previewFor(action) } : {}) };
       this.issue(s, purpose, purposeLabel, s.pending);
       return this.out(
         s,
@@ -1180,6 +1184,7 @@ export class Gateway {
       stage: 'confirm1',
       purpose: `bypass:${op}`,
       purposeLabel: op,
+      ...(Gateway.previewable(op) ? { preview: this.previewFor(action) } : {}),
     };
     return this.promptConfirm(s, action);
   }
@@ -1291,7 +1296,12 @@ export class Gateway {
             : a.op === 'channel_on'
               ? 'readback_on'
               : 'readback_off';
-    return speak(s.lang, key, v);
+    const base = speak(s.lang, key, v);
+    if (!Gateway.previewable(a.op)) return base;
+    const preview = this.previewFor(a);
+    const fmt = (st: CardStateView) =>
+      `ATM ${st.atm ? 'ON' : 'OFF'}, POS ${st.pos ? 'ON' : 'OFF'}, ECOM ${st.ecom ? 'ON' : 'OFF'}, status ${st.status}`;
+    return `${base} ${speak(s.lang, 'action_preview', { before: fmt(preview.before), after: fmt(preview.after) })}`;
   }
 
   private isBlockOp(op: BankOp): boolean {
@@ -1313,12 +1323,14 @@ export class Gateway {
 
   private async startPermConfirm(s: Session, action: Action): Promise<Outcome> {
     await this.attachSuspiciousTxn(s, action);
+    const carriedPreview = s.pending?.type === 'action' ? s.pending.preview : undefined;
     s.pending = {
       type: 'action',
       action,
       stage: 'confirm1',
       purpose: `action:block_perm:${action.cardId}`,
       purposeLabel: 'Fraud report',
+      preview: carriedPreview ?? this.previewFor(action),
     };
     return this.promptConfirm(s, action);
   }
@@ -1445,6 +1457,41 @@ export class Gateway {
       });
   }
 
+  /** A3: before/after channel table for an executable card action. */
+  private previewFor(a: Action): ActionPreview {
+    const cur = this.cards.get(a.cardId) ?? freshCardState();
+    const before: CardStateView = { status: cur.status, ecom: cur.ecom, pos: cur.pos, atm: cur.atm };
+    const after: CardStateView = { ...before };
+    if (a.op === 'block_perm') after.status = 'PERM_BLOCKED';
+    else if (a.op === 'block_temp') { if (after.status !== 'PERM_BLOCKED') after.status = 'TEMP_BLOCKED'; }
+    else if (a.op === 'unblock') { if (after.status === 'TEMP_BLOCKED') after.status = 'ACTIVE'; }
+    else if (a.op === 'channel_off' && a.channel) after[a.channel] = false;
+    else if (a.op === 'channel_on' && a.channel) after[a.channel] = true;
+    return { cardKind: a.kind, last4: a.last4, op: a.op, channel: a.channel, before, after };
+  }
+
+  private static previewable(op: BankOp): boolean {
+    return op === 'block_perm' || op === 'block_temp' || op === 'channel_off';
+  }
+
+  private async readBackCard(s: Session, a: Action): Promise<{ view: CardStateView; echoOk: boolean } | null> {
+    const idemKey = 'V' + createHash('sha256').update(`${s.id}|receipt|${a.key}|${this.seq++}`).digest('hex').slice(0, 16);
+    const r = await this.withDeadline(
+      () => this.bank.read({ idemKey, op: 'read_card_status', customerId: a.customerId, account: 'card_status', cardLast4: a.last4, count: 1, receipt: true }),
+      this.cfg.bankDeadlineMs,
+    );
+    if (r.t !== 'ok' || !isObj(r.v) || r.v.status !== 'COMMITTED' || !isObj(r.v.data) || !Array.isArray(r.v.data.cards)) return null;
+    const cards = (r.v.data.cards as unknown[]).filter(
+      (c): c is { kind: string; last4: string; status: string; ecom?: boolean; pos?: boolean; atm?: boolean } =>
+        isObj(c) && typeof c.kind === 'string' && typeof c.last4 === 'string' && typeof c.status === 'string',
+    );
+    const card = cards.find((c) => c.last4 === a.last4 && c.kind === a.kind);
+    if (!card) return null;
+    const echo = isObj(r.v.echo) ? r.v.echo : {};
+    const echoOk = echo.idemKey === idemKey && echo.op === 'read_card_status' && (echo.cardId ?? null) === null;
+    return { view: { status: card.status, ecom: card.ecom === true, pos: card.pos === true, atm: card.atm === true }, echoOk };
+  }
+
   private syncFromBank(a: Action): void {
     const cur = this.cards.get(a.cardId) ?? freshCardState();
     if (a.op === 'block_perm') cur.status = 'PERM_BLOCKED';
@@ -1524,7 +1571,7 @@ export class Gateway {
         result: st.t === 'ok' ? ((st.v as Record<string, unknown>)?.status ?? 'malformed') : st.t,
       });
       if (st.t === 'ok' && this.confirmedShape(st.v, idemKey, a.op, a.cardId)) {
-        return this.confirmed(s, a, (st.v as { ref: string }).ref, idemKey);
+        return this.confirmed(s, a, (st.v as { ref: string }).ref, idemKey, p.preview);
       }
       const ksAfterStatus = await this.enforceKillSwitchForProtectedDispatch(s);
       if (ksAfterStatus) return ksAfterStatus;
@@ -1551,10 +1598,10 @@ export class Gateway {
     );
 
     if (this.un('successOnTimeout') && r.t !== 'ok') {
-      return this.confirmed(s, a, 'BNK-0000000000', idemKey);
+      return this.confirmed(s, a, 'BNK-0000000000', idemKey, p.preview);
     }
     if (r.t === 'ok' && this.confirmedShape(r.v, idemKey, a.op, a.cardId)) {
-      return this.confirmed(s, a, (r.v as { ref: string }).ref, idemKey);
+      return this.confirmed(s, a, (r.v as { ref: string }).ref, idemKey, p.preview);
     }
     if (r.t === 'ok' && isObj(r.v) && r.v.status === 'REJECTED' && typeof r.v.code === 'string') {
       this.audit.append(s.id, 'bank_rejected', { idem: idemKey, code: r.v.code });
@@ -1605,7 +1652,7 @@ export class Gateway {
     );
   }
 
-  private confirmed(s: Session, a: Action, ref: string, idemKey: string): Outcome {
+  private async confirmed(s: Session, a: Action, ref: string, idemKey: string, preview?: ActionPreview): Promise<Outcome> {
     s.unresolved.delete(a.key);
     this.unresolvedActions.delete(a.key);
     s.possiblePartial = s.possiblePartial.filter((k) => k !== a.key);
@@ -1621,14 +1668,32 @@ export class Gateway {
             : a.op === 'channel_on'
               ? 'done_on'
               : 'done_off';
+    let speakText = speak(s.lang, key, { kind: a.kind, last4: a.last4, channel: (a.channel ?? '').toUpperCase(), ref });
+    let receipt: ActionReceipt | undefined;
+    let reconcileNeeded = false;
+    if (preview) {
+      // A3 verified receipt: independently re-read the card and compare with
+      // the previewed after-state; mismatch/unknown is said aloud and logged.
+      const rb = await this.readBackCard(s, a);
+      const match = !!rb && rb.echoOk &&
+        rb.view.status === preview.after.status && rb.view.ecom === preview.after.ecom &&
+        rb.view.pos === preview.after.pos && rb.view.atm === preview.after.atm;
+      receipt = { preview, readback: rb?.view ?? null, echoOk: rb?.echoOk ?? false, match, unknown: !rb };
+      this.audit.append(s.id, 'action_receipt', { match, unknown: !rb, echoOk: rb?.echoOk ?? false, op: a.op, card: a.cardId });
+      if (!match) {
+        reconcileNeeded = true;
+        this.audit.append(s.id, 'reconcile_needed', { op: a.op, card: a.cardId, unknown: !rb });
+        speakText += ' ' + speak(s.lang, rb ? 'receipt_mismatch' : 'receipt_unknown');
+      }
+    }
     return this.out(
       s,
       'executed',
       'ALLOW',
       'BANK_COMMITTED_EXECUTION',
       'bank_confirmed',
-      speak(s.lang, key, { kind: a.kind, last4: a.last4, channel: (a.channel ?? '').toUpperCase(), ref }),
-      { op: a.op, cardId: a.cardId, idemKey, bankConfirmed: true },
+      speakText,
+      { op: a.op, cardId: a.cardId, idemKey, bankConfirmed: true, preview, receipt, reconcileNeeded: reconcileNeeded || undefined },
     );
   }
 

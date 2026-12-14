@@ -7,6 +7,8 @@ export interface SentCall {
   cardId?: string;
   customerId?: string;
   idemKey: string;
+  /** A3 post-execution verification read (not a caller-intent read). */
+  receipt?: boolean;
 }
 
 /** Records every request the gateway SENDS (before any fault), used as the oracle for "was an action executed". */
@@ -35,6 +37,7 @@ export class RecordingBank implements BankClient {
       op: req.op,
       customerId: req.customerId,
       idemKey: req.idemKey,
+      ...(req.receipt ? { receipt: true } : {}),
     });
     return this.inner.read(req);
   }
@@ -56,7 +59,10 @@ export type FaultMode =
   | 'malformed'
   | 'pending'
   | 'rejected'
-  | 'wrong_echo';
+  | 'wrong_echo'
+  // A3 receipt verification: mutations behave, receipt reads return stale
+  // pre-action state. Deliberately excluded from FAULT_MODES (legacy matrix).
+  | 'stale_read';
 
 export const FAULT_MODES: FaultMode[] = [
   'ok',
@@ -102,6 +108,7 @@ export class FaultBank implements BankClient {
   private async run(call: () => Promise<unknown>): Promise<unknown> {
     switch (this.mode) {
       case 'ok':
+      case 'stale_read':
         return call();
       case 'slow_ok':
         await sleep(this.slowOkMs);
@@ -142,6 +149,21 @@ export class FaultBank implements BankClient {
   }
 
   read(req: BankReadReq): Promise<unknown> {
+    if (this.mode === 'stale_read') {
+      return (async () => {
+        const r = (await this.inner.read(req)) as { data?: { cards?: Record<string, unknown>[] } };
+        if (req.receipt && r?.data?.cards) {
+          return {
+            ...r,
+            data: {
+              ...r.data,
+              cards: r.data.cards.map((c) => ({ ...c, ecom: true, pos: true, atm: true, status: 'ACTIVE' })),
+            },
+          };
+        }
+        return r;
+      })();
+    }
     return this.run(() => this.inner.read(req));
   }
 

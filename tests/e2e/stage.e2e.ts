@@ -158,9 +158,13 @@ async function main() {
     await waitIdle(page);
     assert.equal(await clickOtpIfPending(page), true, 'Call 3 should issue OTP to inspect TXN-B02 & perm block');
     await page.getByText(/TXN-B02/).first().waitFor();
+    // A3: before/after action preview is shown before execution.
+    await page.getByText(/Action preview/).first().waitFor({ timeout: 10000 });
     await submitTurn(page, 'Haan, kar do.');
     await submitTurn(page, 'Haan.');
     await page.getByText(/PERM_BLOCKED/).first().waitFor();
+    // A3: executed outcome carries a verified receipt (bank read-back match).
+    await page.getByText(/Verified match/).first().waitFor({ timeout: 10000 });
     await submitTurn(page, 'Ab disputes team se baat karwao.');
     await page.getByText(/cards_disputes/).first().waitFor();
     const call3Shot = path.join(EVIDENCE_DIR, 'call3-fraud-disputes.png');

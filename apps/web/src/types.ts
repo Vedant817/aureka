@@ -92,6 +92,33 @@ export interface OutcomeView {
   asOf?: string;
   transferTicket?: string;
   transferDept?: string;
+  preview?: ActionPreviewView;
+  receipt?: ActionReceiptView;
+  reconcileNeeded?: boolean;
+}
+
+export interface CardStateView {
+  status: string;
+  ecom: boolean;
+  pos: boolean;
+  atm: boolean;
+}
+
+export interface ActionPreviewView {
+  cardKind: string;
+  last4: string;
+  op: string;
+  channel?: string;
+  before: CardStateView;
+  after: CardStateView;
+}
+
+export interface ActionReceiptView {
+  preview: ActionPreviewView;
+  readback: CardStateView | null;
+  echoOk: boolean;
+  match: boolean;
+  unknown: boolean;
 }
 
 export interface TurnResult {
@@ -155,6 +182,7 @@ export interface SessionSnapshot {
   lastReferent: string | null;
   pendingStage: 'none' | 'otp' | 'confirm1' | 'confirm2' | 'clarification';
   pendingPurposeLabel: string | null;
+  pendingPreview?: ActionPreviewView | null;
   lastSuperseded?: { from: string; to: string; at: number } | null;
   signals: string[];
   transcript: string[];

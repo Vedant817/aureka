@@ -10,6 +10,7 @@ import { SqliteKbStore, type KbDialogueContext } from '@aureka/kb';
 import {
   DEFAULT_CONFIG,
   Gateway,
+  type ActionPreview,
   MockHandoff,
   OtpService,
   Phone,
@@ -126,6 +127,7 @@ export interface SessionSnapshot {
   lastReferent: DialogueSessionState['lastReferent'];
   pendingStage: 'none' | 'otp' | 'confirm1' | 'confirm2' | 'clarification';
   pendingPurposeLabel: string | null;
+  pendingPreview?: ActionPreview | null;
   lastSuperseded?: { from: string; to: string; at: number } | null;
   signals: Signal[];
   transcript: string[];
@@ -1004,6 +1006,7 @@ export class CallOrchestrator {
       lastReferent: st.lastReferent,
       pendingStage,
       pendingPurposeLabel: s.pending?.purposeLabel ?? null,
+      pendingPreview: s.pending?.type === 'action' ? (s.pending.preview ?? null) : null,
       lastSuperseded: s.lastSuperseded ? { from: s.lastSuperseded.from, to: s.lastSuperseded.to, at: s.lastSuperseded.at } : null,
       signals: [...s.signals],
       transcript: [...s.transcript],

@@ -101,6 +101,18 @@ const T: Record<string, { en: (v: V) => string; hi: (v: V) => string }> = {
     en: (v) => `I cancelled your earlier request (${v.from}). Nothing was changed by it. For your new request (${v.to}), `,
     hi: (v) => `Maine aapki purani request (${v.from}) cancel kar di hai. Usse kuch nahi badla hai. Aapki nayi request (${v.to}) ke liye, `,
   },
+  action_preview: {
+    en: (v) => `Current card state: ${v.before}. After this action: ${v.after}.`,
+    hi: (v) => `Abhi card ki sthiti: ${v.before}. Is action ke baad: ${v.after}.`,
+  },
+  receipt_mismatch: {
+    en: () => "I re-checked the card and its updated state does not match what I showed you. I've logged this for checking, and a colleague can verify the card state with you.",
+    hi: () => 'Maine card dobara check kiya aur uski nayi sthiti aapko dikhayi gayi sthiti se match nahi karti. Maine isko jaanch ke liye note kar diya hai; colleague card ki sthiti aapke saath verify kar sakta hai.',
+  },
+  receipt_unknown: {
+    en: () => "The action is confirmed, but I could not re-read the card state to verify it matches what I showed you. I've logged this for checking.",
+    hi: () => 'Action confirm ho gaya hai, lekin main card ki sthiti dobara padhkar verify nahi kar paya ki woh dikhayi gayi sthiti se match karti hai. Maine isko jaanch ke liye note kar diya hai.',
+  },
   done_block_temp: {
     en: (v) => `Your ${v.kind} card ending ${v.last4} has been temporarily blocked. Reference ${v.ref}.`,
     hi: (v) => `Aapka ${v.kind} card, ending ${v.last4}, temporarily block ho gaya hai. Reference ${v.ref}.`,

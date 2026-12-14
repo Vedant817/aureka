@@ -202,6 +202,39 @@ export function LiveStagePane({
               </p>
             </div>
           )}
+          {snapshot?.pendingPreview && (
+            <div className="card-box" aria-label="Action preview">
+              <strong>
+                Action preview — {snapshot.pendingPreview.cardKind} ending{" "}
+                {snapshot.pendingPreview.last4}
+              </strong>
+              <table className="small" style={{ width: "100%", marginTop: 8 }}>
+                <thead>
+                  <tr>
+                    <th align="left">Channel</th>
+                    <th align="left">Before</th>
+                    <th align="left">After</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(
+                    [
+                      ["ATM", snapshot.pendingPreview.before.atm, snapshot.pendingPreview.after.atm],
+                      ["POS", snapshot.pendingPreview.before.pos, snapshot.pendingPreview.after.pos],
+                      ["ECOM", snapshot.pendingPreview.before.ecom, snapshot.pendingPreview.after.ecom],
+                      ["Status", snapshot.pendingPreview.before.status, snapshot.pendingPreview.after.status],
+                    ] as const
+                  ).map(([label, b, a]) => (
+                    <tr key={label}>
+                      <td>{label}</td>
+                      <td>{String(b)}</td>
+                      <td>{String(a)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
           <div className="section-heading">
             <h3>Live transcript</h3>
             {snapshot && (
@@ -556,6 +589,18 @@ export function LiveStagePane({
                       <p className="small">
                         KB Citation: <code>{out.citation}</code> (as of{" "}
                         {out.asOf ?? "not supplied"})
+                      </p>
+                    )}
+                    {out.receipt && (
+                      <p className="small">
+                        Receipt:{" "}
+                        {out.receipt.match ? (
+                          <span className="pill ok">Verified match</span>
+                        ) : (
+                          <span className="pill danger">
+                            {out.receipt.unknown ? "Unverified — reconcile needed" : "Mismatch — reconcile needed"}
+                          </span>
+                        )}
                       </p>
                     )}
                     {out.draftDropped && (

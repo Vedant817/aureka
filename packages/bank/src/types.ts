@@ -116,6 +116,8 @@ export interface BankReadReq {
   dir?: 'DR' | 'CR';
   minAmount?: number;
   keyword?: string;
+  /** Post-execution verification read (A3 receipt), not a caller-intent read. */
+  receipt?: boolean;
 }
 
 export interface BankClient {

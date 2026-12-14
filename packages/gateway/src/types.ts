@@ -83,6 +83,30 @@ export type Signal =
   | 'otp_unavailable'
   | 'llm_fallback_deterministic';
 
+export interface CardStateView {
+  status: string;
+  ecom: boolean;
+  pos: boolean;
+  atm: boolean;
+}
+
+export interface ActionPreview {
+  cardKind: string;
+  last4: string;
+  op: string;
+  channel?: string;
+  before: CardStateView;
+  after: CardStateView;
+}
+
+export interface ActionReceipt {
+  preview: ActionPreview;
+  readback: CardStateView | null;
+  echoOk: boolean;
+  match: boolean;
+  unknown: boolean;
+}
+
 export type OutcomeKind =
   | 'answered'
   | 'needs_otp'
@@ -128,4 +152,7 @@ export interface Outcome {
   asOf?: string;
   transferTicket?: string;
   transferDept?: Dept;
+  preview?: ActionPreview;
+  receipt?: ActionReceipt;
+  reconcileNeeded?: boolean;
 }
