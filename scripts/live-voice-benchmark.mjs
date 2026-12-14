@@ -266,7 +266,7 @@ let ledger = new UsageLedger();
 const beforeRow = ledger.summary().find((r) => r.service === 'elevenlabs');
 ledger.close();
 const proofBefore = await requireElevenFreeAccount(key, 0);
-console.log(`[lvb] account before: used=${proofBefore.used}/${proofBefore.limit} remaining=${proofBefore.remaining} reserveFloor=${RESERVE}`);
+console.log(`[lvb] account before: used=${proofBefore.used ?? proofBefore.characterCount}/${proofBefore.limit ?? proofBefore.characterLimit} remaining=${proofBefore.remaining} reserveFloor=${RESERVE}`);
 
 const tts = new ElevenLabsTtsProvider();
 const asr = new ElevenLabsScribeProvider();
@@ -367,8 +367,8 @@ const report = {
   emergencyReserveUnits: RESERVE,
   stoppedForReserve,
   account: {
-    before: { used: proofBefore.used, limit: proofBefore.limit, remaining: proofBefore.remaining },
-    after: proofAfter ? { used: proofAfter.used, limit: proofAfter.limit, remaining: proofAfter.remaining } : null,
+    before: { used: proofBefore.used ?? proofBefore.characterCount, limit: proofBefore.limit ?? proofBefore.characterLimit, remaining: proofBefore.remaining },
+    after: proofAfter ? { used: proofAfter.used ?? proofAfter.characterCount, limit: proofAfter.limit ?? proofAfter.characterLimit, remaining: proofAfter.remaining } : null,
   },
   ledger: {
     before: { calls: beforeRow?.calls ?? 0, units: beforeRow?.units ?? 0 },

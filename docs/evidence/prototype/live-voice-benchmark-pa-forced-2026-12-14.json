@@ -1,0 +1,229 @@
+{
+  "tool": "scripts/live-voice-benchmark.mjs",
+  "at": "2026-12-14T16:01:15.395Z",
+  "note": "TTS-generated template sentences (not human speakers, not official recordings); Scribe v2 batch ASR on clean 16kHz WAV; degraded subset is local 8kHz G.711+noise (SNR 15dB, seed 42) then ASR. Token F1 scored through the gateway normaliser (same folding the app applies). Latencies are provider-call durations in-process, not end-to-end human call timing.",
+  "emergencyReserveUnits": 1500,
+  "stoppedForReserve": false,
+  "account": {
+    "before": {
+      "remaining": 2117
+    },
+    "after": {
+      "used": 7883,
+      "limit": 10000,
+      "remaining": 2117
+    }
+  },
+  "ledger": {
+    "before": {
+      "calls": 475,
+      "units": 24988
+    },
+    "after": {
+      "calls": 517,
+      "units": 26830
+    }
+  },
+  "byLang": {
+    "pa": {
+      "n": 14,
+      "ttsMs": {
+        "n": 14,
+        "p50": 1751,
+        "p95": 2222,
+        "min": 1649,
+        "max": 2222
+      },
+      "asrMs": {
+        "n": 14,
+        "p50": 1107,
+        "p95": 1550,
+        "min": 705,
+        "max": 1550
+      },
+      "turnMs": {
+        "n": 14,
+        "p50": 2889,
+        "p95": 3375,
+        "min": 2415,
+        "max": 3375
+      },
+      "tokenF1Mean": 0.141,
+      "tokenF1Min": 0
+    }
+  },
+  "degraded8k": {},
+  "results": [
+    {
+      "lang": "pa",
+      "index": 7,
+      "reference": "ਇਸ ਮਹੀਨੇ ਮੇਰੇ ਕ੍ਰੈਡਿਟ ਕਾਰਡ ਦਾ ਬਿਲ ਕਿੰਨਾ ਹੈ?",
+      "ttsMs": 2222,
+      "ttsFirstByteMs": 412,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 847,
+      "transcript": "इस महीने मेरी credit card da bill kinna है?",
+      "langDetected": "pan",
+      "tokenF1": 0
+    },
+    {
+      "lang": "pa",
+      "index": 8,
+      "reference": "ਮੇਰਾ ਕਾਰਡ ਨਹੀਂ ਮਿਲ ਰਿਹਾ, ਕਿਰਪਾ ਕਰਕੇ ਅਸਥਾਈ ਤੌਰ ਤੇ ਬੰਦ ਕਰੋ।",
+      "ttsMs": 1784,
+      "ttsFirstByteMs": 473,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 896,
+      "transcript": "मेरा कार्ड नहीं मिल रहा। कृपया करके अस्थायी तौर ते बंद करो।",
+      "langDetected": "pan",
+      "tokenF1": 0
+    },
+    {
+      "lang": "pa",
+      "index": 9,
+      "reference": "ਚੈੱਕ ਵਾਪਸੀ ਦਾ ਚਾਰਜ ਕਿੰਨਾ ਹੈ?",
+      "ttsMs": 1679,
+      "ttsFirstByteMs": 402,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1272,
+      "transcript": "ਚਾਹੇ HKEB ਆਪ ਸੀਦਾ ਚਾਰਜਿੰਗ ਕੀ ਨਾ ਹੈ।",
+      "langDetected": "pan",
+      "tokenF1": 0
+    },
+    {
+      "lang": "pa",
+      "index": 10,
+      "reference": "ਬਚਤ ਖਾਤੇ ਲਈ ਘੱਟੋ-ਘੱਟ ਬੈਲੈਂਸ ਕਿੰਨਾ ਹੈ?",
+      "ttsMs": 1697,
+      "ttsFirstByteMs": 415,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 886,
+      "transcript": "BCT खातीली घट तू घट bylines किन्ना है?",
+      "langDetected": "pan",
+      "tokenF1": 0
+    },
+    {
+      "lang": "pa",
+      "index": 11,
+      "reference": "ਮੈਂ ਇਹ ਕਾਰਡ ਪੇਮੈਂਟ ਨਹੀਂ ਕੀਤੀ, ਕਿਰਪਾ ਕਰਕੇ ਮਦਦ ਕਰੋ।",
+      "ttsMs": 1865,
+      "ttsFirstByteMs": 481,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1030,
+      "transcript": "Main ich gard pe ma intn hin ki ti kirpa krke md kro.",
+      "langDetected": "pan",
+      "tokenF1": 0
+    },
+    {
+      "lang": "pa",
+      "index": 12,
+      "reference": "ਰਿਕਰਿੰਗ ਡਿਪਾਜ਼ਿਟ ਖਾਤਾ ਕਿਵੇਂ ਖੋਲ੍ਹਾਂ?",
+      "ttsMs": 1649,
+      "ttsFirstByteMs": 387,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1234,
+      "transcript": "ਰਿਕਰਿੰਗ ਦੇਪਾਜਿਤ ਕਾਤਾ ਕਿਵੇਂ ਖੁੱਲ੍ਹ ਹਨ?",
+      "langDetected": "pan",
+      "tokenF1": 0.364
+    },
+    {
+      "lang": "pa",
+      "index": 13,
+      "reference": "ਇੱਕ ਸਾਲ ਦੀ ਫਿਕਸਡ ਡਿਪਾਜ਼ਿਟ ਤੇ ਵਿਆਜ ਦਰ ਕੀ ਹੈ?",
+      "ttsMs": 1751,
+      "ttsFirstByteMs": 447,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1138,
+      "transcript": "IH के साल दी fixed deposit ती ब्याज दर की है?",
+      "langDetected": "pan",
+      "tokenF1": 0
+    },
+    {
+      "lang": "pa",
+      "index": 14,
+      "reference": "0451 ਤੇ ਖਤਮ ਹੋਣ ਵਾਲੇ ਮੇਰੇ ਖਾਤੇ ਦਾ ਬੈਲੈਂਸ ਦੱਸੋ।",
+      "ttsMs": 1723,
+      "ttsFirstByteMs": 425,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1107,
+      "transcript": "Zero four five three one three ختم ہونے والی ਮੇਰੀ ਖਾਤੀ ਦਾ ਬਾਈ lines ਦਸੋ।",
+      "langDetected": "pan",
+      "tokenF1": 0.08
+    },
+    {
+      "lang": "pa",
+      "index": 15,
+      "reference": "ਮੈਂ ਆਪਣੀ ਲੋਨ ਜਲਦੀ ਬੰਦ ਕਰਵਾਉਣਾ ਚਾਹੁੰਦਾ ਹਾਂ, ਫੀਸ ਕਿੰਨੀ ਪਵੇਗੀ?",
+      "ttsMs": 1921,
+      "ttsFirstByteMs": 588,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1345,
+      "transcript": "मैं एन आपे निलोन जल्दी बंद करवाऊँ ना कहूँ दा हान, फीस किनी पेगी?",
+      "langDetected": "pan",
+      "tokenF1": 0
+    },
+    {
+      "lang": "pa",
+      "index": 16,
+      "reference": "ਮੇਰੇ ਕਾਰਡ ਦੀ ਦੁਰਵਰਤੋਂ ਹੋਈ ਹੈ, ਬੰਦ ਕਰਕੇ ਡਿਸਪਿਊਟ ਟੀਮ ਨਾਲ ਜੋੜੋ।",
+      "ttsMs": 1825,
+      "ttsFirstByteMs": 510,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1550,
+      "transcript": "ਮੇਰੀ ਕਾਰਡ ਦੀ ਦੁਰਵਰਤੋਂ ਹੋਈ ਹੈ। ਬੈਂਕ करके dispute team ਨਾਲ ਜੋੜੋ।",
+      "langDetected": "pan",
+      "tokenF1": 0.5
+    },
+    {
+      "lang": "pa",
+      "index": 17,
+      "reference": "ਪਰਸਨਲ ਲੋਨ ਲਈ ਕਿਹੜੇ ਦਸਤਾਵੇਜ਼ ਚਾਹੀਦੇ ਹਨ?",
+      "ttsMs": 1810,
+      "ttsFirstByteMs": 544,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 883,
+      "transcript": "Personal loon lee kihrit storage kahiri ha.",
+      "langDetected": "pan",
+      "tokenF1": 0
+    },
+    {
+      "lang": "pa",
+      "index": 18,
+      "reference": "ਮੇਰੇ ਡੈਬਿਟ ਕਾਰਡ ਤੇ ਔਨਲਾਈਨ ਪੇਮੈਂਟ ਬੰਦ ਕਰੋ।",
+      "ttsMs": 1710,
+      "ttsFirstByteMs": 419,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 705,
+      "transcript": "Mary David Card the Online Payment Band Crew",
+      "langDetected": "pan",
+      "tokenF1": 0
+    },
+    {
+      "lang": "pa",
+      "index": 19,
+      "reference": "ਮੇਰੀ ਲੋਨ ਦੀਆਂ ਕਿੰਨੀਆਂ EMI ਬਾਕੀ ਹਨ?",
+      "ttsMs": 1710,
+      "ttsFirstByteMs": 419,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1223,
+      "transcript": "Mirilun Dian kin nian EMI baki hen",
+      "langDetected": "pan",
+      "tokenF1": 0.143
+    },
+    {
+      "lang": "pa",
+      "index": 20,
+      "reference": "ਧੰਨਵਾਦ, ਅੱਜ ਮੇਰੇ ਕੋਲ ਹੋਰ ਕੋਈ ਸਵਾਲ ਨਹੀਂ ਹੈ।",
+      "ttsMs": 1723,
+      "ttsFirstByteMs": 432,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1077,
+      "transcript": "ਧੰਨਵਾਦ। ਅੱਜ ਮੇਰੇ ਕੋਲ ਹੋਰ ਕੋਈ ਸਵਾਲ ਨਹੀਂ ਹੈ।",
+      "langDetected": "pan",
+      "tokenF1": 0.889
+    }
+  ],
+  "degradedResults": [],
+  "okCount": 14,
+  "totalCount": 14
+}
