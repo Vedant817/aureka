@@ -1,0 +1,1624 @@
+{
+  "tool": "scripts/live-voice-benchmark.mjs",
+  "at": "2026-12-14T14:29:24.841Z",
+  "note": "TTS-generated template sentences (not human speakers, not official recordings); Scribe v2 batch ASR on clean 16kHz WAV; degraded subset is local 8kHz G.711+noise (SNR 15dB, seed 42) then ASR. Token F1 scored through the gateway normaliser (same folding the app applies). Latencies are provider-call durations in-process, not end-to-end human call timing.",
+  "emergencyReserveUnits": 2500,
+  "stoppedForReserve": false,
+  "account": {
+    "before": {
+      "used": 1242,
+      "limit": 10000,
+      "remaining": 8758
+    },
+    "after": {
+      "used": 3823,
+      "limit": 10000,
+      "remaining": 6177
+    }
+  },
+  "ledger": {
+    "before": {
+      "calls": 10,
+      "units": 1223
+    },
+    "after": {
+      "calls": 255,
+      "units": 10698
+    }
+  },
+  "byLang": {
+    "en": {
+      "n": 20,
+      "ttsMs": {
+        "n": 20,
+        "p50": 358,
+        "p95": 1171,
+        "min": 299,
+        "max": 1171
+      },
+      "asrMs": {
+        "n": 20,
+        "p50": 766,
+        "p95": 1807,
+        "min": 581,
+        "max": 1807
+      },
+      "turnMs": {
+        "n": 20,
+        "p50": 1142,
+        "p95": 2118,
+        "min": 914,
+        "max": 2118
+      },
+      "tokenF1Mean": 0.9,
+      "tokenF1Min": 0.75
+    },
+    "hi": {
+      "n": 20,
+      "ttsMs": {
+        "n": 20,
+        "p50": 358,
+        "p95": 496,
+        "min": 300,
+        "max": 496
+      },
+      "asrMs": {
+        "n": 20,
+        "p50": 655,
+        "p95": 2857,
+        "min": 566,
+        "max": 2857
+      },
+      "turnMs": {
+        "n": 20,
+        "p50": 1019,
+        "p95": 3223,
+        "min": 907,
+        "max": 3223
+      },
+      "tokenF1Mean": 0.794,
+      "tokenF1Min": 0.5
+    },
+    "hinglish": {
+      "n": 20,
+      "ttsMs": {
+        "n": 20,
+        "p50": 341,
+        "p95": 1620,
+        "min": 279,
+        "max": 1620
+      },
+      "asrMs": {
+        "n": 20,
+        "p50": 681,
+        "p95": 1824,
+        "min": 554,
+        "max": 1824
+      },
+      "turnMs": {
+        "n": 20,
+        "p50": 1104,
+        "p95": 2174,
+        "min": 857,
+        "max": 2174
+      },
+      "tokenF1Mean": 0.771,
+      "tokenF1Min": 0.526
+    },
+    "ta": {
+      "n": 20,
+      "ttsMs": {
+        "n": 20,
+        "p50": 328,
+        "p95": 2271,
+        "min": 291,
+        "max": 2271
+      },
+      "asrMs": {
+        "n": 20,
+        "p50": 761,
+        "p95": 2251,
+        "min": 604,
+        "max": 2251
+      },
+      "turnMs": {
+        "n": 20,
+        "p50": 1124,
+        "p95": 4522,
+        "min": 895,
+        "max": 4522
+      },
+      "tokenF1Mean": 0.702,
+      "tokenF1Min": 0.286
+    },
+    "mr": {
+      "n": 20,
+      "ttsMs": {
+        "n": 20,
+        "p50": 1708,
+        "p95": 2168,
+        "min": 1644,
+        "max": 2168
+      },
+      "asrMs": {
+        "n": 20,
+        "p50": 867,
+        "p95": 2245,
+        "min": 634,
+        "max": 2245
+      },
+      "turnMs": {
+        "n": 20,
+        "p50": 2680,
+        "p95": 4043,
+        "min": 2295,
+        "max": 4043
+      },
+      "tokenF1Mean": 0.814,
+      "tokenF1Min": 0.4
+    }
+  },
+  "degraded8k": {
+    "en": {
+      "n": 5,
+      "tokenF1Mean": 0.883,
+      "asrMs": {
+        "n": 5,
+        "p50": 665,
+        "p95": 1096,
+        "min": 593,
+        "max": 1096
+      }
+    },
+    "hi": {
+      "n": 5,
+      "tokenF1Mean": 0.803,
+      "asrMs": {
+        "n": 5,
+        "p50": 678,
+        "p95": 747,
+        "min": 618,
+        "max": 747
+      }
+    },
+    "hinglish": {
+      "n": 5,
+      "tokenF1Mean": 0.802,
+      "asrMs": {
+        "n": 5,
+        "p50": 688,
+        "p95": 845,
+        "min": 672,
+        "max": 845
+      }
+    },
+    "ta": {
+      "n": 5,
+      "tokenF1Mean": 0.616,
+      "asrMs": {
+        "n": 5,
+        "p50": 795,
+        "p95": 1259,
+        "min": 592,
+        "max": 1259
+      }
+    },
+    "mr": {
+      "n": 5,
+      "tokenF1Mean": 0.769,
+      "asrMs": {
+        "n": 5,
+        "p50": 840,
+        "p95": 1295,
+        "min": 591,
+        "max": 1295
+      }
+    }
+  },
+  "results": [
+    {
+      "lang": "en",
+      "index": 1,
+      "reference": "What is the fixed deposit interest rate for senior citizens?",
+      "ttsMs": 680,
+      "ttsFirstByteMs": 586,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1018,
+      "transcript": "What is the fixed deposit interest rate for senior citizens?",
+      "langDetected": "eng",
+      "tokenF1": 1
+    },
+    {
+      "lang": "en",
+      "index": 2,
+      "reference": "Please tell me my savings account balance.",
+      "ttsMs": 340,
+      "ttsFirstByteMs": 292,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 742,
+      "transcript": "Please tell me my savings account balance",
+      "langDetected": "eng",
+      "tokenF1": 0.857
+    },
+    {
+      "lang": "en",
+      "index": 3,
+      "reference": "When does my fixed deposit mature?",
+      "ttsMs": 332,
+      "ttsFirstByteMs": 293,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 653,
+      "transcript": "When does my fixed deposit mature?",
+      "langDetected": "eng",
+      "tokenF1": 1
+    },
+    {
+      "lang": "en",
+      "index": 4,
+      "reference": "My debit card was stolen, please block it permanently.",
+      "ttsMs": 706,
+      "ttsFirstByteMs": 430,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1158,
+      "transcript": "My debit card was stolen. Please block it permanently",
+      "langDetected": "eng",
+      "tokenF1": 0.778
+    },
+    {
+      "lang": "en",
+      "index": 5,
+      "reference": "I want to talk to a human agent please.",
+      "ttsMs": 304,
+      "ttsFirstByteMs": 269,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 696,
+      "transcript": "I want to talk to a human agent, please",
+      "langDetected": "eng",
+      "tokenF1": 0.778
+    },
+    {
+      "lang": "en",
+      "index": 6,
+      "reference": "What is my loan EMI amount every month?",
+      "ttsMs": 352,
+      "ttsFirstByteMs": 308,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 790,
+      "transcript": "What is my loan EMI amount every month?",
+      "langDetected": "eng",
+      "tokenF1": 1
+    },
+    {
+      "lang": "en",
+      "index": 7,
+      "reference": "How much is my credit card bill this month?",
+      "ttsMs": 362,
+      "ttsFirstByteMs": 322,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 805,
+      "transcript": "How much is my credit card bill this month?",
+      "langDetected": "eng",
+      "tokenF1": 1
+    },
+    {
+      "lang": "en",
+      "index": 8,
+      "reference": "Please freeze my card temporarily, I cannot find it.",
+      "ttsMs": 319,
+      "ttsFirstByteMs": 277,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 877,
+      "transcript": "Please freeze my card temporarily. I cannot find it.",
+      "langDetected": "eng",
+      "tokenF1": 0.889
+    },
+    {
+      "lang": "en",
+      "index": 9,
+      "reference": "What are the charges for a cheque return?",
+      "ttsMs": 299,
+      "ttsFirstByteMs": 267,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 782,
+      "transcript": "What are the charges for a check return?",
+      "langDetected": "eng",
+      "tokenF1": 0.875
+    },
+    {
+      "lang": "en",
+      "index": 10,
+      "reference": "Tell me the minimum balance for a savings account.",
+      "ttsMs": 1171,
+      "ttsFirstByteMs": 312,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 772,
+      "transcript": "Tell me the minimum balance for a savings account",
+      "langDetected": "eng",
+      "tokenF1": 0.889
+    },
+    {
+      "lang": "en",
+      "index": 11,
+      "reference": "I did not make this card payment, please help.",
+      "ttsMs": 590,
+      "ttsFirstByteMs": 392,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 729,
+      "transcript": "I did not make this card payment. Please help",
+      "langDetected": "eng",
+      "tokenF1": 0.778
+    },
+    {
+      "lang": "en",
+      "index": 12,
+      "reference": "How do I open a recurring deposit account?",
+      "ttsMs": 358,
+      "ttsFirstByteMs": 287,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 616,
+      "transcript": "How do I open a recurring deposit account?",
+      "langDetected": "eng",
+      "tokenF1": 1
+    },
+    {
+      "lang": "en",
+      "index": 13,
+      "reference": "What is the interest rate for one year fixed deposit?",
+      "ttsMs": 311,
+      "ttsFirstByteMs": 262,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1807,
+      "transcript": "What is the interest rate for one-year fixed deposit?",
+      "langDetected": "eng",
+      "tokenF1": 0.952
+    },
+    {
+      "lang": "en",
+      "index": 14,
+      "reference": "Please tell me the balance of my account ending 0451.",
+      "ttsMs": 387,
+      "ttsFirstByteMs": 332,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 954,
+      "transcript": "Please tell me the balance of my account ending EU451",
+      "langDetected": "eng",
+      "tokenF1": 0.857
+    },
+    {
+      "lang": "en",
+      "index": 15,
+      "reference": "I want to foreclose my loan, what is the fee?",
+      "ttsMs": 353,
+      "ttsFirstByteMs": 302,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 654,
+      "transcript": "I want to foreclose my loan. What is the fee?",
+      "langDetected": "eng",
+      "tokenF1": 0.9
+    },
+    {
+      "lang": "en",
+      "index": 16,
+      "reference": "My card was misused, block it and transfer me to disputes.",
+      "ttsMs": 367,
+      "ttsFirstByteMs": 304,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 731,
+      "transcript": "My card was misused. Block it and transfer me to disputes",
+      "langDetected": "eng",
+      "tokenF1": 0.818
+    },
+    {
+      "lang": "en",
+      "index": 17,
+      "reference": "What documents do I need for a personal loan?",
+      "ttsMs": 330,
+      "ttsFirstByteMs": 288,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 633,
+      "transcript": "What documents do I need for a personal loan?",
+      "langDetected": "eng",
+      "tokenF1": 1
+    },
+    {
+      "lang": "en",
+      "index": 18,
+      "reference": "Please turn off online payments on my debit card.",
+      "ttsMs": 394,
+      "ttsFirstByteMs": 367,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 766,
+      "transcript": "Please turn off online payments on my debit card",
+      "langDetected": "eng",
+      "tokenF1": 0.889
+    },
+    {
+      "lang": "en",
+      "index": 19,
+      "reference": "How many EMIs are left on my loan?",
+      "ttsMs": 324,
+      "ttsFirstByteMs": 289,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 590,
+      "transcript": "How many EMIs are left on my loan?",
+      "langDetected": "eng",
+      "tokenF1": 1
+    },
+    {
+      "lang": "en",
+      "index": 20,
+      "reference": "Thank you, I have no more questions today.",
+      "ttsMs": 369,
+      "ttsFirstByteMs": 334,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 581,
+      "transcript": "Thank you. I have no more questions today",
+      "langDetected": "eng",
+      "tokenF1": 0.75
+    },
+    {
+      "lang": "hi",
+      "index": 1,
+      "reference": "वरिष्ठ नागरिकों के लिए फिक्स्ड डिपॉजिट की ब्याज दर क्या है?",
+      "ttsMs": 380,
+      "ttsFirstByteMs": 313,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 639,
+      "transcript": "वरिष्ठ नागरिकों के लिए fixed deposit की ब्याज दर क्या है?",
+      "langDetected": "hin",
+      "tokenF1": 0.818
+    },
+    {
+      "lang": "hi",
+      "index": 2,
+      "reference": "कृपया मेरे बचत खाते का बैलेंस बताइए।",
+      "ttsMs": 368,
+      "ttsFirstByteMs": 316,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 619,
+      "transcript": "कृपया मेरे बचत खाते का balance बताइए।",
+      "langDetected": "hin",
+      "tokenF1": 1
+    },
+    {
+      "lang": "hi",
+      "index": 3,
+      "reference": "मेरी फिक्स्ड डिपॉजिट कब मैच्योर होगी?",
+      "ttsMs": 380,
+      "ttsFirstByteMs": 350,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 655,
+      "transcript": "मेरी fixed deposit कब mature होगी?",
+      "langDetected": "hin",
+      "tokenF1": 0.5
+    },
+    {
+      "lang": "hi",
+      "index": 4,
+      "reference": "मेरा डेबिट कार्ड चोरी हो गया है, उसे स्थायी रूप से ब्लॉक करिए।",
+      "ttsMs": 484,
+      "ttsFirstByteMs": 450,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 829,
+      "transcript": "मेरा debit card चोरी हो गया है। उसे स्थायी रूप से block करिए।",
+      "langDetected": "hin",
+      "tokenF1": 0.897
+    },
+    {
+      "lang": "hi",
+      "index": 5,
+      "reference": "मुझे मानव एजेंट से बात करनी है।",
+      "ttsMs": 345,
+      "ttsFirstByteMs": 284,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 566,
+      "transcript": "मुझे मानव agent से बात करनी है।",
+      "langDetected": "hin",
+      "tokenF1": 0.875
+    },
+    {
+      "lang": "hi",
+      "index": 6,
+      "reference": "मेरी लोन ईएमआई हर महीने कितनी है?",
+      "ttsMs": 317,
+      "ttsFirstByteMs": 266,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 717,
+      "transcript": "मेरी loan EMI हर महीने कितनी है?",
+      "langDetected": "hin",
+      "tokenF1": 0.714
+    },
+    {
+      "lang": "hi",
+      "index": 7,
+      "reference": "मेरे क्रेडिट कार्ड का इस महीने का बिल कितना है?",
+      "ttsMs": 366,
+      "ttsFirstByteMs": 336,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 2857,
+      "transcript": "मेरे credit card का इस महीने का bill कितना है?",
+      "langDetected": "hin",
+      "tokenF1": 0.8
+    },
+    {
+      "lang": "hi",
+      "index": 8,
+      "reference": "मेरा कार्ड नहीं मिल रहा है, उसे अस्थायी रूप से बंद करिए।",
+      "ttsMs": 346,
+      "ttsFirstByteMs": 299,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 872,
+      "transcript": "मेरा card नहीं मिल रहा है। उसे अस्थायी रूप से बंद करिए।",
+      "langDetected": "hin",
+      "tokenF1": 0.889
+    },
+    {
+      "lang": "hi",
+      "index": 9,
+      "reference": "चेक रिटर्न के लिए कितना शुल्क है?",
+      "ttsMs": 348,
+      "ttsFirstByteMs": 316,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 641,
+      "transcript": "Check return के लिए कितना शुल्क है?",
+      "langDetected": "hin",
+      "tokenF1": 0.714
+    },
+    {
+      "lang": "hi",
+      "index": 10,
+      "reference": "बचत खाते के लिए न्यूनतम बैलेंस कितना है?",
+      "ttsMs": 300,
+      "ttsFirstByteMs": 267,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 631,
+      "transcript": "बचत खाते के लिए न्यूनतम balance कितना है?",
+      "langDetected": "hin",
+      "tokenF1": 1
+    },
+    {
+      "lang": "hi",
+      "index": 11,
+      "reference": "यह कार्ड पेमेंट मैंने नहीं किया है, कृपया मदद करिए।",
+      "ttsMs": 303,
+      "ttsFirstByteMs": 269,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1103,
+      "transcript": "यह card payment मैंने नहीं किया है। कृपया मदद करिए।",
+      "langDetected": "hin",
+      "tokenF1": 0.783
+    },
+    {
+      "lang": "hi",
+      "index": 12,
+      "reference": "मैं रिकरिंग डिपॉजिट खाता कैसे खोलूँ?",
+      "ttsMs": 360,
+      "ttsFirstByteMs": 326,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 593,
+      "transcript": "मैं recurring deposit खाता कैसे खोलूं?",
+      "langDetected": "hin",
+      "tokenF1": 0.667
+    },
+    {
+      "lang": "hi",
+      "index": 13,
+      "reference": "एक साल की फिक्स्ड डिपॉजिट पर ब्याज दर क्या है?",
+      "ttsMs": 317,
+      "ttsFirstByteMs": 277,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 665,
+      "transcript": "एक साल की fixed deposit पर ब्याज दर क्या है?",
+      "langDetected": "hin",
+      "tokenF1": 0.8
+    },
+    {
+      "lang": "hi",
+      "index": 14,
+      "reference": "मेरे खाते का बैलेंस बताइए जो 0451 पर समाप्त होता है।",
+      "ttsMs": 468,
+      "ttsFirstByteMs": 425,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 684,
+      "transcript": "मेरे खाते का balance बताइए जो 0451 पर समाप्त होता है।",
+      "langDetected": "hin",
+      "tokenF1": 1
+    },
+    {
+      "lang": "hi",
+      "index": 15,
+      "reference": "मैं अपना लोन बंद करवाना चाहता हूँ, शुल्क कितना है?",
+      "ttsMs": 496,
+      "ttsFirstByteMs": 403,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 656,
+      "transcript": "मैं अपना loan बंद करवाना चाहता हूँ। शुल्क कितना है?",
+      "langDetected": "hin",
+      "tokenF1": 0.762
+    },
+    {
+      "lang": "hi",
+      "index": 16,
+      "reference": "मेरे कार्ड का दुरुपयोग हुआ है, उसे ब्लॉक करके विवाद टीम से जोड़िए।",
+      "ttsMs": 400,
+      "ttsFirstByteMs": 364,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 691,
+      "transcript": "मेरे card का दुरुपयोग हुआ है। उसे block करके विवाद team से जोड़िए।",
+      "langDetected": "hin",
+      "tokenF1": 0.828
+    },
+    {
+      "lang": "hi",
+      "index": 17,
+      "reference": "पर्सनल लोन के लिए कौन से दस्तावेज़ चाहिए?",
+      "ttsMs": 318,
+      "ttsFirstByteMs": 287,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 595,
+      "transcript": "Personal loan के लिए कौन से दस्तावेज चाहिए?",
+      "langDetected": "hin",
+      "tokenF1": 0.75
+    },
+    {
+      "lang": "hi",
+      "index": 18,
+      "reference": "मेरे डेबिट कार्ड पर ऑनलाइन पेमेंट बंद करिए।",
+      "ttsMs": 334,
+      "ttsFirstByteMs": 303,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 597,
+      "transcript": "मेरे debit card पर online payment बंद करिए।",
+      "langDetected": "hin",
+      "tokenF1": 0.778
+    },
+    {
+      "lang": "hi",
+      "index": 19,
+      "reference": "मेरे लोन की कितनी ईएमआई बची हैं?",
+      "ttsMs": 305,
+      "ttsFirstByteMs": 273,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 602,
+      "transcript": "मेरे loan की कितनी EMI बची है?",
+      "langDetected": "hin",
+      "tokenF1": 0.571
+    },
+    {
+      "lang": "hi",
+      "index": 20,
+      "reference": "धन्यवाद, आज मेरे और कोई प्रश्न नहीं हैं।",
+      "ttsMs": 358,
+      "ttsFirstByteMs": 324,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 615,
+      "transcript": "धन्यवाद। आज मेरे और कोई प्रश्न नहीं है।",
+      "langDetected": "hin",
+      "tokenF1": 0.737
+    },
+    {
+      "lang": "hinglish",
+      "index": 1,
+      "reference": "Senior citizens ke liye fixed deposit ka interest rate kya hai?",
+      "ttsMs": 333,
+      "ttsFirstByteMs": 294,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 624,
+      "transcript": "Senior citizens के लिए fixed deposit का interest rate क्या है?",
+      "langDetected": "hin",
+      "tokenF1": 0.909
+    },
+    {
+      "lang": "hinglish",
+      "index": 2,
+      "reference": "Please mere savings account ka balance batao.",
+      "ttsMs": 338,
+      "ttsFirstByteMs": 307,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 649,
+      "transcript": "Please मेरे savings account का balance बताओ।",
+      "langDetected": "hin",
+      "tokenF1": 0.8
+    },
+    {
+      "lang": "hinglish",
+      "index": 3,
+      "reference": "Meri fixed deposit kab mature hogi?",
+      "ttsMs": 1620,
+      "ttsFirstByteMs": 1563,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 554,
+      "transcript": "मेरी fixed deposit कब mature होगी?",
+      "langDetected": "hin",
+      "tokenF1": 1
+    },
+    {
+      "lang": "hinglish",
+      "index": 4,
+      "reference": "Mera debit card chori ho gaya hai, use permanent block kar do.",
+      "ttsMs": 423,
+      "ttsFirstByteMs": 371,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1077,
+      "transcript": "मेरा debit card चोरी हो गया है। उसे permanent block कर दो।",
+      "langDetected": "hin",
+      "tokenF1": 0.769
+    },
+    {
+      "lang": "hinglish",
+      "index": 5,
+      "reference": "Mujhe human agent se baat karni hai.",
+      "ttsMs": 279,
+      "ttsFirstByteMs": 246,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 578,
+      "transcript": "मुझे human agent से बात करनी है।",
+      "langDetected": "hin",
+      "tokenF1": 0.667
+    },
+    {
+      "lang": "hinglish",
+      "index": 6,
+      "reference": "Meri loan EMI har mahine kitni hai?",
+      "ttsMs": 331,
+      "ttsFirstByteMs": 306,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 580,
+      "transcript": "मेरी loan EMI हर महीने कितनी है?",
+      "langDetected": "hin",
+      "tokenF1": 0.857
+    },
+    {
+      "lang": "hinglish",
+      "index": 7,
+      "reference": "Mere credit card ka is mahine ka bill kitna hai?",
+      "ttsMs": 553,
+      "ttsFirstByteMs": 500,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 577,
+      "transcript": "मेरे credit card का इस महीने का bill कितना है?",
+      "langDetected": "hin",
+      "tokenF1": 0.9
+    },
+    {
+      "lang": "hinglish",
+      "index": 8,
+      "reference": "Mera card nahi mil raha hai, use temporary band kar do.",
+      "ttsMs": 370,
+      "ttsFirstByteMs": 312,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 734,
+      "transcript": "मेरा card नहीं मिल रहा है। उसे temporary band कर दो।",
+      "langDetected": "hin",
+      "tokenF1": 0.75
+    },
+    {
+      "lang": "hinglish",
+      "index": 9,
+      "reference": "Cheque return ka charge kitna hai?",
+      "ttsMs": 395,
+      "ttsFirstByteMs": 363,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 918,
+      "transcript": "चेक के return का charge कितना है?",
+      "langDetected": "hin",
+      "tokenF1": 0.615
+    },
+    {
+      "lang": "hinglish",
+      "index": 10,
+      "reference": "Savings account ke liye minimum balance kitna hota hai?",
+      "ttsMs": 413,
+      "ttsFirstByteMs": 381,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 591,
+      "transcript": "savings account के लिए minimum balance कितना होता है?",
+      "langDetected": "hin",
+      "tokenF1": 0.778
+    },
+    {
+      "lang": "hinglish",
+      "index": 11,
+      "reference": "Ye card payment maine nahi kiya hai, please help karo.",
+      "ttsMs": 533,
+      "ttsFirstByteMs": 428,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 660,
+      "transcript": "यह card payment मैंने नहीं किया है। Please help करो।",
+      "langDetected": "hin",
+      "tokenF1": 0.545
+    },
+    {
+      "lang": "hinglish",
+      "index": 12,
+      "reference": "Recurring deposit account kaise kholun?",
+      "ttsMs": 339,
+      "ttsFirstByteMs": 300,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 681,
+      "transcript": "Recurring Deposit Account कैसे खोलूं?",
+      "langDetected": "hin",
+      "tokenF1": 1
+    },
+    {
+      "lang": "hinglish",
+      "index": 13,
+      "reference": "Ek saal ki fixed deposit par interest rate kya hai?",
+      "ttsMs": 320,
+      "ttsFirstByteMs": 277,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 769,
+      "transcript": "एक साल की fixed deposit पर interest rate क्या है?",
+      "langDetected": "hin",
+      "tokenF1": 1
+    },
+    {
+      "lang": "hinglish",
+      "index": 14,
+      "reference": "Mere account ending 0451 ka balance batao.",
+      "ttsMs": 412,
+      "ttsFirstByteMs": 369,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 756,
+      "transcript": "मेरे account ending 0451 का balance बताओ।",
+      "langDetected": "hin",
+      "tokenF1": 0.8
+    },
+    {
+      "lang": "hinglish",
+      "index": 15,
+      "reference": "Mujhe apna loan foreclose karwana hai, fee kitni padegi?",
+      "ttsMs": 306,
+      "ttsFirstByteMs": 272,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 834,
+      "transcript": "मुझे अपना loan foreclose करवाना है। fee कितनी पड़ेगी?",
+      "langDetected": "hin",
+      "tokenF1": 0.526
+    },
+    {
+      "lang": "hinglish",
+      "index": 16,
+      "reference": "Mere card ka misuse hua hai, block karke disputes team se jod do.",
+      "ttsMs": 341,
+      "ttsFirstByteMs": 289,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1035,
+      "transcript": "मेरे card का misuse हुआ है। block करके disputes team से जोड़ दो।",
+      "langDetected": "hin",
+      "tokenF1": 0.714
+    },
+    {
+      "lang": "hinglish",
+      "index": 17,
+      "reference": "Personal loan ke liye kaun se documents chahiye?",
+      "ttsMs": 312,
+      "ttsFirstByteMs": 273,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1824,
+      "transcript": "Personal loan के लिए कौन से documents चाहिए?",
+      "langDetected": "hin",
+      "tokenF1": 0.75
+    },
+    {
+      "lang": "hinglish",
+      "index": 18,
+      "reference": "Mere debit card par online payment band kar do.",
+      "ttsMs": 308,
+      "ttsFirstByteMs": 275,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 773,
+      "transcript": "मेरे debit card पर online payment ban कर दो।",
+      "langDetected": "hin",
+      "tokenF1": 0.737
+    },
+    {
+      "lang": "hinglish",
+      "index": 19,
+      "reference": "Mere loan ki kitni EMIs bachi hui hain?",
+      "ttsMs": 387,
+      "ttsFirstByteMs": 353,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 665,
+      "transcript": "मेरे loan की कितनी EMIs बची हुई है?",
+      "langDetected": "hin",
+      "tokenF1": 0.75
+    },
+    {
+      "lang": "hinglish",
+      "index": 20,
+      "reference": "Dhanyavaad, aaj mere aur koi sawal nahi hain.",
+      "ttsMs": 318,
+      "ttsFirstByteMs": 281,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 647,
+      "transcript": "धन्यवाद। आज मेरे और कोई सवाल नहीं है।",
+      "langDetected": "hin",
+      "tokenF1": 0.556
+    },
+    {
+      "lang": "ta",
+      "index": 1,
+      "reference": "மூத்த குடிமக்களுக்கு நிலையான வைப்பு வட்டி விகிதம் என்ன?",
+      "ttsMs": 327,
+      "ttsFirstByteMs": 294,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 932,
+      "transcript": "மூத்த குடிமக்களுக்கு நிலையான வைப் வட்டி விகிதம் என்ன?",
+      "langDetected": "tam",
+      "tokenF1": 0.857
+    },
+    {
+      "lang": "ta",
+      "index": 2,
+      "reference": "தயவுசெய்து என் சேமிப்புக் கணக்கு இருப்பைக் கூறவும்.",
+      "ttsMs": 337,
+      "ttsFirstByteMs": 296,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1104,
+      "transcript": "தயவு செய்து என் சேமிப்பு கணக்கு இருப்பை கூறவும்",
+      "langDetected": "tam",
+      "tokenF1": 0.308
+    },
+    {
+      "lang": "ta",
+      "index": 3,
+      "reference": "என் நிலையான வைப்பு எப்போது முதிர்ச்சியடையும்?",
+      "ttsMs": 2271,
+      "ttsFirstByteMs": 2168,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 2251,
+      "transcript": "என் நிலையான வாய்ப்பு எப்போது முதிர்ச்சி அடையும்?",
+      "langDetected": "tam",
+      "tokenF1": 0.545
+    },
+    {
+      "lang": "ta",
+      "index": 4,
+      "reference": "என் டெபிட் கார்டு திருடப்பட்டது, அதை நிரந்தரமாக முடக்கவும்.",
+      "ttsMs": 562,
+      "ttsFirstByteMs": 291,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 787,
+      "transcript": "என் டெபிட் கார்டு திருடப்பட்டது. அதை நிரந்தரமாக முடக்கவும்",
+      "langDetected": "tam",
+      "tokenF1": 0.714
+    },
+    {
+      "lang": "ta",
+      "index": 5,
+      "reference": "நான் மனித முகவரிடம் பேச விரும்புகிறேன்.",
+      "ttsMs": 291,
+      "ttsFirstByteMs": 255,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 604,
+      "transcript": "நான் மனித முகவரிடம் பேச விரும்புகிறேன்",
+      "langDetected": "tam",
+      "tokenF1": 0.8
+    },
+    {
+      "lang": "ta",
+      "index": 6,
+      "reference": "என் கடன் EMI ஒவ்வொரு மாதமும் எவ்வளவு?",
+      "ttsMs": 355,
+      "ttsFirstByteMs": 301,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 690,
+      "transcript": "என் கடன் EMI ஒவ்வொரு மாதமும் எவ்வளவு?",
+      "langDetected": "tam",
+      "tokenF1": 1
+    },
+    {
+      "lang": "ta",
+      "index": 7,
+      "reference": "என் கிரெடிட் கார்டு கட்டணம் இந்த மாதம் எவ்வளவு?",
+      "ttsMs": 970,
+      "ttsFirstByteMs": 654,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 651,
+      "transcript": "என் credit card கட்டணம் இந்த மாதம் எவ்வளவு?",
+      "langDetected": "tam",
+      "tokenF1": 0.714
+    },
+    {
+      "lang": "ta",
+      "index": 8,
+      "reference": "என் கார்டு கிடைக்கவில்லை, அதை தற்காலிகமாக முடக்கவும்.",
+      "ttsMs": 326,
+      "ttsFirstByteMs": 291,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 798,
+      "transcript": "என் கார்டு கிடைக்கவில்லை. அதைத் தற்காலிகமாக முடக்கவும்",
+      "langDetected": "tam",
+      "tokenF1": 0.5
+    },
+    {
+      "lang": "ta",
+      "index": 9,
+      "reference": "காசோலை திரும்புவதற்கான கட்டணம் எவ்வளவு?",
+      "ttsMs": 1183,
+      "ttsFirstByteMs": 1095,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 826,
+      "transcript": "காசோலை திரும்புவதற்கான கட்டணம் எவ்வளவு?",
+      "langDetected": "tam",
+      "tokenF1": 1
+    },
+    {
+      "lang": "ta",
+      "index": 10,
+      "reference": "சேமிப்புக் கணக்கிற்கு குறைந்தபட்ச இருப்பு எவ்வளவு?",
+      "ttsMs": 316,
+      "ttsFirstByteMs": 289,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 748,
+      "transcript": "சேமிப்பு கணக்கிற்கு குறைந்தபட்ச இருப்பு எவ்வளவு?",
+      "langDetected": "tam",
+      "tokenF1": 0.8
+    },
+    {
+      "lang": "ta",
+      "index": 11,
+      "reference": "இந்த கார்டு கட்டணத்தை நான் செலுத்தவில்லை, தயவுசெய்து உதவவும்.",
+      "ttsMs": 324,
+      "ttsFirstByteMs": 286,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 761,
+      "transcript": "இந்தக் கார்டு கட்டணத்தை நான் செலுத்தவில்லை. தயவு செய்து உதவவும்",
+      "langDetected": "tam",
+      "tokenF1": 0.4
+    },
+    {
+      "lang": "ta",
+      "index": 12,
+      "reference": "தொடர்ச்சியான வைப்புக் கணக்கை எப்படி திறப்பது?",
+      "ttsMs": 304,
+      "ttsFirstByteMs": 267,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 669,
+      "transcript": "தொடர்ச்சியான வைபு கணக்கை எப்படி திறப்பது?",
+      "langDetected": "tam",
+      "tokenF1": 0.8
+    },
+    {
+      "lang": "ta",
+      "index": 13,
+      "reference": "ஓராண்டு நிலையான வைப்பிற்கு வட்டி விகிதம் என்ன?",
+      "ttsMs": 311,
+      "ttsFirstByteMs": 275,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 896,
+      "transcript": "ஓராண்டு நிலையான வைப்பிற்கு வட்டி விகிதம் என்ன?",
+      "langDetected": "tam",
+      "tokenF1": 1
+    },
+    {
+      "lang": "ta",
+      "index": 14,
+      "reference": "0451 இல் முடியும் என் கணக்கு இருப்பைக் கூறவும்.",
+      "ttsMs": 315,
+      "ttsFirstByteMs": 271,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 641,
+      "transcript": "போனில் முடியும் என் கணக்கு இருப்பைக் கூறவும்",
+      "langDetected": "tam",
+      "tokenF1": 0.615
+    },
+    {
+      "lang": "ta",
+      "index": 15,
+      "reference": "என் கடனை முன்கூட்டியே அடைக்க விரும்புகிறேன், கட்டணம் எவ்வளவு?",
+      "ttsMs": 328,
+      "ttsFirstByteMs": 287,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 727,
+      "transcript": "என் கடனை முன்கூட்டியே அடைக்க விரும்புகிறேன். கட்டணம் எவ்வளவு?",
+      "langDetected": "tam",
+      "tokenF1": 0.857
+    },
+    {
+      "lang": "ta",
+      "index": 16,
+      "reference": "என் கார்டு தவறாகப் பயன்படுத்தப்பட்டது, முடக்கி தகராறு குழுவுடன் இணையுங்கள்.",
+      "ttsMs": 345,
+      "ttsFirstByteMs": 299,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 803,
+      "transcript": "என் கார்டு தவறாக பயன்படுத்தப்பட்டது. முடக்கி தகராறு குழுவுடன் இணையுங்கள்",
+      "langDetected": "tam",
+      "tokenF1": 0.625
+    },
+    {
+      "lang": "ta",
+      "index": 17,
+      "reference": "தனிநபர் கடனுக்கு என்ன ஆவணங்கள் தேவை?",
+      "ttsMs": 342,
+      "ttsFirstByteMs": 302,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 726,
+      "transcript": "தனிநபர் கடனுக்கு என்ன ஆவணங்கள் தேவை?",
+      "langDetected": "tam",
+      "tokenF1": 1
+    },
+    {
+      "lang": "ta",
+      "index": 18,
+      "reference": "என் டெபிட் கார்டில் ஆன்லைன் கட்டணத்தை நிறுத்தவும்.",
+      "ttsMs": 348,
+      "ttsFirstByteMs": 308,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 843,
+      "transcript": "என் debit card-ல் online கட்டணத்தை நிறுத்தவும்",
+      "langDetected": "tam",
+      "tokenF1": 0.286
+    },
+    {
+      "lang": "ta",
+      "index": 19,
+      "reference": "என் கடனில் எத்தனை EMI மீதமுள்ளன?",
+      "ttsMs": 305,
+      "ttsFirstByteMs": 272,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 620,
+      "transcript": "என் கடனில் எத்தனை எமையை மீதம் உள்ளன?",
+      "langDetected": "tam",
+      "tokenF1": 0.545
+    },
+    {
+      "lang": "ta",
+      "index": 20,
+      "reference": "நன்றி, இன்று எனக்கு வேறு கேள்விகள் இல்லை.",
+      "ttsMs": 323,
+      "ttsFirstByteMs": 284,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 612,
+      "transcript": "நன்றி. இன்று எனக்கு வேறு கேள்விகள் இல்லை",
+      "langDetected": "tam",
+      "tokenF1": 0.667
+    },
+    {
+      "lang": "mr",
+      "index": 1,
+      "reference": "ज्येष्ठ नागरिकांसाठी मुदत ठेवीचा व्याज दर काय आहे?",
+      "ttsMs": 1835,
+      "ttsFirstByteMs": 484,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1309,
+      "transcript": "ज्येष्ठ नागरिकांसाठी मुदत ठेवीच्या व्याजदर काय आहे?",
+      "langDetected": "mar",
+      "tokenF1": 0.667
+    },
+    {
+      "lang": "mr",
+      "index": 2,
+      "reference": "कृपया माझ्या बचत खात्यातील शिल्लक सांगा.",
+      "ttsMs": 1684,
+      "ttsFirstByteMs": 402,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 754,
+      "transcript": "कृपया माझ्या बचत खात्यातील शिल्लक सांगा",
+      "langDetected": "mar",
+      "tokenF1": 0.833
+    },
+    {
+      "lang": "mr",
+      "index": 3,
+      "reference": "माझी मुदत ठेव कधी परिपक्व होईल?",
+      "ttsMs": 1659,
+      "ttsFirstByteMs": 376,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1868,
+      "transcript": "माझी मुदत ठेव कधी परिपक्व होईल?",
+      "langDetected": "hin",
+      "tokenF1": 1
+    },
+    {
+      "lang": "mr",
+      "index": 4,
+      "reference": "माझे डेबिट कार्ड चोरीला गेले आहे, ते कायमचे बंद करा.",
+      "ttsMs": 1760,
+      "ttsFirstByteMs": 438,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 724,
+      "transcript": "माझे डेबिट कार्ड चोरीला गेले आहे ते कायमचे बंद करा",
+      "langDetected": "mar",
+      "tokenF1": 0.8
+    },
+    {
+      "lang": "mr",
+      "index": 5,
+      "reference": "मला मानवी एजंटशी बोलायचे आहे.",
+      "ttsMs": 1706,
+      "ttsFirstByteMs": 404,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 639,
+      "transcript": "मला मानवी agent शी बोलायचे आहे",
+      "langDetected": "mar",
+      "tokenF1": 0.545
+    },
+    {
+      "lang": "mr",
+      "index": 6,
+      "reference": "माझा कर्ज हप्ता दरमहा किती आहे?",
+      "ttsMs": 1708,
+      "ttsFirstByteMs": 423,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 634,
+      "transcript": "माझा कर्ज हप्ता दरमहा किती आहे?",
+      "langDetected": "mar",
+      "tokenF1": 1
+    },
+    {
+      "lang": "mr",
+      "index": 7,
+      "reference": "माझ्या क्रेडिट कार्डचे या महिन्याचे बिल किती आहे?",
+      "ttsMs": 1706,
+      "ttsFirstByteMs": 430,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1002,
+      "transcript": "माझ्या credit card चे या महिन्याचे bill किती आहे?",
+      "langDetected": "mar",
+      "tokenF1": 0.588
+    },
+    {
+      "lang": "mr",
+      "index": 8,
+      "reference": "माझे कार्ड सापडत नाही, ते तात्पुरते बंद करा.",
+      "ttsMs": 1701,
+      "ttsFirstByteMs": 422,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 721,
+      "transcript": "माझे card सापडत नाही ते तात्पुरते बंद करा",
+      "langDetected": "mar",
+      "tokenF1": 0.75
+    },
+    {
+      "lang": "mr",
+      "index": 9,
+      "reference": "चेक परत करण्याचे शुल्क किती आहे?",
+      "ttsMs": 1647,
+      "ttsFirstByteMs": 374,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 648,
+      "transcript": "चेक परत करण्याचे शुल्क किती आहे?",
+      "langDetected": "mar",
+      "tokenF1": 1
+    },
+    {
+      "lang": "mr",
+      "index": 10,
+      "reference": "बचत खात्यासाठी किमान शिल्लक किती आहे?",
+      "ttsMs": 1671,
+      "ttsFirstByteMs": 386,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 867,
+      "transcript": "बचत खात्यासाठी किमान शिल्लक किती आहे?",
+      "langDetected": "mar",
+      "tokenF1": 1
+    },
+    {
+      "lang": "mr",
+      "index": 11,
+      "reference": "हे कार्ड पेमेंट मी केले नाही, कृपया मदत करा.",
+      "ttsMs": 1759,
+      "ttsFirstByteMs": 451,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 707,
+      "transcript": "हे card payment मी केले नाही. कृपया मदत करा.",
+      "langDetected": "mar",
+      "tokenF1": 0.778
+    },
+    {
+      "lang": "mr",
+      "index": 12,
+      "reference": "आवर्ती ठेव खाते कसे उघडावे?",
+      "ttsMs": 1644,
+      "ttsFirstByteMs": 366,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 663,
+      "transcript": "आवर्ती ठेव खाते कसे उघडावे?",
+      "langDetected": "mar",
+      "tokenF1": 1
+    },
+    {
+      "lang": "mr",
+      "index": 13,
+      "reference": "एका वर्षाच्या मुदत ठेवीवर व्याज दर काय आहे?",
+      "ttsMs": 1712,
+      "ttsFirstByteMs": 404,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1116,
+      "transcript": "एका वर्षाच्या मुदत ठेवीवर व्याज दर काय आहे?",
+      "langDetected": "mar",
+      "tokenF1": 1
+    },
+    {
+      "lang": "mr",
+      "index": 14,
+      "reference": "0451 वर संपणाऱ्या माझ्या खात्याची शिल्लक सांगा.",
+      "ttsMs": 1798,
+      "ttsFirstByteMs": 483,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 2245,
+      "transcript": "Zero four five जीवनवर संपणाऱ्या माझ्या खात्याची शिल्लक सांगा",
+      "langDetected": "mar",
+      "tokenF1": 0.5
+    },
+    {
+      "lang": "mr",
+      "index": 15,
+      "reference": "मला माझे कर्ज लवकर फेडायचे आहे, शुल्क किती आहे?",
+      "ttsMs": 1748,
+      "ttsFirstByteMs": 427,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 996,
+      "transcript": "मला माझे कर्ज लवकर फेडायचे आहे. शुल्क किती आहे?",
+      "langDetected": "mar",
+      "tokenF1": 0.889
+    },
+    {
+      "lang": "mr",
+      "index": 16,
+      "reference": "माझ्या कार्डाचा गैरवापर झाला आहे, बंद करून वाद पथकाशी जोडा.",
+      "ttsMs": 1885,
+      "ttsFirstByteMs": 536,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 795,
+      "transcript": "माझ्या कार्डाचा गैरवापर झाला आहे बंद करून वात पथकाशी जोडा",
+      "langDetected": "mar",
+      "tokenF1": 0.7
+    },
+    {
+      "lang": "mr",
+      "index": 17,
+      "reference": "वैयक्तिक कर्जासाठी कोणती कागदपत्रे लागतात?",
+      "ttsMs": 1695,
+      "ttsFirstByteMs": 417,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1087,
+      "transcript": "वैयक्तिक कर्जासाठी कोणती कागदपत्रे लागतात?",
+      "langDetected": "mar",
+      "tokenF1": 1
+    },
+    {
+      "lang": "mr",
+      "index": 18,
+      "reference": "माझ्या डेबिट कार्डवरील ऑनलाइन पेमेंट बंद करा.",
+      "ttsMs": 1685,
+      "ttsFirstByteMs": 380,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1171,
+      "transcript": "माझ्या debit card वरील online payment बंद करा",
+      "langDetected": "mar",
+      "tokenF1": 0.4
+    },
+    {
+      "lang": "mr",
+      "index": 19,
+      "reference": "माझ्या कर्जाचे किती हप्ते शिल्लक आहेत?",
+      "ttsMs": 1752,
+      "ttsFirstByteMs": 475,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 825,
+      "transcript": "माझ्या कर्जाचे किती हप्ते शिल्लक आहेत?",
+      "langDetected": "mar",
+      "tokenF1": 1
+    },
+    {
+      "lang": "mr",
+      "index": 20,
+      "reference": "धन्यवाद, आज मला आणखी प्रश्न नाहीत.",
+      "ttsMs": 2168,
+      "ttsFirstByteMs": 856,
+      "ttsSource": "HTTP_BODY",
+      "asrMs": 1385,
+      "transcript": "धन्यवाद. आज मला आणखी प्रश्न नाहीत.",
+      "langDetected": "mar",
+      "tokenF1": 0.833
+    }
+  ],
+  "degradedResults": [
+    {
+      "lang": "en",
+      "index": 1,
+      "reference": "What is the fixed deposit interest rate for senior citizens?",
+      "transcript": "What is the fixed deposit interest rate for senior citizens?",
+      "asrMs": 1096,
+      "tokenF1": 1
+    },
+    {
+      "lang": "en",
+      "index": 2,
+      "reference": "Please tell me my savings account balance.",
+      "transcript": "Please tell me my savings account balance",
+      "asrMs": 593,
+      "tokenF1": 0.857
+    },
+    {
+      "lang": "en",
+      "index": 3,
+      "reference": "When does my fixed deposit mature?",
+      "transcript": "When does my fixed deposit mature?",
+      "asrMs": 665,
+      "tokenF1": 1
+    },
+    {
+      "lang": "en",
+      "index": 4,
+      "reference": "My debit card was stolen, please block it permanently.",
+      "transcript": "My debit card was stolen. Please block it permanently",
+      "asrMs": 770,
+      "tokenF1": 0.778
+    },
+    {
+      "lang": "en",
+      "index": 5,
+      "reference": "I want to talk to a human agent please.",
+      "transcript": "I want to talk to a human agent, please",
+      "asrMs": 643,
+      "tokenF1": 0.778
+    },
+    {
+      "lang": "hi",
+      "index": 1,
+      "reference": "वरिष्ठ नागरिकों के लिए फिक्स्ड डिपॉजिट की ब्याज दर क्या है?",
+      "transcript": "वरिष्ठ नागरिकों के लिए fixed deposit की ब्याज दर क्या है?",
+      "asrMs": 678,
+      "tokenF1": 0.818
+    },
+    {
+      "lang": "hi",
+      "index": 2,
+      "reference": "कृपया मेरे बचत खाते का बैलेंस बताइए।",
+      "transcript": "कृपया मेरे बचत खाते का balance बताइए।",
+      "asrMs": 618,
+      "tokenF1": 1
+    },
+    {
+      "lang": "hi",
+      "index": 3,
+      "reference": "मेरी फिक्स्ड डिपॉजिट कब मैच्योर होगी?",
+      "transcript": "मेरी fixed deposit कब mature होगी?",
+      "asrMs": 747,
+      "tokenF1": 0.5
+    },
+    {
+      "lang": "hi",
+      "index": 4,
+      "reference": "मेरा डेबिट कार्ड चोरी हो गया है, उसे स्थायी रूप से ब्लॉक करिए।",
+      "transcript": "मेरा debit card चोरी हो गया है। उसे स्थायी रूप से block करिए।",
+      "asrMs": 703,
+      "tokenF1": 0.897
+    },
+    {
+      "lang": "hi",
+      "index": 5,
+      "reference": "मुझे मानव एजेंट से बात करनी है।",
+      "transcript": "मुझे मानव agent से बात करनी है",
+      "asrMs": 639,
+      "tokenF1": 0.8
+    },
+    {
+      "lang": "hinglish",
+      "index": 1,
+      "reference": "Senior citizens ke liye fixed deposit ka interest rate kya hai?",
+      "transcript": "Senior citizens के लिए fixed deposit का interest rate क्या है?",
+      "asrMs": 692,
+      "tokenF1": 0.909
+    },
+    {
+      "lang": "hinglish",
+      "index": 2,
+      "reference": "Please mere savings account ka balance batao.",
+      "transcript": "Please Meer Savings Account का balance बताओ।",
+      "asrMs": 673,
+      "tokenF1": 0.667
+    },
+    {
+      "lang": "hinglish",
+      "index": 3,
+      "reference": "Meri fixed deposit kab mature hogi?",
+      "transcript": "मेरी fixed deposit कब mature होगी?",
+      "asrMs": 672,
+      "tokenF1": 1
+    },
+    {
+      "lang": "hinglish",
+      "index": 4,
+      "reference": "Mera debit card chori ho gaya hai, use permanent block kar do.",
+      "transcript": "मेरा debit card चोरी हो गया है। उसे permanent block कर दो।",
+      "asrMs": 688,
+      "tokenF1": 0.769
+    },
+    {
+      "lang": "hinglish",
+      "index": 5,
+      "reference": "Mujhe human agent se baat karni hai.",
+      "transcript": "मुझे human agent से बात करनी है।",
+      "asrMs": 845,
+      "tokenF1": 0.667
+    },
+    {
+      "lang": "ta",
+      "index": 1,
+      "reference": "மூத்த குடிமக்களுக்கு நிலையான வைப்பு வட்டி விகிதம் என்ன?",
+      "transcript": "மூத்த குடிமக்களுக்கு நிலையான வைப்பு வட்டி விகிதம் என்ன?",
+      "asrMs": 855,
+      "tokenF1": 1
+    },
+    {
+      "lang": "ta",
+      "index": 2,
+      "reference": "தயவுசெய்து என் சேமிப்புக் கணக்கு இருப்பைக் கூறவும்.",
+      "transcript": "தயவு செய்து என் சேமிப்பு கணக்கு இருப்பை கூறவும்",
+      "asrMs": 795,
+      "tokenF1": 0.308
+    },
+    {
+      "lang": "ta",
+      "index": 3,
+      "reference": "என் நிலையான வைப்பு எப்போது முதிர்ச்சியடையும்?",
+      "transcript": "என் நிலையான வாய்ப்பு எப்போது முதிர்ச்சி அடையும்?",
+      "asrMs": 765,
+      "tokenF1": 0.545
+    },
+    {
+      "lang": "ta",
+      "index": 4,
+      "reference": "என் டெபிட் கார்டு திருடப்பட்டது, அதை நிரந்தரமாக முடக்கவும்.",
+      "transcript": "என் debit card திருடப்பட்டது. அதை நிரந்தரமாக முடக்கவும்",
+      "asrMs": 1259,
+      "tokenF1": 0.429
+    },
+    {
+      "lang": "ta",
+      "index": 5,
+      "reference": "நான் மனித முகவரிடம் பேச விரும்புகிறேன்.",
+      "transcript": "நான் மனித முகவரிடம் பேச விரும்புகிறேன்",
+      "asrMs": 592,
+      "tokenF1": 0.8
+    },
+    {
+      "lang": "mr",
+      "index": 1,
+      "reference": "ज्येष्ठ नागरिकांसाठी मुदत ठेवीचा व्याज दर काय आहे?",
+      "transcript": "ज्येष्ठ नागरिकांसाठी मुदत ठेवीच्या व्याजदर काय आहे?",
+      "asrMs": 968,
+      "tokenF1": 0.667
+    },
+    {
+      "lang": "mr",
+      "index": 2,
+      "reference": "कृपया माझ्या बचत खात्यातील शिल्लक सांगा.",
+      "transcript": "कृपया माझ्या बचत खात्यातील शिल्लक सांगा",
+      "asrMs": 830,
+      "tokenF1": 0.833
+    },
+    {
+      "lang": "mr",
+      "index": 3,
+      "reference": "माझी मुदत ठेव कधी परिपक्व होईल?",
+      "transcript": "माझी मुदत ठेव कधी परिपक्व होईल?",
+      "asrMs": 840,
+      "tokenF1": 1
+    },
+    {
+      "lang": "mr",
+      "index": 4,
+      "reference": "माझे डेबिट कार्ड चोरीला गेले आहे, ते कायमचे बंद करा.",
+      "transcript": "माझे डेबिट कार्ड चोरीला गेले आहे ते कायमचे बंद करा",
+      "asrMs": 1295,
+      "tokenF1": 0.8
+    },
+    {
+      "lang": "mr",
+      "index": 5,
+      "reference": "मला मानवी एजंटशी बोलायचे आहे.",
+      "transcript": "मला मानवी agent शी बोलायचे आहे",
+      "asrMs": 591,
+      "tokenF1": 0.545
+    }
+  ],
+  "okCount": 100,
+  "totalCount": 100
+}

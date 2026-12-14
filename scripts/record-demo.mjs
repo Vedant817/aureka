@@ -1,8 +1,11 @@
+import 'dotenv/config';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
+import { ElevenLabsTtsProvider } from '@aureka/voice';
+import { requireElevenFreeAccount } from '../packages/voice/src/elevenAccount.ts';
 
 /**
  * Records the REAL AUreka web app being driven through its four journeys
@@ -15,13 +18,18 @@ import { chromium } from 'playwright-core';
  *     npm --workspace @aureka/server run dev
  * Usage: node scripts/record-demo.mjs [baseUrl]
  * Output: docs/final/AUreka-prototype-demo-v3.mp4 (+ .srt)
+ * DEMO_TTS=elevenlabs: ElevenLabs Flash narration instead of SAPI -> v4 files
+ * (needs raised ELEVENLABS_*_BUDGET env; emergency reserve enforced per segment).
  */
 const BASE = process.argv[2] ?? 'http://127.0.0.1:3001';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const WORK = path.join(os.tmpdir(), 'opencode', 'demo-record');
 const VIDEOS = path.join(WORK, 'raw');
-const OUT = path.join(ROOT, 'docs/final/AUreka-prototype-demo-v3.mp4');
-const OUTSRT = path.join(ROOT, 'docs/final/AUreka-prototype-demo-v3.srt');
+// DEMO_TTS=elevenlabs produces the v4 cut (ElevenLabs Flash narration);
+// default remains the v3 cut with local SAPI narration.
+const ELEVEN = process.env.DEMO_TTS === 'elevenlabs';
+const OUT = path.join(ROOT, ELEVEN ? 'docs/final/AUreka-prototype-demo-v4.mp4' : 'docs/final/AUreka-prototype-demo-v3.mp4');
+const OUTSRT = path.join(ROOT, ELEVEN ? 'docs/final/AUreka-prototype-demo-v4.srt' : 'docs/final/AUreka-prototype-demo-v3.srt');
 fs.mkdirSync(VIDEOS, { recursive: true });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -161,6 +169,24 @@ function sapi(text, wavPath) {
   const r = spawnSync('powershell', ['-NoProfile', '-Command', ps], { encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`SAPI failed: ${r.stderr ?? r.stdout}`);
 }
+
+const elevenTts = ELEVEN ? new ElevenLabsTtsProvider() : null;
+async function synthNarration(text, wavPath) {
+  if (!ELEVEN) return sapi(text, wavPath);
+  process.env.AUREKA_VERIFIED_FREE_SERVICES ||= 'elevenlabs';
+  // Emergency reserve: never start a narration segment at/below the floor.
+  const key = process.env.ELEVENLABS_API_KEY?.trim();
+  if (!key) throw new Error('ELEVENLABS_API_KEY missing (dotenv)');
+  const reserve = Number(process.env.ELEVENLABS_EMERGENCY_RESERVE ?? 2500);
+  const proof = await requireElevenFreeAccount(key, 0);
+  if (proof.remaining <= reserve) throw new Error(`ElevenLabs emergency reserve reached: remaining=${proof.remaining} <= ${reserve}`);
+  const synth = await elevenTts.synthesize(text, { lang: 'en' });
+  const mp3Path = wavPath.replace(/\.wav$/, '.mp3');
+  fs.writeFileSync(mp3Path, Buffer.from(synth.audioBase64, 'base64'));
+  const ff = spawnSync('ffmpeg', ['-y', '-i', mp3Path, '-ar', '22050', '-ac', '1', '-c:a', 'pcm_s16le', wavPath], { encoding: 'utf8' });
+  if (ff.status !== 0) throw new Error(`ffmpeg mp3->wav failed: ${(ff.stderr ?? '').slice(-300)}`);
+  console.log(`[demo] elevenlabs narration ${text.length} chars, account remaining=${proof.remaining}`);
+}
 function probeDur(file) {
   const r = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file], { encoding: 'utf8' });
   return Number.parseFloat(r.stdout.trim());
@@ -200,7 +226,7 @@ for (const seg of SEGMENTS) {
   const recordedDur = probeDur(rawVideo);
 
   const wav = path.join(WORK, `${seg.id}.wav`);
-  sapi(seg.narration, wav);
+  await synthNarration(seg.narration, wav);
   const narrDur = probeDur(wav);
   const target = Math.max(narrDur + 2, Math.min(recordedDur, narrDur + 10));
   const segMp4 = path.join(WORK, `${seg.id}.mp4`);
