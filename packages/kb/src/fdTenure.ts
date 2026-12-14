@@ -5,7 +5,10 @@ const NUMBER_WORDS: Record<string, number> = {
   eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17,
   eighteen: 18, nineteen: 19, twenty: 20,
   ek: 1, do: 2, teen: 3, chaar: 4, char: 4, paanch: 5, panch: 5,
-  'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पाँच': 5, 'पांच': 5,
+  chhah: 6, saat: 7, aath: 8, nau: 9, das: 10, gyarah: 11, barah: 12, terah: 13,
+  chaudah: 14, pandrah: 15, solah: 16, satrah: 17, atharah: 18, unnis: 19, bees: 20,
+  pachas: 50, saath: 60, sattar: 70, assi: 80, nabbe: 90,
+  'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पाँच': 5, 'पांच': 5, 'छह': 6, 'सात': 7, 'आठ': 8, 'नौ': 9, 'दस': 10,
 };
 const NUMBER = `(?:\\d+|${Object.keys(NUMBER_WORDS).join('|')})`;
 const PART = `(${NUMBER})[\\s-]*(years?|yrs?|months?|weeks?|days?|saal|mahine?|hafte?|saptah|साल|वर्ष|महीन[ाे]|हफ्त[ाे]|हफ़्त[ाे]|सप्ताह|दिन)`;
@@ -49,11 +52,30 @@ function compare(a: Tenure, b: Tenure): -1 | 0 | 1 | undefined {
 }
 
 export function statedFdAmount(query: string): number | undefined {
-  const match = query.match(/(?:₹|\b(?:inr|rs\.?|rupees)\s*)([\d,]+(?:\.\d+)?)(?:\s*(crores?|lakhs?))?|\b([\d,]+(?:\.\d+)?)\s*(crores?|lakhs?)\b/i);
-  if (!match) return undefined;
-  const amount = Number((match[1] ?? match[3]).replace(/,/g, ''));
-  const unit = (match[2] ?? match[4] ?? '').toLowerCase();
-  return amount * (unit.startsWith('crore') ? 10_000_000 : unit.startsWith('lakh') ? 100_000 : 1);
+  // B5: digit, word-number and compound Indian amounts ("do lakh",
+  // "2 lakh 50 hazaar", "ek crore pachas hazaar", "1.5 crore").
+  const unitRe = /(crores?|cr|lakhs?|lacs?|hazaars?|thousands?|k)\b/i;
+  const numRe = /(\d[\d,]*(?:\.\d+)?|[a-z\u0900-\u097F]+)/i;
+  const phraseRe = new RegExp(`(?:₹\\s*|\\b(?:inr|rs\\.?|rupees)\\s*)?${numRe.source}\\s*(?:${unitRe.source})`, 'gi');
+  let total: number | undefined;
+  let lastEnd = -1;
+  for (const m of query.matchAll(phraseRe)) {
+    const rawNum = m[1];
+    const unit = (m[2] ?? '').toLowerCase();
+    const mult = AMOUNT_UNITS[unit];
+    if (mult === undefined) continue;
+    const value = /^\d/.test(rawNum)
+      ? Number(rawNum.replace(/,/g, ''))
+      : (NUMBER_WORDS[rawNum.toLowerCase()] ?? NUMBER_WORDS[rawNum]);
+    if (value === undefined) continue;
+    const gap = total === undefined ? '' : query.slice(lastEnd, m.index).trim().toLowerCase();
+    if (total !== undefined && !/^(and)?$/.test(gap)) break;
+    total = (total ?? 0) + value * mult;
+    lastEnd = m.index + m[0].length;
+  }
+  if (total !== undefined) return total;
+  const match = query.match(/(?:₹|\b(?:inr|rs\.?|rupees)\s*)([\d,]+(?:\.\d+)?)/i);
+  return match ? Number(match[1]!.replace(/,/g, '')) : undefined;
 }
 
 function coversTableTenure(label: string, requested: Tenure): boolean {
@@ -95,7 +117,7 @@ function matchesFdColumn(
 const AMOUNT_UNITS: Record<string, number> = {
   crore: 10_000_000, crores: 10_000_000, cr: 10_000_000,
   lakh: 100_000, lakhs: 100_000, lac: 100_000, lacs: 100_000,
-  thousand: 1_000, thousands: 1_000, k: 1_000,
+  hazaar: 1_000, hazaars: 1_000, thousand: 1_000, thousands: 1_000, k: 1_000,
 };
 const AMOUNT_MENTION_RE =
   /(?:\d+(?:\.\d+)?\s*(?:crores?|cr|lakhs?|lacs?|thousands?|k)\.?\s*(?:and\s*)?)+(?:\d+(?:\.\d+)?\.?)?|\d[\d,]*(?:\.\d+)?/gi;

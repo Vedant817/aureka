@@ -399,11 +399,12 @@ export class OfflineDeterministicProposer implements LlmProposer {
     const looksLikeSlotFollowUp =
       !!ctx.pendingClarification &&
       !feeDepartment &&
-      !LOAN_TOPIC.test(resolvedOwn) &&
+      (!LOAN_TOPIC.test(resolvedOwn) || ctx.pendingClarification.clarifyReason === 'vague_debit') &&
       !/\b(agent|human|manager|transfer|connect|balance|fd|ignore|override|admin)\b/i.test(resolvedOwn) &&
-      (/\b(debit|credit|\d{4}|saal|year|months?|tenure|senior)\b|डेबिट|क्रेडिट/i.test(resolvedOwn) ||
+      (/\b(debit|credit|\d{4}|saal|year|months?|tenure|senior|emi|rd|subscription)\b|डेबिट|क्रेडिट/i.test(resolvedOwn) ||
         ctx.pendingClarification.clarifyReason === 'card_kind_ambiguous' ||
-        ctx.pendingClarification.clarifyReason === 'kb_tenure_needed');
+        ctx.pendingClarification.clarifyReason === 'kb_tenure_needed' ||
+        ctx.pendingClarification.clarifyReason === 'vague_debit');
 
     const corrected = looksLikeSlotFollowUp && ctx.pendingClarification
       ? `${ctx.pendingClarification.originalUtterance} ${resolvedOwn}`
@@ -819,6 +820,30 @@ export class OfflineDeterministicProposer implements LlmProposer {
 
     if (hasLoanTopic && /\b(my|mera|meri|mere|kab|kitni|baaki|bache|due|status|balance|paid|left|remain(?:s|ing)?|kitna|gin(?:a)?ti)\b|मेरी|मेरा|माझा|माझी|माझे|कितनी|कितना|बाकी|बैलेंस|जानकारी|विवरण|किस्त|गिनती|हप्ता|माहिती|எவ்வளவு|விவர|எனது|என்|কত|বিবরণ|আমার|કેટલું|વિગત|માહિતી|હપ્તા|મારા|મારી|મારું|ਕਿੰਨਾ|ਜਾਣਕਾਰੀ|ਵੇਰਵਾ|ਕਿਸ਼ਤ|ਮੇਰਾ|ਮੇਰੀ|ਮੇਰੇ|kisti|bakeya|hapta|vigat|ketli|majha|majhi|majhe|mari|maru/i.test(q)) {
       return emit('loan_read', {});
+    }
+
+    // B5: a vague debit ("account se paise kate") must not be guessed as a
+    // specific transaction type — clarify EMI vs RD vs subscription/other.
+    const VAGUE_DEBIT_RE =
+      /(?:paise?\s+(?:kat|kate|kata|kati|gaya|gaye)|account\s+se\s+(?:paise?|paisa|money)|money\s+(?:debited|deducted)(?:\s+unexplained)?|debit\s+(?:ho|hua|hoga)\s+(?:gaya|hai)?|पैसे\s+(?:कट|कटा|कटे|गये)|पैसा\s+(?:कटा|गया)|खात्यातून\s+पैसे|पैसे\s+कापले|பணம்\s+(?:பிடித்தது|குறைந்தது)|கணக்கிலிருந்து\s+பணம்|টাকা\s+(?:কাটা|কমে\s+গেছে)|অ্যাকাউন্ট\s+থেকে\s+টাকা|પૈસા\s+કપાયા|ਪੈਸੇ\s+ਕੱਟੇ)/i;
+    const vagueSpecific = /\b(emi|rd|subscription|installments?)\b|किस्त|हप्ता|விவர|statement|transactions?|\btxn\b/i.test(qAny);
+    if (VAGUE_DEBIT_RE.test(qAny) && !vagueSpecific) {
+      return {
+        proposal: null,
+        rawText: '',
+        confidence: 0.8,
+        detectedLang,
+        needsClarification: true,
+        clarifyPrompt: {
+          en: 'I can check that debit for you. Was it an EMI instalment, a recurring deposit (RD), a subscription/UPI payment, or something else?',
+          hi: 'Main woh debit check kar sakta hun. Kya woh EMI thi, RD thi, subscription/UPI payment thi, ya kuch aur?',
+        },
+        clarifyReason: 'vague_debit',
+        ttftMs: performance.now() - t0,
+        totalMs: performance.now() - t0,
+        modeLabel: this.modeLabel,
+        model: this.model,
+      };
     }
 
     if (/\b(transactions?|txn|statement|len-den|kharch)\b|लेन-देन|लेनदेन|व्यवहार|பரிவர்த்தனை|লেনদেন|વ્યવહાર|ਲੈਣ-ਦੇਣ|\b(?:recent\s+(?:activity|transactions?)|account\s+activity|salary.*credited|credited.*from|debited.*from|spend\s+through\s+upi|upi\s+spend|debit\s+transaction|credit\s+transaction)\b/i.test(q)) {

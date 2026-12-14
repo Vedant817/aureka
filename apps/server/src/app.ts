@@ -723,10 +723,11 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
       lang?: Lang;
       condition?: 'clean' | 'telephony_8khz_g711';
       synthesizeGreeting?: boolean;
+      simpleLanguage?: boolean;
     };
   }>('/api/call/start', async (req, reply) => {
     try {
-      const { callerLine, lang, condition, synthesizeGreeting } = req.body ?? {};
+      const { callerLine, lang, condition, synthesizeGreeting, simpleLanguage } = req.body ?? {};
       if (!callerLine || typeof callerLine !== 'string') {
         return reply.code(400).send({ error: 'callerLine is required' });
       }
@@ -736,7 +737,19 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
       if (condition !== undefined && condition !== 'clean' && condition !== 'telephony_8khz_g711') {
         return reply.code(400).send({ error: 'Unsupported audio condition' });
       }
-      return await orch.startCall({ callerLine, lang, condition, synthesizeGreeting });
+      return await orch.startCall({ callerLine, lang, condition, synthesizeGreeting, simpleLanguage: simpleLanguage === true });
+    } catch (err) {
+      return sendKnownError(reply, err);
+    }
+  });
+
+  app.post<{ Params: { id: string }; Body: { enabled: boolean } }>('/api/call/:id/simple-language', async (req, reply) => {
+    try {
+      if (typeof req.body?.enabled !== 'boolean') {
+        return reply.code(400).send({ error: 'enabled must be a boolean' });
+      }
+      orch.setSimpleLanguage(req.params.id, req.body.enabled);
+      return orch.getSnapshot(req.params.id);
     } catch (err) {
       return sendKnownError(reply, err);
     }

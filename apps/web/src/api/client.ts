@@ -34,7 +34,7 @@ export const api = {
   providers: () => jsonFetch<ProviderStatus>('/api/providers'),
   customers: () => jsonFetch<{ provenance: Record<string, unknown>; unknownLine: string; customers: unknown[] }>('/api/bank/customers'),
   kbChunks: () => jsonFetch<{ provenance: Record<string, unknown>; chunks: unknown[] }>('/api/kb/chunks'),
-  startCall: (body: { callerLine: string; lang?: Lang; condition?: 'clean' | 'telephony_8khz_g711'; synthesizeGreeting?: boolean }) =>
+  startCall: (body: { callerLine: string; lang?: Lang; condition?: 'clean' | 'telephony_8khz_g711'; synthesizeGreeting?: boolean; simpleLanguage?: boolean }) =>
     jsonFetch<{ snapshot: SessionSnapshot; greeting: string; tts?: TurnResult['tts']; ttsError?: TurnResult['ttsError'] }>('/api/call/start', {
       method: 'POST',
       body: JSON.stringify(body),
@@ -68,6 +68,11 @@ export const api = {
     jsonFetch<SessionSnapshot>(`/api/call/${sessionId}/language`, {
       method: 'POST',
       body: JSON.stringify({ lang }),
+    }),
+  setSimpleLanguage: (sessionId: string, enabled: boolean) =>
+    jsonFetch<SessionSnapshot>(`/api/call/${sessionId}/simple-language`, {
+      method: 'POST',
+      body: JSON.stringify({ enabled }),
     }),
   callState: (sessionId: string, callToken?: string) =>
     jsonFetch<SessionSnapshot>(`/api/call/${sessionId}/state`, {

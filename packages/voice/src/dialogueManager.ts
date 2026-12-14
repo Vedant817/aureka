@@ -168,6 +168,7 @@ interface TaskItem {
 
 interface DialogueSessionState {
   gwSession: Session;
+  simpleLanguage: boolean;
   lastKbWhy: KbWhy | null;
   callToken: string;
   caseRecord: CaseRecord | null;
@@ -210,6 +211,30 @@ const GREETINGS: Record<Lang, string> = {
 };
 
 const MAX_CLARIFICATIONS = 2;
+
+/**
+ * B5 simple-language mode: verbalise Indian-grouped amounts as
+ * lakh/hazaar words ("48,250" -> "48 hazaar 250", "1,80,000" ->
+ * "1 lakh 80 hazaar"). Years (1900-2099) and spaced card endings are left
+ * untouched so dates and last-4s stay intelligible.
+ */
+export function indianiseAmounts(text: string): string {
+  return text.replace(/\b(\d{1,3}(?:,\d{2,3})+|\d{4,}(?:\.\d+)?)\b/g, (m, num: string) => {
+    const n = Number(num.replace(/,/g, ''));
+    if (!Number.isFinite(n) || n < 1000 || (n >= 1900 && n <= 2099 && !String(num).includes(','))) return m;
+    const parts: string[] = [];
+    let rem = Math.round(n);
+    for (const [mult, label] of [[10_000_000, 'crore'], [100_000, 'lakh'], [1_000, 'hazaar']] as const) {
+      if (rem >= mult) {
+        const q = Math.floor(rem / mult);
+        parts.push(`${q} ${label}`);
+        rem -= q * mult;
+      }
+    }
+    if (rem > 0) parts.push(String(rem));
+    return parts.join(' ');
+  });
+}
 
 /** Spaces out 4-digit card/account/loan endings for TTS while preserving amounts, dates, and redactions. */
 export function formatTextForTts(text: string): string {
@@ -376,6 +401,7 @@ export class CallOrchestrator {
     lang?: Lang;
     condition?: 'clean' | 'telephony_8khz_g711';
     synthesizeGreeting?: boolean;
+    simpleLanguage?: boolean;
   }): Promise<{
     snapshot: SessionSnapshot;
     greeting: string;
@@ -398,6 +424,7 @@ export class CallOrchestrator {
     }
     const state: DialogueSessionState = {
       gwSession,
+      simpleLanguage: opts.simpleLanguage === true,
       lastKbWhy: null,
       callToken: randomUUID(),
       caseRecord,
@@ -503,6 +530,12 @@ export class CallOrchestrator {
     });
     this.syncInteraction(st);
     return this.getSnapshot(sessionId);
+  }
+
+  setSimpleLanguage(sessionId: string, enabled: boolean): void {
+    const st = this.mustSession(sessionId);
+    st.simpleLanguage = enabled;
+    this.audit.append(sessionId, 'simple_language_set', { enabled });
   }
 
   async endCall(sessionId: string): Promise<void> {
@@ -757,7 +790,8 @@ export class CallOrchestrator {
 
     await this.advanceTasks(st, outcomes);
     this.applyWelcomeBack(st, outcomes);
-    const botSpeak = outcomes.map((o) => o.speak).filter(Boolean).join(' ') || GREETINGS[st.lang];
+    let botSpeak = outcomes.map((o) => o.speak).filter(Boolean).join(' ') || GREETINGS[st.lang];
+    if (st.simpleLanguage) botSpeak = indianiseAmounts(botSpeak);
     const gatewayMs = preGwMs + postGwMs;
     const m1 = this.audit.getSessionMetrics(s.id);
     const auditSqlitePersistMs = Math.max(0, m1.persistMs - m0.persistMs);
@@ -974,7 +1008,8 @@ export class CallOrchestrator {
       const keypadOutcomes: Outcome[] = [outcome];
       await this.advanceTasks(st, keypadOutcomes);
       this.applyWelcomeBack(st, keypadOutcomes);
-      const botSpeak = keypadOutcomes.map((o) => o.speak).filter(Boolean).join(' ');
+      let botSpeak = keypadOutcomes.map((o) => o.speak).filter(Boolean).join(' ');
+      if (st.simpleLanguage) botSpeak = indianiseAmounts(botSpeak);
       const turnLang = st.lang;
       const gatewayMs = performance.now() - t0;
       const m1 = this.audit.getSessionMetrics(s.id);

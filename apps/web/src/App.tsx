@@ -73,6 +73,8 @@ export function App() {
 
   const [injectWrong, setInjectWrong] = useState(false);
   const injectWrongRef = useRef(false);
+  const [simpleLanguage, setSimpleLanguageState] = useState(false);
+  const simpleLanguageRef = useRef(false);
   const [selectedLine, setSelectedLine] = useState("+919000000001");
   const [lang, setLang] = useState<Lang>("en");
   const [condition, setCondition] = useState<"clean" | "telephony_8khz_g711">(
@@ -422,6 +424,7 @@ export function App() {
           callerLine: line,
           lang: l,
           condition: providers?.speech.id === "browser_local" ? "clean" : condition,
+          ...(simpleLanguageRef.current ? { simpleLanguage: true } : {}),
         });
         if (gen !== callGenRef.current) return null;
         sessionIdRef.current = started.snapshot.sessionId;
@@ -1107,6 +1110,21 @@ export function App() {
             }}
           />{" "}
           Inject wrong proposal (demo — gateway must block it)
+        </label>
+        <label className="scenario-label">
+          <input
+            type="checkbox"
+            aria-label="Simple language"
+            checked={simpleLanguage}
+            onChange={(e) => {
+              const enabled = e.target.checked;
+              setSimpleLanguageState(enabled);
+              simpleLanguageRef.current = enabled;
+              const sid = sessionIdRef.current;
+              if (sid) void api.setSimpleLanguage(sid, enabled).catch(() => undefined);
+            }}
+          />{" "}
+          Simple language (lakh / hazaar amounts)
         </label>
       </section>
 

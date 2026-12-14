@@ -578,6 +578,25 @@ test('B3 why-this-answer: full conditions, missing slot clarification, conflicti
   assert.doesNotMatch(conflict.speak.en, /7\.(75|95)%/);
 });
 
+test('B5 Indian amount words: do lakh out-of-bounds, ek crore pachas hazaar in-bounds', () => {
+  const amtTable = {
+    ...PUBLIC_KB_CHUNKS[0],
+    id: 'fd_amount_words',
+    docTitle: 'FD Amount Words Fixture',
+    text: [
+      'Term Deposits Domestic Retail Fixed Deposits',
+      'Tenure | Regular (Callable <3 Cr) | Senior citizen | Regular (Non-Callable 1 Crore 1 thousand to less than 3 Crore)',
+      '30 Months 1 day to 36 Months | 7.25% | 7.75% | 7.35%',
+    ].join('\n'),
+  };
+  const low = answerKbQuery([amtTable], 'At 36 months, what non-callable fixed deposit percentage applies for do lakh?');
+  assert.equal(low.needsTransfer, true);
+  const inBounds = answerKbQuery([amtTable], 'At 36 months, what non-callable fixed deposit percentage applies for ek crore pachas hazaar?');
+  assert.equal(inBounds.answered, true);
+  assert.match(inBounds.speak.en, /7\.35%/);
+  assert.equal(inBounds.why?.conditions.amount, 10_050_000);
+});
+
 test('Cycle 21 regressions: senior gutter, FD amount bounds, non-callable follow-up, fee product boundary', async () => {
   // F2: Senior citizen cell in the gutter between bands stays bare after spatial
   // alignment -> must transfer, never quote the gutter rate (9.99%).

@@ -10,6 +10,7 @@ import { SqliteKbStore } from '@aureka/kb';
 import {
   CallOrchestrator,
   formatTextForTts,
+  indianiseAmounts,
   OfflineDeterministicProposer,
   ProviderMissingKeyError,
   type LlmProposer,
@@ -668,6 +669,56 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.match(why2?.conditions.tenure ?? '', /2 years|24 months/);
     assert.match(why2?.passage ?? '', /7\.50%/);
     assert.ok((why2?.document.length ?? 0) > 0);
+  });
+
+  it('vague debit clarifies EMI/RD/subscription before guessing, follow-up resolves (B5)', async () => {
+    const p = new OfflineDeterministicProposer();
+    const ctx = {
+      sessionId: 'unit-b5', scrubbedText: '', lang: 'hi' as const, llmHistory: [] as string[],
+      lastReferent: null, availableCardKinds: ['debit', 'credit'] as Array<'debit' | 'credit'>,
+      availableSavingsLast4s: ['0451'], availableSavingsAccounts: [{ type: 'Value', last4: '0451' }],
+      hasPendingConfirmation: false, hasPendingOtp: false, pendingClarification: null,
+    };
+    for (const t of [
+      'Mere account se paise kat gaye hain',
+      'Account se paisa kata hai, pata nahi kis cheez ka',
+      'माझ्या खात्यातून पैसे कापले गेले',
+      'என் கணக்கிலிருந்து பணம் பிடித்தது',
+    ]) {
+      const r = await p.propose({ ...ctx, scrubbedText: t });
+      assert.equal(r.needsClarification, true, t);
+      assert.equal(r.clarifyReason, 'vague_debit', t);
+      assert.match(r.clarifyPrompt?.en ?? '', /EMI.*RD.*subscription/i, t);
+    }
+    const specific = await p.propose({ ...ctx, scrubbedText: 'Statement batao, account se paise kate hain' });
+    assert.equal(specific.proposal?.intent, 'txn_read');
+    const follow = await p.propose({
+      ...ctx,
+      scrubbedText: 'EMI thi',
+      pendingClarification: { clarifyReason: 'vague_debit', originalUtterance: 'Mere account se paise kat gaye hain' },
+    });
+    assert.equal(follow.proposal?.intent, 'loan_read');
+  });
+
+  it('simple-language mode verbalises Indian amounts, years untouched (B5)', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en', simpleLanguage: true });
+    const sid = snapshot.sessionId;
+    const t = await orch.handleTextTurn(sid, 'Mere savings khaate mein abhi kitna balance pada hai?');
+    assert.equal(t.pendingStage, 'otp');
+    const code = orch.phone.latest('+919000000001');
+    assert.ok(code);
+    const k = await orch.handleKeypad(sid, code);
+    assert.equal(k.outcomes[0]?.kind, 'answered');
+    assert.match(k.botSpeak, /48 hazaar 250/);
+    assert.doesNotMatch(k.botSpeak, /48,250/);
+    assert.match(indianiseAmounts('Rs 1,80,000'), /1 lakh 80 hazaar/);
+    assert.match(indianiseAmounts('due on 15 Mar 2027'), /2027/);
+    orch.setSimpleLanguage(sid, false);
+    const t2 = await orch.handleTextTurn(sid, 'Mere savings khaate mein abhi kitna balance pada hai?');
+    // Fresh read scope is reused (no new OTP), and amounts render normally again.
+    assert.match(t2.botSpeak, /48,250/);
+    assert.doesNotMatch(t2.botSpeak, /hazaar/);
   });
 
   it('Call 3: Fraud misuse clarifies card, reads suspicious txn TXN-B02 after scoped OTP, double-confirms perm block, and routes to Disputes', async () => {
