@@ -32,6 +32,10 @@ const OUT = process.argv.find((a) => a.startsWith('--out='))?.slice(6)
   ?? 'docs/evidence/prototype/live-voice-benchmark-2026-12-14.json';
 const RESERVE = Number(process.env.ELEVENLABS_EMERGENCY_RESERVE ?? 2500);
 const LANG_FILTER = process.argv.find((a) => a.startsWith('--langs='))?.slice(8).split(',').map((s) => s.trim()).filter(Boolean);
+const FROM = Number(process.argv.find((a) => a.startsWith('--from='))?.slice(7) ?? 1);
+// Scribe auto-detection returned wrong-script transcripts for gu/pa speech in
+// the 14 Dec run (F1=0 script mismatch); force the expected ASR language here.
+const ASR_LANGCODE = { en: 'en', hi: 'hi', hinglish: 'hi', ta: 'ta', mr: 'mr', bn: 'bn', gu: 'gu', pa: 'pa' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const SENTENCES = {
@@ -270,6 +274,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-lvb-'));
 const results = [];
 const degradedResults = [];
 let stoppedForReserve = false;
+let halt = false;
 
 for (const [lang, { ttsLang, lines }] of Object.entries(SENTENCES).filter(([l]) => !LANG_FILTER?.length || LANG_FILTER.includes(l))) {
   const proof = await requireElevenFreeAccount(key, 0);
@@ -279,7 +284,16 @@ for (const [lang, { ttsLang, lines }] of Object.entries(SENTENCES).filter(([l]) 
     break;
   }
   console.log(`[lvb] ${lang}: batch start, remaining=${proof.remaining}`);
-  for (let i = 0; i < lines.length; i++) {
+  for (let i = Math.max(0, FROM - 1); i < lines.length; i++) {
+    // Per-sentence reserve check (60s-cached proof refetches automatically on
+    // expiry): a batch-start check alone overshot the floor on 14 Dec via lag.
+    const proofNow = await requireElevenFreeAccount(key, 0);
+    if (proofNow.remaining <= RESERVE) {
+      console.log(`[lvb] EMERGENCY RESERVE at ${lang}#${i + 1}: remaining=${proofNow.remaining} <= ${RESERVE}; stopping.`);
+      stoppedForReserve = true;
+      halt = true;
+      break;
+    }
     const text = lines[i];
     const row = { lang, index: i + 1, reference: text };
     try {
@@ -295,7 +309,7 @@ for (const [lang, { ttsLang, lines }] of Object.entries(SENTENCES).filter(([l]) 
       if (ff.status !== 0) throw new Error(`ffmpeg decode failed: ${(ff.stderr ?? '').slice(-200)}`);
       const wav = fs.readFileSync(wavPath);
       await sleep(1200);
-      const heard = await asr.transcribe(wav);
+      const heard = await asr.transcribe(wav, { languageCode: ASR_LANGCODE[lang] });
       row.asrMs = Math.round(heard.latencyMs);
       row.transcript = heard.transcript;
       row.langDetected = heard.langDetected ?? null;
@@ -305,7 +319,7 @@ for (const [lang, { ttsLang, lines }] of Object.entries(SENTENCES).filter(([l]) 
         const degraded = degradeToTelephony(samples, { snrDb: 15, seed: 42 });
         const degWav = encodeWav(degraded.samples, degraded.rate);
         await sleep(1200);
-        const degHeard = await asr.transcribe(degWav);
+        const degHeard = await asr.transcribe(degWav, { languageCode: ASR_LANGCODE[lang] });
         degradedResults.push({
           lang, index: i + 1, reference: text, transcript: degHeard.transcript,
           asrMs: Math.round(degHeard.latencyMs),
@@ -318,6 +332,7 @@ for (const [lang, { ttsLang, lines }] of Object.entries(SENTENCES).filter(([l]) 
     results.push(row);
     console.log(`[lvb] ${lang}#${i + 1} ${row.error ? `ERROR ${row.error}` : `F1=${row.tokenF1} tts=${row.ttsMs}ms asr=${row.asrMs}ms`}`);
   }
+  if (halt) break;
 }
 
 ledger = new UsageLedger();
