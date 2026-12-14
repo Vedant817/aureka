@@ -402,3 +402,19 @@ Independent reviewer ([Round-2 B1-B6 independent review (Cycle 23)](t3-thread://
 10. **P2 human-acceptance claims** — README/demo script/narration said a human accepts the case; the queue is `MockHandoff`. Fix: wording now says the mock Disputes desk accepts the SIMULATED handoff; demo v5 re-recorded (176.8s, SAPI, reserve untouched).
 
 Post-fix gate (15 Dec): typecheck clean; tests 206/206 (bank 11, kb 21, audit 4, gateway 52, voice 84, server 14, web 20); build PASS; e2e PASS; leakage 0; secrets 0. Kernel live proof of the recovery journey on the pre-fix build (milestones 1–22s; evidence `docs/evidence/prototype/2026-12-15/kernel-recovery/`); recorder re-run post-fix drove the token-enforced UI end-to-end locally. Fixes are post-hoc vs held-out sets; Repeat 14 gate at this head (see STATUS). No re-review was run after fixes (reviewer scope ended at `c03190f`); the fixes are covered by the new regression tests named above.
+
+## Cycle 24 — B6-via-Kernel closure + post-fix re-review, gpt-6.2-sol (15 Dec 2026 IST)
+
+Two actions: (1) the B6 recovery segment was re-recorded through a **Kernel cloud-browser replay** (headful session, `manage_replays`, tunnel closed and session deleted after; milestones Request changed 7s / Verified match 12s / Wapas swagat 12s / cards_disputes 12s / Resolution Dashboard 22s) and spliced into demo v5 via `KERNEL_RECOVERY_WEBM` in `scripts/record-demo.mjs` (`90b3fbd`); (2) independent re-review ([Round-2 post-fix re-review (Cycle 24)](t3-thread://v2/a5fdbfcb-a18f-41e7-a307-f7e7557f4761/thread:delegated-task:command%3Amcp%3Aa263dbe0-04d4-4504-97a1-adc345c6a675%3Adelegate-task%3A83902b04-3d88-4be6-8fd1-2b99942d92b6), codex `gpt-6.2-sol` high) over `c03190f..c0c9a78`: **FAIL** — P1-1/P1-2/P2-7 verified closed; residuals reproduced and fixed in `7f33ae2`:
+
+1. **P1 privacy route** — self-erasure accepted a bare verified `x-session-id`. Fix: also requires that call's token; erasure forgets open-call case state.
+2. **P1-3 residual** — spoken number-word and Devanagari-digit secrets bypassed the ASCII-only queue guard. Fix: guard declines Indic digit blocks + ≥3 number words (gateway folds all forms).
+3. **P2-1 residual** — erased case resurrected by an open call's writeback; 91-day-old case loaded; `purgeExpired` callerless. Fix: `forgetCaseForCustomer`, load-time retention gate, purge wired into the prune sweep.
+4. **P2-2 residual** — decline outcome stranded the current task `awaiting` with no pending stage. Fix: settle current task cancelled and pause advancement for that turn (probe showed advancing inside a Rule-4 turn earns refusals for all remaining tasks).
+5. **P2-3 residual** — any positive-scoring official hit could manufacture a conflict. Fix: competitors must share the chosen chunk's category.
+6. **P2-4 residual** — real KB misses recorded `transfer_to_human` (kbGaps stayed empty); an early ok keypad masked a later unanswered OTP. Fix: KB refusals record `kb_miss`; abandonment judged against the last issuance.
+7. **P2-5 residual** — `₹2 lakh aur 50 hazaar` truncated; `₹ 250,000` lost to stray `4K`; `48,250.75` verbalised. Fix: bare-amount `₹\s*`, currency-start compounds continue bare, comma-decimals verbatim.
+8. **P2-6 residual** — Devanagari vague-debit answers stayed in clarification. Fix: आरडी/सब्सक्रिप्शन/यूपीआई resolve.
+9. **P2 zip self-hash** — embedded STATUS reported the previous zip's SHA. Fix: STATUS no longer embeds the archive hash (recorded in zip commit messages only).
+
+Post-fix gate: typecheck clean; 210/210 tests (bank 11, kb 22, audit 4, gateway 52, voice 86, server 15, web 20); build + e2e PASS; leakage 0; secrets 0. Reviewer verified at its head: 206/206 then-current tests, 90/90 lock targets untouched, demo decode 176.799s at `c0c9a78` (pre-Kernel-segment rebuild). A Cycle-25 confirmation re-review of `7f33ae2` follows; verdict logged below when it lands.
