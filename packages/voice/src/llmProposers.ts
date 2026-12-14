@@ -752,8 +752,8 @@ export class OfflineDeterministicProposer implements LlmProposer {
       );
     }
 
-    if ((/\b(block|bandh?|freeze|cancel|kho|lost|mil nahi|nahi mil|kahin reh gaya|reh gaya|ghum ho|gum ho|ghum gaya|gum gaya)\b|\btemporar\w*\s+lock\b|\block\s+kar/i.test(actionQ) || /ब्लॉक|खो|बंद|முடக்க|நிறுத்த|বন্ধ|ব্লক|બંધ|ਬੰਦ|mudakk|niruth/.test(actionQ)) && (hasCardKeyword || hasExplicitCardSuffix) && !actionNegated) {
-      if (!cardKind && !last4 && ctx.availableCardKinds.length > 1) {
+    if ((/\b(block|bandh?|freeze|cancel|kho|lost|mil nahi|nahi mil|kahin reh gaya|reh gaya|ghum ho|gum ho|ghum gaya|gum gaya)\b|\btemporar\w*\s+lock\b|\block\s+kar/i.test(actionQ) || /ब्लॉक|खो|बंद|முடக்க|நிறுத்த|বন্ধ|ব্লক|બંધ|ਬੰਦ|mudakk|niruth/.test(actionQ)) && (hasCardKeyword || hasExplicitCardSuffix || !!ctx.selectedCard) && !actionNegated) {
+      if (!cardKind && !last4 && !ctx.selectedCard && ctx.availableCardKinds.length > 1) {
         return {
           proposal: null,
           rawText: '',
@@ -771,9 +771,11 @@ export class OfflineDeterministicProposer implements LlmProposer {
           model: this.model,
         };
       }
+      const effKind = cardKind ?? ctx.selectedCard?.kind ?? 'debit';
+      const effLast4 = last4 ?? (effKind === ctx.selectedCard?.kind ? ctx.selectedCard?.last4 : undefined);
       return emit(
         'card_block_temp',
-        { card: { kind: cardKind ?? 'debit', ...(last4 ? { last4 } : {}) } },
+        { card: { kind: effKind, ...(effLast4 ? { last4: effLast4 } : {}) } },
         0.93,
         { draftReply: 'Done! Your card has been temporarily blocked.' },
       );

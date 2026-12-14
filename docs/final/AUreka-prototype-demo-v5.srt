@@ -1,0 +1,23 @@
+1
+00:00:00,40 --> 00:00:19,76
+This is AUreka, the real prototype, running live in your browser. The model proposes, a deterministic gateway decides, and the bank confirms. We are in explicit degraded mode: deterministic understanding, no cloud model required.
+
+2
+00:00:21,76 --> 00:01:20,82
+Now the recovery journey, one continuous story. A worried caller reports a payment he never made. The agent clarifies the card, stages one scoped code, and reads back a permanent block — with the full before-and-after preview on screen. Then the caller changes his mind: only a temporary block, please. The gateway cancels the permanent request, nothing has changed yet, and a fresh code protects the new, gentler action. He confirms, the bank commits, and an independent re-read verifies the result. He disconnects, then calls back speaking Hindi — and is welcomed back to the same case: dispute still pending, temporary block already done, no need to repeat himself. Finally a human from Disputes accepts the masked case, and the dashboard counts every step.
+
+3
+00:01:22,82 --> 00:01:41,51
+Journey one, informational. The caller asks in Hindi for senior citizen fixed deposit rates. The agent clarifies the tenure instead of guessing, then answers from the grounded public slab, with its effective date. No rate is invented.
+
+4
+00:01:43,51 --> 00:02:05,75
+Journey two, personalised. A one-time code is staged by the gateway. It is tapped in through the secure keypad, and its digits are never rendered anywhere. After verification, the maturity date is read, and the spoken follow-up reuses the same scoped context for the indicative payout.
+
+5
+00:02:07,75 --> 00:02:28,33
+Journey three, fraud. The agent clarifies which card, stages one scoped code, reads the suspicious transaction, then speaks the irreversibility warning. Only after two confirmations is the permanent block committed, and the caller is warm-transferred to Disputes.
+
+6
+00:02:31,07 --> 00:02:54,19
+Journey four, transfer. The loan balance is read after keypad verification. The foreclosure fee is not in approved data, so the agent refuses to invent it, and transfers the caller to Loans with a masked context packet. That is the whole system: propose, decide, confirm.

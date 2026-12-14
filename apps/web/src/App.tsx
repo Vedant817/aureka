@@ -659,6 +659,43 @@ export function App() {
         "Debit card 4821 freeze karo... ruko, bas POS channel off kar do card 4821 debit par.",
         s.sessionId,
       );
+    } else if (name === "recovery") {
+      // B6 continuous recovery journey: distress -> perm block -> change of
+      // mind (supersede to temporary) -> preview -> disconnect -> return in
+      // Hindi with case continuity -> masked human handoff -> dashboard.
+      const s = await startNewCall("+919000000002", "en");
+      if (!s) return;
+      const sid = s.sessionId;
+      const tapOtp = async (forSid: string) => {
+        const gen = callGenRef.current;
+        const res = await api.tapLatestSmsKeypad(forSid);
+        if (gen === callGenRef.current) await applyTurnResult(res, gen, ++playbackSequence.current);
+        return res;
+      };
+      // Guided-journey pacing: each milestone card stays readable on stage
+      // (and capturable on video) instead of flashing past between turns.
+      const pace = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      await sendUtterance("Kisi ne mera card use karke 18,400 ka payment kiya hai.", sid);
+      await pace(900);
+      await sendUtterance("Debit card, 1196.", sid);
+      await tapOtp(sid);
+      await pace(2000);
+      await sendUtterance("Nahi nahi, sirf temporary band karo.", sid);
+      await pace(2500);
+      await tapOtp(sid);
+      await pace(1500);
+      await sendUtterance("Haan, kar do.", sid);
+      await pace(2000);
+      await endCall();
+      const s2 = await startNewCall("+919000000002", "hi");
+      if (!s2) return;
+      const sid2 = s2.sessionId;
+      await sendUtterance("Mere savings khaate mein abhi kitna balance pada hai?", sid2);
+      await tapOtp(sid2);
+      await pace(2500);
+      await sendUtterance("Ab disputes team se baat karwao.", sid2);
+      await pace(1800);
+      setTab("friction");
     } else if (name === "stolen") {
       const s = await startNewCall("+919000000001", "hi");
       if (!s) return;
@@ -1098,6 +1135,9 @@ export function App() {
         </button>
         <button disabled={busy || !syntheticPresetsAvailable} onClick={() => void runScenario("stolen")}>
           Stolen Phone &rarr; 24x7 Hotlisting
+        </button>
+        <button disabled={busy || !syntheticPresetsAvailable} onClick={() => void runScenario("recovery")}>
+          Recovery Journey: Distress to Dashboard
         </button>
         <label className="scenario-label">
           <input

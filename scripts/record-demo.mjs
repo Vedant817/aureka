@@ -27,9 +27,11 @@ const WORK = path.join(os.tmpdir(), 'opencode', 'demo-record');
 const VIDEOS = path.join(WORK, 'raw');
 // DEMO_TTS=elevenlabs produces the v4 cut (ElevenLabs Flash narration);
 // default remains the v3 cut with local SAPI narration.
+// DEMO_OUT=v5 overrides the version suffix (recovery-journey cut, SAPI).
 const ELEVEN = process.env.DEMO_TTS === 'elevenlabs';
-const OUT = path.join(ROOT, ELEVEN ? 'docs/final/AUreka-prototype-demo-v4.mp4' : 'docs/final/AUreka-prototype-demo-v3.mp4');
-const OUTSRT = path.join(ROOT, ELEVEN ? 'docs/final/AUreka-prototype-demo-v4.srt' : 'docs/final/AUreka-prototype-demo-v3.srt');
+const DEMO_VER = process.env.DEMO_OUT ?? (ELEVEN ? 'v4' : 'v3');
+const OUT = path.join(ROOT, `docs/final/AUreka-prototype-demo-${DEMO_VER}.mp4`);
+const OUTSRT = path.join(ROOT, `docs/final/AUreka-prototype-demo-${DEMO_VER}.srt`);
 fs.mkdirSync(VIDEOS, { recursive: true });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -45,6 +47,18 @@ async function waitText(page, needle, timeoutMs = 25000) {
     await sleep(400);
   }
   throw new Error(`Timed out waiting for page text: ${needle}`);
+}
+/** Wait for text that has EVER been rendered (observer-sampled history), so
+ * transient milestone cards are not missed while the recorder sleeps. */
+async function waitSeen(page, needle, timeoutMs = 30000) {
+  const n = needle.toLowerCase();
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    const hit = await page.evaluate((n) => (window.__seen ?? []).join('\n').includes(n), n).catch(() => false);
+    if (hit) return;
+    await sleep(200);
+  }
+  throw new Error(`Timed out waiting for seen page text: ${needle}`);
 }
 async function selectCaller(page, customerId) {
   // Caller-line select is keyed by customer id (C001 Asha, C002 Rohit, C003 Meena).
@@ -95,6 +109,37 @@ const SEGMENTS = [
       await sleep(2200);
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
       await sleep(1800);
+    },
+  },
+  {
+    id: 'recovery',
+    narration:
+      'Now the recovery journey, one continuous story. A worried caller reports a payment he never made. The agent clarifies the card, stages one scoped code, and reads back a permanent block — with the full before-and-after preview on screen. Then the caller changes his mind: only a temporary block, please. The gateway cancels the permanent request, nothing has changed yet, and a fresh code protects the new, gentler action. He confirms, the bank commits, and an independent re-read verifies the result. He disconnects, then calls back speaking Hindi — and is welcomed back to the same case: dispute still pending, temporary block already done, no need to repeat himself. Finally a human from Disputes accepts the masked case, and the dashboard counts every step.',
+    drive: async (page) => {
+      await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+      const btn = page.getByRole('button', { name: /Recovery Journey/ });
+      await btn.waitFor({ state: 'visible', timeout: 30000 });
+      await page.evaluate(() => {
+        window.__seen = [];
+        const sample = () => { try { window.__seen.push(document.body?.innerText?.toLowerCase() ?? ''); } catch { /* frame gone */ } };
+        sample();
+        window.__seenTimer = setInterval(sample, 120);
+        new MutationObserver(sample).observe(document.body, { childList: true, subtree: true, characterData: true });
+      });
+      await btn.click();
+      await sleep(600);
+      await page.evaluate(() => window.scrollTo({ top: 620, behavior: 'smooth' }));
+      await waitSeen(page, 'Request changed');
+      await sleep(5000);
+      await waitSeen(page, 'Verified match');
+      await sleep(4000);
+      await waitSeen(page, 'Wapas swagat');
+      await sleep(6000);
+      await waitSeen(page, 'cards_disputes');
+      await sleep(4000);
+      await waitSeen(page, 'Resolution Dashboard');
+      await page.getByText('Resolution Dashboard').first().scrollIntoViewIfNeeded().catch(() => undefined);
+      await sleep(6000);
     },
   },
   {
@@ -208,9 +253,11 @@ const fmt = (s) => {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${sec.replace('.', ',')}`;
 };
 
-for (const seg of SEGMENTS) {
+for (const seg of SEGMENTS.filter((s) => !ELEVEN || s.id !== 'recovery')) {
   const dir = path.join(VIDEOS, seg.id);
   fs.mkdirSync(dir, { recursive: true });
+  // Clear stale webms from aborted earlier attempts: raw[0] below must be this take.
+  for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.webm'))) fs.rmSync(path.join(dir, f), { force: true });
   const ctx = await browser.newContext({
     viewport: { width: 1280, height: 800 },
     recordVideo: { dir, size: { width: 1280, height: 800 } },

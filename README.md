@@ -6,6 +6,24 @@ AU Small Finance Bank × HackerEarth, Use Case 3. **The LLM proposes; a determin
 
 The checked-in configuration runs **deterministic dialogue** and **typed input or browser speech** without API keys. Cloud providers are opt-in and use the existing account and project quota guards. See [prototype status](docs/prototype/STATUS.md) for measured provider results and the remaining acceptance work.
 
+## What happens when banking AI gets it wrong?
+
+That is the product question AUreka answers — live, in one continuous **recovery journey**
+(`docs/final/AUreka-prototype-demo-v5.mp4`, ~3 min, or click **Recovery Journey: Distress to
+Dashboard** in the app): a worried caller reports a payment he never made; the agent reads back a
+permanent block with a full before-and-after preview; he changes his mind — the gateway cancels the
+permanent request, **nothing has changed at the bank**, and a fresh scoped code protects the gentler
+temporary block; he confirms, the bank commits, and an independent re-read verifies the result. He
+disconnects, calls back speaking another language, and is welcomed back to the same case (dispute
+still pending, temporary block already done) — earlier verification never authorises new sensitive
+actions. A human from Disputes accepts the masked case, and the resolution dashboard counts every
+step. Round-2 innovations behind that story: cross-call case continuity with per-call token binding
+(B1), visible multi-intent task queues with per-task auth (B2), a "Why this answer?" panel that flags
+conflicting sources instead of guessing (B3), a resolution dashboard computed from the audit/friction
+store (B4), Indian-number amounts with a simple-language mode and vague-debit clarification (B5), and
+this recovery-journey demo cut (B6). Gujarati/Punjabi ASR evidence is transcript-only — no WER is
+claimed anywhere (see [status](docs/prototype/STATUS.md)).
+
 ## Run locally
 
 Requires Node >=22.18, npm and a browser. Windows PowerShell: `Copy-Item .env.example .env`; Linux/macOS: `cp .env.example .env`. **Preserve an existing .env** and keep credentials local. Install with `npm ci`. For live configuration follow [Groq setup](docs/GROQ.md) and [ElevenLabs onboarding](docs/ELEVENLABS.md), including actual Free/no-overage verification. Never supply keys in chat.
