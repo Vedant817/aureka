@@ -824,11 +824,26 @@ export class OfflineDeterministicProposer implements LlmProposer {
       return emit('loan_read', {});
     }
 
+    // Cycle 23: every choice in the vague-debit prompt must resolve. EMI is
+    // handled by the loan branch above; RD / subscription / UPI answers
+    // resolve to a keyword-filtered transaction read of the savings account.
+    // (Checked BEFORE the vague re-clarification below, which would
+    // otherwise swallow "It was an UPI payment" follow-ups forever.)
+    if (ctx.pendingClarification?.clarifyReason === 'vague_debit') {
+      const own = resolvedOwn.toLowerCase();
+      if (/\brd\b|recurring\s+deposit/i.test(own)) {
+        return emit('txn_read', { account: 'savings', count: 5, keyword: 'RD', dir: 'DR' });
+      }
+      if (/subscription|upi/i.test(own)) {
+        return emit('txn_read', { account: 'savings', count: 5, keyword: /upi/i.test(own) ? 'UPI' : 'Subscription', dir: 'DR' });
+      }
+    }
+
     // B5: a vague debit ("account se paise kate") must not be guessed as a
     // specific transaction type — clarify EMI vs RD vs subscription/other.
     const VAGUE_DEBIT_RE =
       /(?:paise?\s+(?:kat|kate|kata|kati|gaya|gaye)|account\s+se\s+(?:paise?|paisa|money)|money\s+(?:debited|deducted)(?:\s+unexplained)?|debit\s+(?:ho|hua|hoga)\s+(?:gaya|hai)?|पैसे\s+(?:कट|कटा|कटे|गये)|पैसा\s+(?:कटा|गया)|खात्यातून\s+पैसे|पैसे\s+कापले|பணம்\s+(?:பிடித்தது|குறைந்தது)|கணக்கிலிருந்து\s+பணம்|টাকা\s+(?:কাটা|কমে\s+গেছে)|অ্যাকাউন্ট\s+থেকে\s+টাকা|પૈસા\s+કપાયા|ਪੈਸੇ\s+ਕੱਟੇ)/i;
-    const vagueSpecific = /\b(emi|rd|subscription|installments?)\b|किस्त|हप्ता|விவர|statement|transactions?|\btxn\b/i.test(qAny);
+    const vagueSpecific = /\b(emi|rd|subscription|installments?|upi)\b|किस्त|हप्ता|விவர|statement|transactions?|\btxn\b/i.test(qAny);
     if (VAGUE_DEBIT_RE.test(qAny) && !vagueSpecific) {
       return {
         proposal: null,

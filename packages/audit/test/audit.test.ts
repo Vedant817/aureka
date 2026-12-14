@@ -124,6 +124,34 @@ test('friction analytics views and DPDP customer erasure + TTL purge work cleanl
   assert.deepEqual(updated.maskedTranscript, ['[ERASED_UNDER_DPDP]']);
 });
 
+test('Cycle 23: case records are wiped by DPDP erasure and expire with retention', () => {
+  const store = new SqliteAuditAndFrictionStore(':memory:', null, 'test-anchor-hmac-secret-12345');
+  const pseudo = store.pseudonymizeCustomer('C009');
+  const mkCase = (updatedAt: string) => ({
+    customerPseudoId: pseudo,
+    caseRef: 'CASE-CYCLE23',
+    problem: 'card not working',
+    language: 'hi',
+    doneActions: [{ label: 'online channel switched off, debit ending 4821', op: 'channel_off', cardId: 'c1', ref: 'k1', at: updatedAt }],
+    pendingDisputes: [{ txnId: 'TXN-X1', at: updatedAt }],
+    handoffs: [{ dept: 'cards_disputes', ticket: 'T-1', at: updatedAt }],
+    updatedAt,
+  });
+  store.upsertCase(mkCase('2026-12-10T00:00:00.000Z'));
+  assert.ok(store.getCase(pseudo));
+
+  // Retention: a case last updated >90 days before nowIso is purged; a fresh one survives.
+  store.purgeExpired('2027-06-01T00:00:00.000Z');
+  assert.equal(store.getCase(pseudo), null);
+  store.upsertCase(mkCase('2027-05-20T00:00:00.000Z'));
+  store.purgeExpired('2027-06-01T00:00:00.000Z');
+  assert.ok(store.getCase(pseudo));
+
+  // DPDP erasure removes the case outright.
+  store.eraseCustomerData('C009');
+  assert.equal(store.getCase(pseudo), null);
+});
+
 test('file-backed anchor reuses persisted dev secret across restarts and rejects short explicit secrets', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-anchor-restart-'));
   try {

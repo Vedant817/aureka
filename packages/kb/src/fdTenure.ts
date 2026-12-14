@@ -54,11 +54,13 @@ function compare(a: Tenure, b: Tenure): -1 | 0 | 1 | undefined {
 export function statedFdAmount(query: string): number | undefined {
   // B5: digit, word-number and compound Indian amounts ("do lakh",
   // "2 lakh 50 hazaar", "ek crore pachas hazaar", "1.5 crore").
+  // Cycle 23: compounds may join with "aur"/"and"/"plus", and an explicitly
+  // currency-marked bare amount ("₹250,000") outranks an unrelated "4K".
   const unitRe = /(crores?|cr|lakhs?|lacs?|hazaars?|thousands?|k)\b/i;
   const numRe = /(\d[\d,]*(?:\.\d+)?|[a-z\u0900-\u097F]+)/i;
   const phraseRe = new RegExp(`(?:₹\\s*|\\b(?:inr|rs\\.?|rupees)\\s*)?${numRe.source}\\s*(?:${unitRe.source})`, 'gi');
-  let total: number | undefined;
-  let lastEnd = -1;
+  interface Cand { value: number; start: number; end: number; currency: boolean }
+  const cands: Cand[] = [];
   for (const m of query.matchAll(phraseRe)) {
     const rawNum = m[1];
     const unit = (m[2] ?? '').toLowerCase();
@@ -68,12 +70,32 @@ export function statedFdAmount(query: string): number | undefined {
       ? Number(rawNum.replace(/,/g, ''))
       : (NUMBER_WORDS[rawNum.toLowerCase()] ?? NUMBER_WORDS[rawNum]);
     if (value === undefined) continue;
-    const gap = total === undefined ? '' : query.slice(lastEnd, m.index).trim().toLowerCase();
-    if (total !== undefined && !/^(and)?$/.test(gap)) break;
-    total = (total ?? 0) + value * mult;
-    lastEnd = m.index + m[0].length;
+    cands.push({
+      value: value * mult,
+      start: m.index,
+      end: m.index + m[0].length,
+      currency: /₹|^\s*(?:inr|rs\.?|rupees)\b/i.test(m[0]),
+    });
   }
-  if (total !== undefined) return total;
+  const currencyCands = cands.filter((c) => c.currency);
+  // An explicitly currency-marked bare amount outranks unit-only shorthand
+  // elsewhere in the sentence ("₹250,000 ... 4K" means 250,000, not 4,000).
+  if (!currencyCands.length) {
+    const bare = query.match(/(?:₹|\b(?:inr|rs\.?|rupees)\s*)([\d,]+(?:\.\d+)?)/i);
+    if (bare) return Number(bare[1]!.replace(/,/g, ''));
+  }
+  const pool = currencyCands.length ? currencyCands : cands;
+  if (pool.length) {
+    let total = pool[0]!.value;
+    let lastEnd = pool[0]!.end;
+    for (const c of pool.slice(1)) {
+      const gap = query.slice(lastEnd, c.start).trim().toLowerCase();
+      if (!/^(and|aur|plus|\+|ya)?$/.test(gap)) break;
+      total += c.value;
+      lastEnd = c.end;
+    }
+    return total;
+  }
   const match = query.match(/(?:₹|\b(?:inr|rs\.?|rupees)\s*)([\d,]+(?:\.\d+)?)/i);
   return match ? Number(match[1]!.replace(/,/g, '')) : undefined;
 }

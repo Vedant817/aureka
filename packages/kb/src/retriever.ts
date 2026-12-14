@@ -2,7 +2,7 @@ import type { KbAnswerResult, KbChunk, KbDialogueContext } from './types.ts';
 import { validateGroundedResponse } from './validator.ts';
 import { extractTenure, fdRateExcerpt, statedFdAmount } from './fdTenure.ts';
 
-export { extractTenure } from './fdTenure.ts';
+export { extractTenure, statedFdAmount } from './fdTenure.ts';
 
 const FD_TOPIC = /\bfds?\b|fixed[\s-]*deposit|term[\s-]*deposit|सावधि|एफडी/i;
 const LOAN_SUBTYPES = [
@@ -292,15 +292,19 @@ export function answerKbQuery(
       'Fixed deposit interest rates depend on the tenure you choose (and senior citizens receive a separate slab). Which tenure are you looking for?';
     const hi =
       'Fixed deposit ka interest rate aapki chuni hui tenure par depend karta hai (senior citizens ke liye alag rate hota hai). Aap kitne time ki tenure dekh rahe hain?';
+    // Cycle 23: provenance must come from a loaded chunk — never attribute
+    // this clarification prompt to a document/date that is not in the KB.
+    const fdSource = chunks.find((c) => FD_TOPIC.test(c.text) && c.isOfficial) ?? chunks.find((c) => FD_TOPIC.test(c.text));
+    const whyAsOf = fdSource?.asOf ?? 'unknown';
     return {
       answered: true,
       needsClarification: true,
       clarifyPrompt: { en, hi },
       score: 1,
-      asOf: '23 Apr 2026',
+      asOf: whyAsOf,
       why: {
-        document: 'AU published FD rates',
-        asOf: '23 Apr 2026',
+        document: fdSource ? fdSource.docTitle : 'No source loaded yet',
+        asOf: whyAsOf,
         passage: en,
         conditions: { segment: ctx.customerSegment, amount: ctx.fdAmount, nonCallable: ctx.fdNonCallable },
       },
@@ -430,6 +434,34 @@ export function answerKbQuery(
   }
 
   const transferDept = fallbackDept(ctx.product, best.category);
+
+  // Cycle 23: generalised conflict flagging beyond FD tenure tables. When two
+  // or more official sources each state exactly one (unambiguous) percentage
+  // for this query and the values disagree, flag the conflict and transfer —
+  // never speak one side's rate as settled. Multi-slab tables (many %s in one
+  // chunk) are exempt: FD tenure handling above covers those; other slab
+  // answers keep their grounded single-chunk citation.
+  if (!tenure) {
+    const singleRateSources: Array<{ hit: (typeof hits)[number]; rate: number }> = [];
+    for (const hit of hits) {
+      if (!hit.chunk.isOfficial || hit.score <= 0) continue;
+      const pcts = [...new Set([...hit.chunk.text.matchAll(/(\d+(?:\.\d+)?)\s*%/g)].map((m) => Number(m[1])))];
+      if (pcts.length === 1) singleRateSources.push({ hit, rate: pcts[0]! });
+    }
+    const distinct = new Set(singleRateSources.map((x) => x.rate));
+    if (distinct.size > 1) {
+      return {
+        ...transferUncovered(ctx, top.score),
+        why: {
+          document: singleRateSources.map((x) => x.hit.chunk.docTitle).join(' vs '),
+          asOf: singleRateSources[0]!.hit.chunk.asOf,
+          passage: singleRateSources.map((x) => `${x.hit.chunk.id}: ${x.rate}%`).join(' | '),
+          conditions: { segment: ctx.customerSegment, amount: ctx.fdAmount, nonCallable: nonCallableAsk },
+          conflicts: singleRateSources.map((x) => x.hit.chunk.id),
+        },
+      };
+    }
+  }
 
   return {
     answered: true,

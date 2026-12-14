@@ -1,7 +1,18 @@
 import type { KillSwitchMode, Lang, LlmProviderId, ProviderStatus, SessionSnapshot, SpeechProviderId, TurnResult } from '../types.ts';
+import { CALL_TOKEN_STORAGE_KEY } from '../sessionPersist.ts';
 
 async function jsonFetch<T>(url: string, init: RequestInit = {}, operatorToken?: string): Promise<T> {
   const headers = new Headers(init.headers);
+  // Cycle 23: every per-call request carries the call's own token (stored at
+  // call start, never rendered). /api/call/start is the issuer, exempt.
+  if (url.startsWith('/api/call/') && !url.startsWith('/api/call/start') && !headers.has('x-call-token')) {
+    try {
+      const tok = window.sessionStorage.getItem(CALL_TOKEN_STORAGE_KEY);
+      if (tok) headers.set('x-call-token', tok);
+    } catch {
+      // Storage unavailable: requests will fail closed with 401.
+    }
+  }
   if (init.body !== undefined && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }

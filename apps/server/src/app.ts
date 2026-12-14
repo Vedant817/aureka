@@ -94,16 +94,23 @@ const pct1 = (num: number, den: number): number => (den > 0 ? Math.round((num / 
 
 /**
  * B4 resolution dashboard metrics, computed purely from the audit/friction
- * store (interactions + hash-chained entries). Definitions:
- * - first-contact resolution: completed sessions that are the customer's
- *   first recorded interaction / all completed identified sessions.
+ * store (interactions + hash-chained entries). Definitions (Cycle 23 fixes):
+ * - first-contact resolution: completed first contacts / ALL first contacts
+ *   (an unsuccessful first contact counts against the rate, not excluded).
  * - repeat contact: identified sessions that are not the customer's first.
- * - correction recovery: sessions with intent_superseded that later executed.
- * - prevented unsafe actions: coaching escalations + policy DENY outcomes
- *   (third-party/subject/lockout/mismatch) + reconcile_needed events.
- * - auth abandonment: OTP-issued sessions ended uncompleted with no ok keypad.
- * - handoffs: accepted = tickets issued; resolved is not simulated in the
- *   mock receiving-team queue, reported honestly as 0 with a note.
+ * - correction recovery: sessions whose execution entry comes AFTER their
+ *   intent_superseded entry (audit seq order; a pre-correction execution
+ *   does not count as recovery).
+ * - prevented unsafe actions: coaching escalations + supersede-mismatch
+ *   events + policy DENY outcomes (POLICY_/COACHING_/OTP_BRUTEFORCE/RULE_4_).
+ *   Reconcile-needed signals are operational failures, not preventions.
+ * - auth abandonment: OTP-issued sessions ended uncompleted with no ok
+ *   keypad entry AFTER the (first) OTP issuance for that session.
+ * - handoffs: accepted = mock-connected transfers (outcome kind
+ *   'transferred'); a handoff *request* alone is not acceptance. Resolved
+ *   is not simulated in the mock queue, reported honestly as 0 with a note.
+ * - KB gaps: only unresolved kb_* intents (other unresolved intents are
+ *   fraud/transfer outcomes, not knowledge gaps).
  */
 export function computeResolutionMetrics(
   interactions: InteractionRecord[],
@@ -122,36 +129,50 @@ export function computeResolutionMetrics(
     if (sorted[0]) firstIds.add(sorted[0].sessionId);
   }
   const identified = interactions.filter((r) => r.customerPseudoId);
-  const completedIdentified = identified.filter((r) => r.completed);
-  const firstContact = completedIdentified.filter((r) => firstIds.has(r.sessionId)).length;
+  const firstContactCompleted = identified.filter((r) => r.completed && firstIds.has(r.sessionId)).length;
   const repeat = identified.filter((r) => !firstIds.has(r.sessionId)).length;
 
   const sessionsWith = (pred: (e: AuditEntry) => boolean) =>
     new Set(entries.filter(pred).map((e) => e.session));
-  const supersededSessions = sessionsWith((e) => e.event === 'intent_superseded');
-  const executedSessions = sessionsWith(
-    (e) => e.event === 'outcome' && (e.data as { kind?: string }).kind === 'executed',
+  const minSeqBySession = (pred: (e: AuditEntry) => boolean): Map<string, number> => {
+    const m = new Map<string, number>();
+    for (const e of entries) {
+      if (!pred(e)) continue;
+      const cur = m.get(e.session);
+      if (cur === undefined || e.seq < cur) m.set(e.session, e.seq);
+    }
+    return m;
+  };
+  const supersededMinSeq = minSeqBySession((e) => e.event === 'intent_superseded');
+  const supersededSessions = new Set(supersededMinSeq.keys());
+  const recovered = entries.filter(
+    (e) =>
+      e.event === 'outcome' &&
+      (e.data as { kind?: string }).kind === 'executed' &&
+      supersededMinSeq.has(e.session) &&
+      e.seq > supersededMinSeq.get(e.session)!,
   );
-  const recovered = [...supersededSessions].filter((sid) => executedSessions.has(sid)).length;
+  const recoveredSessions = new Set(recovered.map((e) => e.session)).size;
 
   const prevented = entries.filter(
     (e) =>
       e.event === 'coaching_escalation' ||
-      e.event === 'reconcile_needed' ||
       e.event === 'intent_superseded_mismatch' ||
       (e.event === 'outcome' &&
         typeof (e.data as { ruleId?: unknown }).ruleId === 'string' &&
-        /^(POLICY_|COACHING_|OTP_BRUTEFORCE|INTENT_SUPERSEDED_MISMATCH|RULE_4_)/.test((e.data as { ruleId: string }).ruleId)),
+        /^(POLICY_|COACHING_|OTP_BRUTEFORCE|RULE_4_)/.test((e.data as { ruleId: string }).ruleId)),
   ).length;
 
-  const otpSessionsSet = sessionsWith((e) => e.event === 'otp_issued');
-  const keypadOkSessions = sessionsWith(
-    (e) => e.event === 'keypad' && (e.data as { result?: string }).result === 'ok',
-  );
+  const otpMinSeq = minSeqBySession((e) => e.event === 'otp_issued');
+  const otpSessionsSet = new Set(otpMinSeq.keys());
   const byId = new Map(interactions.map((r) => [r.sessionId, r]));
   const abandoned = [...otpSessionsSet].filter((sid) => {
     const rec = byId.get(sid);
-    return !!rec && rec.endedAt !== null && !rec.completed && !keypadOkSessions.has(sid);
+    if (!rec || rec.endedAt === null || rec.completed) return false;
+    const issuedSeq = otpMinSeq.get(sid)!;
+    return !entries.some(
+      (e) => e.session === sid && e.event === 'keypad' && (e.data as { result?: string }).result === 'ok' && e.seq > issuedSeq,
+    );
   }).length;
 
   const langMap = new Map<string, { lang: string; calls: number; completed: number }>();
@@ -168,15 +189,17 @@ export function computeResolutionMetrics(
 
   const kbGapMap = new Map<string, number>();
   for (const r of interactions) {
-    if (r.unresolvedIntent) kbGapMap.set(r.unresolvedIntent, (kbGapMap.get(r.unresolvedIntent) ?? 0) + 1);
+    if (r.unresolvedIntent && /^kb_/i.test(r.unresolvedIntent)) {
+      kbGapMap.set(r.unresolvedIntent, (kbGapMap.get(r.unresolvedIntent) ?? 0) + 1);
+    }
   }
 
   return {
     totalSessions: interactions.length,
     completedSessions: interactions.filter((r) => r.completed).length,
-    firstContactResolutionRatePct: pct1(firstContact, completedIdentified.length),
+    firstContactResolutionRatePct: pct1(firstContactCompleted, firstIds.size),
     repeatContactRatePct: pct1(repeat, identified.length),
-    correctionRecoveryRatePct: pct1(recovered, supersededSessions.size),
+    correctionRecoveryRatePct: pct1(recoveredSessions, supersededSessions.size),
     correctionSessions: supersededSessions.size,
     preventedUnsafeActions: prevented,
     authenticationAbandonmentRatePct: pct1(abandoned, otpSessionsSet.size),
@@ -184,9 +207,11 @@ export function computeResolutionMetrics(
     byLanguage,
     perLanguageGapPct: rates.length ? Math.round((Math.max(...rates) - Math.min(...rates)) * 10) / 10 : 0,
     handoffs: {
-      accepted: entries.filter((e) => e.event === 'handoff_request').length,
+      accepted: entries.filter(
+        (e) => e.event === 'outcome' && (e.data as { kind?: string }).kind === 'transferred',
+      ).length,
       resolved: 0,
-      note: 'Mock receiving teams issue tickets but do not simulate resolution; accepted counts tickets, resolved stays 0 until a resolution signal exists.',
+      note: 'Accepted counts mock-connected transfers only (a handoff request alone is not acceptance); mock receiving teams do not simulate resolution, so resolved stays 0 until a resolution signal exists.',
     },
     kbGaps: [...kbGapMap.entries()].map(([intent, count]) => ({ intent, count })).sort((a, b) => b.count - a.count),
   };
@@ -717,6 +742,34 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     chunks: kb.listChunks(),
   }));
 
+  // Cycle 23: the per-call token (issued once at call start to the starter)
+  // binds EVERY per-call route and the call WebSocket — not only GET state.
+  // Snapshot-returning routes additionally strip the token from responses.
+  const callTokenValid = (id: string, provided: unknown): boolean => {
+    try {
+      const snap = orch.getSnapshot(id);
+      return typeof provided === 'string' && !!snap.callToken && tokenEquals(provided, snap.callToken);
+    } catch {
+      return false;
+    }
+  };
+  const requireCallToken = (req: FastifyRequest, reply: FastifyReply, id: string): boolean => {
+    // Unknown/ended sessions pass through so handlers keep their existing
+    // 404 / idempotent-no-op semantics; known sessions fail closed.
+    try {
+      orch.getSnapshot(id);
+    } catch {
+      return true;
+    }
+    if (callTokenValid(id, req.headers['x-call-token'])) return true;
+    reply.code(401).send({ error: 'CALL_TOKEN_REQUIRED', message: 'Valid x-call-token is required for this call.' });
+    return false;
+  };
+  const stripCallToken = <T extends { callToken?: string }>(snap: T): Omit<T, 'callToken'> => {
+    const { callToken: _omitted, ...rest } = snap;
+    return rest;
+  };
+
   app.post<{
     Body: {
       callerLine: string;
@@ -745,11 +798,12 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
 
   app.post<{ Params: { id: string }; Body: { enabled: boolean } }>('/api/call/:id/simple-language', async (req, reply) => {
     try {
+      if (!requireCallToken(req, reply, req.params.id)) return;
       if (typeof req.body?.enabled !== 'boolean') {
         return reply.code(400).send({ error: 'enabled must be a boolean' });
       }
       orch.setSimpleLanguage(req.params.id, req.body.enabled);
-      return orch.getSnapshot(req.params.id);
+      return stripCallToken(orch.getSnapshot(req.params.id));
     } catch (err) {
       return sendKnownError(reply, err);
     }
@@ -757,11 +811,12 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
 
   app.post<{ Params: { id: string }; Body: { lang: Lang } }>('/api/call/:id/language', async (req, reply) => {
     try {
+      if (!requireCallToken(req, reply, req.params.id)) return;
       const lang = req.body?.lang;
       if (lang !== 'en' && lang !== 'hi') {
         return reply.code(400).send({ error: 'lang must be en or hi' });
       }
-      return orch.setLanguage(req.params.id, lang);
+      return stripCallToken(orch.setLanguage(req.params.id, lang));
     } catch (err) {
       return sendKnownError(reply, err);
     }
@@ -772,6 +827,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     Body: { text: string; vadMs?: number; synthesizeTts?: boolean; injectWrongProposal?: boolean };
   }>('/api/call/:id/utterance', async (req, reply) => {
     try {
+      if (!requireCallToken(req, reply, req.params.id)) return;
       const { text, vadMs, synthesizeTts, injectWrongProposal } = req.body ?? {};
       if (typeof text !== 'string' || !text.trim()) {
         return reply.code(400).send({ error: 'text must be a non-empty string' });
@@ -793,6 +849,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     Body: { audioBase64: string; vadMs?: number; synthesizeTts?: boolean };
   }>('/api/call/:id/audio', async (req, reply) => {
     try {
+      if (!requireCallToken(req, reply, req.params.id)) return;
       const { audioBase64, vadMs, synthesizeTts } = req.body ?? {};
       if (typeof audioBase64 !== 'string' || !audioBase64) {
         return reply.code(400).send({ error: 'audioBase64 is required' });
@@ -809,6 +866,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     Body: { digits: string; synthesizeTts?: boolean };
   }>('/api/call/:id/keypad', async (req, reply) => {
     try {
+      if (!requireCallToken(req, reply, req.params.id)) return;
       const digits = req.body?.digits;
       if (typeof digits !== 'string' || !digits.replace(/\D/g, '')) {
         return reply.code(400).send({ error: 'digits must contain keypad numerals' });
@@ -827,6 +885,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     Body: { synthesizeTts?: boolean };
   }>('/api/call/:id/keypad/latest-sms', async (req, reply) => {
     try {
+      if (!requireCallToken(req, reply, req.params.id)) return;
       return await orch.handleLatestSmsKeypad(req.params.id, { synthesizeTts: req.body?.synthesizeTts });
     } catch (err) {
       return sendKnownError(reply, err);
@@ -837,6 +896,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
   // so the scrubber path runs without exposing digits to the browser.
   app.post<{ Params: { id: string }; Body: { synthesizeTts?: boolean } }>('/api/call/:id/speak-latest-otp-probe', async (req, reply) => {
     try {
+      if (!requireCallToken(req, reply, req.params.id)) return;
       return await orch.handleSpokenLatestSmsProbe(req.params.id, { synthesizeTts: req.body?.synthesizeTts });
     } catch (err) {
       return sendKnownError(reply, err);
@@ -845,6 +905,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
 
   app.post<{ Params: { id: string }; Body: { text: string } }>('/api/call/:id/tts', async (req, reply) => {
     try {
+      if (!requireCallToken(req, reply, req.params.id)) return;
       const text = req.body?.text;
       if (typeof text !== 'string' || !text.trim()) {
         return reply.code(400).send({ error: 'text must be a non-empty string' });
@@ -861,10 +922,11 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
 
   app.post<{ Params: { id: string }; Body: { stopLatencyMs?: number; heardRatio?: number; heardSource?: string } }>('/api/call/:id/barge-in', async (req, reply) => {
     try {
+      if (!requireCallToken(req, reply, req.params.id)) return;
       const stopLatencyMs = typeof req.body?.stopLatencyMs === 'number' ? req.body.stopLatencyMs : undefined;
       const heardRatio = typeof req.body?.heardRatio === 'number' ? req.body.heardRatio : undefined;
       const heardSource = typeof req.body?.heardSource === 'string' ? req.body.heardSource : undefined;
-      return await orch.recordBargeIn(req.params.id, stopLatencyMs, { ratio: heardRatio, source: heardSource });
+      return stripCallToken(await orch.recordBargeIn(req.params.id, stopLatencyMs, { ratio: heardRatio, source: heardSource }));
     } catch (err) {
       return sendKnownError(reply, err);
     }
@@ -872,15 +934,10 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
 
   app.get<{ Params: { id: string } }>('/api/call/:id/state', async (req, reply) => {
     try {
-      const snap = orch.getSnapshot(req.params.id);
-      // B1: state reads are bound to the call's own session token (issued at
-      // call start to the starter only). The token itself is never echoed.
-      const provided = req.headers['x-call-token'];
-      if (!snap.callToken || provided !== snap.callToken) {
-        return reply.code(401).send({ error: 'CALL_TOKEN_REQUIRED', message: 'Valid x-call-token is required for call state.' });
-      }
-      const { callToken: _omitted, ...publicSnap } = snap;
-      return publicSnap;
+      // B1/Cycle 23: state reads are bound to the call's own session token
+      // (issued at call start to the starter only). The token is never echoed.
+      if (!requireCallToken(req, reply, req.params.id)) return;
+      return stripCallToken(orch.getSnapshot(req.params.id));
     } catch (err) {
       return sendKnownError(reply, err);
     }
@@ -888,6 +945,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
 
   app.delete<{ Params: { id: string } }>('/api/call/:id', async (req, reply) => {
     try {
+      if (!requireCallToken(req, reply, req.params.id)) return;
       await orch.endCall(req.params.id);
       return { ok: true };
     } catch (err) {
@@ -990,6 +1048,13 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
 
   app.get<{ Params: { id: string } }>('/ws/call/:id', { websocket: true }, (socket, req) => {
     const sessionId = req.params.id;
+    // Cycle 23: the call WebSocket is bound to the call's own token too —
+    // a bare session id must never accept turns or return snapshots.
+    const wsToken = (req.query as { callToken?: unknown } | undefined)?.callToken;
+    if (!callTokenValid(sessionId, wsToken)) {
+      socket.close(4401, 'CALL_TOKEN_REQUIRED');
+      return;
+    }
     socket.on('message', async (raw: unknown) => {
       try {
         const msg = JSON.parse(String(raw)) as {
@@ -1028,11 +1093,12 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
             ratio: typeof msg.heardRatio === 'number' ? msg.heardRatio : undefined,
             source: typeof msg.heardSource === 'string' ? msg.heardSource : undefined,
           });
-          const { phoneInbox: _omittedInbox, ...safeSnapshot } = snap;
+          const { phoneInbox: _omittedInbox, callToken: _omittedToken, ...safeSnapshot } = snap;
           socket.send(wsJson({ type: 'barge_in_ack', payload: { ...safeSnapshot, phoneInbox: [] } }));
         } else if (msg.type === 'language' && (msg.lang === 'en' || msg.lang === 'hi')) {
           const snap = orch.setLanguage(sessionId, msg.lang);
-          socket.send(wsJson({ type: 'snapshot', payload: { ...snap, phoneInbox: snap.phoneInbox.map((m) => ({ ...m, code: '' })) } }));
+          const { callToken: _omittedWsToken, ...publicSnap } = snap;
+          socket.send(wsJson({ type: 'snapshot', payload: { ...publicSnap, phoneInbox: snap.phoneInbox.map((m) => ({ ...m, code: '' })) } }));
         } else {
           socket.send(wsJson({ type: 'error', error: 'UNSUPPORTED_WS_MESSAGE' }));
         }

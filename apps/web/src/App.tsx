@@ -210,7 +210,9 @@ export function App() {
   const connectStream = useCallback((sid: string, gen: number) => {
     wsRef.current?.close();
     const proto = location.protocol === "https:" ? "wss:" : "ws:";
-    const ws = new WebSocket(`${proto}//${location.host}/ws/call/${sid}`);
+    // Cycle 23: the call stream is token-bound like every per-call route.
+    const wsToken = readCallToken(safeSessionStorage()) ?? "";
+    const ws = new WebSocket(`${proto}//${location.host}/ws/call/${sid}?callToken=${encodeURIComponent(wsToken)}`);
     wsRef.current = ws;
     ws.onclose = () => {
       if (gen === callGenRef.current && wsRef.current === ws && sid === sessionIdRef.current) {

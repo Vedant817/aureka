@@ -173,6 +173,9 @@ interface DialogueSessionState {
   callToken: string;
   caseRecord: CaseRecord | null;
   welcomePending: boolean;
+  /** Cycle 23: prior case history is disclosed only after a fresh verification
+   * outcome in THIS call (never on caller-ID match alone). */
+  verifiedThisCall: boolean;
   tasks: TaskItem[];
   currentTaskId: string | null;
   lang: Lang;
@@ -212,6 +215,20 @@ const GREETINGS: Record<Lang, string> = {
 
 const MAX_CLARIFICATIONS = 2;
 
+/** Cycle 23: only a fresh scoped-read answer or a bank-committed execution in
+ * THIS call proves verification. A mock handoff CONNECTED outcome also sets
+ * bankConfirmed, so bankConfirmed alone must never unlock case disclosure or
+ * the welcome-back greeting. */
+export function isFreshVerificationOutcome(o: { kind: string; ruleId?: string }): boolean {
+  return o.kind === 'executed' || (o.kind === 'answered' && typeof o.ruleId === 'string' && o.ruleId.startsWith('SCOPED_READ'));
+}
+
+/** Cycle 23: a clarification outcome means the task is still waiting for the
+ * caller's answer — it must never be settled as cancelled/done. */
+export function isClarificationOutcome(o: { ruleId?: string }): boolean {
+  return o.ruleId === 'CLARIFICATION_TURN' || o.ruleId === 'KB_CLARIFY_TENURE';
+}
+
 /**
  * B5 simple-language mode: verbalise Indian-grouped amounts as
  * lakh/hazaar words ("48,250" -> "48 hazaar 250", "1,80,000" ->
@@ -221,9 +238,15 @@ const MAX_CLARIFICATIONS = 2;
 export function indianiseAmounts(text: string): string {
   return text.replace(/\b(\d{1,3}(?:,\d{2,3})+|\d{4,}(?:\.\d+)?)\b/g, (m, num: string) => {
     const n = Number(num.replace(/,/g, ''));
-    if (!Number.isFinite(n) || n < 1000 || (n >= 1900 && n <= 2099 && !String(num).includes(','))) return m;
+    // Cycle 23: never change the value presented. Decimals stay verbatim
+    // (no rounding), and plain 4-digit runs are far more often card/account
+    // endings or years than amounts — only comma-grouped or 5+ digit plain
+    // amounts are verbalised.
+    if (!Number.isFinite(n) || String(num).includes('.')) return m;
+    if (!String(num).includes(',') && n < 10_000) return m;
+    if ((n >= 1900 && n <= 2099 && !String(num).includes(','))) return m;
     const parts: string[] = [];
-    let rem = Math.round(n);
+    let rem = Math.trunc(n);
     for (const [mult, label] of [[10_000_000, 'crore'], [100_000, 'lakh'], [1_000, 'hazaar']] as const) {
       if (rem >= mult) {
         const q = Math.floor(rem / mult);
@@ -429,6 +452,7 @@ export class CallOrchestrator {
       callToken: randomUUID(),
       caseRecord,
       welcomePending: !!(caseRecord && (caseRecord.doneActions.length > 0 || caseRecord.handoffs.length > 0 || caseRecord.pendingDisputes.length > 0)),
+      verifiedThisCall: false,
       tasks: [],
       currentTaskId: null,
       lang,
@@ -626,9 +650,14 @@ export class CallOrchestrator {
     const tGw0 = performance.now();
     let outcomes: Outcome[] = [];
     let utt: Awaited<ReturnType<Gateway['onCallerUtterance']>>;
+    const otpOutstandingAtEntry = s.pending?.stage === 'otp';
     const queueHandled = await this.tryQueueCommand(st, rawText, outcomes);
     if (queueHandled) {
-      utt = { llmText: scrub(rawText, { otpOutstanding: false }).text, signals: [], outcomes: [] };
+      // Cycle 23: queue commands must not weaken Rule 4. tryQueueCommand
+      // declines secret-like input while an OTP is outstanding (falling
+      // through to the gateway spoken-secret path); retained text here is
+      // scrubbed with the OTP context that applied at entry.
+      utt = { llmText: scrub(rawText, { otpOutstanding: otpOutstandingAtEntry }).text, signals: [], outcomes: [] };
     } else {
       utt = await this.gw.onCallerUtterance(s, rawText);
       outcomes = [...utt.outcomes];
@@ -1118,7 +1147,10 @@ export class CallOrchestrator {
       // after OTP verification (confirm stages), never while OTP is pending.
       pendingPreview: s.pending?.type === 'action' && s.pending.stage !== 'otp' ? (s.pending.preview ?? null) : null,
       callToken: st.callToken,
-      caseSummary: st.caseRecord ?? null,
+      // Cycle 23: prior case history (actions, endings, dispute ids, handoffs)
+      // is never exposed on caller-ID match alone — only after this call
+      // freshly verifies the caller (see isFreshVerificationOutcome).
+      caseSummary: st.verifiedThisCall ? (st.caseRecord ?? null) : null,
       tasks: st.tasks.map((t) => ({ id: t.id, label: t.label, intent: t.intent, status: t.status })),
       currentTaskId: st.currentTaskId,
       lastKbWhy: st.lastKbWhy ?? null,
@@ -1394,7 +1426,8 @@ export class CallOrchestrator {
       this.updateReferentFromIntent(st, task.intent);
       outs = [await this.gw.onLlmIntent(s, task.proposal, undefined)];
     }
-    if (outs.some((o) => ['executed', 'answered', 'transferred', 'handed_off'].includes(o.kind))) task.status = 'done';
+    if (outs.some((o) => isClarificationOutcome(o))) task.status = 'awaiting';
+    else if (outs.some((o) => ['executed', 'answered', 'transferred', 'handed_off'].includes(o.kind))) task.status = 'done';
     else if (outs.some((o) => o.kind === 'needs_otp' || o.kind === 'needs_confirmation')) task.status = 'awaiting';
     else task.status = 'cancelled';
     return outs;
@@ -1405,6 +1438,11 @@ export class CallOrchestrator {
     while (guard++ < 10) {
       const cur = st.tasks.find((t) => t.id === st.currentTaskId);
       if (cur?.status === 'awaiting') {
+        // Cycle 23: a clarification this turn keeps the task awaiting the
+        // caller's answer. Settlement uses the turn's primary outcome only —
+        // scanning every outcome would let a Rule-4 notice + decline cascade
+        // mass-cancel the whole queue (review probe, Cycle 23 P1-3 follow-up).
+        if (outcomes.some((o) => isClarificationOutcome(o))) return;
         const first = outcomes[0];
         if (first && ['executed', 'answered', 'transferred', 'handed_off'].includes(first.kind)) cur.status = 'done';
         else if (first && ['refused', 'cancelled', 'failed', 'unconfirmed', 'transfer_failed'].includes(first.kind)) cur.status = 'cancelled';
@@ -1445,6 +1483,10 @@ export class CallOrchestrator {
     const active = st.tasks.filter((t) => t.status === 'pending' || t.status === 'awaiting');
     if (!active.length) return false;
     const s = st.gwSession;
+    // Cycle 23 (Rule 4): while an OTP is outstanding, any digit-bearing
+    // utterance is NOT a queue command — it falls through to the gateway's
+    // spoken-secret refusal + OTP invalidation path untouched.
+    if (s.pending?.stage === 'otp' && /\d[\d\s-]{2,}\d/.test(rawText)) return false;
     let handled = false;
     const notice = (ruleId: string, text: string): Outcome => ({
       kind: 'notice', decision: 'ALLOW', ruleId, speak: text, reason: 'task_queue',
@@ -1498,8 +1540,9 @@ export class CallOrchestrator {
   /** B1: after fresh verification on a returning call, greet with case continuity. */
   private applyWelcomeBack(st: DialogueSessionState, outcomes: Outcome[]): void {
     if (!st.welcomePending || !st.caseRecord) return;
-    const target = outcomes.find((o) => o.bankConfirmed);
+    const target = outcomes.find((o) => isFreshVerificationOutcome(o));
     if (!target) return;
+    st.verifiedThisCall = true;
     st.welcomePending = false;
     const rec = st.caseRecord;
     const done = rec.doneActions.slice(-3).map((d) => d.label).join('; ');
@@ -1635,6 +1678,7 @@ export class CallOrchestrator {
     spanBreakdown?: TurnResult['spanBreakdown'],
   ): TurnResult {
     const s = st.gwSession;
+    if (outcomes.some((o) => isFreshVerificationOutcome(o))) st.verifiedThisCall = true;
     const pendingStage: TurnResult['pendingStage'] =
       s.pending?.stage === 'otp'
         ? 'otp'

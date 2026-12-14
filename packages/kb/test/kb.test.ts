@@ -12,6 +12,7 @@ import {
   loadKbFromPath,
   normalizePdfPageRows,
   sanitizeKbText,
+  statedFdAmount,
   validateGroundedResponse,
 } from '../src/index.ts';
 
@@ -595,6 +596,42 @@ test('B5 Indian amount words: do lakh out-of-bounds, ek crore pachas hazaar in-b
   assert.equal(inBounds.answered, true);
   assert.match(inBounds.speak.en, /7\.35%/);
   assert.equal(inBounds.why?.conditions.amount, 10_050_000);
+});
+
+test('Cycle 23: savings-rate conflict flagged without speaking either rate; empty-KB why provenance is honest', () => {
+  const savA = {
+    ...PUBLIC_KB_CHUNKS[0],
+    id: 'sav_conflict_a',
+    docTitle: 'Savings Rates Source A',
+    category: 'casa_td' as const,
+    text: 'Savings account interest rate is 4% per annum for all balances.',
+    isOfficial: true,
+  };
+  const savB = {
+    ...savA,
+    id: 'sav_conflict_b',
+    docTitle: 'Savings Rates Source B',
+    text: 'Savings account interest rate is 5% per annum for all balances.',
+  };
+  const conflict = answerKbQuery([savA, savB], 'Savings account interest rate batao?');
+  assert.equal(conflict.needsTransfer, true);
+  assert.equal(conflict.why?.conflicts?.length, 2);
+  assert.doesNotMatch(conflict.speak.en, /[45]%|4 percent|5 percent/i);
+
+  const single = answerKbQuery([savA], 'Savings account interest rate batao?');
+  assert.equal(single.answered, true);
+  assert.equal(single.why?.conflicts, undefined);
+
+  const empty = answerKbQuery([], 'Senior citizen FD ka byaj rate kya hai?');
+  assert.equal(empty.needsClarification, true);
+  assert.equal(empty.why?.document, 'No source loaded yet');
+  assert.equal(empty.why?.asOf, 'unknown');
+});
+
+test('Cycle 23: amount compounds join with aur; explicit rupee amount outranks shorthand', () => {
+  assert.equal(statedFdAmount('2 lakh aur 50 hazaar ki FD'), 250_000);
+  assert.equal(statedFdAmount('FD amount ₹250,000 hai, 4K nahi'), 250_000);
+  assert.equal(statedFdAmount('ek crore pachas hazaar'), 10_050_000);
 });
 
 test('Cycle 21 regressions: senior gutter, FD amount bounds, non-callable follow-up, fee product boundary', async () => {

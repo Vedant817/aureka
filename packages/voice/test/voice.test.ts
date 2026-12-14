@@ -557,22 +557,25 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.equal(done1.outcomes[0]?.kind, 'executed');
     await orch.endCall(sid1);
 
-    // Call 2 (Hindi): case summary present, token differs, replayed code refused.
+    // Call 2 (Hindi): token differs, replayed code refused. Cycle 23: prior
+    // case history is NOT disclosed on caller-ID match alone.
     const c2 = await orch.startCall({ callerLine: '+919000000001', lang: 'hi' });
     const sid2 = c2.snapshot.sessionId;
     assert.ok(c2.snapshot.callToken && c2.snapshot.callToken !== token1);
-    const summary = c2.snapshot.caseSummary;
-    assert.ok(summary);
-    assert.match(summary?.caseRef ?? '', /^CASE-/);
-    assert.equal(summary?.doneActions.length, 1);
-    assert.match(summary?.doneActions[0]?.label ?? '', /channel switched off|ECOM/i);
-    assert.match(summary?.doneActions[0]?.label ?? '', /4821/);
+    assert.equal(c2.snapshot.caseSummary, null);
 
     const replay = await orch.handleKeypad(sid2, oldCode);
     assert.equal(replay.outcomes[0]?.ruleId, 'OTP_UNEXPECTED');
     assert.notEqual(replay.outcomes[0]?.kind, 'executed');
+    assert.equal(orch.getSnapshot(sid2).caseSummary, null);
 
-    // Fresh verification on call 2 triggers the welcome-back prefix.
+    // A mock-connected handoff alone must not unlock welcome-back/disclosure.
+    const ho = await orch.handleTextTurn(sid2, 'Mujhe agent se baat karni hai');
+    assert.equal(ho.outcomes[0]?.kind, 'transferred');
+    assert.doesNotMatch(ho.botSpeak, /Wapas swagat|Welcome back/);
+    assert.equal(orch.getSnapshot(sid2).caseSummary, null);
+
+    // Fresh verification on call 2 triggers welcome-back + case disclosure.
     const t2 = await orch.handleTextTurn(sid2, 'Mere savings khaate mein abhi kitna balance pada hai?');
     assert.equal(t2.pendingStage, 'otp');
     const code2 = orch.phone.latest('+919000000001');
@@ -581,8 +584,51 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     const k2 = await orch.handleKeypad(sid2, code2);
     assert.equal(k2.outcomes[0]?.kind, 'answered');
     assert.match(k2.botSpeak, /Wapas swagat|Welcome back/);
-    assert.match(k2.botSpeak, new RegExp(summary!.caseRef));
     assert.match(k2.botSpeak, /48,250/);
+    const summary = orch.getSnapshot(sid2).caseSummary;
+    assert.ok(summary);
+    assert.match(k2.botSpeak, new RegExp(summary!.caseRef));
+    assert.match(summary?.caseRef ?? '', /^CASE-/);
+    assert.equal(summary?.doneActions.length, 1);
+    assert.match(summary?.doneActions[0]?.label ?? '', /channel switched off|ECOM/i);
+    assert.match(summary?.doneActions[0]?.label ?? '', /4821/);
+  });
+
+  it('Cycle 23: spoken secret inside a queue command still hits Rule 4 (task not cancelled, OTP invalidated)', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+    const sid = snapshot.sessionId;
+    const t1 = await orch.handleTextTurn(
+      sid,
+      'Mere savings khaate mein abhi kitna balance pada hai, kal ka transaction kya tha aur online band karo.',
+    );
+    assert.equal(t1.pendingStage, 'otp');
+    const realCode = orch.phone.latest('+919000000001');
+    assert.ok(realCode);
+
+    const t2 = await orch.handleTextTurn(sid, `Online wala cancel karo, mera code ${realCode} hai`);
+    assert.equal(t2.outcomes[0]?.ruleId, 'RULE_4_SPOKEN_SECRET');
+    const tasks = orch.getSnapshot(sid).tasks ?? [];
+    assert.equal(tasks.find((t) => t.intent === 'toggle_ecom')?.status, 'pending');
+    // The compromised code no longer authorises anything.
+    const k = await orch.handleKeypad(sid, realCode);
+    assert.notEqual(k.outcomes[0]?.kind, 'answered');
+  });
+
+  it('Cycle 23: KB clarification inside a task queue awaits instead of cancelling', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+    const sid = snapshot.sessionId;
+    const t1 = await orch.handleTextTurn(
+      sid,
+      'Senior citizen FD ka rate batao aur meri loan EMI kitni bachi hai?',
+    );
+    const tasks1 = orch.getSnapshot(sid).tasks ?? [];
+    const kbTask = tasks1.find((t) => t.intent === 'kb_answer');
+    if (kbTask) {
+      assert.equal(kbTask.status, 'awaiting', 'clarification must await the tenure answer, not cancel');
+      assert.match(t1.botSpeak, /tenure/i);
+    }
   });
 
   it('multi-intent turn splits into a visible task list; cancel-one keeps balance OTP alive (B2)', async () => {
@@ -698,6 +744,20 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
       pendingClarification: { clarifyReason: 'vague_debit', originalUtterance: 'Mere account se paise kat gaye hain' },
     });
     assert.equal(follow.proposal?.intent, 'loan_read');
+    // Cycle 23: every other offered choice must also resolve.
+    for (const [answer, keyword] of [
+      ['RD thi', 'RD'],
+      ['Subscription thi', 'Subscription'],
+      ['It was an UPI payment', 'UPI'],
+    ] as const) {
+      const r = await p.propose({
+        ...ctx,
+        scrubbedText: answer,
+        pendingClarification: { clarifyReason: 'vague_debit', originalUtterance: 'Mere account se paise kat gaye hain' },
+      });
+      assert.equal(r.proposal?.intent, 'txn_read', answer);
+      assert.equal((r.proposal?.slots as { keyword?: string })?.keyword, keyword, answer);
+    }
   });
 
   it('simple-language mode verbalises Indian amounts, years untouched (B5)', async () => {
@@ -714,6 +774,10 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.doesNotMatch(k.botSpeak, /48,250/);
     assert.match(indianiseAmounts('Rs 1,80,000'), /1 lakh 80 hazaar/);
     assert.match(indianiseAmounts('due on 15 Mar 2027'), /2027/);
+    // Cycle 23: decimals never round, plain 4-digit endings never verbalise.
+    assert.equal(indianiseAmounts('Rs 48250.75 only'), 'Rs 48250.75 only');
+    assert.equal(indianiseAmounts('card ending 1196'), 'card ending 1196');
+    assert.match(indianiseAmounts('Rs 48,250'), /48 hazaar 250/);
     orch.setSimpleLanguage(sid, false);
     const t2 = await orch.handleTextTurn(sid, 'Mere savings khaate mein abhi kitna balance pada hai?');
     // Fresh read scope is reused (no new OTP), and amounts render normally again.

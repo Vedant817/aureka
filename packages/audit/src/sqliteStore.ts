@@ -16,6 +16,9 @@ import type {
   LatencySpanRecord,
 } from './types.ts';
 
+/** Case retention mirrors the 90-day interaction TTL (dialogueManager RETENTION_MS). */
+export const CASE_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
+
 function pct(arr: number[], p: number): number {
   if (arr.length === 0) return 0;
   const sorted = [...arr].sort((a, b) => a - b);
@@ -370,7 +373,11 @@ export class SqliteAuditAndFrictionStore {
         WHERE customer_pseudo_id = ?
       `)
       .run(nowIso, pseudo);
-    return Number(res.changes);
+    // Cycle 23: B1 case records hold caller text, dispute ids and handoff
+    // tickets keyed by the same pseudonym — erasure must wipe them too,
+    // or a future call would resurrect erased history.
+    const caseRes = this.db.prepare('DELETE FROM cases WHERE customer_pseudo_id = ?').run(pseudo);
+    return Number(res.changes) + Number(caseRes.changes);
   }
 
   purgeExpired(nowIso = new Date().toISOString()): number {
@@ -383,7 +390,12 @@ export class SqliteAuditAndFrictionStore {
         WHERE expires_at <= ? AND erased_at IS NULL
       `)
       .run(nowIso, nowIso);
-    return Number(res.changes);
+    // Cycle 23: cases expire on the same 90-day retention clock as
+    // interactions (keyed by last update), otherwise expired customers'
+    // case history would outlive the retention policy indefinitely.
+    const cutoff = new Date(new Date(nowIso).getTime() - CASE_RETENTION_MS).toISOString();
+    const caseRes = this.db.prepare('DELETE FROM cases WHERE updated_at <= ?').run(cutoff);
+    return Number(res.changes) + Number(caseRes.changes);
   }
 
   getFrictionSummary(): FrictionSummary {
