@@ -1301,7 +1301,18 @@ export class Gateway {
     const preview = this.previewFor(a);
     const fmt = (st: CardStateView) =>
       `ATM ${st.atm ? 'ON' : 'OFF'}, POS ${st.pos ? 'ON' : 'OFF'}, ECOM ${st.ecom ? 'ON' : 'OFF'}, status ${st.status}`;
-    return `${base} ${speak(s.lang, 'action_preview', { before: fmt(preview.before), after: fmt(preview.after) })}`;
+    let text = `${base} ${speak(s.lang, 'action_preview', { before: fmt(preview.before), after: fmt(preview.after) })}`;
+    if (a.op === 'channel_off' && a.channel) {
+      const others = (['atm', 'pos', 'ecom'] as const)
+        .filter((c) => c !== a.channel && preview.after[c])
+        .map((c) => c.toUpperCase());
+      if (others.length) {
+        text += ` ${speak(s.lang, 'outcome_options_channel', { channel: a.channel.toUpperCase(), others: others.join(' and ') })}`;
+      }
+    } else if (a.op === 'block_temp') {
+      text += ` ${speak(s.lang, 'outcome_options_temp')}`;
+    }
+    return text;
   }
 
   private isBlockOp(op: BankOp): boolean {

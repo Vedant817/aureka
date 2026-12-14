@@ -378,7 +378,7 @@ test('A3 action preview + verified receipt: match in ok mode, reconcile_needed o
   assert.equal(okRun.o3.kind, 'executed');
   assert.equal(okRun.o3.receipt?.match, true);
   assert.equal(okRun.o3.receipt?.preview.after.pos, false);
-  assert.equal(okRun.o3.receipt?.readback.pos, false);
+  assert.equal(okRun.o3.receipt?.readback?.pos, false);
   assert.equal(okRun.o3.reconcileNeeded, undefined);
   assert.ok(okRun.w.audit.entries.some((e) => e.event === 'action_receipt'));
 

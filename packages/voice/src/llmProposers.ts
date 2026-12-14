@@ -390,9 +390,17 @@ export class OfflineDeterministicProposer implements LlmProposer {
       .filter(Boolean);
     const STANDALONE_PROHIBITION_RE =
       /^(?:mat\s+kar(?:na|o|iye)?|na\s+kar(?:en|o)|nahi\s+kar(?:na|o)|do\s+not|don'?t|never|nahi|naka|nako|mat|vendam|stop(?:\s+(?:it|that|this))?)$/i;
+    // Outcome directives are toggle instructions, not negated actions: a
+    // clause like "swipe na ho, POS band karo" must not be cancelled by the
+    // na...band proximity in NEGATED_ACTION_RE.
+    const OUTCOME_DIRECTIVE_RE =
+      /\b(?:internet|online|ecom|atm|pos|swipe)\b[^.!?\n]{0,40}\b(?:na\s+(?:kar|sak|ho)|nahi\s+(?:kar|sak|ho)|should\s+not|should\s+be\s+able|should\s+use|use\s+na|na\s+nikle)\b/i;
+    const NOBODY_DIRECTIVE_RE =
+      /\b(?:nobody|no\s+one)\b[^.!?\n]{0,40}\b(?:should|must|can)\b[^.!?\n]{0,30}\b(?:use|online|card)\b/i;
     const cancelledIdx = new Set<number>();
     actionClauses.forEach((c, idx) => {
-      if (NEGATED_ACTION_RE.test(c) || /^(?:not\s+(?:stolen|lost|fraud|misuse)|nahi\s+(?:chori|khoya))/i.test(c)) {
+      const directiveClause = OUTCOME_DIRECTIVE_RE.test(c) || NOBODY_DIRECTIVE_RE.test(c);
+      if ((NEGATED_ACTION_RE.test(c) && !directiveClause) || /^(?:not\s+(?:stolen|lost|fraud|misuse)|nahi\s+(?:chori|khoya))/i.test(c)) {
         cancelledIdx.add(idx);
       }
       if (STANDALONE_PROHIBITION_RE.test(c)) {
@@ -422,6 +430,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
       .filter((_, idx) => !cancelledIdx.has(idx))
       .map((c) => {
         if (FRAUD_ASSERTION_RE.test(c) && CALLER_DENIAL_RE.test(c)) return c;
+        if (OUTCOME_DIRECTIVE_RE.test(c) || NOBODY_DIRECTIVE_RE.test(c)) return c;
         if (NEITHER_NOR_INCIDENT_RE.test(c)) return c.replace(NEITHER_NOR_INCIDENT_RE, ' ');
         return c.replace(NEGATED_INCIDENT_RE, ' ');
       })
@@ -612,7 +621,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
 
     // 4. Channel toggles (ECOM / POS / ATM)
     const detectChannel = (src: string): 'ecom' | 'pos' | 'atm' | undefined =>
-      /\becom\b|\bonline\b|e-commerce|ई-कॉमर्स|ऑनलाइन|ই-কমার্স|ઈ-કોમર્સ|ਈ-ਕਾਮਰਸ|ஈ-காமர்ஸ்/.test(src)
+      /\becom\b|\bonline\b|\binternet\b|e-commerce|ई-कॉमर्स|ऑनलाइन|इंटरनेट|ই-কমার্স|ઈ-કોમર્સ|ਈ-ਕਾਮਰਸ|ஈ-காமர்ஸ்/.test(src)
         ? 'ecom'
         : /\bpos\b|swipe|dukaan|पीओएस/.test(src)
           ? 'pos'
@@ -628,7 +637,9 @@ export class OfflineDeterministicProposer implements LlmProposer {
       for (const seg of actionQ.split(/[,;]|\band\b|\bbut\b/i)) {
         const ch = detectChannel(seg);
         if (!ch || NEGATED_ACTION_RE.test(seg)) continue;
-        if (/\b(off|bandh?|disable|stop|rok|close|block|lock|deactivate)\b|बंद(?![\p{L}\p{M}])|முடக்கு|நிறுத்த|বন্ধ(?:টা|খানা|টাই)?(?![\p{L}\p{M}])|બંધ(?![\p{L}\p{M}])|ਬੰਦ(?![\p{L}\p{M}])/u.test(seg)) {
+        // Off forms include A4 outcome goals ("internet pe use na kar sake",
+        // "ATM se paise na nikle", "nobody should be able to use online").
+        if (/\b(off|bandh?|disable|stop|rok|close|block|lock|deactivate)\b|(?:na|nahi)\s+(?:kar|sak)\w*|न\s+कर\s+सके|na\s+nikle|nahi\s+nikle|(?:na|nahi)\s+ho\b|should\s+not|shouldn'?t|must\s+not|not\s+be\s+able|never\s+be\s+able|nobody\s+(?:should|must|can|is\s+to)|no\s+one\s+(?:should|must|can)\s+be\s+able|बंद(?![\p{L}\p{M}])|முடக்கு|நிறுத்த|বন্ধ(?:টা|খানা|টাই)?(?![\p{L}\p{M}])|બંધ(?![\p{L}\p{M}])|ਬੰਦ(?![\p{L}\p{M}])/u.test(seg)) {
           return emit(`toggle_${ch}`, {
             card: { kind: cardKind ?? ctx.selectedCard?.kind ?? 'debit', ...((last4 ?? ctx.selectedCard?.last4) ? { last4: last4 ?? ctx.selectedCard?.last4 } : {}) },
             state: 'off',
@@ -703,7 +714,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
       );
     }
 
-    if ((/\b(block|bandh?|freeze|cancel|kho|lost|mil nahi|nahi mil)\b|\btemporar\w*\s+lock\b|\block\s+kar/i.test(actionQ) || /ब्लॉक|खो|बंद|முடக்க|நிறுத்த|বন্ধ|ব্লক|બંધ|ਬੰਦ|mudakk|niruth/.test(actionQ)) && (hasCardKeyword || hasExplicitCardSuffix) && !actionNegated) {
+    if ((/\b(block|bandh?|freeze|cancel|kho|lost|mil nahi|nahi mil|kahin reh gaya|reh gaya|ghum ho|gum ho|ghum gaya|gum gaya)\b|\btemporar\w*\s+lock\b|\block\s+kar/i.test(actionQ) || /ब्लॉक|खो|बंद|முடக்க|நிறுத்த|বন্ধ|ব্লক|બંધ|ਬੰਦ|mudakk|niruth/.test(actionQ)) && (hasCardKeyword || hasExplicitCardSuffix) && !actionNegated) {
       if (!cardKind && !last4 && ctx.availableCardKinds.length > 1) {
         return {
           proposal: null,

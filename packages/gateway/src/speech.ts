@@ -105,6 +105,14 @@ const T: Record<string, { en: (v: V) => string; hi: (v: V) => string }> = {
     en: (v) => `Current card state: ${v.before}. After this action: ${v.after}.`,
     hi: (v) => `Abhi card ki sthiti: ${v.before}. Is action ke baad: ${v.after}.`,
   },
+  outcome_options_channel: {
+    en: (v) => `This is the least disruptive option: only ${v.channel} changes; ${v.others} stay on, and it can be switched back on later.`,
+    hi: (v) => `Yeh sabse kam badlav wala vikalp hai: sirf ${v.channel} band hoga; ${v.others} chalu rahenge, aur baad mein wapas chalu ho sakta hai.`,
+  },
+  outcome_options_temp: {
+    en: () => 'This is temporary and reversible — the card itself is not permanently blocked.',
+    hi: () => 'Yeh temporary hai aur wapas chalu ho sakta hai — card permanent block nahi hoga.',
+  },
   receipt_mismatch: {
     en: () => "I re-checked the card and its updated state does not match what I showed you. I've logged this for checking, and a colleague can verify the card state with you.",
     hi: () => 'Maine card dobara check kiya aur uski nayi sthiti aapko dikhayi gayi sthiti se match nahi karti. Maine isko jaanch ke liye note kar diya hai; colleague card ki sthiti aapke saath verify kar sakta hai.',

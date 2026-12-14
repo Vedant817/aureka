@@ -565,6 +565,56 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     }
   });
 
+  it('A4 banking by outcome: plain-language goals map to least-disruptive actions', async () => {
+    const p = new OfflineDeterministicProposer();
+    const ctx = {
+      sessionId: 'unit-a4', scrubbedText: '', lang: 'en' as const, llmHistory: [] as string[],
+      lastReferent: null, availableCardKinds: ['debit', 'credit'] as Array<'debit' | 'credit'>,
+      availableSavingsLast4s: ['0451'], availableSavingsAccounts: [{ type: 'Value', last4: '0451' }],
+      hasPendingConfirmation: false, hasPendingOtp: false, pendingClarification: null,
+    };
+    const cases: Array<[string, string, Record<string, unknown>]> = [
+      ['Nobody should be able to use my card online.', 'toggle_ecom', { state: 'off' }],
+      ['Koi internet pe use na kar sake', 'toggle_ecom', { state: 'off' }],
+      ['Internet shopping band kar do', 'toggle_ecom', { state: 'off' }],
+      ['कोई इंटरनेट पर इस्तेमाल न कर सके', 'toggle_ecom', { state: 'off' }],
+      ['ATM se paise na nikle', 'toggle_atm', { state: 'off' }],
+      ['Cash withdrawal ATM se band karo', 'toggle_atm', { state: 'off' }],
+      ['ATM se paisa nikalna band karo', 'toggle_atm', { state: 'off' }],
+      ['POS par koi payment na ho', 'toggle_pos', { state: 'off' }],
+      ['Dukaan par swipe na ho, POS band karo', 'toggle_pos', { state: 'off' }],
+      ['Mere debit card kho gaya shayad', 'card_block_temp', {}],
+      ['Mera debit card shayad kahin reh gaya hai', 'card_block_temp', {}],
+      ['Debit card ghum gaya hai mera, abhi band kar do', 'card_block_temp', {}],
+      ['Mera debit card ghum ho gaya hai shayad', 'card_block_temp', {}],
+    ];
+    for (const [text, intent, slotSubset] of cases) {
+      const r = await p.propose({ ...ctx, scrubbedText: text });
+      assert.equal(r.proposal?.intent, intent, text);
+      for (const [k, v] of Object.entries(slotSubset)) {
+        assert.equal((r.proposal?.slots as Record<string, unknown>)?.[k], v, `${text} slot ${k}`);
+      }
+    }
+    const neg = await p.propose({ ...ctx, scrubbedText: 'ATM se paise nikal sakte hain kya?' });
+    assert.notEqual(neg.proposal?.intent, 'toggle_atm');
+  });
+
+  it('outcome goal end-to-end: internet-use goal stages ECOM-off OTP with least-disruptive explanation (A4)', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+
+    const t1 = await orch.handleTextTurn(snapshot.sessionId, 'Koi internet pe use na kar sake');
+    assert.equal(t1.pendingStage, 'otp');
+    const sms = orch.phone.latestMessage('+919000000001');
+    assert.ok(sms);
+    assert.match(sms.label, /ECOM/);
+    const code = orch.phone.latest('+919000000001');
+    assert.ok(code);
+    const k = await orch.handleKeypad(snapshot.sessionId, code);
+    assert.equal(k.pendingStage, 'confirm1');
+    assert.match(k.botSpeak, /sabse kam badlav|least disruptive/i);
+  });
+
   it('Deterministic NLU: account-activity phrasing maps to txn_read; generic interest-calculation maps to KB', async () => {
     const p = new OfflineDeterministicProposer();
     const ctx = {
