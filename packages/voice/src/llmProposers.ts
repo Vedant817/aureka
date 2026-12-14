@@ -354,7 +354,40 @@ export class OfflineDeterministicProposer implements LlmProposer {
     return { ok: true };
   }
 
+  /**
+   * B2: split compound turns ("balance batao, kal ka txn kya tha aur online
+   * band karo") into per-segment proposals. Falls back to the whole-text
+   * single proposal unless at least two distinct segment intents are found.
+   */
   async propose(ctx: ProposerContext): Promise<ProposerResult> {
+    const segments = ctx.scrubbedText
+      .split(/\s*(?:[,;]|\baur\b|\band\b|\bplus\b)\s*/i)
+      .map((seg) => seg.trim())
+      .filter((seg) => seg.length >= 3);
+    if (segments.length >= 2) {
+      const segResults: ProposerResult[] = [];
+      for (const seg of segments) {
+        const r = await this.proposeSingle({ ...ctx, scrubbedText: seg, pendingClarification: null });
+        if (r.proposal) segResults.push(r);
+      }
+      const seen = new Set<string>();
+      const deduped: NonNullable<ProposerResult['proposal']>[] = [];
+      for (const r of segResults) {
+        const p = r.proposal!;
+        const key = `${p.intent}|${JSON.stringify(p.slots)}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          deduped.push(p);
+        }
+      }
+      if (deduped.length >= 2 && segResults[0]) {
+        return { ...segResults[0], proposal: deduped[0], tasks: deduped };
+      }
+    }
+    return this.proposeSingle(ctx);
+  }
+
+  private async proposeSingle(ctx: ProposerContext): Promise<ProposerResult> {
     const t0 = performance.now();
     const raw = ctx.scrubbedText.normalize('NFKC');
     const resolvedOwn = resolveSelfCorrection(raw);

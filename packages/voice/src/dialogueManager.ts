@@ -134,6 +134,8 @@ export interface SessionSnapshot {
   lastSuperseded?: { from: string; to: string; at: number } | null;
   callToken?: string;
   caseSummary?: CaseRecord | null;
+  tasks?: Array<{ id: string; label: string; intent: string; status: TaskItem['status'] }>;
+  currentTaskId?: string | null;
   signals: Signal[];
   transcript: string[];
   llmContext: string[];
@@ -155,11 +157,21 @@ export interface SessionSnapshot {
   turnsHistory: TurnResult[];
 }
 
+interface TaskItem {
+  id: string;
+  label: string;
+  intent: string;
+  status: 'pending' | 'awaiting' | 'done' | 'cancelled';
+  proposal: NonNullable<ProposerResult['proposal']>;
+}
+
 interface DialogueSessionState {
   gwSession: Session;
   callToken: string;
   caseRecord: CaseRecord | null;
   welcomePending: boolean;
+  tasks: TaskItem[];
+  currentTaskId: string | null;
   lang: Lang;
   condition: 'clean' | 'telephony_8khz_g711';
   startedIso: string;
@@ -387,6 +399,8 @@ export class CallOrchestrator {
       callToken: randomUUID(),
       caseRecord,
       welcomePending: !!(caseRecord && (caseRecord.doneActions.length > 0 || caseRecord.handoffs.length > 0 || caseRecord.pendingDisputes.length > 0)),
+      tasks: [],
+      currentTaskId: null,
       lang,
       condition,
       startedIso: nowIso,
@@ -574,10 +588,16 @@ export class CallOrchestrator {
     }
 
     const tGw0 = performance.now();
-    const utt = await this.gw.onCallerUtterance(s, rawText);
+    let outcomes: Outcome[] = [];
+    let utt: Awaited<ReturnType<Gateway['onCallerUtterance']>>;
+    const queueHandled = await this.tryQueueCommand(st, rawText, outcomes);
+    if (queueHandled) {
+      utt = { llmText: scrub(rawText, { otpOutstanding: false }).text, signals: [], outcomes: [] };
+    } else {
+      utt = await this.gw.onCallerUtterance(s, rawText);
+      outcomes = [...utt.outcomes];
+    }
     const preGwMs = performance.now() - tGw0;
-
-    const outcomes: Outcome[] = [...utt.outcomes];
     let llmProposal: ProposerResult | null = null;
     let llmFallback = false;
     let nluMs = 0;
@@ -697,7 +717,17 @@ export class CallOrchestrator {
         }
       } else if (llmProposal.proposal) {
         st.pendingClarification = null;
-        if (llmProposal.proposal.intent === 'kb_answer') {
+        if (Array.isArray(llmProposal.tasks) && llmProposal.tasks.length >= 2) {
+          st.tasks = llmProposal.tasks.map((t, i) => ({
+            id: `task-${i + 1}-${t.intent}`,
+            label: this.taskLabelFor(t.intent, t.slots),
+            intent: t.intent,
+            status: 'pending' as const,
+            proposal: t,
+          }));
+          st.currentTaskId = st.tasks[0].id;
+          await this.advanceTasks(st, outcomes);
+        } else if (llmProposal.proposal.intent === 'kb_answer') {
           const kbOutcomes = await this.handleKbProposal(st, llmProposal, utt.llmText);
           outcomes.push(...kbOutcomes);
         } else {
@@ -722,6 +752,7 @@ export class CallOrchestrator {
       st.pendingClarification = null;
     }
 
+    await this.advanceTasks(st, outcomes);
     this.applyWelcomeBack(st, outcomes);
     const botSpeak = outcomes.map((o) => o.speak).filter(Boolean).join(' ') || GREETINGS[st.lang];
     const gatewayMs = preGwMs + postGwMs;
@@ -937,8 +968,10 @@ export class CallOrchestrator {
       } else if (outcome.kind === 'answered') {
         st.pendingClarification = null;
       }
-      this.applyWelcomeBack(st, [outcome]);
-      const botSpeak = outcome.speak;
+      const keypadOutcomes: Outcome[] = [outcome];
+      await this.advanceTasks(st, keypadOutcomes);
+      this.applyWelcomeBack(st, keypadOutcomes);
+      const botSpeak = keypadOutcomes.map((o) => o.speak).filter(Boolean).join(' ');
       const turnLang = st.lang;
       const gatewayMs = performance.now() - t0;
       const m1 = this.audit.getSessionMetrics(s.id);
@@ -949,13 +982,13 @@ export class CallOrchestrator {
       const bankMs = this.bankTimer.elapsedMs();
       const gatewayInMemoryMs = Math.max(0, nonAuditMs - bankMs);
 
-      this.updateSessionOutcomes(st, [outcome]);
+      this.updateSessionOutcomes(st, keypadOutcomes);
       const tr = this.buildTurnResult(
         st,
         '[KEYPAD:****]',
         undefined,
         null,
-        [outcome],
+        keypadOutcomes,
         botSpeak,
         [],
         undefined,
@@ -1048,6 +1081,8 @@ export class CallOrchestrator {
       pendingPreview: s.pending?.type === 'action' && s.pending.stage !== 'otp' ? (s.pending.preview ?? null) : null,
       callToken: st.callToken,
       caseSummary: st.caseRecord ?? null,
+      tasks: st.tasks.map((t) => ({ id: t.id, label: t.label, intent: t.intent, status: t.status })),
+      currentTaskId: st.currentTaskId,
       lastSuperseded: s.lastSuperseded ? { from: s.lastSuperseded.from, to: s.lastSuperseded.to, at: s.lastSuperseded.at } : null,
       signals: [...s.signals],
       transcript: [...s.transcript],
@@ -1281,6 +1316,143 @@ export class CallOrchestrator {
         consentRecorded: true,
       });
     }
+  }
+
+  private taskLabelFor(intent: string, slots: Record<string, unknown>): string {
+    switch (intent) {
+      case 'balance_read': return 'Balance';
+      case 'txn_read': return 'Transactions';
+      case 'loan_read': return 'Loan details';
+      case 'fd_maturity_read': return 'FD maturity';
+      case 'credit_card_read': return 'Credit card';
+      case 'card_status_read': return 'Card status';
+      case 'card_block_temp': return 'Temporary block';
+      case 'card_block_perm': return 'Permanent block';
+      case 'card_unblock': return 'Unblock';
+      case 'toggle_ecom': return slots.state === 'off' ? 'Online (ECOM) off' : 'Online (ECOM) on';
+      case 'toggle_pos': return slots.state === 'off' ? 'POS off' : 'POS on';
+      case 'toggle_atm': return slots.state === 'off' ? 'ATM off' : 'ATM on';
+      case 'kb_answer': return 'Information';
+      case 'transfer_to_human': return 'Human transfer';
+      default: return intent;
+    }
+  }
+
+  private async processTask(st: DialogueSessionState, task: TaskItem): Promise<Outcome[]> {
+    const s = st.gwSession;
+    this.audit.append(s.id, 'task_started', { intent: task.intent, label: task.label });
+    let outs: Outcome[];
+    if (task.intent === 'kb_answer') {
+      const fake = {
+        proposal: task.proposal,
+        kbQuery: typeof task.proposal.slots.query === 'string' ? task.proposal.slots.query : undefined,
+        rawText: '', confidence: 0.9, detectedLang: st.lang, ttftMs: 0,
+        modeLabel: this.llm.modeLabel, model: this.llm.model,
+      } as ProposerResult;
+      outs = await this.handleKbProposal(st, fake, typeof task.proposal.slots.query === 'string' ? task.proposal.slots.query : task.label);
+    } else {
+      this.updateReferentFromIntent(st, task.intent);
+      outs = [await this.gw.onLlmIntent(s, task.proposal, undefined)];
+    }
+    if (outs.some((o) => ['executed', 'answered', 'transferred', 'handed_off'].includes(o.kind))) task.status = 'done';
+    else if (outs.some((o) => o.kind === 'needs_otp' || o.kind === 'needs_confirmation')) task.status = 'awaiting';
+    else task.status = 'cancelled';
+    return outs;
+  }
+
+  private async advanceTasks(st: DialogueSessionState, outcomes: Outcome[]): Promise<void> {
+    let guard = 0;
+    while (guard++ < 10) {
+      const cur = st.tasks.find((t) => t.id === st.currentTaskId);
+      if (cur?.status === 'awaiting') {
+        const first = outcomes[0];
+        if (first && ['executed', 'answered', 'transferred', 'handed_off'].includes(first.kind)) cur.status = 'done';
+        else if (first && ['refused', 'cancelled', 'failed', 'unconfirmed', 'transfer_failed'].includes(first.kind)) cur.status = 'cancelled';
+        else return;
+      }
+      const next = st.tasks.find((t) => t.status === 'pending');
+      if (!next) {
+        st.currentTaskId = null;
+        return;
+      }
+      st.currentTaskId = next.id;
+      const outs = await this.processTask(st, next);
+      outcomes.push(...outs);
+      if (next.status === 'awaiting') return;
+    }
+  }
+
+  private taskKeywordRe(intent: string): RegExp {
+    switch (intent) {
+      case 'toggle_ecom': return /online|ecom|internet/i;
+      case 'toggle_pos': return /\bpos\b|swipe/i;
+      case 'toggle_atm': return /\batm\b/i;
+      case 'loan_read': return /emi|loan|किस्त/i;
+      case 'balance_read': return /balance|बैलेंस|खाता|account/i;
+      case 'txn_read': return /txn|transaction|statement|लेनदेन/i;
+      case 'card_block_temp': return /temporar|asthayi|temporary|band|block/i;
+      case 'card_block_perm': return /permanent|sthayi|hamesha/i;
+      case 'fd_maturity_read': return /\bfd\b|maturity|fixed/i;
+      case 'credit_card_read': return /credit/i;
+      case 'kb_answer': return /rate|byaj|interest|जानकारी|ब्याज/i;
+      case 'transfer_to_human': return /agent|human|manager/i;
+      default: return new RegExp(intent.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    }
+  }
+
+  /** B2: cancel-one / reorder commands against the active task queue. */
+  private async tryQueueCommand(st: DialogueSessionState, rawText: string, outcomes: Outcome[]): Promise<boolean> {
+    const active = st.tasks.filter((t) => t.status === 'pending' || t.status === 'awaiting');
+    if (!active.length) return false;
+    const s = st.gwSession;
+    let handled = false;
+    const notice = (ruleId: string, text: string): Outcome => ({
+      kind: 'notice', decision: 'ALLOW', ruleId, speak: text, reason: 'task_queue',
+      bankConfirmed: false, offersTransfer: false,
+    });
+    const nearestTarget = (candidates: TaskItem[], anchor: number): TaskItem | null => {
+      let best: TaskItem | null = null;
+      let bestDist = Infinity;
+      for (const t of candidates) {
+        const m = this.taskKeywordRe(t.intent).exec(rawText);
+        if (!m) continue;
+        const dist = Math.abs(m.index - anchor);
+        if (dist < bestDist) {
+          best = t;
+          bestDist = dist;
+        }
+      }
+      return bestDist <= 48 ? best : null;
+    };
+    const cancelMatch = /(rehne do|chhod do|chhodo|skip|cancel|mat karo|nahi chahiye|rehn do)/i.exec(rawText);
+    if (cancelMatch) {
+      const target = nearestTarget(active, cancelMatch.index);
+      if (target) {
+        target.status = 'cancelled';
+        handled = true;
+        this.audit.append(s.id, 'task_cancelled', { intent: target.intent, label: target.label });
+        outcomes.push(notice('TASK_CANCELLED', speak(st.lang, 'task_cancelled', { label: target.label })));
+        if (target.id === st.currentTaskId) {
+          await this.gw.onInterruption(s);
+          st.currentTaskId = null;
+        }
+      }
+    }
+    const pehleMatch = /pehle/i.exec(rawText);
+    if (pehleMatch) {
+      const target = nearestTarget(st.tasks.filter((t) => t.status === 'pending'), pehleMatch.index);
+      if (target) {
+        const from = st.tasks.indexOf(target);
+        st.tasks.splice(from, 1);
+        const insertAt = st.currentTaskId ? st.tasks.findIndex((t) => t.id === st.currentTaskId) + 1 : 0;
+        st.tasks.splice(insertAt, 0, target);
+        handled = true;
+        this.audit.append(s.id, 'task_reordered', { intent: target.intent, label: target.label });
+        outcomes.push(notice('TASK_REORDERED', speak(st.lang, 'task_reordered', { label: target.label })));
+      }
+    }
+    if (handled) await this.advanceTasks(st, outcomes);
+    return handled;
   }
 
   /** B1: after fresh verification on a returning call, greet with case continuity. */

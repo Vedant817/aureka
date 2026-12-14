@@ -84,6 +84,8 @@ export interface ProposerResult {
     session_id: string;
     subject?: unknown;
   } | null;
+  /** B2: multiple intents detected in one turn (split compound utterances). */
+  tasks?: Array<{ intent: string; slots: Record<string, unknown>; session_id: string; subject?: unknown }>;
   diagnostic?: { protocol: string; status: string; reason?: string };
   rawText: string;
   draftReply?: string;

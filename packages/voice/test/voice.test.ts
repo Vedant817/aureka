@@ -584,6 +584,73 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.match(k2.botSpeak, /48,250/);
   });
 
+  it('multi-intent turn splits into a visible task list; cancel-one keeps balance OTP alive (B2)', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+    const sid = snapshot.sessionId;
+
+    const t1 = await orch.handleTextTurn(
+      sid,
+      'Mere savings khaate mein abhi kitna balance pada hai, kal ka transaction kya tha aur online band karo.',
+    );
+    assert.equal(t1.pendingStage, 'otp');
+    let tasks = orch.getSnapshot(sid).tasks ?? [];
+    assert.equal(tasks.length, 3);
+    assert.equal(tasks[0]?.status, 'awaiting');
+    assert.equal(tasks[1]?.intent, 'txn_read');
+    assert.equal(tasks[1]?.status, 'pending');
+    assert.equal(tasks[2]?.intent, 'toggle_ecom');
+    assert.equal(tasks[2]?.status, 'pending');
+
+    const t2 = await orch.handleTextTurn(sid, 'Online wala rehne do.');
+    assert.match(t2.botSpeak, /cancel|rehne/i);
+    tasks = orch.getSnapshot(sid).tasks ?? [];
+    assert.equal(tasks[2]?.status, 'cancelled');
+    assert.equal(t2.auditTail.some((e) => e.event === 'task_cancelled'), true);
+    // Balance OTP stayed alive: completing it auto-advances to the txn task.
+    assert.equal(t2.pendingStage, 'otp');
+    const code = orch.phone.latest('+919000000001');
+    assert.ok(code);
+    const k = await orch.handleKeypad(sid, code);
+    assert.match(k.botSpeak, /48,250/);
+    tasks = orch.getSnapshot(sid).tasks ?? [];
+    assert.equal(tasks[0]?.status, 'done');
+    assert.equal(tasks[1]?.status, 'awaiting');
+    assert.equal(orch.getSnapshot(sid).currentTaskId, tasks[1]?.id);
+  });
+
+  it('multi-intent reorder: cancel online + EMI first, then auto-advance to EMI (B2)', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+    const sid = snapshot.sessionId;
+
+    const t1 = await orch.handleTextTurn(
+      sid,
+      'Mere savings khaate mein abhi kitna balance pada hai, meri loan ki EMI batao aur online band karo.',
+    );
+    assert.equal(t1.pendingStage, 'otp');
+    let tasks = orch.getSnapshot(sid).tasks ?? [];
+    assert.equal(tasks.length, 3);
+    assert.equal(tasks[1]?.intent, 'loan_read');
+    assert.equal(tasks[2]?.intent, 'toggle_ecom');
+
+    const t2 = await orch.handleTextTurn(sid, 'Online wala rehne do, pehle EMI batao.');
+    assert.match(t2.botSpeak, /cancel/i);
+    tasks = orch.getSnapshot(sid).tasks ?? [];
+    assert.equal(tasks.find((t) => t.intent === 'toggle_ecom')?.status, 'cancelled');
+    const pendingOrder = tasks.filter((t) => t.status === 'pending');
+    assert.equal(pendingOrder[0]?.intent, 'loan_read');
+
+    const code = orch.phone.latest('+919000000001');
+    assert.ok(code);
+    const k = await orch.handleKeypad(sid, code);
+    assert.match(k.botSpeak, /48,250/);
+    tasks = orch.getSnapshot(sid).tasks ?? [];
+    assert.equal(tasks[0]?.status, 'done');
+    assert.equal(tasks.find((t) => t.intent === 'loan_read')?.status, 'awaiting');
+    assert.match(orch.phone.latestMessage('+919000000001')?.label ?? '', /Loan/i);
+  });
+
   it('Call 3: Fraud misuse clarifies card, reads suspicious txn TXN-B02 after scoped OTP, double-confirms perm block, and routes to Disputes', async () => {
     const { orch, auditStore } = setupHarness();
     const { snapshot } = await orch.startCall({ callerLine: '+919000000002', lang: 'hi' });

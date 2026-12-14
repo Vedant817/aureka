@@ -185,6 +185,8 @@ export interface SessionSnapshot {
   pendingPreview?: ActionPreviewView | null;
   lastSuperseded?: { from: string; to: string; at: number } | null;
   callToken?: string;
+  tasks?: Array<{ id: string; label: string; intent: string; status: "pending" | "awaiting" | "done" | "cancelled" }>;
+  currentTaskId?: string | null;
   caseSummary?: {
     caseRef: string;
     problem: string | null;

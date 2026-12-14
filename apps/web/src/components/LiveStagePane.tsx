@@ -239,6 +239,21 @@ export function LiveStagePane({
               </p>
             </div>
           )}
+          {snapshot?.tasks && snapshot.tasks.length > 0 && (
+            <div className="card-box" aria-label="Task list">
+              <strong>Tasks</strong>
+              <ol className="small" style={{ margin: "8px 0 0", paddingLeft: 18 }}>
+                {snapshot.tasks.map((t) => (
+                  <li key={t.id}>
+                    {t.label}{" "}
+                    <span className={t.status === "done" ? "pill ok" : t.status === "cancelled" ? "pill danger" : "pill warn"}>
+                      {t.status === "awaiting" ? "awaiting OTP" : t.status}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
           {snapshot?.pendingPreview && (
             <div className="card-box" aria-label="Action preview">
               <strong>

@@ -109,6 +109,14 @@ const T: Record<string, { en: (v: V) => string; hi: (v: V) => string }> = {
     en: (v) => `Welcome back — case ${v.caseRef}. Earlier on this case: ${v.done} ${v.pending}`.trim(),
     hi: (v) => `Wapas swagat hai — case ${v.caseRef}. Is case par pehle: ${v.done} ${v.pending}`.trim(),
   },
+  task_cancelled: {
+    en: (v) => `Okay, I cancelled that task: ${v.label}.`,
+    hi: (v) => `Theek hai, maine woh kaam (${v.label}) cancel kar diya.`,
+  },
+  task_reordered: {
+    en: (v) => `Okay, I will do ${v.label} next.`,
+    hi: (v) => `Theek hai, pehle ${v.label} karunga.`,
+  },
   outcome_options_channel: {
     en: (v) => `This is the least disruptive option: only ${v.channel} changes; ${v.others} stay on, and it can be switched back on later.`,
     hi: (v) => `Yeh sabse kam badlav wala vikalp hai: sirf ${v.channel} band hoga; ${v.others} chalu rahenge, aur baad mein wapas chalu ho sakta hai.`,
