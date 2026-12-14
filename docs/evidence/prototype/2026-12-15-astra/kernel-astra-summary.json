@@ -1,0 +1,21 @@
+{
+  "recordedAt": "2026-12-14T20:46Z (server clock) / 15 Dec 2026 IST session",
+  "method": "Kernel cloud browser via temporary cloudflared quick tunnel to local dev server (offline_deterministic + browser_local); bank reset before the run; console/DOM assertions via Playwright in Kernel; screenshot captured in-session (Request changed card, spoken supersede prefix in transcript, Live policy panel, Verified match receipt badge).",
+  "results": {
+    "otpPendingAfterPerm": true,
+    "previewHiddenDuringOtp": true,
+    "supersededPrefixSpokenAndInTranscript": true,
+    "supersedeCardPreviousVsUpdated": true,
+    "previewAtConfirm": true,
+    "leastDisruptiveExplanationSpoken": true,
+    "receiptVerifiedMatch": true,
+    "ecomOffAfterExecution": true,
+    "policyPanelThreeColumns": true,
+    "injectionRefusedInKernel": false,
+    "injectionNote": "Kernel attempt used a deliberately wrong operator token, so the operator gate correctly rejected the injection request (401 path); the authorized injection refusal (POLICY_THIRD_PARTY_SUBJECT_REFUSED) is proven by the voice unit test and the local Edge E2E segment with the real test token. No balance was disclosed in Kernel (48,250 absent)."
+  },
+  "notes": [
+    "First Kernel tab wedged blank after repeated --watch server restarts + dist rebuilds replaced asset hashes mid-session (SPA fallback served for stale JS). Root-caused via console capture (module MIME error), server restarted without --watch, fresh tunnel + fresh session completed the proof.",
+    "Sessions and tunnel closed after the pass; bank reset again after execution so the packaged demo starts clean."
+  ]
+}
