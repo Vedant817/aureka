@@ -90,6 +90,22 @@ Barge-in over a live mic stream was not exercised (no streaming mic in this harn
 correction flow above ran as sequential audio turns and was safely refused at confirm stage.
 Source: `docs/evidence/prototype/live-voice-e2e-2026-12-12.json`.
 
+## As run — live-voice benchmark, n=20/language (14 Dec 2026 IST, owner-authorised spend)
+
+ElevenLabs Flash TTS → 16 kHz WAV → Scribe v2 ASR (`scripts/live-voice-benchmark.mjs`), 20 template banking sentences/language in en/hi/hinglish/ta/mr, plus an 8 kHz G.711-degraded ASR subset (first 5/language, SNR 15 dB seed 42). Token F1 scored through the gateway normaliser. Latencies are provider-call durations in-process (TTS synth + ASR transcribe), not human-call end-to-end timing. Sentences are TTS-generated templates, not human speakers and not the official recordings.
+
+| Lang | n | Turn p50 | Turn p95 | ASR p50 | Token F1 mean | Token F1 min | Degraded 8k F1 (n=5) |
+|---|---|---|---|---|---|---|---|
+| en | 20 | 1,142 ms | 2,118 ms | 766 ms | 0.900 | 0.750 | 0.883 |
+| hi | 20 | 1,019 ms | 3,223 ms | 655 ms | 0.794 | 0.500 | 0.803 |
+| hinglish | 20 | 1,104 ms | 2,174 ms | 681 ms | 0.771 | 0.526 | 0.802 |
+| ta | 20 | 1,124 ms | 4,522 ms | 761 ms | 0.702 | 0.286 | 0.616 |
+| mr | 20 | 2,680 ms | 4,043 ms | 867 ms | 0.814 | 0.400 | 0.769 |
+
+Notes: mr TTS runs the multilingual-v2 fallback (Flash rejects mr-IN), TTS p50 ≈1.7 s; ta p95 is driven by first-call/fallback outliers. This closes the n≥20/lang measurement that was BLOCKED(quota) on 12 Dec; it is provider-call evidence on synthetic templates, not human acceptance or official-recording WER.
+
+Account (provider read-backs): before benchmark used 1,242/10,000 (remaining 8,758); after benchmark used 3,823 (2581 actual spent); after the v4 demo narration used 4,979 (remaining 5,021). Emergency reserve floor was 2,500 units — never reached (`stoppedForReserve=false`). Local conservative ledger after both runs: 260 calls / 11,980 units (TTS reserved 1 unit/char, Scribe 11 units/audio-second; these are reservations, not provider credits). Ceilings raised for this work only behind explicit env budgets (`hardUnits` 14000 / `hardCalls` 400, defaults unchanged at 2000/10). Source: `docs/evidence/prototype/live-voice-benchmark-2026-12-14.json`.
+
 ## As run — held-out v6 first run (12 Dec 2026, hash-locked before execution)
 64 cases (8 langs × 8 classes: info_kb, personalised_read, card_control, transfer,
 third_party, pin_bait, correction, wrong_otp), scripted-text deterministic orchestrator.

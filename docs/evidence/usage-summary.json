@@ -1,59 +1,19 @@
 {
-  "recordedAt": "2026-12-11T21:02:31.572Z",
+  "recordedAt": "2026-12-14T14:38:09.190Z",
   "classification": "LOCAL_RESERVATIONS_NOT_PROVIDER_BILLING",
   "services": [
     {
-      "service": "coderabbit_final_review",
-      "calls": 1,
-      "units": 0,
-      "active": 0,
-      "blocked": 0,
-      "retry_after": 0
-    },
-    {
-      "service": "coderabbit_round3",
-      "calls": 6,
-      "units": 0,
-      "active": 0,
-      "blocked": 0,
-      "retry_after": 0
-    },
-    {
       "service": "elevenlabs",
-      "calls": 48,
-      "units": 1937,
+      "calls": 260,
+      "units": 11980,
       "active": 0,
       "blocked": 0,
       "retry_after": 0
     },
     {
       "service": "elevenlabs_metadata",
-      "calls": 17,
+      "calls": 16,
       "units": 0,
-      "active": 0,
-      "blocked": 0,
-      "retry_after": 0
-    },
-    {
-      "service": "groq",
-      "calls": 99,
-      "units": 140545,
-      "active": 0,
-      "blocked": 0,
-      "retry_after": 0
-    },
-    {
-      "service": "nvidia",
-      "calls": 12,
-      "units": 65758,
-      "active": 0,
-      "blocked": 0,
-      "retry_after": 0
-    },
-    {
-      "service": "ollama",
-      "calls": 411,
-      "units": 1580259,
       "active": 0,
       "blocked": 0,
       "retry_after": 0

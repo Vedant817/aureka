@@ -33,3 +33,9 @@ LIVE smoke means real synthesis delivered, not native pronunciation grading, ASR
 ## Scribe update, 6 December 2026 IST
 
 The speech-to-text adapter and first live smoke are documented in [SCRIBE-INTEGRATION.md](SCRIBE-INTEGRATION.md). Speech in/out share the existing 2,000 credit-reservation cap. Six live speech requests reserved 202 units; actual provider deductions remain unreconciled. No extra TTS was generated for the ASR smoke.
+
+## Live scale-up, 14 December 2026 IST (owner-authorised, emergency reserve)
+
+The owner authorised spending the Free allowance down to an emergency reserve. Account read-backs (provider, not local reservations): used 1,242/10,000 before the benchmark (remaining 8,758), 3,823 after (`scripts/live-voice-benchmark.mjs`, n=20/language en/hi/hinglish/ta/mr + degraded subset; 2,581 actual units), and 4,979 after the ElevenLabs-narrated demo v4 (remaining **5,021**). Reserve floor 2,500 units was never reached. No overage is possible (`VERIFIED_FREE`, `max_credit_limit_extension` 0).
+
+Code ceilings were raised as anti-runaway maxima only (defaults unchanged: 2,000 units / 10 calls unless explicitly raised via `ELEVENLABS_CREDIT_BUDGET` / `ELEVENLABS_CALL_BUDGET`): elevenlabs `hardUnits` 2000→14000, `hardCalls` 60→400 (`quotaClient.ts`, local reservations are conservative: TTS 1 unit/char vs Flash actual ≈0.5, Scribe 11 units/audio-second); account-proof metadata cap 20→150 (`elevenAccount.ts`). The run scripts check the fresh free-tier proof before each batch/segment and stop at the reserve floor (`ELEVENLABS_EMERGENCY_RESERVE`, default 2500). Local ledger after benchmark + demo: 260 calls / 11,980 reserved units — reservations, not provider credits; the provider read-backs above are the spend authority. Evidence: `docs/evidence/prototype/live-voice-benchmark-2026-12-14.json`, `docs/final/AUreka-prototype-demo-v4.mp4` (+ SRT).
