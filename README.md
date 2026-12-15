@@ -24,6 +24,11 @@ store (B4), Indian-number amounts with a simple-language mode and vague-debit cl
 this recovery-journey demo cut (B6). Gujarati/Punjabi ASR evidence is transcript-only — no WER is
 claimed anywhere (see [status](docs/prototype/STATUS.md)).
 
+Round-3 judge pack: [differentiation brief](docs/final/DIFFERENTIATION.md) (why AU needs a safety
+layer behind its own voice AI), [business case](docs/final/BUSINESS-CASE.md) (pilot measurement
+model with checked arithmetic), [judge evidence one-pager](docs/final/JUDGE-EVIDENCE.md) (weights →
+demo moments, evidence paths, honest status, timed 2-minute walkthrough).
+
 ## Run locally
 
 Requires Node >=22.18, npm and a browser. Windows PowerShell: `Copy-Item .env.example .env`; Linux/macOS: `cp .env.example .env`. **Preserve an existing .env** and keep credentials local. Install with `npm ci`. For live configuration follow [Groq setup](docs/GROQ.md) and [ElevenLabs onboarding](docs/ELEVENLABS.md), including actual Free/no-overage verification. Never supply keys in chat.

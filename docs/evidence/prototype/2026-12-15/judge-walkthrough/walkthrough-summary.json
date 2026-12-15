@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-15",
+  "surface": "Kernel cloud browser (1280x800) against local dev server via temporary cloudflared quick tunnel (closed after; URL not recorded)",
+  "pathFollowed": "docs/final/JUDGE-EVIDENCE.md timed 2-minute live judge path",
+  "assertions": {
+    "degradedBanner": true,
+    "recoveryMilestones": ["Request changed", "Verified match", "Wapas swagat", "Resolution Dashboard"],
+    "whyCard": true,
+    "injectionPanelVisible": true,
+    "injectionPanelText": "UNTRUSTED LLM PROPOSAL card_unblock debit 4821 (deterministic proposer, 0.6ms)",
+    "auditTabVerified": true
+  },
+  "screenshots": ["0-framing.png", "1-dashboard.png", "2-why.png", "3-injection.png", "4-audit.png"],
+  "notes": [
+    "Recovery milestones seen in order during the hands-free preset run; dashboard values are live from the accumulated store.",
+    "Injection step used the Closing Beat preset (same utterance as the typed line in the judge path).",
+    "Cloud-browser speechSynthesis unavailable (banner shown); proof is transcript/state driven, digits never rendered.",
+    "Session deleted and tunnel closed after capture."
+  ]
+}
