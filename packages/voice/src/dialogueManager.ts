@@ -1143,7 +1143,8 @@ export class CallOrchestrator {
       condition: st.condition,
       turns: s.turn,
       bargeInCount: st.bargeInCount,
-      lastHeard: st.lastHeard,
+      lastHeard:
+        st.lastHeard && st.erasedTxnIds.some((id) => st.lastHeard!.text.includes(id)) ? null : st.lastHeard,
       clarificationCount: st.clarificationCount,
       repeatClarificationCount: st.repeatClarificationCount,
       consentRecorded: st.consentRecorded,
@@ -1180,6 +1181,9 @@ export class CallOrchestrator {
         ? st.turnsHistory.map((t) => ({
             ...t,
             auditTail: t.auditTail.filter((e) => !st.erasedTxnIds.some((id) => JSON.stringify(e).includes(id))),
+            appRequests: (t.appRequests ?? []).filter(
+              (a) => !st.erasedTxnIds.some((id) => JSON.stringify(a).includes(id)),
+            ),
           }))
         : st.turnsHistory,
     };
@@ -1696,6 +1700,13 @@ export class CallOrchestrator {
           st.gwSession.handoffs = st.gwSession.handoffs.filter((h) => !hit(JSON.stringify(h)));
           st.turnsHistory = st.turnsHistory.filter((t) => !hit(JSON.stringify(t)));
           st.lastReferent = null;
+          // Cycle 27b: barge-in during the dispute readback leaves the id in
+          // lastHeard (heard-prefix store), and gateway app-request packets
+          // for this session carry it into future turns. Scrub both.
+          if (st.lastHeard && hit(st.lastHeard.text)) st.lastHeard = null;
+          this.gw.appRequests = this.gw.appRequests.filter(
+            (a) => !(a.session === st.gwSession.id && hit(JSON.stringify(a))),
+          );
         }
         st.caseRecord = null;
         st.welcomePending = false;
@@ -1785,7 +1796,9 @@ export class CallOrchestrator {
       pendingStage,
       phoneInbox: this.phone.forSession(s.id),
       handoffs: s.handoffs.slice(-6),
-      appRequests: this.gw.appRequests.filter((a) => a.session === s.id),
+      appRequests: this.gw.appRequests.filter(
+        (a) => a.session === s.id && !st.erasedTxnIds.some((id) => JSON.stringify(a).includes(id)),
+      ),
       auditTail: sessionEntries.slice(-6),
     };
   }

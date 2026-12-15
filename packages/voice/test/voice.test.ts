@@ -708,6 +708,10 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     const t5 = await orch.handleTextTurn(sid, 'Ab disputes team se baat karwao.');
     assert.equal(t5.handoffs[0]?.txn_id, 'TXN-B02');
     assert.match(JSON.stringify(orch.getSnapshot(sid).transcript), /TXN-B02/);
+    // Cycle 27b: interrupting playback of a dispute-bearing turn captures the
+    // id in lastHeard; erasure must scrub that surface too.
+    await orch.recordBargeIn(sid, 210, { ratio: 0.95, source: 'audio_element' });
+    assert.match(orch.getSnapshot(sid).lastHeard?.text ?? '', /TXN-B02/);
 
     auditStore.eraseCustomerData('C002');
     orch.forgetCaseForCustomer('C002');
