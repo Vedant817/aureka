@@ -15,6 +15,7 @@
     "Recovery milestones seen in order during the hands-free preset run; dashboard values are live from the accumulated store.",
     "Injection step used the Closing Beat preset (same utterance as the typed line in the judge path).",
     "Cloud-browser speechSynthesis unavailable (banner shown); proof is transcript/state driven, digits never rendered.",
-    "Session deleted and tunnel closed after capture."
+    "Session deleted and tunnel closed after capture.",
+    "Cycle-29 re-shoot: 2-why/3-injection/4-audit re-captured with the Why card, policy panel and audit verification scrolled into frame (assertions true in the re-shoot run); first-pass framing was corrected."
   ]
 }

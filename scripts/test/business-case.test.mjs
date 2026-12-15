@@ -6,8 +6,12 @@ test('business case arithmetic: components sum, tiers are monotone, scaling is l
   const r = computeBusinessCase();
   assert.equal(r.contacts, 1_000_000);
   for (let i = 0; i < 3; i++) {
+    // Cycle 29: scam value is a memo line — the same coaching escalations are
+    // already inside preventedUnsafeActions/wrongActionValue, so gross must
+    // NOT add scamValueINR (double-counting guard).
     const expectedGross =
-      r.containmentValueINR[i] + r.handoffValueINR[i] + r.wrongActionValueINR[i] + r.scamValueINR[i];
+      r.containmentValueINR[i] + r.handoffValueINR[i] + r.wrongActionValueINR[i];
+    assert.ok(r.scamValueINR[i] > 0, `scam memo positive tier ${i}`);
     assert.equal(Math.round(r.grossBenefitINR[i]), Math.round(expectedGross), `gross tier ${i}`);
     assert.equal(Math.round(r.netINR[i]), Math.round(r.grossBenefitINR[i] - r.layerCostINR[i]), `net tier ${i}`);
     const expectedAvoided = r.contacts * (ASSUMPTIONS.containmentUpliftPts[i] + ASSUMPTIONS.repeatReductionPts[i]);

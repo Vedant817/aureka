@@ -40,8 +40,14 @@ export function computeBusinessCase(a = ASSUMPTIONS) {
   const wrongActionsPrevented = tier((i) => componentRange(a.wrongActionRatePer1k, contacts)[i]);
   const wrongActionValueINR = tier((i) => wrongActionsPrevented[i] * a.valuePerWrongActionPreventedINR[i]);
   const scamInterventions = tier((i) => componentRange(a.scamInterventionRatePer1k, contacts)[i]);
+  // Cycle 29: scamValueINR is a MEMO line, deliberately NOT added to gross.
+  // preventedUnsafeActions already counts coaching escalations (the same
+  // events), and wrongActionValueINR already prices avoided loss — adding
+  // scam value on top double-counts one intervention twice. Pilot attribution
+  // rule: each coaching escalation is valued ONCE (ops value via the
+  // prevented count, or loss-avoided via the memo), never both.
   const scamValueINR = tier((i) => scamInterventions[i] * a.avgFraudLossAvoidedINR[i]);
-  const grossBenefitINR = tier((i) => containmentValueINR[i] + handoffValueINR[i] + wrongActionValueINR[i] + scamValueINR[i]);
+  const grossBenefitINR = tier((i) => containmentValueINR[i] + handoffValueINR[i] + wrongActionValueINR[i]);
   const layerCostINR = tier((i) => contacts * a.layerCostPerContactINR[i]);
   const netINR = tier((i) => grossBenefitINR[i] - layerCostINR[i]);
   return {
@@ -70,7 +76,7 @@ if (import.meta.url === `file://${process.argv[1]?.replaceAll('\\', '/')}` || pr
   console.log(`  containment value:             ${r.containmentValueINR.map(fmtINR).join(' / ')}`);
   console.log(`  handoff minutes saved:         ${r.handoffMinutesSaved.map(fmtNum).join(' / ')}  (value ${r.handoffValueINR.map(fmtINR).join(' / ')})`);
   console.log(`  wrong actions prevented:       ${r.wrongActionsPrevented.map(fmtNum).join(' / ')}  (value ${r.wrongActionValueINR.map(fmtINR).join(' / ')})`);
-  console.log(`  scam interventions:            ${r.scamInterventions.map(fmtNum).join(' / ')}  (value ${r.scamValueINR.map(fmtINR).join(' / ')})`);
+  console.log(`  scam interventions (memo):     ${r.scamInterventions.map(fmtNum).join(' / ')}  (memo value ${r.scamValueINR.map(fmtINR).join(' / ')}, NOT added to gross — attribution rule)`);
   console.log(`  gross benefit:                 ${r.grossBenefitINR.map(fmtINR).join(' / ')}`);
   console.log(`  layer cost:                    ${r.layerCostINR.map(fmtINR).join(' / ')}`);
   console.log(`  NET (benefit - layer cost):    ${r.netINR.map(fmtINR).join(' / ')}`);
