@@ -16,6 +16,7 @@
     "Injection step used the Closing Beat preset (same utterance as the typed line in the judge path).",
     "Cloud-browser speechSynthesis unavailable (banner shown); proof is transcript/state driven, digits never rendered.",
     "Session deleted and tunnel closed after capture.",
-    "Cycle-29 re-shoot: 2-why/3-injection/4-audit re-captured with the Why card, policy panel and audit verification scrolled into frame (assertions true in the re-shoot run); first-pass framing was corrected."
+    "Cycle-29 re-shoot: 2-why/3-injection/4-audit re-captured with the Why card, policy panel and audit verification scrolled into frame (assertions true in the re-shoot run); first-pass framing was corrected.",
+    "Cycle-30 re-shoot: 3-injection re-captured with the TRUSTED GATEWAY VERDICT card in frame (APPROVE_IN_APP / REVERSAL_NO_VOICE_EXECUTION, draft dropped); 4-audit re-captured on the CHAIN + ANCHOR VERIFIED details (entries, external anchors, latest anchored seq) rather than the header badge alone."
   ]
 }
