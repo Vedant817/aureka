@@ -470,3 +470,7 @@ Round-2 review chain closes here: Cycles 23–26 + 27b FAILs all fixed and logge
 6. **P2 C1 attribution** — GreyLabs vendor tag is media-sourced [M] in 02 (not [V]); AU model-agnostic claim now cited directly to `docs/research/raw/q4t.txt:252`.
 
 Cycle-30 confirmation follows on `6dc6de4`.
+
+## Cycle 30 — confirmation re-review (gpt-6.2-sol) over `fceaf58..734b130` (15 Dec 2026 IST)
+
+**FAIL — one remaining P2, no new findings.** Verified: ASR recount (100 completed, 25 F1=1.0, 19 exact, mean 0.79632; judge cell rounds correctly), all 82 path citations resolve, Rec 25/DPDP mappings correct, double-count removed (net +0.15/+1.55/+14.70 matches fresh script output), GreyLabs [M] + model-agnostic at `raw/q4t.txt:252`, committed zip sha == commit-message digest with all 971 manifest entries matching, gates all pass, locks untouched. Remaining P2: walkthrough frames still cropped the trusted gateway verdict (`3-injection.png`) and showed only the header VERIFIED badge (`4-audit.png`). Fix (`e86ef3f`): both re-captured in Kernel with the verdict card (APPROVE_IN_APP / REVERSAL_NO_VOICE_EXECUTION, draft dropped) and CHAIN + ANCHOR VERIFIED details (entries/anchors/anchored seq) scrolled into frame, eyeball-verified. Cycle-31 confirmation follows on the rebuilt-zip head.
