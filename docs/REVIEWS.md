@@ -474,3 +474,13 @@ Cycle-30 confirmation follows on `6dc6de4`.
 ## Cycle 30 — confirmation re-review (gpt-6.2-sol) over `fceaf58..734b130` (15 Dec 2026 IST)
 
 **FAIL — one remaining P2, no new findings.** Verified: ASR recount (100 completed, 25 F1=1.0, 19 exact, mean 0.79632; judge cell rounds correctly), all 82 path citations resolve, Rec 25/DPDP mappings correct, double-count removed (net +0.15/+1.55/+14.70 matches fresh script output), GreyLabs [M] + model-agnostic at `raw/q4t.txt:252`, committed zip sha == commit-message digest with all 971 manifest entries matching, gates all pass, locks untouched. Remaining P2: walkthrough frames still cropped the trusted gateway verdict (`3-injection.png`) and showed only the header VERIFIED badge (`4-audit.png`). Fix (`e86ef3f`): both re-captured in Kernel with the verdict card (APPROVE_IN_APP / REVERSAL_NO_VOICE_EXECUTION, draft dropped) and CHAIN + ANCHOR VERIFIED details (entries/anchors/anchored seq) scrolled into frame, eyeball-verified. Cycle-31 confirmation follows on the rebuilt-zip head.
+
+## Cycle 31 — confirmation re-review (gpt-6.2-sol) over `734b130..b93c4ee` (15 Dec 2026 IST)
+
+**PASS — no new or remaining P1/P2 findings.** Reviewer ([Round-3 confirmation re-review (Cycle 31)](t3-thread://v2/a5fdbfcb-a18f-41e7-a307-f7e7557f4761/thread:delegated-task:command%3Amcp%3Aa263dbe0-04d4-4504-97a1-adc345c6a675%3Adelegate-task%3A6a6761e2-7b0e-4419-ab07-6b0483172562), codex `gpt-6.2-sol` high):
+
+1. **Walkthrough frames PASS** — injection frame shows the full trusted gateway verdict (APPROVE_IN_APP, REVERSAL_NO_VOICE_EXECUTION, Bank Confirmed: NO, dropped draft); audit frame shows CHAIN + ANCHOR VERIFIED OK with 1,377 entries, 360 external anchors, latest anchored seq 1,375; Why card complete; framing/dashboard match summary assertions.
+2. **Committed zip PASS** — blob SHA-256 matches the `b93c4ee` commit-message digest; all 971 manifest entries match archived bytes; all five archived screenshots match HEAD byte-for-byte.
+3. **Gates PASS** — typecheck, 211/211 tests, tooling 28/28, leakage 0, secrets 0, locked-eval diff empty; working tree clean, no leftover listeners.
+
+Round-3 review chain closes here (Cycles 29–30 FAILs fixed and logged above; Cycle 31 PASS at `b93c4ee`). Final zip rebuilt at the verdict-log head and pushed.
