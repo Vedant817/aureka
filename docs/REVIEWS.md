@@ -429,3 +429,12 @@ Post-fix gate: typecheck clean; 210/210 tests (bank 11, kb 22, audit 4, gateway 
 4. **P2 demo splice gap** — 13.53s frame-timestamp gap at the Kernel recovery transition (trim preserved input timestamps). Fix: `setpts=PTS-STARTPTS` after trim and final trim in the recorder filter; demo rebuilt and verified (max frame delta 0.040s over 5310 frames, 177.1s).
 
 Post-fix gate at `a026701`: typecheck clean; 210/210 tests; leakage 0; secrets 0 (full e2e at the same code via the pre-demo gate run; demo re-record exercised the UI journeys). Cycle-26 confirmation follows on this head.
+
+## Cycle 26 — confirmation re-review (gpt-6.2-sol) over `5803195..d4fbbc3` (15 Dec 2026 IST)
+
+**FAIL** — queue Rule-4 (incl. Odia/word forms via scrub signal), demo integrity/gap (177.053s, max delta 39.974ms, frames matched to Kernel source), and the Cycle-24/25 verified items all confirmed; two items remained:
+
+1. **P1 erasure snapshot leak** — the cases store and writeback were clean, but the open call's snapshot still exposed the erased dispute ID via retained `transcript`, `handoffs`, and `turnsHistory` (incl. historical audit tails on later turns). Fix (`53583a7`): `forgetCaseForCustomer` scrubs every retained surface of the dispute id and records it in `erasedTxnIds`, filtered at the snapshot choke point (audit tails + appRequests) for the call's lifetime. Test drives the full fraud flow, erases mid-call, and asserts the id appears in no snapshot surface immediately or after later turns, nor in the store.
+2. **P2 stale committed zip** — the committed archive at `d4fbbc3` predated the Cycle-25 fixes (working-tree rebuild was uncommitted). Resolved by the final-head zip rebuild + clean-room verification that follows this cycle; STATUS embeds no hash (sha in commit message only).
+
+Post-fix gate at `53583a7`: typecheck clean; 211/211 tests (voice 87); build + e2e PASS; leakage 0; secrets 0. Cycle-27 confirmation follows on this head.
