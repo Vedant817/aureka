@@ -438,3 +438,12 @@ Post-fix gate at `a026701`: typecheck clean; 210/210 tests; leakage 0; secrets 0
 2. **P2 stale committed zip** — the committed archive at `d4fbbc3` predated the Cycle-25 fixes (working-tree rebuild was uncommitted). Resolved by the final-head zip rebuild + clean-room verification that follows this cycle; STATUS embeds no hash (sha in commit message only).
 
 Post-fix gate at `53583a7`: typecheck clean; 211/211 tests (voice 87); build + e2e PASS; leakage 0; secrets 0. Cycle-27 confirmation follows on this head.
+
+## Cycle 27 — confirmation attempt hung; Cycle 27b retry FAIL (gpt-6.2-sol) (15 Dec 2026 IST)
+
+The first Cycle-27 delegate (on `4e5020b`) hung with no thread activity after 00:32:44Z and was cancelled. Retry 27b (time-boxed scope: erasure fixture + committed-zip consistency + gates) returned **FAIL — one new P1, no new P2**:
+
+1. **P1 erasure via `lastHeard`/appRequests** — interrupting the dispute readback captured `TXN-B02` in `lastHeard`; after erasure the snapshot still returned it immediately and after later turns, and a seeded app request resurfaced the id in `turnsHistory[].appRequests`. Cases store stayed clean throughout. Fix (`2f68869`): `forgetCaseForCustomer` scrubs `lastHeard` and the session's gateway app-request packets; snapshot filters `lastHeard` and per-turn `appRequests` by `erasedTxnIds`; `buildTurnResult` filters appRequests at construction. Test extended with a barge-in capture during readback before erasure.
+2. **Zip item verified** — all 960 manifest entries matched archived bytes at `4e5020b`; archived `dialogueManager.ts` matched HEAD with the Cycle-25/26 scrub+filter present. Reviewer noted the zip commit message itself carried no digest while STATUS points there — the final zip commit message now includes the sha256.
+
+Gates at `4e5020b`: 211/211, leakage 0, secrets 0, locks untouched, no leftover processes (reviewer). Post-fix gate at `2f68869`: 211/211, build + e2e PASS, leakage 0, secrets 0. Cycle-28 confirmation follows on the rebuilt-zip head.
