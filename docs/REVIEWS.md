@@ -418,3 +418,14 @@ Two actions: (1) the B6 recovery segment was re-recorded through a **Kernel clou
 9. **P2 zip self-hash** — embedded STATUS reported the previous zip's SHA. Fix: STATUS no longer embeds the archive hash (recorded in zip commit messages only).
 
 Post-fix gate: typecheck clean; 210/210 tests (bank 11, kb 22, audit 4, gateway 52, voice 86, server 15, web 20); build + e2e PASS; leakage 0; secrets 0. Reviewer verified at its head: 206/206 then-current tests, 90/90 lock targets untouched, demo decode 176.799s at `c0c9a78` (pre-Kernel-segment rebuild). A Cycle-25 confirmation re-review of `7f33ae2` follows; verdict logged below when it lands.
+
+## Cycle 25 — confirmation re-review (gpt-6.2-sol) over `c03190f..5803195` (15 Dec 2026 IST)
+
+**FAIL** — items 3–8 verified closed (retention load gate + purge caller, queue decline settle/resume, category-scoped conflicts, kb_miss + last-issuance abandonment, amount parser examples, Devanagari vague answers); four items remained, all fixed in `a026701` with regression tests:
+
+1. **P1 erasure writeback** — after erasure, an open call's next turn restored the erased dispute because `recordCaseProgress` re-derives pending disputes from gateway session state (`s.disputes`), which `forgetCaseForCustomer` did not clear. Fix: clear `gwSession.disputes` too; test asserts the erased dispute cannot reappear in snapshot or store.
+2. **P1 queue-guard lexicon drift** — hand-rolled digit/word lists omitted Odia digits and some gateway `WORD_DIGIT` forms. Fix: the guard now asks the gateway scrubber itself (`secretSpoken` with `otpOutstanding:true`) plus an Indic-digit-block regex belt, so guard semantics cannot drift from gateway semantics again. Odia-digit test added.
+3. **P2 stale upload SHA** — STATUS "Needs Vedant" still listed the Repeat-13 zip SHA. Fix: instruction now points at HEAD + `sha256sum` verification, no embedded hash.
+4. **P2 demo splice gap** — 13.53s frame-timestamp gap at the Kernel recovery transition (trim preserved input timestamps). Fix: `setpts=PTS-STARTPTS` after trim and final trim in the recorder filter; demo rebuilt and verified (max frame delta 0.040s over 5310 frames, 177.1s).
+
+Post-fix gate at `a026701`: typecheck clean; 210/210 tests; leakage 0; secrets 0 (full e2e at the same code via the pre-demo gate run; demo re-record exercised the UI journeys). Cycle-26 confirmation follows on this head.
