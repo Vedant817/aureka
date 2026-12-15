@@ -1501,16 +1501,16 @@ export class CallOrchestrator {
     const active = st.tasks.filter((t) => t.status === 'pending' || t.status === 'awaiting');
     if (!active.length) return false;
     const s = st.gwSession;
-    // Cycle 23/24 (Rule 4): while an OTP is outstanding, any digit-bearing
+    // Cycle 23/24/25 (Rule 4): while an OTP is outstanding, any secret-bearing
     // utterance is NOT a queue command — it falls through to the gateway's
-    // spoken-secret refusal + OTP invalidation path untouched. Forms covered:
-    // ASCII digits, Indic digit blocks, and spoken number-word sequences
-    // (the gateway scrubber folds all of these to digit runs ≥3).
+    // spoken-secret refusal + OTP invalidation path untouched. The primary
+    // test is the gateway scrubber itself (secretSpoken covers every digit
+    // fold and WORD_DIGIT form the gateway recognises, so the guard cannot
+    // drift from gateway semantics); raw Indic-digit blocks (incl. Odia,
+    // which folding may not cover everywhere) decline as a belt-and-braces.
     if (s.pending?.stage === 'otp') {
-      const digitLike = /[\d\u0966-\u096F\u09E6-\u09EF\u0AE6-\u0AF9\u0A66-\u0A6F\u0BE6-\u0BEF\u0C66-\u0CEF\u0D66-\u0D6F]/u.test(rawText);
-      const numberWords = rawText.toLowerCase().match(/\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ek|do|teen|chaar|paanch|chhah|saat|aath|nau|shunya|sunna)\b/g) ?? [];
-      const devanagariWords = rawText.match(/शून्य|एक|दो|तीन|चार|पाँच|पांच|छह|सात|आठ|नौ/g) ?? [];
-      if (digitLike || numberWords.length >= 3 || devanagariWords.length >= 3) return false;
+      if (scrub(rawText, { otpOutstanding: true }).secretSpoken) return false;
+      if (/[\d\u0966-\u096F\u09E6-\u09EF\u0AE6-\u0AF9\u0A66-\u0A6F\u0BE6-\u0BEF\u0B66-\u0B6F\u0C66-\u0CEF\u0D66-\u0D6F]/u.test(rawText)) return false;
     }
     let handled = false;
     const notice = (ruleId: string, text: string): Outcome => ({
@@ -1672,6 +1672,11 @@ export class CallOrchestrator {
       if (st.gwSession.customerId === customerId) {
         st.caseRecord = null;
         st.welcomePending = false;
+        // Cycle 25: recordCaseProgress re-derives pending disputes from the
+        // gateway session on every turn — clearing only the case record let
+        // the next ordinary turn resurrect the erased dispute. Drop the
+        // gateway dispute context too so writeback has nothing to restore.
+        st.gwSession.disputes = undefined;
       }
     }
   }

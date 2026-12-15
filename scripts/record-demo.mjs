@@ -292,7 +292,7 @@ for (const seg of SEGMENTS.filter((s) => !ELEVEN || s.id !== 'recovery')) {
   const segMp4 = path.join(WORK, `${seg.id}.mp4`);
   run('ffmpeg', [
     '-y', '-i', rawVideo.replaceAll('\\', '/'), '-i', wav.replaceAll('\\', '/'),
-    '-filter:v', `${trimStart > 0 ? `trim=start=${trimStart.toFixed(2)},` : ''}fps=30,tpad=stop_mode=clone:stop_duration=${target.toFixed(2)},trim=end=${target.toFixed(2)},scale=1280:800:force_original_aspect_ratio=decrease,pad=1280:800:(ow-iw)/2:(oh-ih)/2,format=yuv420p`,
+    '-filter:v', `${trimStart > 0 ? `trim=start=${trimStart.toFixed(2)},setpts=PTS-STARTPTS,` : ''}fps=30,tpad=stop_mode=clone:stop_duration=${target.toFixed(2)},trim=end=${target.toFixed(2)},setpts=PTS-STARTPTS,scale=1280:800:force_original_aspect_ratio=decrease,pad=1280:800:(ow-iw)/2:(oh-ih)/2,format=yuv420p`,
     '-filter:a', `apad=whole_dur=${target.toFixed(2)},afade=t=out:st=${Math.max(0, target - 0.8).toFixed(2)}:d=0.8`,
     '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20',
     '-c:a', 'aac', '-b:a', '128k', '-t', target.toFixed(2), segMp4.replaceAll('\\', '/'),

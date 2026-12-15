@@ -19,5 +19,5 @@ Journey two, personalised. A one-time code is staged by the gateway. It is tappe
 Journey three, fraud. The agent clarifies which card, stages one scoped code, reads the suspicious transaction, then speaks the irreversibility warning. Only after two confirmations is the permanent block committed, and the caller is warm-transferred to Disputes.
 
 6
-00:02:31,99 --> 00:02:55,11
+00:02:32,23 --> 00:02:55,35
 Journey four, transfer. The loan balance is read after keypad verification. The foreclosure fee is not in approved data, so the agent refuses to invent it, and transfers the caller to Loans with a masked context packet. That is the whole system: propose, decide, confirm.

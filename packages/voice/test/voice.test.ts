@@ -643,6 +643,11 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     const deva = realCode.replace(/\d/g, (d) => '०१२३४५६७८९'[Number(d)]);
     const t3 = await orch.handleTextTurn(sid, `Mera code ${deva} hai, online cancel karo`);
     assert.ok(t3.outcomes.some((o) => o.ruleId === 'RULE_4_SPOKEN_SECRET'), `devanagari form outcomes: ${t3.outcomes.map((o) => o.ruleId).join(',')}`);
+
+    // Cycle 25: Odia-digit form declines queue handling the same way.
+    const odia = realCode.replace(/\d/g, (d) => '୦୧୨୩୪୫୬୭୮୯'[Number(d)]);
+    const t4 = await orch.handleTextTurn(sid, `Mera code ${odia} hai, online cancel karo`);
+    assert.ok(t4.outcomes.some((o) => o.ruleId === 'RULE_4_SPOKEN_SECRET'), `odia form outcomes: ${t4.outcomes.map((o) => o.ruleId).join(',')}`);
   });
 
   it('Cycle 24: erased case does not resurrect from an open call; stale cases never load', async () => {
@@ -669,6 +674,10 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.doesNotMatch(k2.botSpeak, /Welcome back|Wapas swagat/);
     const snap2 = orch.getSnapshot(sid2);
     assert.ok(!snap2.caseSummary || snap2.caseSummary.doneActions.length === 0);
+    // Cycle 25: the gateway dispute context was dropped at erasure, so the
+    // next turn's writeback cannot resurrect the erased dispute.
+    assert.equal(snap2.caseSummary?.pendingDisputes.length ?? 0, 0);
+    assert.equal(auditStore.getCase(auditStore.pseudonymizeCustomer('C001'))?.pendingDisputes.length ?? 0, 0);
 
     // Retention: a case last updated >90 days ago is treated as absent at load.
     const pseudo = auditStore.pseudonymizeCustomer('C001');
