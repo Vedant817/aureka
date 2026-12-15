@@ -457,3 +457,16 @@ Gates at `4e5020b`: 211/211, leakage 0, secrets 0, locks untouched, no leftover 
 3. **Gates** — typecheck PASS, 211/211 tests, leakage 0, secrets 0, locked-eval diff empty; HEAD commit changed only the zip. Checkout clean, no leftover server.
 
 Round-2 review chain closes here: Cycles 23–26 + 27b FAILs all fixed and logged above; Cycle 28 PASS at `4a01898`. Final zip rebuilt at the verdict-log head and pushed (see STATUS FINAL REPEAT 14 update).
+
+## Cycle 29 — Round-3 judge/business/compliance docs (gpt-6.2-sol) over `0e97d49..fceaf58` (15 Dec 2026 IST)
+
+**FAIL** — gates all passed (211/211, tooling 28/28, leakage/secrets 0, locks untouched, all 11 C1 commit hashes resolve, weights match). One P1 + five P2s, all fixed in `6dc6de4`:
+
+1. **P1 ASR overstatement** — JUDGE-EVIDENCE claimed "100/100 transcript match"; the artifact (`live-voice-benchmark-2026-12-14.json`, independently recounted) holds 100 completed trials with only 25 at token-F1 1.0, 19 exact-string, mean F1 0.796. Cell rewritten to report completion and accuracy separately.
+2. **P2 walkthrough screenshots** — first-pass frames cropped out the Why card contents, policy verdict, and audit details; Call-1 guide told judges to answer "1 year" though the preset answers itself. Re-shot in Kernel with elements scrolled into frame (Why card shows document/effective date/conditions/passage verbatim); guide corrected.
+3. **P2 broken paths** — `packages/server/test` → `apps/server/test` (C1/C4); SECURITY brace expression expanded to a non-existent `composed-invariants.ts` → explicit `.test.ts` + `faults.ts` paths. All cited paths re-verified.
+4. **P2 source misstatements** — FREE-AI Rec 25 is institutional disclosure (annual reports/websites), not consumer explanation (why-panel re-mapped to Rec 18 + MRM explainability); DPDP row corrected with phased dates (notified 13 Nov 2025; consent-manager 13 Nov 2026; substantive 13 May 2027) and prompt Board+principal intimation with 72h detailed report.
+5. **P2 pilot double-count** — prevented-action metric already includes coaching escalations, so adding scam loss-avoided value double-counted one intervention. Script now treats scam value as a non-additive memo; gross = containment + handoff + wrong-action only (net +0.15/+1.55/+14.70 Cr per 1M contacts); test asserts the exclusion.
+6. **P2 C1 attribution** — GreyLabs vendor tag is media-sourced [M] in 02 (not [V]); AU model-agnostic claim now cited directly to `docs/research/raw/q4t.txt:252`.
+
+Cycle-30 confirmation follows on `6dc6de4`.
