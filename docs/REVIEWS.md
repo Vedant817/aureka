@@ -447,3 +447,13 @@ The first Cycle-27 delegate (on `4e5020b`) hung with no thread activity after 00
 2. **Zip item verified** — all 960 manifest entries matched archived bytes at `4e5020b`; archived `dialogueManager.ts` matched HEAD with the Cycle-25/26 scrub+filter present. Reviewer noted the zip commit message itself carried no digest while STATUS points there — the final zip commit message now includes the sha256.
 
 Gates at `4e5020b`: 211/211, leakage 0, secrets 0, locks untouched, no leftover processes (reviewer). Post-fix gate at `2f68869`: 211/211, build + e2e PASS, leakage 0, secrets 0. Cycle-28 confirmation follows on the rebuilt-zip head.
+
+## Cycle 28 — confirmation re-review (gpt-6.2-sol) over `d4fbbc3..4a01898` (15 Dec 2026 IST)
+
+**PASS — no new P1 or P2 findings.** Reviewer ([Round-2 confirmation re-review (Cycle 28)](t3-thread://v2/a5fdbfcb-a18f-41e7-a307-f7e7557f4761/thread:delegated-task:command%3Amcp%3Aa263dbe0-04d4-4504-97a1-adc345c6a675%3Adelegate-task%3Adb0d8c95-11bf-4570-8219-2d05f519d08e), codex `gpt-6.2-sol` high):
+
+1. **Erasure verified end-to-end** — 95% barge-in captured `TXN-B02` in `lastHeard` during the OTP-verified fraud call; after self-erasure the ID was absent from the entire authenticated snapshot immediately and after each later caller/keypad turn (transcript, LLM context, handoffs, case summary, `lastHeard`, top-level appRequests, turn history incl. audit tails and per-turn appRequests; seeded stale app request filtered from subsequent turn responses). Cases store held zero pending disputes.
+2. **Committed zip verified** — Git blob SHA-256 matched the digest in the `4a01898` commit message; all 960 manifest entries matched archived bytes; archived `dialogueManager.ts` contained the Cycle-25/26/27b scrubs and filters.
+3. **Gates** — typecheck PASS, 211/211 tests, leakage 0, secrets 0, locked-eval diff empty; HEAD commit changed only the zip. Checkout clean, no leftover server.
+
+Round-2 review chain closes here: Cycles 23–26 + 27b FAILs all fixed and logged above; Cycle 28 PASS at `4a01898`. Final zip rebuilt at the verdict-log head and pushed (see STATUS FINAL REPEAT 14 update).
