@@ -176,6 +176,9 @@ interface DialogueSessionState {
   /** Cycle 23: prior case history is disclosed only after a fresh verification
    * outcome in THIS call (never on caller-ID match alone). */
   verifiedThisCall: boolean;
+  /** Cycle 26: dispute ids erased mid-call; filtered from snapshot surfaces
+   * (incl. historical audit tails on later turns) for the call's lifetime. */
+  erasedTxnIds: string[];
   tasks: TaskItem[];
   currentTaskId: string | null;
   lang: Lang;
@@ -456,6 +459,7 @@ export class CallOrchestrator {
       caseRecord,
       welcomePending: !!(caseRecord && (caseRecord.doneActions.length > 0 || caseRecord.handoffs.length > 0 || caseRecord.pendingDisputes.length > 0)),
       verifiedThisCall: false,
+      erasedTxnIds: [],
       tasks: [],
       currentTaskId: null,
       lang,
@@ -1167,8 +1171,17 @@ export class CallOrchestrator {
       providers: this.getProviderStatus(),
       phoneInbox: this.phone.forSession(s.id),
       handoffs: s.handoffs.slice(-6),
-      appRequests: this.gw.appRequests.filter((a) => a.session === s.id),
-      turnsHistory: st.turnsHistory,
+      // Cycle 26: erased dispute ids must not resurface via historical audit
+      // tails attached to later turns, nor via app requests.
+      appRequests: this.gw.appRequests.filter(
+        (a) => a.session === s.id && !st.erasedTxnIds.some((id) => JSON.stringify(a).includes(id)),
+      ),
+      turnsHistory: st.erasedTxnIds.length
+        ? st.turnsHistory.map((t) => ({
+            ...t,
+            auditTail: t.auditTail.filter((e) => !st.erasedTxnIds.some((id) => JSON.stringify(e).includes(id))),
+          }))
+        : st.turnsHistory,
     };
   }
 
@@ -1670,6 +1683,20 @@ export class CallOrchestrator {
   forgetCaseForCustomer(customerId: string): void {
     for (const st of this.sessions.values()) {
       if (st.gwSession.customerId === customerId) {
+        // Cycle 26: snapshot surfaces (transcript, handoffs, turnsHistory,
+        // llmContext) retain the dispute id in memory even after the store
+        // row and case record are gone. Scrub every retained surface of the
+        // dispute identifier so token-protected state cannot disclose it.
+        const txnId = st.gwSession.disputes?.txnId;
+        if (txnId && !st.erasedTxnIds.includes(txnId)) st.erasedTxnIds.push(txnId);
+        if (txnId) {
+          const hit = (v: string) => v.includes(txnId);
+          st.gwSession.transcript = st.gwSession.transcript.filter((l) => !hit(l));
+          st.gwSession.llmContext = st.gwSession.llmContext.filter((l) => !hit(l));
+          st.gwSession.handoffs = st.gwSession.handoffs.filter((h) => !hit(JSON.stringify(h)));
+          st.turnsHistory = st.turnsHistory.filter((t) => !hit(JSON.stringify(t)));
+          st.lastReferent = null;
+        }
         st.caseRecord = null;
         st.welcomePending = false;
         // Cycle 25: recordCaseProgress re-derives pending disputes from the

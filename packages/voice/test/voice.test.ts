@@ -694,6 +694,41 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.doesNotMatch(k3.botSpeak, /CASE-STALE24|old action/);
   });
 
+  it('Cycle 26: erasure scrubs the dispute id from an open verified call snapshot surfaces', async () => {
+    const { orch, auditStore } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000002', lang: 'hi' });
+    const sid = snapshot.sessionId;
+    await orch.handleTextTurn(sid, 'Kisi ne mera card use karke 18,400 ka payment kiya hai.');
+    await orch.handleTextTurn(sid, 'Debit card, 1196.');
+    const sms = orch.phone.latestMessage('+919000000002')!;
+    await orch.handleKeypad(sid, sms.code);
+    await orch.handleTextTurn(sid, 'Haan, kar do.');
+    const done = await orch.handleTextTurn(sid, 'Haan.');
+    assert.equal(done.outcomes[0]?.bankConfirmed, true);
+    const t5 = await orch.handleTextTurn(sid, 'Ab disputes team se baat karwao.');
+    assert.equal(t5.handoffs[0]?.txn_id, 'TXN-B02');
+    assert.match(JSON.stringify(orch.getSnapshot(sid).transcript), /TXN-B02/);
+
+    auditStore.eraseCustomerData('C002');
+    orch.forgetCaseForCustomer('C002');
+
+    const surfaces = JSON.stringify({
+      transcript: orch.getSnapshot(sid).transcript,
+      handoffs: orch.getSnapshot(sid).handoffs,
+      turnsHistory: orch.getSnapshot(sid).turnsHistory,
+      caseSummary: orch.getSnapshot(sid).caseSummary,
+    });
+    assert.equal(surfaces.includes('TXN-B02'), false);
+
+    // Later turns must not resurrect it anywhere (snapshot or store).
+    await orch.handleTextTurn(sid, 'Mere savings khaate mein abhi kitna balance pada hai?');
+    const code = orch.phone.latest('+919000000002')!;
+    const k = await orch.handleKeypad(sid, code);
+    assert.equal(k.outcomes[0]?.kind, 'answered');
+    assert.equal(JSON.stringify(orch.getSnapshot(sid)).includes('TXN-B02'), false);
+    assert.equal(auditStore.getCase(auditStore.pseudonymizeCustomer('C002'))?.pendingDisputes.length ?? 0, 0);
+  });
+
   it('Cycle 23: KB clarification inside a task queue awaits instead of cancelling', async () => {
     const { orch } = setupHarness();
     const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
