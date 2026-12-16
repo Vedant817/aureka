@@ -484,3 +484,7 @@ Cycle-30 confirmation follows on `6dc6de4`.
 3. **Gates PASS** — typecheck, 211/211 tests, tooling 28/28, leakage 0, secrets 0, locked-eval diff empty; working tree clean, no leftover listeners.
 
 Round-3 review chain closes here (Cycles 29–30 FAILs fixed and logged above; Cycle 31 PASS at `b93c4ee`). Final zip rebuilt at the verdict-log head and pushed.
+
+## Cycle 32 — final demo film judge-style review (16 Dec 2026 IST)
+
+Independent judge-style reviewer (subagent, `opencode/muse-ember-1.1-free`, read-only) over the narrated final film (`0d60a39`): **PASS conditional on 7 minor (P2) fixes, no P1s** — every narration claim verified against repo evidence (ASR recount matched Cycle-30's independent recount exactly; 11-language/12.24M/~4-min sourced; no invented metrics; SIMULATED/MOCK labelling visible; no OTP digits in 17 sampled frames; Edge-TTS build path spends nothing). Fixes applied before submission: burned-in caption overflow (auto-height bar + adaptive font; verified max frame delta 0.033s, no clipped lines at 20s/195s), synthetic-template ASR disclosure in narration + results card, "211 tests · 28 tooling checks (separate gate)" wording, n02 clause split, "31 documented review cycles, latest independently confirmed passing", title "recorded live" honesty, script char count corrected to 2,737. **Confirmation pass: all 7 verified PASS** on the rebuilt film (231.76s, 1920×1080, captions byte-identical to narration.json, leakage/secrets 0). Film: `docs/final/AUreka-demo-final.mp4`; report: `docs/final/DEMO-FINAL-REPORT.md`.
