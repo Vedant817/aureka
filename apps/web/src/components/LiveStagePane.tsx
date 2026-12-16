@@ -384,7 +384,7 @@ export function LiveStagePane({
               );
             })}
           </div>
-          {latestTurn?.ttsError && (
+          {!recordingMode && latestTurn?.ttsError && (
             <div className="error-banner" role="alert">
               <span>
                 Speech delivery blocked. Review the gateway outcome separately.

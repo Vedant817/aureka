@@ -9,15 +9,18 @@ import { createServer, type ViteDevServer } from 'vite';
 const WEB_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 let vite: ViteDevServer | null = null;
+let viteReady: Promise<ViteDevServer> | null = null;
 
 async function loadWebModule<T = Record<string, unknown>>(relPath: string): Promise<T> {
   if (!vite) {
-    vite = await createServer({
+    // Share one creation promise so concurrent subtests cannot race server init.
+    viteReady ??= createServer({
       root: WEB_ROOT,
       server: { middlewareMode: true },
       appType: 'custom',
       logLevel: 'silent',
     });
+    vite = await viteReady;
   }
   return (await vite.ssrLoadModule(relPath)) as T;
 }
@@ -259,7 +262,53 @@ describe('@aureka/web component rendering', () => {
   });
 });
 
-describe('recording mode (demo/video capture)', () => {
+describe('recording mode (demo/video capture)', { concurrency: false }, () => {
+  it('recordingCss hides the desktop cursor only in recording mode', async () => {
+    const { recordingCss } = await loadWebModule<{ recordingCss: (s?: string) => string }>(
+      '/src/recordingMode.ts',
+    );
+    assert.equal(recordingCss(''), '');
+    assert.equal(recordingCss('?other=1'), '');
+    assert.match(recordingCss('?record=1'), /cursor:none/);
+  });
+
+  it('App recording render omits dev header, selects, scenario bar and banners', async () => {
+    await loadWebModule('/src/components/LiveStagePane.tsx');
+    const { App } = await loadWebModule<{ App: React.ComponentType }>('/src/App.tsx');
+    const g = globalThis as { window?: unknown };
+    const prevWindow = g.window;
+    const forbidden = [
+      'Operator Token',
+      'DEGRADED MODE',
+      'Kill Switch',
+      'Reset Bank',
+      'OFFLINE_DEV',
+      'ElevenLabs budget',
+      'Inject wrong proposal',
+      'Simple language',
+      'Regression/dev',
+      'Call 1: FD Senior Rate',
+      'status unavailable',
+    ];
+    try {
+      delete g.window;
+      const normalHtml = renderToStaticMarkup(React.createElement(App));
+      assert.match(normalHtml, /Inject wrong proposal/);
+      assert.match(normalHtml, /Call 1: FD Senior Rate/);
+
+      g.window = { location: { search: '?record=1&caller=C003&preset=recovery' } };
+      const recHtml = renderToStaticMarkup(React.createElement(App));
+      for (const needle of forbidden) {
+        assert.doesNotMatch(recHtml, new RegExp(needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), `recording DOM must not contain: ${needle}`);
+      }
+      // Brand + simulation honesty labels survive.
+      assert.match(recHtml, /AUreka/);
+      assert.match(recHtml, /SIMULATED/);
+    } finally {
+      if (prevWindow === undefined) delete g.window;
+      else g.window = prevWindow;
+    }
+  });
   const stripTags = (html: string) =>
     html.replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&amp;/g, ' ').replace(/\s+/g, ' ');
 

@@ -16,6 +16,32 @@ export function recordingSearch(): string {
   }
 }
 
+export function recordingParam(name: string, search: string = recordingSearch()): string | null {
+  try {
+    return new URLSearchParams(search).get(name);
+  } catch {
+    return null;
+  }
+}
+
+/** Cursor is hidden in recordings so no desktop pointer appears in demo footage. */
+export const RECORDING_CSS = "*{cursor:none!important}";
+
+export function recordingCss(search: string = recordingSearch()): string {
+  return isRecordingMode(search) ? RECORDING_CSS : "";
+}
+
+/** Injects the recording CSS once (browser only; no-op during SSR/tests). */
+export function applyRecordingCursor(): void {
+  if (!isRecordingMode()) return;
+  const doc = (globalThis as { document?: Document }).document;
+  if (!doc?.head || doc.getElementById("aureka-recording-css")) return;
+  const el = doc.createElement("style");
+  el.id = "aureka-recording-css";
+  el.textContent = RECORDING_CSS;
+  doc.head.appendChild(el);
+}
+
 export function isRecordingMode(search: string = recordingSearch()): boolean {
   try {
     if (new URLSearchParams(search).get('record') === '1') return true;

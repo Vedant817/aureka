@@ -23,6 +23,7 @@ import {
 } from "./components/InspectorTabs.tsx";
 import { LiveStagePane } from "./components/LiveStagePane.tsx";
 import { ProviderSummaryPill } from "./components/ProviderSummaryPill.tsx";
+import { isRecordingMode, recordingParam } from "./recordingMode.ts";
 import {
   clearStoredSessionId,
   getStoredValue,
@@ -114,6 +115,20 @@ export function App() {
   const interruptionRef = useRef<Promise<boolean> | null>(null);
   const asrUsable = providers?.speech.available === true && providerSummary?.asr.runtimeState !== "BLOCKED";
   const syntheticPresetsAvailable = bankProvenance?.sourceKind === "SYNTHETIC_SEED";
+  const recordingMode = isRecordingMode();
+  const callerParamApplied = useRef(false);
+  const autoPresetRef = useRef(false);
+  useEffect(() => {
+    if (!recordingMode || callerParamApplied.current) return;
+    const callerId = recordingParam("caller");
+    if (callerId && customers.length) {
+      const c = customers.find((x) => x.id === callerId);
+      if (c) {
+        setSelectedLine(c.mobile);
+        callerParamApplied.current = true;
+      }
+    }
+  }, [recordingMode, customers]);
 
   if (!playerRef.current) playerRef.current = new SpeechPlayer(setErrorBanner);
 
@@ -612,6 +627,16 @@ export function App() {
   const speakLatestOtpProbe = () =>
     runServerSideOtpTurn((sid) => api.speakLatestOtpProbe(sid));
 
+  const runScenarioRef = useRef<((name: string) => Promise<void>) | null>(null);
+  // Recording mode: ?preset=recovery auto-runs the scenario once (scenario bar hidden).
+  useEffect(() => {
+    if (!recordingMode || autoPresetRef.current) return;
+    const preset = recordingParam("preset");
+    if (preset && syntheticPresetsAvailable) {
+      autoPresetRef.current = true;
+      void runScenarioRef.current?.(preset);
+    }
+  }, [recordingMode, syntheticPresetsAvailable]);
   // One-click Stage Scenarios
   const runScenario = async (name: string) => {
     if (!syntheticPresetsAvailable) return;
@@ -744,6 +769,7 @@ export function App() {
     }
   };
 
+  runScenarioRef.current = runScenario;
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-workspace">
@@ -784,6 +810,7 @@ export function App() {
           >
             KB: {String(kbProvenance?.sourceKind ?? "SYNTHETIC_KB_SEED")}
           </span>
+          {!recordingMode && (
           <span
             className={
               providers?.speech.available &&
@@ -801,6 +828,8 @@ export function App() {
               ? ` (Missing ${providers.speech.missingKey})`
               : ""}</>}
           </span>
+          )}
+          {!recordingMode && (
           <span
             className={
               providers?.llm.available &&
@@ -818,6 +847,9 @@ export function App() {
               ? ` (Missing ${providers.llm.missingKey})`
               : ""}</>}
           </span>
+          )}
+          {!recordingMode && (
+          <>
           <ProviderSummaryPill
             providers={providers}
             providerSummary={providerSummary}
@@ -843,12 +875,15 @@ export function App() {
             <span className="budget-note">Budget uses internal reservation units.</span>
             </>
           )}
+          </>
+          )}
           <span className={chainOk === null ? "pill" : chainOk ? "pill ok" : "pill danger"}>
             <ShieldCheck size={12} /> Audit Chain:{" "}
             {chainOk === null ? "UNKNOWN" : chainOk ? "VERIFIED" : "CHECK"}
           </span>
         </div>
 
+        {!recordingMode && (
         <div className="control-group">
           <label
             className="inline-label"
@@ -865,6 +900,7 @@ export function App() {
             />
           </label>
         </div>
+        )}
       </header>
 
       {/* Live-mode banner: names every degraded provider/fallback currently in effect. */}
@@ -877,7 +913,7 @@ export function App() {
         if (providers?.speech.id === "browser_local") degraded.push("typed input + browser speech");
         else if (providers && (!providers.speech.available || providerSummary?.asr.runtimeState === "BLOCKED")) degraded.push("ASR unavailable, use typed input");
         if (providers && (providers.tts?.available === false || providerSummary?.tts.runtimeState === "BLOCKED")) degraded.push("TTS unavailable, read the transcript");
-        if (!degraded.length) return null;
+        if (!degraded.length || recordingMode) return null;
         return (
           <div className="error-banner" role="status" aria-label="Active degraded mode">
             DEGRADED MODE ACTIVE: {degraded.join(" · ")}.
@@ -888,6 +924,7 @@ export function App() {
       {/* CONTROL STRIP: CALL CONTROLS + PROVIDER SWAP + KILL SWITCH */}
       <section className="control-strip" aria-label="Call controls">
         <div className="control-group">
+          {!recordingMode && (
           <label className="inline-label">
             Caller:
             <select
@@ -909,7 +946,9 @@ export function App() {
               <option value="UNKNOWN">UNKNOWN (unmatched caller)</option>
             </select>
           </label>
+          )}
 
+          {!recordingMode && (
           <label className="inline-label">
             Lang:
             <select
@@ -944,7 +983,9 @@ export function App() {
               <option value="hi">Hindi / Hinglish</option>
             </select>
           </label>
+          )}
 
+          {!recordingMode && (
           <label className="inline-label">
             Audio:
             <select
@@ -956,6 +997,7 @@ export function App() {
               <option value="telephony_8khz_g711">8 kHz G.711 simulation (cloud mic)</option>
             </select>
           </label>
+          )}
 
           {!snapshot && !needsRecovery ? (
             <button
@@ -997,6 +1039,7 @@ export function App() {
           )}
         </div>
 
+        {!recordingMode && (
         <div className="control-group">
           <label className="inline-label">
             Speech:
@@ -1097,9 +1140,11 @@ export function App() {
             <RotateCcw size={13} /> Reset Bank
           </button>
         </div>
+        )}
       </section>
 
       {/* DEMO SCENARIOS BAR */}
+      {!recordingMode && (
       <section className="scenario-bar" aria-label="Locked demo scenarios">
         <span className="scenario-label">
             Video surface is this browser. The phone frame is the caller. AU 0101 is simulated on this page. No separate app to install.
@@ -1169,6 +1214,7 @@ export function App() {
           Simple language (lakh / hazaar amounts)
         </label>
       </section>
+      )}
 
       {/* NAVIGATION TABS */}
       <nav className="tab-nav" aria-label="Workspace views">
@@ -1205,7 +1251,7 @@ export function App() {
       </nav>
 
       {/* STATUS / ERROR BANNERS */}
-      {(errorBanner || noticeBanner) && (
+      {!recordingMode && (errorBanner || noticeBanner) && (
         <div style={{ padding: "10px 18px 0" }}>
           {errorBanner && (
             <div className="error-banner" role="alert">
