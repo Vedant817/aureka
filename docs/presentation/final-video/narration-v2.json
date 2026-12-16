@@ -1,0 +1,71 @@
+{
+  "voice": "en-IN-PrabhatNeural (Microsoft Edge neural TTS, free; script exceeds ElevenLabs reserve, zero spend)",
+  "beats": [
+    {
+      "id": "n01",
+      "kind": "html",
+      "scene": "title",
+      "minSeconds": 8,
+      "text": "AUreka. The model proposes. A deterministic gateway decides. The bank confirms. This is the real prototype, recorded live — not slides."
+    },
+    {
+      "id": "n02",
+      "kind": "overlay-problem",
+      "scene": "problem",
+      "minSeconds": 14,
+      "text": "AU Small Finance Bank already runs multilingual voice AI in eleven languages. It serves twelve million customers. Conversation is no longer the hard part. The failures that cost money happen after understanding: a changed mind, a coached victim, a caller forced to repeat themselves after a disconnect."
+    },
+    {
+      "id": "n03",
+      "kind": "overlay-architecture",
+      "scene": "architecture",
+      "minSeconds": 16,
+      "text": "AUreka is a safety and outcome layer that sits behind the voice front end AU already runs. Any model may propose a typed intent. A deterministic policy gateway allows, refuses, asks for a fresh code, or transfers. And nothing is called done until the bank commits — and an independent re-read verifies it."
+    },
+    {
+      "id": "n04",
+      "kind": "clip-info",
+      "minSeconds": 16,
+      "text": "Required moment one, informational. Asked in Hindi for senior-citizen fixed-deposit rates, the agent clarifies the tenure instead of guessing — then answers only from the approved slab. The Why panel shows the document, its effective date, the chosen conditions, and the exact passage."
+    },
+    {
+      "id": "n05",
+      "kind": "clip-pers",
+      "minSeconds": 16,
+      "text": "Required moment two, personalised. A scoped code is typed on the secure keypad — never spoken, never shown. The FD maturity is read after verification, and a follow-up question correctly carries context to an indicative payout, with its tax caveat."
+    },
+    {
+      "id": "n06",
+      "kind": "clip-action",
+      "minSeconds": 26,
+      "text": "Required moment three, controlled action — with recovery. A permanent card block is previewed. Then the caller changes his mind. The gateway cancels the permanent request; nothing has changed at the bank; a fresh code protects the gentler temporary block; and success is spoken only after the verified receipt."
+    },
+    {
+      "id": "n07",
+      "kind": "clip-transfer",
+      "minSeconds": 16,
+      "text": "Required moment four, human transfer. The loan foreclosure fee is not in approved data, so nothing is invented. A masked packet warm-transfers the caller to the loans team — who never has to ask the customer to repeat themselves."
+    },
+    {
+      "id": "n08",
+      "kind": "html",
+      "scene": "comparison",
+      "minSeconds": 16,
+      "text": "Against a generic IVR — and alongside AU's announced voice AI — our claim is deliberately narrow and provable: authorization revokes when intent changes, scams pause for a human, every action is previewed and receipt-verified, cases survive disconnects, and every step is tamper-evidently audited."
+    },
+    {
+      "id": "n09",
+      "kind": "html",
+      "scene": "results",
+      "minSeconds": 16,
+      "text": "Measured honestly: two hundred eleven automated tests, a two-hundred-call soak, kernel-verified journeys, and thirty-three documented review cycles, the latest independently confirmed passing. Static speech trials on synthetic template audio — not human speakers — completed one hundred of one hundred, at a mean token F1 of zero point eight. Completion is not accuracy, and we report both. Held-out failures are retained on the record, never relabelled."
+    },
+    {
+      "id": "n10",
+      "kind": "html",
+      "scene": "close",
+      "minSeconds": 10,
+      "text": "AUreka complements the voice AI, IVR and chatbot AU already runs. Understanding a customer's words is only the beginning. Getting their banking outcome right is what matters."
+    }
+  ]
+}
