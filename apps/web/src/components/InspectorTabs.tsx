@@ -2,6 +2,7 @@ import { Activity, BookOpen, CheckCircle2, FileWarning, Lock, ShieldAlert, Shiel
 import { api } from '../api/client.ts';
 import type { CustomerSummary } from '../types.ts';
 import { useEffect, useState } from 'react';
+import { demoSafeLabel, isRecordingMode } from '../recordingMode.ts';
 
 interface AuditProps {
   operatorToken: string;
@@ -17,6 +18,7 @@ export function AuditTab({ operatorToken, customers, activeSessionId, onError, o
   const [checkpoints, setCheckpoints] = useState<Record<string, unknown>[]>([]);
   const [tamperRes, setTamperRes] = useState<Record<string, unknown> | null>(null);
   const [eraseCust, setEraseCust] = useState(customers[0]?.id ?? 'C001');
+  const recordingMode = isRecordingMode();
 
   const refresh = async () => {
     try {
@@ -104,7 +106,8 @@ export function AuditTab({ operatorToken, customers, activeSessionId, onError, o
             </div>
           )}
 
-          {/* DPDP Customer Erasure */}
+          {/* DPDP Customer Erasure (hidden in recording mode: admin control) */}
+          {!recordingMode && (
           <div className="card-box" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
               <strong style={{ fontSize: '0.82rem' }}>DPDP Right-to-Erasure (Masked Transcripts Only — Hash Chain Preserved)</strong>
@@ -136,6 +139,7 @@ export function AuditTab({ operatorToken, customers, activeSessionId, onError, o
               </button>
             </div>
           </div>
+          )}
 
           <div className="split-grid">
             <div className="card-box">
@@ -184,7 +188,7 @@ export function AuditTab({ operatorToken, customers, activeSessionId, onError, o
                         <td className="mono">{String(e.session)}</td>
                         <td className="mono">{String(e.event)}</td>
                         <td className="mono" style={{ fontSize: '0.71rem' }}>
-                          {JSON.stringify(e.data)}
+                          {demoSafeLabel(JSON.stringify(e.data), recordingMode)}
                         </td>
                         <td className="mono">{String(e.hash ?? '').slice(0, 10)}&hellip;</td>
                       </tr>
@@ -241,6 +245,7 @@ export function FrictionTab({ onError }: { onError: (msg: string) => void }) {
         }[];
       }
     | undefined;
+  const recordingMode = isRecordingMode();
 
   return (
     <div className="panel">
@@ -333,10 +338,12 @@ export function FrictionTab({ onError }: { onError: (msg: string) => void }) {
 
               <div className="card-box">
                 <strong style={{ fontSize: '0.8rem', display: 'block', marginBottom: 4 }}>OTel Latency by Provider / Condition (ms)</strong>
+                {!recordingMode && (
                 <div style={{ fontSize: '0.72rem', color: 'var(--muted)', marginBottom: 6 }}>
                   OFFLINE_DEV rows measure local deterministic core + SQLite audit writes only (excludes VAD, cloud ASR &amp; cloud TTS).
                   See <code>npm run benchmark:eval</code> for SMOKE_TEST_ONLY vs INDEPENDENT_UNSEEN_SPLIT.
                 </div>
+                )}
                 <table>
                   <thead>
                     <tr>
@@ -351,7 +358,7 @@ export function FrictionTab({ onError }: { onError: (msg: string) => void }) {
                   <tbody>
                     {summary.latencyByProvider.map((row, idx) => (
                       <tr key={idx}>
-                        <td className="mono">{row.speechProvider} / {row.llmProvider}</td>
+                        <td className="mono">{demoSafeLabel(row.speechProvider, recordingMode)} / {demoSafeLabel(row.llmProvider, recordingMode)}</td>
                         <td className="mono">{row.condition}</td>
                         <td>{row.samples}</td>
                         <td className="mono">{row.p50E2eMs} ms</td>

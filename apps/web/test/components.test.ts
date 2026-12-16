@@ -390,9 +390,143 @@ describe('recording mode (demo/video capture)', { concurrency: false }, () => {
       assert.doesNotMatch(recHtml, /Simulated SMS delivery/);
       assert.doesNotMatch(recHtml, /Test Rule/);
       assert.doesNotMatch(recHtml, /654321/);
+      assert.doesNotMatch(recHtml, /OFFLINE_DEV/);
       assert.equal(containsCodeHint(stripTags(recHtml)), false);
       // Honest simulation labelling survives recording mode.
       assert.match(recHtml, /MOCK · not the real AU 0101 app/);
+    } finally {
+      if (prevWindow === undefined) delete g.window;
+      else g.window = prevWindow;
+    }
+  });
+
+  it('demoSafeLabel strips OFFLINE_DEV only in recording mode', async () => {
+    const { demoSafeLabel } = await loadWebModule<{ demoSafeLabel: (t: string, r?: boolean) => string }>(
+      '/src/recordingMode.ts',
+    );
+    assert.equal(demoSafeLabel('OFFLINE_DEV (SMOKE ENGINE)', true), 'Deterministic core');
+    assert.equal(demoSafeLabel('deterministic-bilingual-nlu-v1 (OFFLINE_DEV)', true), 'deterministic-bilingual-nlu-v1');
+    assert.equal(demoSafeLabel('card_block_temp (OFFLINE_DEV)', true), 'card_block_temp');
+    assert.equal(demoSafeLabel('OFFLINE_DEV', true), 'deterministic core');
+    assert.equal(demoSafeLabel('OFFLINE_DEV (SMOKE ENGINE)', false), 'OFFLINE_DEV (SMOKE ENGINE)');
+    assert.equal(demoSafeLabel('card_block_temp (OFFLINE_DEV)', false), 'card_block_temp (OFFLINE_DEV)');
+  });
+
+  it('recording-mode LiveStagePane renders proposal/policy labels without OFFLINE_DEV', async () => {
+    const { LiveStagePane } = await loadWebModule<{ LiveStagePane: React.ComponentType<Record<string, unknown>> }>(
+      '/src/components/LiveStagePane.tsx',
+    );
+    const props = {
+      customer: SAMPLE_CUSTOMER,
+      bankSourceKind: 'SYNTHETIC_SEED',
+      isUnknownCaller: false,
+      snapshot: {
+        sessionId: 'S-REC2',
+        mobile: '+919000000001',
+        customerId: 'C001',
+        customerName: 'Asha Sharma',
+        lang: 'hi',
+        condition: 'clean',
+        turns: 1,
+        bargeInCount: 0,
+        clarificationCount: 0,
+        repeatClarificationCount: 0,
+        consentRecorded: true,
+        lastReferent: 'debit_card',
+        pendingStage: 'otp',
+        pendingPurposeLabel: 'Temporary block debit card',
+        signals: [],
+        transcript: ['bot: Code sent.'],
+        llmContext: [],
+        verifiedReadScopes: [],
+        cards: SAMPLE_CUSTOMER.cards,
+        killSwitch: 'normal',
+        providers: SAMPLE_PROVIDERS,
+        phoneInbox: [{ mobile: '+919000000001', code: '654321', purpose: 'card_block_temp', label: 'Temporary block debit card', at: 1 }],
+        handoffs: [],
+        appRequests: [],
+        turnsHistory: [],
+      },
+      latestTurn: {
+        sessionId: 'S-REC2',
+        turn: 1,
+        lang: 'hi',
+        condition: 'clean',
+        callerScrubbed: 'Nahi nahi sirf temporary band karo',
+        llmProposal: {
+          proposal: { intent: 'card_block_temp', slots: { card: { last4: '4821' } }, session_id: 'S-REC2' },
+          rawText: '{}',
+          draftReply: 'Done! Card temporarily blocked.',
+          confidence: 0.9,
+          detectedLang: 'hi',
+          ttftMs: 1,
+          totalMs: 1.5,
+          modeLabel: 'OFFLINE_DEV',
+          model: 'deterministic-bilingual-nlu-v1 (OFFLINE_DEV)',
+        },
+        outcomes: [
+          {
+            kind: 'needs_auth',
+            decision: 'NEED_AUTH',
+            ruleId: 'AUTH_PROTECTIVE_SCOPED_OTP',
+            speak: 'Code sent.',
+            reason: 'otp',
+            bankConfirmed: false,
+            offersTransfer: false,
+            draftDropped: true,
+            auditSeq: 2,
+            auditHash: 'abcdef1234567890abcdef',
+          },
+        ],
+        botSpeak: 'Code sent.',
+        signals: [],
+        spans: {
+          speechProvider: 'browser_local',
+          llmProvider: 'offline_deterministic',
+          condition: 'clean',
+          vadMs: 0,
+          asrMs: 0,
+          nluMs: 1.2,
+          gatewayMs: 1.5,
+          bankMs: 0,
+          ttsFirstByteMs: 0,
+          e2eMs: 2.7,
+        },
+        pendingStage: 'otp',
+        phoneInbox: [],
+        handoffs: [],
+        appRequests: [],
+        auditTail: [],
+      },
+      textInput: '',
+      onTextInput: () => undefined,
+      onSendUtterance: () => undefined,
+      onSendKeypad: () => undefined,
+      onBargeIn: () => undefined,
+      onRetryTts: () => undefined,
+      onKeypadOpenChange: () => undefined,
+      onTapLatestSmsKeypad: () => undefined,
+      onSpeakLatestOtpProbe: () => undefined,
+      busy: false,
+    };
+
+    const g = globalThis as { window?: unknown };
+    const prevWindow = g.window;
+    try {
+      // Non-recording baseline keeps the honest dev-mode label.
+      delete g.window;
+      const normalHtml = renderToStaticMarkup(React.createElement(LiveStagePane, props));
+      assert.match(normalHtml, /OFFLINE_DEV \(SMOKE ENGINE\)/);
+      assert.match(normalHtml, /card_block_temp \(OFFLINE_DEV\)/);
+      assert.match(normalHtml, /deterministic-bilingual-nlu-v1 \(OFFLINE_DEV\)/);
+
+      // Recording mode: no OFFLINE_DEV token anywhere in proposal/policy labels.
+      g.window = { location: { search: '?record=1' } };
+      const recHtml = renderToStaticMarkup(React.createElement(LiveStagePane, props));
+      assert.doesNotMatch(recHtml, /OFFLINE_DEV/);
+      assert.match(recHtml, /card_block_temp/);
+      assert.match(recHtml, /Deterministic core/);
+      assert.match(recHtml, /deterministic-bilingual-nlu-v1/);
     } finally {
       if (prevWindow === undefined) delete g.window;
       else g.window = prevWindow;

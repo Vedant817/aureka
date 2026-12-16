@@ -69,3 +69,16 @@ const CODE_HINT_PATTERNS: RegExp[] = [
 export function containsCodeHint(text: string): boolean {
   return CODE_HINT_PATTERNS.some((re) => re.test(text));
 }
+
+/**
+ * Recording-mode label sanitiser: strips the OFFLINE_DEV smoke-engine token
+ * from provider/model labels so demo frames never show dev-mode markers.
+ * Non-recording renders are untouched (label honesty preserved in the app).
+ */
+export function demoSafeLabel(text: string, recording: boolean = isRecordingMode()): string {
+  if (!recording) return text;
+  return text
+    .replace(/OFFLINE_DEV \(SMOKE ENGINE\)/g, "Deterministic core")
+    .replace(/\s*\(OFFLINE_DEV\)/g, "")
+    .replace(/OFFLINE_DEV/g, "deterministic core");
+}

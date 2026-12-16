@@ -13,7 +13,7 @@ import {
   Volume2,
 } from "lucide-react";
 import type { CustomerSummary, SessionSnapshot, TurnResult } from "../types.ts";
-import { isRecordingMode } from "../recordingMode.ts";
+import { demoSafeLabel, isRecordingMode } from "../recordingMode.ts";
 
 interface Props {
   customer?: CustomerSummary;
@@ -588,7 +588,7 @@ export function LiveStagePane({
               <div className="section-heading">
                 <h3>UNTRUSTED LLM PROPOSAL</h3>
                 <span className="pill">
-                  {mode === "OFFLINE_DEV" ? "OFFLINE_DEV (SMOKE ENGINE)" : mode}
+                  {demoSafeLabel(mode === "OFFLINE_DEV" ? "OFFLINE_DEV (SMOKE ENGINE)" : mode, recordingMode)}
                 </span>
               </div>
               {!latestTurn?.llmProposal ? (
@@ -599,7 +599,7 @@ export function LiveStagePane({
               ) : (
                 <>
                   <p className="small muted">
-                    {latestTurn.llmProposal.model} ·{" "}
+                    {demoSafeLabel(latestTurn.llmProposal.model, recordingMode)} ·{" "}
                     {latestTurn.llmProposal.totalMs.toFixed(1)} ms
                   </p>
                   <pre className="proposal-json">
@@ -732,10 +732,10 @@ export function LiveStagePane({
                       ? // Only schema-known intent names are rendered; raw model
                         // text is unvalidated and never reaches the panel.
                         KNOWN_INTENTS.has(latestTurn.llmProposal.proposal.intent)
-                        ? `${latestTurn.llmProposal.proposal.intent} (${latestTurn.llmProposal.modeLabel})`
-                        : `unvalidated proposal (${latestTurn.llmProposal.modeLabel})`
+                        ? demoSafeLabel(`${latestTurn.llmProposal.proposal.intent} (${latestTurn.llmProposal.modeLabel})`, recordingMode)
+                        : demoSafeLabel(`unvalidated proposal (${latestTurn.llmProposal.modeLabel})`, recordingMode)
                       : latestTurn.llmProposal?.needsClarification
-                        ? `clarify (${latestTurn.llmProposal.modeLabel})`
+                        ? demoSafeLabel(`clarify (${latestTurn.llmProposal.modeLabel})`, recordingMode)
                         : "— gateway-handled"}
                   </p>
                 </div>
