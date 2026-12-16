@@ -12,11 +12,11 @@
   body{font-family:Arial,Helvetica,sans-serif}
   #stage{position:relative;width:1920px;height:1080px;overflow:hidden}
   .scene{position:absolute;inset:0;opacity:0}
-  .panel{position:absolute;left:64px;top:56px;width:1210px;background:rgba(252,250,247,.95);border:2px solid var(--line);border-radius:24px;padding:32px 38px 36px;box-shadow:0 20px 60px rgba(20,8,24,.4)}
+  .panel{position:absolute;left:64px;top:56px;width:1050px;background:rgba(252,250,247,.95);border:2px solid var(--line);border-radius:24px;padding:32px 38px 36px;box-shadow:0 20px 60px rgba(20,8,24,.4)}
   .kicker{font-size:18px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--muted)}
   .h2{font-size:46px;line-height:1.12;font-weight:700;color:var(--purple);letter-spacing:-.5px;margin:10px 0 0}
   .fine{font-size:18px;line-height:1.45;color:var(--muted)}
-  table.cmp{border-collapse:collapse;width:1134px;font-size:20px;margin-top:26px}
+  table.cmp{border-collapse:collapse;width:974px;font-size:19px;margin-top:26px}
   table.cmp th,table.cmp td{border:2px solid var(--line);padding:11px 14px;text-align:left;vertical-align:top;background:#fff}
   table.cmp th{background:var(--purple);color:#fff;font-size:18px}
   table.cmp td.hl{background:#F7EDF5;font-weight:700;color:var(--purple)}
@@ -53,9 +53,9 @@
       <p class="kicker" data-k="support">Results · measured honestly</p>
       <h2 class="h2" data-k="hero">Evidence, not adjectives.</h2>
       <div class="grid3">
-        <div class="card" data-k="support"><div class="stat" data-count="213">0</div><div class="b">automated tests passing · 28 tooling checks (separate gate)</div></div>
+        <div class="card" data-k="support"><div class="stat" data-count="217">0</div><div class="b">automated tests passing · 28 tooling checks (separate gate)</div></div>
         <div class="card" data-k="support"><div class="stat" data-count="200/200">0</div><div class="b">degraded soak calls passed; 2h idle-then-call passed</div></div>
-        <div class="card" data-k="support"><div class="stat" data-count="35">0</div><div class="b">documented review cycles — latest independently PASS</div></div>
+        <div class="card" data-k="support"><div class="stat" data-count="36">0</div><div class="b">documented review cycles — latest independently PASS</div></div>
       </div>
       <p class="body" data-k="support">Static speech trials (synthetic TTS templates, not human speakers): 100/100 completed, mean token-F1 0.80 — <b>completion is not accuracy</b>, and held-out failures stay on the record. Live friction/dashboard view behind this panel.</p>
     </div>
@@ -71,7 +71,7 @@
   function countUp(el, t) {
     const raw = el.dataset.count;
     const target = raw.includes('/') ? 200 : parseFloat(raw.replace(/[^0-9.]/g, ''));
-    const p = easeOut(clamp01((t - 1.1) / 1.6));
+    const p = easeOut(clamp01((t - 1.6) / 0.9));
     const val = target * p;
     if (raw === '200/200') el.innerHTML = Math.round(val) + '/200';
     else el.innerHTML = String(Math.round(val));

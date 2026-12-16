@@ -19,6 +19,7 @@
   #capbox{margin:22px 22px 0;background:#fff;border:2px solid #DCD3DE;border-radius:20px;padding:20px 22px;min-height:150px}
   #capbox .who{font-size:13px;font-weight:700;letter-spacing:1.6px;color:#776B7C;text-transform:uppercase}
   #captext{font-size:24px;line-height:1.4;color:#2D1834;margin-top:10px}
+  #gloss{font-size:17px;line-height:1.4;color:#776B7C;font-style:italic;margin-top:8px;min-height:24px}
   #state{margin:18px 22px 0;font-size:19px;font-weight:700;color:#166044}
   #state.warn{color:#A32237}
   .keypad{margin:auto 22px 26px}
@@ -35,7 +36,7 @@
     <div class="statusbar"><span>9:41</span><span>AU voice</span><span>5G</span></div>
     <div class="brand"><div class="t">AU Small Finance Bank</div><div class="s">Inbound voice · AI assistant, recorded &amp; audited</div></div>
     <div class="langrow"><span class="lpill" id="lp-en">English</span><span class="lpill on" id="lp-hi">हिन्दी / Hinglish</span></div>
-    <div id="capbox"><div class="who">Caller · live caption</div><div id="captext"></div></div>
+    <div id="capbox"><div class="who">Caller · live caption</div><div id="captext"></div><div id="gloss"></div></div>
     <div id="state"></div>
     <div class="keypad">
       <div class="dots" id="dots"></div>
@@ -53,6 +54,7 @@
   const TAP_POINTS = [[128, 610], [212, 668], [296, 726], [168, 742], [252, 628]];
   window.setPhone = function (s, t) {
     document.getElementById('captext').textContent = s.caption || '';
+    document.getElementById('gloss').textContent = s.gloss ? ('EN: ' + s.gloss) : '';
     const st = document.getElementById('state');
     st.textContent = s.state || '';
     st.className = s.warn ? 'warn' : '';

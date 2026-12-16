@@ -5,22 +5,22 @@
       "id": "n01",
       "kind": "html",
       "scene": "title",
-      "minSeconds": 10.5,
-      "text": "AUreka. The model proposes. A deterministic gateway decides. The bank confirms."
+      "minSeconds": 5,
+      "text": "AUreka. Proposes. Decides. Confirms."
     },
     {
       "id": "n02",
       "kind": "overlay-problem",
       "scene": "problem",
       "minSeconds": 14,
-      "text": "This is the real prototype, recorded live — watch every click happen. AU Small Finance Bank already runs multilingual voice AI in eleven languages and serves twelve million customers, yet conversation is no longer the hard part. The failures that cost money happen after understanding: a changed mind still books the wrong action, a coached victim is still led to the money, and a caller who drops mid-task repeats everything."
+      "text": "This is the real prototype, recorded live — watch every click happen. AU Small Finance Bank already runs multilingual voice AI in eleven languages, yet conversation is no longer the hard part. The failures that cost money happen after understanding: a changed mind still books the wrong action, a coached victim is still led to the money, and a caller who drops mid-task repeats everything."
     },
     {
       "id": "n03",
       "kind": "overlay-architecture",
       "scene": "architecture",
       "minSeconds": 16,
-      "text": "AUreka is a safety and outcome layer that sits behind the voice front end AU already runs. Any model may propose a typed intent. A deterministic policy gateway allows, refuses, asks for a fresh code, or transfers. Nothing is called done until the bank commits, and an independent re-read verifies it. Deployments differ — a frontier model or a small open model — but the safety layer stays the same: bank-owned, testable in CI, and auditable end to end."
+      "text": "AUreka is a safety and outcome layer that sits behind the voice front end AU already runs. Any model may propose a typed intent. A deterministic policy gateway allows, refuses, asks for a fresh code, or transfers. Nothing is called done until the bank commits, and an independent re-read verifies it. The safety layer stays the same across models: bank-owned, testable in CI, auditable end to end."
     },
     {
       "id": "n04",
@@ -58,14 +58,14 @@
       "kind": "overlay-results",
       "scene": "results",
       "minSeconds": 16,
-      "text": "Measured honestly: two hundred thirteen tests, a two-hundred-call soak, thirty-five review cycles. Synthetic speech trials, not human speakers: one hundred of one hundred completed, mean token F1 of zero point eight. Completion is not accuracy."
+      "text": "Measured honestly: two hundred seventeen tests, a two-hundred-call soak, thirty-six review cycles. Synthetic speech trials, not human speakers: one hundred of one hundred completed, mean token F1 of zero point eight. Completion is not accuracy."
     },
     {
       "id": "n10",
       "kind": "html",
       "scene": "close",
-      "minSeconds": 16.2,
-      "text": "AUreka complements the voice AI, IVR and chatbot AU already runs. Understanding a customer's words is only the beginning. Getting their banking outcome right is what matters."
+      "minSeconds": 6,
+      "text": "AUreka complements AU's voice AI. Getting the outcome right matters."
     }
   ]
 }
