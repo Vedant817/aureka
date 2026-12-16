@@ -1,5 +1,6 @@
 # AUreka — final demo video script (narrated, ~3.5 min, 1920×1080)
 
+> **v3 update (current final film `AUreka-demo-final-v3.mp4`, 211.0s):** narration in `../presentation/final-video/narration-v3.json` (Prabhat +6%, 0 spend). n01 drops the live-recording claim (now spoken over live footage at the head of n02); n02/n03 extended intro over unblurred live footage with lower-third callouts; n08/n09 shortened (~37s) over live audit/friction footage; n09 cites 213 tests / 34 review cycles. All takes re-recorded in Kernel recording mode (?record=1). See DEMO-FINAL-REPORT.md v3 section + REVIEWS.md Cycle 34.
 > **v2 update (current final film `AUreka-demo-final-v2.mp4`, 224.9s):** same 10-beat
 > narration (in `../presentation/final-video/narration-v2.json`), one wording change —
 > n09 now says "thirty-three documented review cycles" (Cycle 33 logged). Visuals changed

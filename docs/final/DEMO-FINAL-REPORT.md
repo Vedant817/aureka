@@ -1,40 +1,45 @@
 # AUreka final demo — report
 
-## v2 (current final film)
+## v3 (current final film)
 
 | Field | Value |
 |---|---|
-| File | `docs/final/AUreka-demo-final-v2.mp4` (+ `.srt`, embedded `mov_text` captions, burned-in ASS captions on app-footage beats) |
-| Length | 224.9s (3m45s) — within the 3:30–4:00 target |
+| File | `docs/final/AUreka-demo-final-v3.mp4` (+ `.srt`, embedded `mov_text`, burned clause captions ≤2 lines × ~42 chars) |
+| Length | 211.0s (3m31s) — within the 3:30–4:00 target |
 | Resolution / codec | 1920×1080, 30fps, H.264 + AAC |
-| Voice | Microsoft Edge neural TTS `en-IN-PrabhatNeural` (free; distinct from any in-demo agent voice — take audio is stripped, the film is narration-only) |
-| Spend | **0 ElevenLabs units** — narration (2,737 chars incl. the n09 wording update) exceeds the ~1,577-unit reserve, so the free neural option was used per the budget rule; reserve untouched. No Sarvam/Google keys used |
-| Structure | Organizer outline: title → problem → solution/architecture → demo walkthrough (informational, personalised, controlled action + recovery, human transfer) → comparison/differentiators → results → close |
-| Footage accounting | **60.8% app footage** (140.1s of 230.3s gross beats; 62.2% of the 224.9s final cut after crossfades), counting the problem/architecture beats whose animated cards overlay a dimmed live take. **Pure app interaction (the four moments) is 38.9%** (89.6s). HTML-only scenes (title, comparison, results, close) are the remaining ~39% |
-| App footage source | Fresh native 1920×1080 Kernel cloud-browser replay takes (`docs/presentation/final-video/takes/`: bg tour, informational, personalised, recovery preset, transfer) — visible cursor, real clicks/typing/scrolling; no upscaled or blurred-fill frames. Problem/architecture are animated overlays over the bg take |
-| Readability | Timed zoom sub-segments + orange highlight boxes on the named elements (Why panel, secure keypad/maturity read, request-changed banner, verified-match receipt, masked transfer packet), captured from drive-time element boxes in `build-v2.mjs` |
-| Caller view | Phone mockup beside the dashboard in all four required moments (language pill, live caption, state line, secure keypad; masked dots during code entry in moments 2 and 4) |
-| Script | 10 beats in `docs/presentation/final-video/narration-v2.json` (n09 re-synthesized for the Cycle-33 review count); beat timing table in `docs/final/AUreka-demo-final-script.md` |
-| Safety | No OTP/PIN/CVV digits on screen, in audio, captions, or logs (masked dots only); test-rule OTP controls hidden in re-recorded takes; every claim traced to repo evidence; AU never disparaged — AUreka complements AU's voice AI/IVR/chatbot |
-| Review | Independent judge-style review (Cycle 33, `opencode/subq-savant-1.4-free`): **PASS 7.5/10, 0 P1, 2 P2** (phone occluding highlights; visible test-rule OTP controls) — both fixed and frame-verified by the author on the rebuilt cut (112 stills at 2s intervals, 0 blank seconds). Logged in `docs/REVIEWS.md` Cycle 33 |
+| Voice | Microsoft Edge neural TTS `en-IN-PrabhatNeural` at +6% rate (free; narration-only film — no in-demo agent audio is demonstrated) |
+| Spend | **0 ElevenLabs units**; reserve untouched. No Sarvam/Google keys used |
+| Structure | Title → problem (lower-third callouts over live footage) → architecture (lower-third over live footage) → four required moments (informational, personalised, controlled action + recovery, human transfer) → comparison → results → close |
+| App footage (frame-measured) | **64.5% of 1fps-sampled frames** classified app-visible-unblurred by a strict pixel classifier (white workspace >28% + plum app accents >0.4% + Laplacian sharpness ≥40; 140/211 frames). At plum >0.2% the same frames measure 79.2% — zoomed app crops undercount because anti-aliased plum text falls outside the strict plum range. By editor timeline, app-behind beats (incl. overlay/panel beats over sharp live footage) are 87.9% of gross runtime. Pure full-frame interaction is the four moment beats (~40% of runtime) |
+| Blur/blank/motion (measured) | 0 blank seconds, 0 dull/blurred seconds (min Laplacian variance 168 across 211 1fps samples), longest near-static run 2s |
+| App footage source | Fresh native 1920×1080 Kernel cloud-browser takes in **recording mode** (`?record=1`): `docs/presentation/final-video/takes/` — visible cursor (dashboard lane only), real clicks/typing/scrolling; secure-keypad hint reads “digits go straight to the gateway. Never spoken.” and Test-Rule OTP controls are not rendered |
+| Highlights | Smooth eased zooms (2.0–2.5×, in/hold-creep/out) onto Why panel, maturity read, request-changed banner, verified-match receipt, and the TRANSFER verdict card; orange drawboxes during holds. Builder geometrically verifies phone bbox ∩ highlight bbox = ∅ (0.25s sampling); frame check found orange present in every hold with 0 phone-present overlaps |
+| Caller view | Animated phone mockup with touch ripples on the keypad (no desktop cursor on the phone); slides away before every highlight. Moment-title chips at each required moment |
+| Script | `narration-v3.json` (10 beats): intro extended with sourced problem framing; comparison+results shortened to ~37s total over live audit/friction footage; n09 cites 213 tests / 34 review cycles (Cycle 34 logged in `docs/REVIEWS.md`) |
+| Safety | No OTP/PIN/CVV digits anywhere (frames, captions, audio). Recording mode + guard test (`containsCodeHint`, web suite) fail the build if a recording-mode DOM shows a 4–6 digit code hint. Note on the v2 review's quoted “use 1234” hint: that string exists nowhere in source (grep) and was not seen in sampled v1/v2 keypad frames (actual hint: “No verification request yet. Digits stay hidden.” / purpose label only) — recording mode was added regardless and all takes re-recorded |
+| Review | Cycle 34 independent judge review (grok-4.7, different from Cycle 33): **PASS 7.5/10, 0 P1s**. All P2s fixed and frame-verified (moment-4 retiming, caption truncation, static holds, “not slides” placement, 211→213 tests, silence gap). Logged in `docs/REVIEWS.md` Cycle 34 |
 
-### v2 timeline (final-cut seconds, after 0.6s crossfades)
+### v3 timeline (final-cut seconds, after 0.5s crossfades)
 
 | Beat | Start | Dur | Visual |
 |---|---|---|---|
-| n01 title | 0.0 | 14.6 | HTML animated title (clause captions, slow push-in) |
-| n02 problem | 14.0 | 25.3 | Animated stat cards over dimmed live take |
-| n03 architecture | 38.7 | 26.2 | Animated 3-stage cards over dimmed live take |
-| n04 informational | 64.3 | 22.9 | Kernel take: Hindi FD-rate clarify + Why panel zoom; phone mockup |
-| n05 personalised | 86.6 | 20.7 | Kernel take: scoped code on secure keypad (masked), maturity + payout; phone mockup |
-| n06 controlled action | 106.7 | 26.0 | Kernel take: recovery preset — preview, request-changed zoom, verified-match zoom, dashboard; phone mockup |
-| n07 human transfer | 132.1 | 19.0 | Kernel take: loan read, foreclosure fee refused, masked packet zoom; phone mockup |
-| n08 comparison | 150.5 | 23.4 | HTML table, rows reveal + highlight cycle |
-| n09 results | 173.3 | 36.2 | HTML counters (211 / 200/200 / 33), fill bars |
-| n10 close | 208.9 | 16.0 | HTML closing card (complements AU's systems) |
+| n01 title | 0.0 | 10.5 | HTML animated title (gradient pan, bobbing chips, clause captions) |
+| n02 problem | 10.0 | 31.4 | Live workspace/audit footage, stat-chip lower-third (12.24M etc.) |
+| n03 architecture | 40.9 | 36.0 | Live audit/friction footage, 3-stage lower-third |
+| n04 informational | 76.4 | 22.2 | Kernel take + 2.0× Why-panel zoom; phone w/ ripples slides away |
+| n05 personalised | 98.1 | 19.7 | Kernel take + 2.2× maturity zoom; masked keypad dots |
+| n06 controlled action | 117.3 | 24.5 | Recovery preset at 1.25×: request-changed + verified-match zooms |
+| n07 human transfer | 141.3 | 18.5 | Loan read → foreclosure refused → 2.0× TRANSFER verdict zoom |
+| n08 comparison | 159.3 | 16.3 | Panel over live audit-chain footage |
+| n09 results | 175.1 | 20.8 | Panel over live friction/dashboard footage (213 / 200/200 / 34) |
+| n10 close | 195.4 | 15.6 | HTML closing card (complements AU's systems) |
 
-Known honest limits: no in-demo agent audio is demonstrated (takes are silent screen recordings with narration over); takes are 20fps screen recordings conformed to 30fps; the app's own "Speech playback is unavailable" notices are part of the honest degraded-mode labelling, not hidden.
+Known honest limits: narration-only (no in-demo agent audio); takes are 20fps recordings conformed to 30fps; burned captions sit over the lower UI by design; title/close are animated HTML cards (~12% of runtime); the masked-packet panel itself sits below the fold in the transfer take, so the zoom frames the equivalent TRANSFER verdict card (same event, same screen).
+
+## v2 (superseded, kept in place)
+
+`docs/final/AUreka-demo-final-v2.mp4` (224.9s) — scored 6/10 by independent frame review (OTP-hint claim, phone occlusion, no zooms, 62% slides). Its Cycle 33 review (PASS 7.5/10 on the then-current findings) is in `docs/REVIEWS.md`. v2 details below the fold of git history; see Cycle 33 entry.
 
 ## v1 (superseded, kept in place)
 
-`docs/final/AUreka-demo-final.mp4` (231.8s, Edge `en-IN-NeerjaNeural`) — slice-based cut scored 5.5/10 by independent frame review (blank frames, 36% app footage, 1280×800 upscales, unreadable UI, no caller view). Retained unchanged for reference; v2 above is the submission film. v1 details: `docs/REVIEWS.md` Cycle 32.
+`docs/final/AUreka-demo-final.mp4` (231.8s) — slice-based cut, 5.5/10 frame review. See Cycle 32.
