@@ -258,3 +258,95 @@ describe('@aureka/web component rendering', () => {
     assert.match(liveHtml, /pill ok/);
   });
 });
+
+describe('recording mode (demo/video capture)', () => {
+  const stripTags = (html: string) =>
+    html.replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&amp;/g, ' ').replace(/\s+/g, ' ');
+
+  it('detector flags code-shaped hints but not legitimate last-4/amounts', async () => {
+    const { containsCodeHint } = await loadWebModule<{ containsCodeHint: (t: string) => boolean }>(
+      '/src/recordingMode.ts',
+    );
+    assert.equal(containsCodeHint('Simulated SMS delivery: no verification reqd, use 1234. Digits hidden.'), true);
+    assert.equal(containsCodeHint('Your OTP is 482913, valid for 2 minutes'), true);
+    assert.equal(containsCodeHint('enter 123456 as the code'), true);
+    assert.equal(containsCodeHint('DEBIT *4821 ACTIVE, balance 48,250'), false);
+    assert.equal(containsCodeHint('Secure keypad — digits go straight to the gateway. Never spoken.'), false);
+    assert.equal(containsCodeHint('No verification request yet. Digits stay hidden.'), false);
+  });
+
+  it('recording-mode LiveStagePane DOM contains no code hint and no Test Rule controls', async () => {
+    const { LiveStagePane } = await loadWebModule<{ LiveStagePane: React.ComponentType<Record<string, unknown>> }>(
+      '/src/components/LiveStagePane.tsx',
+    );
+    const { containsCodeHint } = await loadWebModule<{ containsCodeHint: (t: string) => boolean }>(
+      '/src/recordingMode.ts',
+    );
+    const props = {
+      customer: SAMPLE_CUSTOMER,
+      bankSourceKind: 'SYNTHETIC_SEED',
+      isUnknownCaller: false,
+      snapshot: {
+        sessionId: 'S-REC',
+        mobile: '+919000000001',
+        customerId: 'C001',
+        customerName: 'Asha Sharma',
+        lang: 'en',
+        condition: 'clean',
+        turns: 1,
+        bargeInCount: 0,
+        clarificationCount: 0,
+        repeatClarificationCount: 0,
+        consentRecorded: true,
+        lastReferent: 'fd',
+        pendingStage: 'otp',
+        pendingPurposeLabel: 'Read Fixed Deposit maturity & balance',
+        signals: [],
+        transcript: ['bot: Code sent.'],
+        llmContext: [],
+        verifiedReadScopes: [],
+        cards: SAMPLE_CUSTOMER.cards,
+        killSwitch: 'normal',
+        providers: SAMPLE_PROVIDERS,
+        phoneInbox: [{ mobile: '+919000000001', code: '654321', purpose: 'fd_maturity_read', label: 'Read Fixed Deposit maturity & balance', at: 1 }],
+        handoffs: [],
+        appRequests: [],
+        turnsHistory: [],
+      },
+      latestTurn: null,
+      textInput: '',
+      onTextInput: () => undefined,
+      onSendUtterance: () => undefined,
+      onSendKeypad: () => undefined,
+      onBargeIn: () => undefined,
+      onRetryTts: () => undefined,
+      onKeypadOpenChange: () => undefined,
+      onTapLatestSmsKeypad: () => undefined,
+      onSpeakLatestOtpProbe: () => undefined,
+      busy: false,
+    };
+
+    const g = globalThis as { window?: unknown };
+    const prevWindow = g.window;
+    try {
+      // Non-recording baseline: hint + Test Rule control present.
+      delete g.window;
+      const normalHtml = renderToStaticMarkup(React.createElement(LiveStagePane, props));
+      assert.match(normalHtml, /Simulated SMS delivery/);
+      assert.match(normalHtml, /Test Rule/);
+
+      // Recording mode via ?record=1: hint + test controls gone, no code hint anywhere.
+      g.window = { location: { search: '?record=1' } };
+      const recHtml = renderToStaticMarkup(React.createElement(LiveStagePane, props));
+      assert.doesNotMatch(recHtml, /Simulated SMS delivery/);
+      assert.doesNotMatch(recHtml, /Test Rule/);
+      assert.doesNotMatch(recHtml, /654321/);
+      assert.equal(containsCodeHint(stripTags(recHtml)), false);
+      // Honest simulation labelling survives recording mode.
+      assert.match(recHtml, /MOCK · not the real AU 0101 app/);
+    } finally {
+      if (prevWindow === undefined) delete g.window;
+      else g.window = prevWindow;
+    }
+  });
+});

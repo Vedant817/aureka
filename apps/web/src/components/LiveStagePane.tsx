@@ -13,6 +13,7 @@ import {
   Volume2,
 } from "lucide-react";
 import type { CustomerSummary, SessionSnapshot, TurnResult } from "../types.ts";
+import { isRecordingMode } from "../recordingMode.ts";
 
 interface Props {
   customer?: CustomerSummary;
@@ -92,6 +93,8 @@ export function LiveStagePane({
   onKeypadOpenChange,
   busy,
 }: Props) {
+  // Recording/demo mode hides simulated-code hints and dev test controls.
+  const recordingMode = isRecordingMode();
   // Only the count enters the render tree. Values stay in the direct gateway path.
   const digits = useRef("");
   const [digitCount, setDigitCount] = useState(0);
@@ -449,9 +452,9 @@ export function LiveStagePane({
               </span>
             </div>
             <p className="small muted">
-              Simulated SMS delivery ·{" "}
-              {sms ? sms.label : "No verification request yet."} Digits stay
-              hidden.
+              {recordingMode
+                ? "Secure keypad — digits go straight to the gateway. Never spoken."
+                : `Simulated SMS delivery · ${sms ? sms.label : "No verification request yet."} Digits stay hidden.`}
             </p>
             <div
               className="keypad-display"
@@ -518,13 +521,15 @@ export function LiveStagePane({
                 >
                   <KeyRound size={15} /> Tap to Key OTP
                 </button>
-                <button
-                  disabled={busy || !pending}
-                  title="Synthetic text probe of the Rule 4 scrubber; no microphone audio is sent"
-                  onClick={() => onSpeakLatestOtpProbe()}
-                >
-                  Speak OTP Aloud (Test Rule 4)
-                </button>
+                {!recordingMode && (
+                  <button
+                    disabled={busy || !pending}
+                    title="Synthetic text probe of the Rule 4 scrubber; no microphone audio is sent"
+                    onClick={() => onSpeakLatestOtpProbe()}
+                  >
+                    Speak OTP Aloud (Test Rule 4)
+                  </button>
+                )}
               </div>
             )}
             <p className="small muted">
