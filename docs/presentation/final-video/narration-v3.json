@@ -1,0 +1,71 @@
+{
+  "voice": "en-IN-PrabhatNeural at +6% rate (Microsoft Edge neural TTS, free; zero ElevenLabs spend)",
+  "beats": [
+    {
+      "id": "n01",
+      "kind": "html",
+      "scene": "title",
+      "minSeconds": 10.5,
+      "text": "AUreka. The model proposes. A deterministic gateway decides. The bank confirms."
+    },
+    {
+      "id": "n02",
+      "kind": "overlay-problem",
+      "scene": "problem",
+      "minSeconds": 14,
+      "text": "This is the real prototype, recorded live — watch every click happen. AU Small Finance Bank already runs multilingual voice AI in eleven languages and serves twelve million customers, yet conversation is no longer the hard part. The failures that cost money happen after understanding: a changed mind still books the wrong action, a coached victim is still led to the money, and a caller who drops mid-task repeats everything."
+    },
+    {
+      "id": "n03",
+      "kind": "overlay-architecture",
+      "scene": "architecture",
+      "minSeconds": 16,
+      "text": "AUreka is a safety and outcome layer that sits behind the voice front end AU already runs. Any model may propose a typed intent. A deterministic policy gateway allows, refuses, asks for a fresh code, or transfers. Nothing is called done until the bank commits, and an independent re-read verifies it. Deployments differ — a frontier model or a small open model — but the safety layer stays the same: bank-owned, testable in CI, and auditable end to end."
+    },
+    {
+      "id": "n04",
+      "kind": "clip-info",
+      "minSeconds": 16,
+      "text": "Required moment one, informational. Asked in Hindi for senior-citizen fixed-deposit rates, the agent clarifies the tenure instead of guessing — then answers only from the approved slab. The Why panel shows the document, its effective date, the chosen conditions, and the exact passage."
+    },
+    {
+      "id": "n05",
+      "kind": "clip-pers",
+      "minSeconds": 16,
+      "text": "Required moment two, personalised. A scoped code is typed on the secure keypad — never spoken, never shown. The FD maturity is read after verification, and a follow-up question correctly carries context to an indicative payout, with its tax caveat."
+    },
+    {
+      "id": "n06",
+      "kind": "clip-action",
+      "minSeconds": 24.5,
+      "text": "Required moment three, controlled action — with recovery. A permanent card block is previewed. Then the caller changes his mind. The gateway cancels the permanent request; nothing has changed at the bank; a fresh code protects the gentler temporary block; and success is spoken only after the verified receipt."
+    },
+    {
+      "id": "n07",
+      "kind": "clip-transfer",
+      "minSeconds": 16,
+      "text": "Required moment four, human transfer. The loan foreclosure fee is not in approved data, so nothing is invented. A masked packet warm-transfers the caller to the loans team — who never has to ask the customer to repeat themselves."
+    },
+    {
+      "id": "n08",
+      "kind": "overlay-comparison",
+      "scene": "comparison",
+      "minSeconds": 16,
+      "text": "Our claim is narrow and provable: changed minds revoke authorization, scams pause for a human, actions are previewed and receipt-verified, cases survive disconnects, every step is tamper-evidently audited."
+    },
+    {
+      "id": "n09",
+      "kind": "overlay-results",
+      "scene": "results",
+      "minSeconds": 16,
+      "text": "Measured honestly: two hundred thirteen tests, a two-hundred-call soak, thirty-four review cycles. Synthetic speech trials, not human speakers: one hundred of one hundred completed, mean token F1 of zero point eight. Completion is not accuracy."
+    },
+    {
+      "id": "n10",
+      "kind": "html",
+      "scene": "close",
+      "minSeconds": 10,
+      "text": "AUreka complements the voice AI, IVR and chatbot AU already runs. Understanding a customer's words is only the beginning. Getting their banking outcome right is what matters."
+    }
+  ]
+}

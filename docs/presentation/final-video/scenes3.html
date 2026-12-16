@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AUreka v3 comparison/results panels over live app footage</title>
+<style>
+  :root{
+    --purple:#6D276D; --ink:#2D1834; --muted:#776B7C; --orange:#EC691F; --line:#DCD3DE;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent}
+  body{font-family:Arial,Helvetica,sans-serif}
+  #stage{position:relative;width:1920px;height:1080px;overflow:hidden}
+  .scene{position:absolute;inset:0;opacity:0}
+  .panel{position:absolute;left:64px;top:56px;width:1210px;background:rgba(252,250,247,.95);border:2px solid var(--line);border-radius:24px;padding:32px 38px 36px;box-shadow:0 20px 60px rgba(20,8,24,.4)}
+  .kicker{font-size:18px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--muted)}
+  .h2{font-size:46px;line-height:1.12;font-weight:700;color:var(--purple);letter-spacing:-.5px;margin:10px 0 0}
+  .fine{font-size:18px;line-height:1.45;color:var(--muted)}
+  table.cmp{border-collapse:collapse;width:1134px;font-size:20px;margin-top:26px}
+  table.cmp th,table.cmp td{border:2px solid var(--line);padding:11px 14px;text-align:left;vertical-align:top;background:#fff}
+  table.cmp th{background:var(--purple);color:#fff;font-size:18px}
+  table.cmp td.hl{background:#F7EDF5;font-weight:700;color:var(--purple)}
+  table.cmp tr[data-row]{opacity:0}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin-top:28px}
+  .card{position:relative;overflow:hidden;background:#fff;border:2px solid var(--line);border-radius:18px;padding:22px 26px 28px}
+  .card::after{content:'';position:absolute;left:0;bottom:0;height:6px;width:calc(var(--p,0)*100%);background:var(--orange)}
+  .stat{font-size:62px;font-weight:700;color:var(--purple);letter-spacing:-1.5px;line-height:1}
+  .card .b{font-size:21px;line-height:1.4;color:var(--ink);margin-top:10px}
+  .body{font-size:23px;line-height:1.45;color:var(--ink);margin-top:28px}
+  [data-k]{will-change:transform,opacity}
+</style>
+</head>
+<body>
+<div id="stage">
+  <section class="scene" id="sc-comparison">
+    <div class="panel">
+      <p class="kicker" data-k="support">Differentiators · evidence-linked</p>
+      <h2 class="h2" data-k="hero">Narrow claim. Provable cells.</h2>
+      <table class="cmp">
+        <tr><th style="width:27%">Capability</th><th style="width:22%">Generic IVR bot</th><th style="width:24%">AU voice AI (public)</th><th style="width:27%">AUreka (demonstrated)</th></tr>
+        <tr data-row><td>Intent change revokes authorization</td><td>Restarts flow</td><td>Not stated publicly</td><td class="hl">Supersede cancels OTP; fresh code required</td></tr>
+        <tr data-row><td>Scam / coaching pause</td><td>—</td><td>Not stated publicly</td><td class="hl">Pauses, explains, fraud-desk handoff</td></tr>
+        <tr data-row><td>Preview + verified receipt</td><td>Reference no. at best</td><td>Not stated publicly</td><td class="hl">Before/after preview; re-read receipt</td></tr>
+        <tr data-row><td>Cross-call continuity</td><td>Starts cold</td><td>Not stated publicly</td><td class="hl">Case resumes after fresh verification</td></tr>
+        <tr data-row><td>Tamper-evident audit</td><td>Recordings + CRM notes</td><td>Traceability stated as principle</td><td class="hl">Hash chain + external anchor, tamper-proven</td></tr>
+      </table>
+      <p class="fine" data-k="support" style="margin-top:20px">Full table with commit/test/screenshot per cell: DIFFERENTIATION.md · AU columns sourced from 02-au-bank.md only · live audit/hash view behind this panel</p>
+    </div>
+  </section>
+
+  <section class="scene" id="sc-results">
+    <div class="panel">
+      <p class="kicker" data-k="support">Results · measured honestly</p>
+      <h2 class="h2" data-k="hero">Evidence, not adjectives.</h2>
+      <div class="grid3">
+        <div class="card" data-k="support"><div class="stat" data-count="213">0</div><div class="b">automated tests passing · 28 tooling checks (separate gate)</div></div>
+        <div class="card" data-k="support"><div class="stat" data-count="200/200">0</div><div class="b">degraded soak calls passed; 2h idle-then-call passed</div></div>
+        <div class="card" data-k="support"><div class="stat" data-count="34">0</div><div class="b">documented review cycles — latest independently PASS</div></div>
+      </div>
+      <p class="body" data-k="support">Static speech trials (synthetic TTS templates, not human speakers): 100/100 completed, mean token-F1 0.80 — <b>completion is not accuracy</b>, and held-out failures stay on the record. Live friction/dashboard view behind this panel.</p>
+    </div>
+  </section>
+</div>
+<script>
+  const easeOut = x => 1 - Math.pow(1 - x, 3);
+  const clamp01 = x => Math.max(0, Math.min(1, x));
+  function slot(t, i) {
+    const start = 0.35 + i * 0.45;
+    return easeOut(clamp01((t - start) / 0.55));
+  }
+  function countUp(el, t) {
+    const raw = el.dataset.count;
+    const target = raw.includes('/') ? 200 : parseFloat(raw.replace(/[^0-9.]/g, ''));
+    const p = easeOut(clamp01((t - 1.1) / 1.6));
+    const val = target * p;
+    if (raw === '200/200') el.innerHTML = Math.round(val) + '/200';
+    else el.innerHTML = String(Math.round(val));
+  }
+  window.renderOverlay = function (sceneId, t, dur) {
+    document.querySelectorAll('.scene').forEach(s => { s.style.opacity = s.id === 'sc-' + sceneId ? '1' : '0'; });
+    const scene = document.getElementById('sc-' + sceneId);
+    if (!scene) return;
+    scene.style.setProperty('--p', String(clamp01(t / Math.max(1, dur))));
+    const els = scene.querySelectorAll('[data-k]');
+    els.forEach((el, i) => {
+      const isHero = el.dataset.k === 'hero';
+      const p = slot(t, isHero ? 0 : i);
+      el.style.opacity = String(p);
+      const bob = el.classList.contains('card') ? Math.sin(t * 0.9 + i * 1.3) * 4 * p : 0;
+      el.style.transform = `translateY(${(1 - p) * 22 + bob}px) scale(${0.97 + 0.03 * p})`;
+    });
+    scene.querySelectorAll('[data-count]').forEach((el) => countUp(el, t));
+    const rows = scene.querySelectorAll('tr[data-row]');
+    const activeRow = rows.length ? Math.floor(t / 2.6) % rows.length : -1;
+    rows.forEach((row, i) => {
+      const p = easeOut(clamp01((t - 1.4 - i * 1.15) / 0.5));
+      row.style.opacity = String(p);
+      const isActive = i === activeRow && p >= 1;
+      row.style.filter = isActive ? 'brightness(1.25) saturate(1.6)' : 'none';
+      row.style.transform = `translateY(${(1 - p) * 14}px)` + (isActive ? ' scale(1.012)' : '');
+    });
+    const panel = scene.querySelector('.panel');
+    if (panel) panel.style.transform = `translateY(${Math.sin(t * 0.55) * 4}px) scale(${1 + 0.04 * clamp01(t / Math.max(1, dur))})`;
+  };
+  window.__ready = true;
+</script>
+</body>
+</html>

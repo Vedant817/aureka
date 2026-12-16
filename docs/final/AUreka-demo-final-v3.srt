@@ -1,0 +1,238 @@
+1
+00:00:00,700 --> 00:00:01,450
+AUreka.
+
+2
+00:00:01,450 --> 00:00:03,470
+The model proposes.
+
+3
+00:00:03,470 --> 00:00:06,890
+A deterministic gateway decides.
+
+4
+00:00:06,890 --> 00:00:08,810
+The bank confirms.
+
+5
+00:00:10,700 --> 00:00:15,610
+This is the real prototype, recorded
+live — watch every click happen.
+
+6
+00:00:15,610 --> 00:00:21,310
+AU Small Finance Bank already runs
+multilingual voice AI in eleven languages and
+
+7
+00:00:21,310 --> 00:00:23,520
+serves twelve million customers
+
+8
+00:00:23,520 --> 00:00:26,650
+yet conversation is no
+longer the hard part.
+
+9
+00:00:26,650 --> 00:00:32,560
+The failures that cost money happen after
+understanding: a changed mind still books
+
+10
+00:00:32,560 --> 00:00:33,700
+the wrong action
+
+11
+00:00:33,700 --> 00:00:36,690
+a coached victim is still led to the money
+
+12
+00:00:36,690 --> 00:00:40,320
+and a caller who drops
+mid-task repeats everything.
+
+13
+00:00:41,600 --> 00:00:48,090
+AUreka is a safety and outcome layer that
+sits behind the voice front end AU already
+
+14
+00:00:48,090 --> 00:00:48,480
+runs.
+
+15
+00:00:48,480 --> 00:00:51,340
+Any model may propose a typed intent.
+
+16
+00:00:51,340 --> 00:00:57,840
+A deterministic policy gateway allows,
+refuses, asks for a fresh code, or transfers.
+
+17
+00:00:57,840 --> 00:01:01,320
+Nothing is called done
+until the bank commits
+
+18
+00:01:01,320 --> 00:01:04,330
+and an independent re-read verifies it.
+
+19
+00:01:04,330 --> 00:01:10,670
+Deployments differ — a frontier model or
+a small open model — but the safety layer
+
+20
+00:01:10,670 --> 00:01:12,680
+stays the same: bank-owned
+
+21
+00:01:12,680 --> 00:01:15,850
+testable in CI, and auditable end to end.
+
+22
+00:01:17,100 --> 00:01:19,670
+Required moment one, informational.
+
+23
+00:01:19,670 --> 00:01:23,570
+Asked in Hindi for senior-citizen
+fixed-deposit rates
+
+24
+00:01:23,570 --> 00:01:29,380
+the agent clarifies the tenure instead
+of guessing — then answers only from the
+
+25
+00:01:29,380 --> 00:01:30,410
+approved slab.
+
+26
+00:01:30,410 --> 00:01:35,930
+The Why panel shows the document, its
+effective date, the chosen conditions
+
+27
+00:01:35,930 --> 00:01:37,550
+and the exact passage.
+
+28
+00:01:38,800 --> 00:01:41,420
+Required moment two, personalised.
+
+29
+00:01:41,420 --> 00:01:46,980
+A scoped code is typed on the secure
+keypad — never spoken, never shown.
+
+30
+00:01:46,980 --> 00:01:50,220
+The FD maturity is read after verification
+
+31
+00:01:50,220 --> 00:01:55,930
+and a follow-up question correctly
+carries context to an indicative payout
+
+32
+00:01:55,930 --> 00:01:57,470
+with its tax caveat.
+
+33
+00:01:58,000 --> 00:02:02,220
+Required moment three, controlled
+action — with recovery.
+
+34
+00:02:02,220 --> 00:02:04,880
+A permanent card block is previewed.
+
+35
+00:02:04,880 --> 00:02:07,320
+Then the caller changes his mind.
+
+36
+00:02:07,320 --> 00:02:13,460
+The gateway cancels the permanent request;
+nothing has changed at the bank; a fresh
+
+37
+00:02:13,460 --> 00:02:19,300
+code protects the gentler temporary block;
+and success is spoken only after the
+
+38
+00:02:19,300 --> 00:02:20,560
+verified receipt.
+
+39
+00:02:22,000 --> 00:02:24,750
+Required moment four, human transfer.
+
+40
+00:02:24,750 --> 00:02:30,170
+The loan foreclosure fee is not in
+approved data, so nothing is invented.
+
+41
+00:02:30,170 --> 00:02:36,260
+A masked packet warm-transfers the caller
+to the loans team — who never has to ask
+
+42
+00:02:36,260 --> 00:02:38,780
+the customer to repeat themselves.
+
+43
+00:02:40,000 --> 00:02:44,920
+Our claim is narrow and provable:
+changed minds revoke authorization
+
+44
+00:02:44,920 --> 00:02:49,770
+scams pause for a human, actions
+are previewed and receipt-verified
+
+45
+00:02:49,770 --> 00:02:54,540
+cases survive disconnects, every
+step is tamper-evidently audited.
+
+46
+00:02:55,800 --> 00:03:01,400
+Measured honestly: two hundred
+thirteen tests, a two-hundred-call soak
+
+47
+00:03:01,400 --> 00:03:03,480
+thirty-four review cycles.
+
+48
+00:03:03,480 --> 00:03:09,950
+Synthetic speech trials, not human speakers:
+one hundred of one hundred completed
+
+49
+00:03:09,950 --> 00:03:12,670
+mean token F1 of zero point eight.
+
+50
+00:03:12,670 --> 00:03:14,830
+Completion is not accuracy.
+
+51
+00:03:16,100 --> 00:03:21,340
+AUreka complements the voice AI,
+IVR and chatbot AU already runs.
+
+52
+00:03:21,340 --> 00:03:25,780
+Understanding a customer's
+words is only the beginning.
+
+53
+00:03:25,780 --> 00:03:29,970
+Getting their banking outcome
+right is what matters.

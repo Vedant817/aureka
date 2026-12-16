@@ -14,7 +14,7 @@
   body{font-family:Arial,Helvetica,sans-serif}
   #stage{position:relative;width:1920px;height:1080px;overflow:hidden;color:var(--ink)}
   .scene{position:absolute;inset:0;opacity:0;overflow:hidden}
-  .scene.dark{background:linear-gradient(150deg,var(--plum) 0%,#57185C 70%,#7A2A6B 100%);color:#fff}
+  .scene.dark{background:linear-gradient(150deg,var(--plum) 0%,#57185C 70%,#7A2A6B 100%);background-size:170% 170%;color:#fff}
   .scene.paper{background:var(--paper)}
   .scene.scrim{background:linear-gradient(180deg,rgba(24,10,26,.62) 0%,rgba(24,10,26,.28) 55%,rgba(24,10,26,.66) 100%);color:#fff}
   .pad{position:absolute;left:120px;right:120px;top:84px}
@@ -66,7 +66,7 @@
         <span class="chip orange">2 · Gateway decides</span><span class="arrow">→</span>
         <span class="chip">3 · Bank confirms</span>
       </div>
-      <p class="body" data-k="support" style="margin-top:48px;max-width:1400px">Recorded live in a cloud browser.<br>Every click you see just happened.</p>
+      <p class="body" data-k="support" style="margin-top:48px;max-width:1400px">A safety and outcome layer for voice banking.</p>
     </div>
   </section>
 
@@ -119,9 +119,9 @@
       <p class="kicker" data-k="support">Results · measured honestly</p>
       <h2 class="h2" data-k="hero" style="margin-top:18px">Evidence, not adjectives.</h2>
       <div class="grid3" style="margin-top:52px">
-        <div class="card" data-k="support"><div class="stat" data-count="211">0</div><div class="b" style="margin-top:14px">automated tests passing · 28 tooling checks (separate gate)</div></div>
+        <div class="card" data-k="support"><div class="stat" data-count="213">0</div><div class="b" style="margin-top:14px">automated tests passing · 28 tooling checks (separate gate)</div></div>
         <div class="card" data-k="support"><div class="stat" data-count="200/200">0</div><div class="b" style="margin-top:14px">degraded soak calls passed; 2h idle-then-call passed</div></div>
-        <div class="card" data-k="support"><div class="stat" data-count="33">0</div><div class="b" style="margin-top:14px">documented review cycles — latest independently PASS</div></div>
+        <div class="card" data-k="support"><div class="stat" data-count="34">0</div><div class="b" style="margin-top:14px">documented review cycles — latest independently PASS</div></div>
       </div>
       <p class="body" data-k="support" style="margin-top:48px">Static speech trials (synthetic TTS templates, not human speakers):<br>100/100 completed, mean token-F1 0.80 — <b>completion is not accuracy</b>, and held-out failures stay on the record.</p>
     </div>
@@ -167,13 +167,16 @@
       const isHero = el.dataset.k === 'hero';
       const p = slot(t, isHero ? 0 : i);
       el.style.opacity = String(p);
-      const bob = el.classList.contains('card') ? Math.sin(t * 0.9 + i * 1.3) * 5 * p : 0;
+      const bob = el.dataset.k === 'support' ? Math.sin(t * 0.9 + i * 1.3) * 6 * p : 0;
       const ruleX = el.classList.contains('rule') ? ` scaleX(${0.25 + 0.75 * clamp01(t / Math.max(1, dur))})` : '';
       el.style.transform = `translateY(${(1 - p) * 26 + bob}px) scale(${0.96 + 0.04 * p})${ruleX}`;
     });
     // Animated counters (no static holds >6s on numeric scenes)
     scene.querySelectorAll('[data-count]').forEach((el) => countUp(el, t));
     // Continuous motion: progress fill on cards + a slow push-in over the whole beat
+    if (scene.classList.contains('dark')) {
+      scene.style.backgroundPosition = `${50 + 28 * Math.sin(t * 0.35)}% ${50 + 18 * Math.cos(t * 0.27)}%`;
+    }
     scene.style.setProperty('--p', String(clamp01(t / Math.max(1, dur))));
     scene.style.transform = `scale(${1 + 0.07 * clamp01(t / Math.max(1, dur))})`;
     // Comparison rows reveal one by one, then a highlight cycles through them
@@ -191,11 +194,11 @@
     const capEl = document.getElementById('caption');
     const clauses = [];
     for (const s of (caption || '').split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean)) {
-      if (s.length <= 120) { clauses.push(s); continue; }
+      if (s.length <= 84) { clauses.push(s); continue; }
       let cur = '';
       for (const p of s.split(/,\s+/)) {
         if (!cur) { cur = p; continue; }
-        if ((cur + ', ' + p).length <= 120) cur += ', ' + p;
+        if ((cur + ', ' + p).length <= 84) cur += ', ' + p;
         else { clauses.push(cur); cur = p; }
       }
       if (cur) clauses.push(cur);
