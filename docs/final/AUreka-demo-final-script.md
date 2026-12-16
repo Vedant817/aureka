@@ -1,5 +1,13 @@
 # AUreka — final demo video script (narrated, ~3.5 min, 1920×1080)
 
+> **v2 update (current final film `AUreka-demo-final-v2.mp4`, 224.9s):** same 10-beat
+> narration (in `../presentation/final-video/narration-v2.json`), one wording change —
+> n09 now says "thirty-three documented review cycles" (Cycle 33 logged). Visuals changed
+> per the Cycle-33 review: fresh native 1920×1080 Kernel takes (not v5 slices), problem/
+> architecture as animated overlays over live footage, timed zooms/highlights, caller
+> phone mockup per moment, animated comparison/results. Voice: Edge `en-IN-PrabhatNeural`.
+> See `DEMO-FINAL-REPORT.md` for the v2 timeline and footage accounting.
+
 Structure follows the organizer outline: problem → solution/architecture → demo walkthrough
 (the four required moments) → comparison/differentiators → results/impact → close.
 Every claim maps to repo evidence (see JUDGE-EVIDENCE.md / DIFFERENTIATION.md).
