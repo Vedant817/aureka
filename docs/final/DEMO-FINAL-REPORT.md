@@ -1,6 +1,41 @@
 # AUreka final demo — report
 
-## v3 (current final film)
+## v4 (current final film)
+
+| Field | Value |
+|---|---|
+| File | `docs/final/AUreka-demo-final-v4.mp4` (+ `.srt`, embedded `mov_text`, burned clause captions ≤2 lines) |
+| Length | 191.3s (3m11s) — within the 3:00–3:40 target |
+| Resolution / codec | 1920×1080, 30fps, H.264 + AAC; sha256 `aae52fc8d721a2d9da97d7eda81e39a76823718cff258a7824d5e6bca5172eb6` |
+| Voice | Microsoft Edge neural TTS (Prabhat narration +6%; Neerja agent glimpses) — **0 ElevenLabs spend**, reserve untouched; no Sarvam/Google keys |
+| Structure | Title (5.8s) → problem/architecture lower-third callouts over live footage → four required moments → comparison/results side panels over live audit/friction footage → outro (6.5s). Full-cover cards total 12.3s (≤25s spec); panels ≤40% of frame with sharp app moving behind |
+| App share (frame-measured) | **93.7% of 1fps-sampled frames are ≥50% app-visible** (179/191; coverage-geometry method: overlay rects from builder plans — lower-third band 1488×230 = 16.5% of frame, side panels 1050×560 = 28.4%, phone dock 340×697 = 11.4%; only title/outro are full-cover). Independent reviewer (purple-cover pixel classification over 64 grid frames) measured 93.8% app-present on the same cut |
+| Clean recording surface | Recording mode (`?record=1`) hides the whole dev surface in-app: provider pills/budget/Operator Token/Kill Switch/Reset Bank/selects, DEGRADED + error banners, scenario bar, DPDP erasure card, anchor file path, OTel OFFLINE_DEV footnote; `demoSafeLabel` strips `OFFLINE_DEV` from proposal/policy/inspector labels in recording renders (normal app renders unchanged; guard tests in web suite). Takes recorded in Kernel **kiosk** sessions — no browser chrome/URLs in any frame. Visual grep of sampled frames for `pinggy` / `OFFLINE_DEV` / `DEGRADED` / `Operator Token` / `unavailable` = **0 hits** (author + independent reviewer) |
+| Highlights | Boxes snap to element rects +12px: DOM rects captured live at record time (request-changed `[64,35,875,125]`, verdict card `[1020,0,828,183]`) and native-frame border measures (Why card `[64,649,875,151]`, maturity bubble `[81,218,777,97]` — borders exactly reproduce the prior DOM rect — Warm Transfer Packet `[1020,468,828,148]`). Builder geometrically verifies phone ∩ highlight = ∅ at 0.25s sampling; all five holds pixel-verified, 0 phone-present overlaps |
+| Caller view | Phone mockup docked bottom-left, 100% opaque (slide-only, no alpha fade), English gloss line under every Hindi/Hinglish caption, touch ripples only (no desktop cursor anywhere — recording CSS); right edge x=384 never reaches the policy column (x≥1000) |
+| Numbers | Single consistent set everywhere (card, narration, captions): **217 tests** (counted by execution: bank 11 + kb 22 + audit 4 + gateway 52 + voice 87 + server 15 + web 26), 200/200 degraded-soak calls, 36 documented review cycles. Synthetic speech trials labelled synthetic/not-human (100/100 completed, mean token-F1 0.80 — completion is not accuracy) |
+| Motion / silence (measured) | 0 blank seconds, 0 dull seconds (min Laplacian variance 173 across 191 1fps samples); longest near-static run 1s (<0.35) / 2s (<2.0); silence joins ≤2.23s (−35dB); dissolves 0.35s beat / 0.3s sub-join (10.5 / 9 frames) |
+| Safety | No OTP/PIN/CVV digits anywhere (keypad dots only; `[KEYPAD:****]` in transcript); leakage 0, secrets 0; locked eval sets untouched. Gates: typecheck clean, 217/217 tests, e2e PASS |
+| Review | Cycle 36 independent judge review (muse-ember-1.1-free, different from Cycle 35's subq-savant): **FAIL 7.0/10 → fixes → confirmation PASS 9.0/10, 0 P1/P2** (verdict-box slicing, agent-clip overlaps, anchor-path leak — all fixed and independently confirmed). Logged in `docs/REVIEWS.md` Cycle 36. v1/v2/v3 kept in place |
+
+### v4 timeline (final-cut seconds, after 0.35s crossfades)
+
+| Beat | Start | Dur | Visual |
+|---|---|---|---|
+| n01 title | 0.0 | 5.8 | HTML animated title |
+| n02 problem | 5.45 | 28.9 | Live footage (typing → workspace → audit), stat-chip lower-third |
+| n03 architecture | 34.0 | 32.1 | Live audit/friction footage, 3-stage lower-third |
+| n04 informational | 65.75 | 22.0 | Kernel take + 2.0× Why-panel zoom; phone w/ gloss + ripples |
+| n05 personalised | 87.4 | 19.4 | Kernel take + 2.2× maturity zoom, scroll tail to verdict; masked keypad dots |
+| n06 controlled action | 106.45 | 24.5 | Recovery preset at 1.25×: request-changed + committed-verdict zooms |
+| n07 human transfer | 130.6 | 18.4 | Loan read → foreclosure refused → 2.0× Warm Transfer Packet zoom |
+| n08 comparison | 148.65 | 16.1 | Side panel over live audit/friction footage |
+| n09 results | 164.4 | 20.7 | Side panel over live dashboard footage (217 / 200/200 / 36) |
+| n10 close | 184.75 | 6.5 | HTML closing card |
+
+Known honest limits: agent voice is scripted Edge-TTS glimpses (tempo-fitted ×1.35–1.4 in n05/n07; one clean clip per reply cluster after the Cycle 36 overlap fix — dropped clips a04a/a05b/a07a documented in REVIEWS.md); takes are 20fps recordings conformed to 30fps; the verdict drawbox window is brief (~0.6s) because the preset resets to call 2 immediately after the committed execution; burned captions sit over the lower UI by design; title/close are animated HTML cards (12.3s of full-cover total).
+
+## v3 (superseded, kept in place)
 
 | Field | Value |
 |---|---|
