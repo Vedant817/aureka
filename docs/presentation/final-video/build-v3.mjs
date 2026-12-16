@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -29,8 +30,8 @@ const BUILD = path.join(DIR2, 'build3');
 const OUT = path.join(ROOT, 'docs', 'final', 'AUreka-demo-final-v3.mp4');
 const OUTSRT = path.join(ROOT, 'docs', 'final', 'AUreka-demo-final-v3.srt');
 const FPS = 30;
-const LEAD = 0.7;
-const PAD = 1.0;
+const LEAD = 0.9;
+const PAD = 1.5;
 const XF = 0.5;
 const XF2 = 0.3;
 const ZIN = 1.2;
@@ -46,9 +47,9 @@ function duration(file) {
   const out = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', file], { encoding: 'utf8' });
   return parseFloat(out.trim());
 }
-function run(cmd, args) {
+function run(cmd, args, opts = {}) {
   return new Promise((resolve, reject) => {
-    const p = spawn(cmd, args);
+    const p = spawn(cmd, args, opts);
     let err = '';
     p.stderr.on('data', (d) => { err += d; });
     p.on('error', reject);
@@ -59,11 +60,25 @@ const f2 = (n) => Math.round(n * 100) / 100;
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const smooth = (x) => { const c = clamp01(x); return c * c * (3 - 2 * c); };
 
-// --- Timeline ---
+// --- Audio trim pre-pass: strip TTS head/tail silence so beat joins have no dead air ---
+const TRIM_DIR = path.join(BUILD, 'audio-trim');
+fs.mkdirSync(TRIM_DIR, { recursive: true });
+for (const beat of spec.beats) {
+  const src = path.join(AUDIO, `${beat.id}.mp3`);
+  const dst = path.join(TRIM_DIR, `${beat.id}.wav`);
+  if (!fs.existsSync(dst) || fs.statSync(dst).mtimeMs < fs.statSync(src).mtimeMs) {
+    await run('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', src.replaceAll('\\', '/'),
+      '-af', 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,areverse',
+      '-ar', '44100', '-ac', '1', dst.replaceAll('\\', '/')]);
+  }
+}
+const audioFile = (id) => path.join(TRIM_DIR, `${id}.wav`);
+
+// --- Timeline (durations from trimmed audio) ---
 let start = 0;
 const scenes = spec.beats.map((beat) => {
-  const audio = duration(path.join(AUDIO, `${beat.id}.mp3`));
-  const pad = beat.id === 'n05' ? 0.3 : PAD;
+  const audio = duration(audioFile(beat.id));
+  const pad = beat.id === 'n05' ? 0.8 : PAD;
   const dur = Math.max(beat.minSeconds, Math.ceil((audio + LEAD + pad) * 10) / 10);
   const scene = { ...beat, start: Math.round(start * 1000) / 1000, dur, audioDur: f2(audio) };
   start += dur;
@@ -292,8 +307,11 @@ async function renderOverlayBeat(scene, page) {
     await page.screenshot({ path: path.join(framesDir, `f${String(f + 1).padStart(5, '0')}.png`), omitBackground: true });
   }
   const mp4 = path.join(BUILD, `${scene.id}.mp4`);
+  const bgTotalF = Math.max(1, Math.round(scene.dur * FPS));
+  const zBg = `(1+0.12*on/${bgTotalF})`;
   const fc =
-    `[0:v]trim=start=${f2(absStart)}:end=${f2(absStart + srcLen)},setpts=(PTS-STARTPTS)/${speed},fps=30[bg];` +
+    `[0:v]trim=start=${f2(absStart)}:end=${f2(absStart + srcLen)},setpts=(PTS-STARTPTS)/${speed},fps=30,` +
+    `zoompan=z='${zBg}':x='(960-960/${zBg}+36*sin(on/${Math.round(bgTotalF / 6)}))':y='(540-540/${zBg}+22*cos(on/${Math.round(bgTotalF / 6)}))':d=1:s=1920x1080:fps=30[bg];` +
     `[1:v]format=rgba,fade=in:st=0:d=0.8:alpha=1,fade=out:st=${f2(scene.dur - 0.8)}:d=0.8:alpha=1[ov];` +
     `[bg][ov]overlay=0:0:eof_action=pass,tpad=stop_mode=clone:stop_duration=${scene.dur.toFixed(2)},trim=end=${scene.dur.toFixed(2)},setpts=PTS-STARTPTS,format=yuv420p[v]`;
   await run('ffmpeg', [
@@ -559,16 +577,59 @@ const audioDelays = scenes.map((s, i) => {
   const dms = Math.round((finalStarts[i] + LEAD) * 1000);
   return `[${scenes.length + i}:a]adelay=${dms}|${dms}[a${i}]`;
 });
-const mixIn = scenes.map((_, i) => `[a${i}]`).join('');
-filters.push(...audioDelays,
-  `${mixIn}amix=inputs=${scenes.length}:normalize=0,alimiter=limit=0.95,aresample=48000,pan=stereo|c0=c0|c1=c0,apad=whole_dur=${finalTotal.toFixed(2)},afade=t=out:st=${f2(finalTotal - 1.2)}:d=1.2[aout]`);
+// Agent-voice turns (Neerja, distinct from narrator Prabhat): placed at
+// reply-appearance marks and FOREGROUNDED by sidechain-ducking narration.
+const AGENT_CLIPS = [
+  { file: 'a06a.mp3', beat: 'n06', at: 0.4, maxDur: 11.9, text: 'Namaste! Main AUreka hoon, AU Small Finance Bank ka voice assistant. Aapki suraksha ke liye yeh call record aur audit ki jaati hai.' },
+  { file: 'a04a.mp3', beat: 'n04', at: 6.2, maxDur: 11.8, text: 'Fixed deposit ka interest rate aapki chuni hui tenure par depend karta hai, senior citizens ke liye alag rate hota hai. Aap kitne time ki tenure dekh rahe hain?' },
+  { file: 'a04b.mp3', beat: 'n04', at: 13.6, maxDur: 8.1, text: 'Senior citizen FD interest rates per annum. Do saal ke liye saat point paanch zero percent.' },
+  { file: 'a05a.mp3', beat: 'n05', at: 6.0, maxDur: 10.3, text: 'Maine aapke registered mobile par ek code bheja hai. Kripya use keypad par type kijiye. Bolkar mat bataiye.' },
+  { file: 'a05b.mp3', beat: 'n05', at: 10.7, maxDur: 9.5, text: 'Aapki fixed deposit 15 Mar 2027 ko mature hogi. Abhi FD balance rupaye do lakh hai. Byaj dar saat point do paanch percent varshik hai.' },
+  { file: 'a05c.mp3', beat: 'n05', at: 13.5, maxDur: 9.6, text: 'Usse aapko lagbhag do lakh rupaye milenge. Koi bhi payout figure sirf indicative hoga, aur TDS lag sakta hai.' },
+  { file: 'a07a.mp3', beat: 'n07', at: 3.9, maxDur: 10.3, text: 'Maine aapke registered mobile par ek code bheja hai. Kripya use keypad par type kijiye. Bolkar mat bataiye.' },
+  { file: 'a07b.mp3', beat: 'n07', at: 6.7, maxDur: 11.0, text: 'Aapke loan ending 8420 ka balance rupaye chalis hazaar hai. EMI rupaye do hazaar do sau, chhah EMIs paid aur atharah EMIs baaki hain.' },
+];
+// Synthesize any missing agent clips (Edge en-IN-NeerjaNeural, free; PYTHONPATH
+// expected at %TEMP%/opencode/edge-tts-lib per v1 builder convention).
+for (const c of AGENT_CLIPS) {
+  const dst = path.join(AUDIO, 'agent', c.file);
+  if (!fs.existsSync(dst)) {
+    fs.mkdirSync(path.dirname(dst), { recursive: true });
+    const txt = dst.replace(/\.mp3$/, '.txt');
+    fs.writeFileSync(txt, c.text, 'utf8');
+    await run('python', ['-m', 'edge_tts', '--voice', 'en-IN-NeerjaNeural', '--file', txt.replaceAll('\\', '/'), '--write-media', dst.replaceAll('\\', '/')], { env: { ...process.env, PYTHONPATH: path.join(os.tmpdir(), 'opencode', 'edge-tts-lib') } });
+  }
+}
+const beatIndex = Object.fromEntries(scenes.map((s, i) => [s.id, i]));
+const agentDelays = AGENT_CLIPS.map((c, i) => {
+  const startAt = finalStarts[beatIndex[c.beat]] + c.at;
+  const dms = Math.round(startAt * 1000);
+  const inIdx = scenes.length * 2 + i;
+  return `[${inIdx}:a]atrim=end=${c.maxDur},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.3,afade=t=out:st=${f2(c.maxDur - 1.2)}:d=1.2,volume=0.85,adelay=${dms}|${dms},aresample=48000[g${i}]`;
+});
+const narrMix = scenes.map((_, i) => `[a${i}]`).join('');
+const agentMix = AGENT_CLIPS.map((_, i) => `[g${i}]`).join('');
+// Manual gain rides: duck narration by up to 78% inside each agent-clip window
+// (trapezoid ramps 0.3s). Avoids sidechaincompress EOF/deadlock behaviour.
+const duckTerms = AGENT_CLIPS.map((c) => {
+  const s = finalStarts[beatIndex[c.beat]] + c.at;
+  const e = s + c.maxDur;
+  return `clip((t-${f2(s)})/0.3,0,1)*clip((${f2(e)}-t)/0.3,0,1)`;
+}).join('+');
+const duckExpr = `max(0.22,1-0.78*(${duckTerms}))`;
+filters.push(...audioDelays, ...agentDelays,
+  `${narrMix}amix=inputs=${scenes.length}:normalize=0[narrbus]`,
+  `${agentMix}amix=inputs=${AGENT_CLIPS.length}:normalize=0[agentbus]`,
+  `[narrbus]volume='${duckExpr}':eval=frame[narrduck]`,
+  `[narrduck][agentbus]amix=inputs=2:normalize=0,alimiter=limit=0.95,aresample=48000,pan=stereo|c0=c0|c1=c0,apad=whole_dur=${finalTotal.toFixed(2)},afade=t=out:st=${f2(finalTotal - 1.2)}:d=1.2[aout]`);
 
 const args = ['-y', '-hide_banner', '-loglevel', 'error'];
 for (const mp4 of beatMp4s) args.push('-i', mp4.replaceAll('\\', '/'));
-for (const s of scenes) args.push('-i', path.join(AUDIO, `${s.id}.mp3`).replaceAll('\\', '/'));
+for (const s of scenes) args.push('-i', audioFile(s.id).replaceAll('\\', '/'));
+for (const c of AGENT_CLIPS) args.push('-i', path.join(AUDIO, 'agent', c.file).replaceAll('\\', '/'));
 args.push('-i', OUTSRT.replaceAll('\\', '/'));
 args.push('-filter_complex', filters.join(';'),
-  '-map', '[vfinal]', '-map', '[aout]', '-map', `${scenes.length * 2}:s`,
+  '-map', '[vfinal]', '-map', '[aout]', '-map', `${scenes.length * 2 + AGENT_CLIPS.length}:s`,
   '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '19', '-preset', 'medium', '-r', '30',
   '-c:a', 'aac', '-b:a', '160k', '-c:s', 'mov_text', '-metadata:s:s:0', 'language=eng',
   '-movflags', '+faststart', '-t', finalTotal.toFixed(2), OUT.replaceAll('\\', '/'));

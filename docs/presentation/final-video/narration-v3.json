@@ -58,13 +58,13 @@
       "kind": "overlay-results",
       "scene": "results",
       "minSeconds": 16,
-      "text": "Measured honestly: two hundred thirteen tests, a two-hundred-call soak, thirty-four review cycles. Synthetic speech trials, not human speakers: one hundred of one hundred completed, mean token F1 of zero point eight. Completion is not accuracy."
+      "text": "Measured honestly: two hundred thirteen tests, a two-hundred-call soak, thirty-five review cycles. Synthetic speech trials, not human speakers: one hundred of one hundred completed, mean token F1 of zero point eight. Completion is not accuracy."
     },
     {
       "id": "n10",
       "kind": "html",
       "scene": "close",
-      "minSeconds": 10,
+      "minSeconds": 16.2,
       "text": "AUreka complements the voice AI, IVR and chatbot AU already runs. Understanding a customer's words is only the beginning. Getting their banking outcome right is what matters."
     }
   ]
