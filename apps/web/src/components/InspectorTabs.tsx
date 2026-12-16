@@ -84,9 +84,11 @@ export function AuditTab({ operatorToken, customers, activeSessionId, onError, o
               <span className="pill">Entries: {String(verify.entryCount ?? 0)}</span>
               <span className="pill">External Anchors: {String(verify.anchorCount ?? 0)}</span>
               <span className="pill">Latest Anchored Seq: {String(verify.latestAnchoredSeq ?? 'none')}</span>
-              <span className="mono" style={{ fontSize: '0.73rem', color: 'var(--muted)' }}>
-                {String(verify.anchorPath ?? '')}
-              </span>
+              {!recordingMode && (
+                <span className="mono" style={{ fontSize: '0.73rem', color: 'var(--muted)' }}>
+                  {String(verify.anchorPath ?? '')}
+                </span>
+              )}
             </div>
           )}
 
