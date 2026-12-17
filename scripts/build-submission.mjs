@@ -18,11 +18,11 @@ const ZIP = path.join(ROOT, 'submission', 'AUreka-prototype.zip');
 const ZIP_DATE = new Date(Date.UTC(2000, 0, 1));
 const MANIFEST = 'SOURCE-MANIFEST.json';
 
-const EXCLUDE_DIRS = new Set(['.git', 'node_modules', 'dist', 'build', '.t3', 'submission', 'tmp', 'data']);
+const EXCLUDE_DIRS = new Set(['.git', 'node_modules', 'dist', 'build', '.t3', 'submission', 'tmp', 'data', '.agents']);
 // Judge package stays lean: research corpora, pitch-video builds and large media
 // remain in the repo but are not needed to run the prototype.
 const EXCLUDE_PREFIXES = ['docs/research/raw', 'docs/pdf-work', 'docs/extra', 'docs/presentation/video', 'docs/presentation/renders'];
-const EXCLUDE_FILENAMES = new Set(['AUreka-interactive-deck.html', '.env', '.anchor-dev-secret', MANIFEST]);
+const EXCLUDE_FILENAMES = new Set(['AUreka-interactive-deck.html', '.env', '.anchor-dev-secret', MANIFEST, 'skills-lock.json']);
 const PROVIDED_CLIPS = 'eval/benchmark/clips/provided/';
 const RUNTIME_ROOTS = ['apps', 'packages', 'scripts', 'eval', 'tests'];
 const RUNTIME_EXTENSION = /\.(?:[cm]?[jt]sx?|jsonl?|sha256|css|html|svg|sql|wasm|py|sh|ps1)$/i;
