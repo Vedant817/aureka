@@ -1,0 +1,206 @@
+1
+00:00:00,250 --> 00:00:05,090
+AUreka. Proposes. Decides. Confirms.
+
+2
+00:00:05,000 --> 00:00:10,660
+This is the real prototype, recorded live.
+AU runs voice AI in eleven languages.
+
+3
+00:00:10,660 --> 00:00:13,910
+Failures that cost money
+follow understanding:
+
+4
+00:00:13,910 --> 00:00:19,290
+a changed mind books the wrong action,
+a coached victim is led to the money,
+
+5
+00:00:19,290 --> 00:00:22,610
+a caller who drops mid-task
+repeats everything.
+
+6
+00:00:22,950 --> 00:00:27,120
+AUreka is a safety layer
+behind AU's voice front end.
+
+7
+00:00:27,120 --> 00:00:33,720
+Any model proposes a typed intent; a gateway
+allows, refuses, asks for a fresh code,
+
+8
+00:00:33,720 --> 00:00:40,010
+or transfers. Nothing is done until the
+bank commits, and a re-read verifies it.
+
+9
+00:00:40,010 --> 00:00:45,440
+Same across models: bank-owned,
+testable in CI, auditable end to end.
+
+10
+00:00:45,800 --> 00:00:48,280
+Required moment one, informational.
+
+11
+00:00:48,280 --> 00:00:52,100
+Asked in Hindi for senior-citizen
+fixed-deposit rates,
+
+12
+00:00:52,100 --> 00:00:55,500
+the agent clarifies the
+tenure first, carefully,
+
+13
+00:00:55,500 --> 00:00:58,620
+instead of guessing —
+then answers only from
+
+14
+00:00:58,620 --> 00:01:01,880
+the approved slab at
+seven point five percent.
+
+15
+00:01:01,880 --> 00:01:06,480
+The Why panel shows the document,
+effective date, and conditions,
+
+16
+00:01:06,480 --> 00:01:08,040
+and the exact passage.
+
+17
+00:01:08,350 --> 00:01:10,820
+Required moment two, personalised.
+
+18
+00:01:10,820 --> 00:01:16,040
+A scoped code is typed on the secure
+keypad — never spoken, never shown.
+
+19
+00:01:16,040 --> 00:01:19,150
+The FD maturity is read
+after verification,
+
+20
+00:01:19,150 --> 00:01:24,590
+and a follow-up question correctly
+carries context to an indicative payout,
+
+21
+00:01:24,590 --> 00:01:26,040
+with its tax caveat.
+
+22
+00:01:26,300 --> 00:01:30,740
+Moment three: controlled
+action; block previewed first.
+
+23
+00:01:30,740 --> 00:01:36,790
+Its code waits on the keypad, never
+spoken aloud. Then he changes his mind,
+
+24
+00:01:36,790 --> 00:01:42,430
+just like that. A fresh code now
+guards the gentler block from now on.
+
+25
+00:01:42,430 --> 00:01:47,590
+Success is only spoken after the
+bank commits: receipt verified.
+
+26
+00:01:47,590 --> 00:01:54,370
+TEMP_BLOCKED in the bank state; reversal
+via app or branch only now, never by voice.
+
+27
+00:01:54,370 --> 00:02:00,580
+He hangs up and calls back for a fresh
+verification on this new call at once.
+
+28
+00:02:00,580 --> 00:02:04,690
+The same case resumes on
+this call, history intact.
+
+29
+00:02:04,690 --> 00:02:09,210
+Balance is read under the
+fresh code, on this same call.
+
+30
+00:02:09,550 --> 00:02:14,820
+Required moment four, human transfer.
+The caller is verified first,
+
+31
+00:02:14,820 --> 00:02:21,120
+under a scoped code, never spoken aloud.
+Only then is a loan read: balance, EMI,
+
+32
+00:02:21,120 --> 00:02:27,180
+and how many EMIs remain. Balance forty
+thousand rupees, EMI two-two hundred,
+
+33
+00:02:27,180 --> 00:02:32,770
+eighteen left. Foreclosure fee: not
+in approved data, nothing invented.
+
+34
+00:02:32,770 --> 00:02:36,950
+A masked packet warm-transfers
+him to the loans team,
+
+35
+00:02:36,950 --> 00:02:39,860
+who never asks him to repeat himself.
+
+36
+00:02:40,200 --> 00:02:45,930
+Our claim is narrow: changed minds revoke
+authorization, scams pause for a human,
+
+37
+00:02:45,930 --> 00:02:50,320
+actions are previewed and verified,
+cases survive disconnects,
+
+38
+00:02:50,320 --> 00:02:51,880
+every step is audited.
+
+39
+00:02:52,250 --> 00:02:56,650
+Measured honestly: 217
+tests, and a 200-call soak.
+
+40
+00:02:56,650 --> 00:03:03,770
+Zero codes are ever spoken or shown.
+Synthetic speech trials, not human speakers:
+
+41
+00:03:03,770 --> 00:03:10,110
+one hundred of one hundred completed,
+mean token F1 of zero point eight.
+
+42
+00:03:10,110 --> 00:03:12,480
+Completion is not accuracy.
+
+43
+00:03:12,800 --> 00:03:17,750
+AUreka complements AU's voice AI.
+Getting the outcome right matters.
