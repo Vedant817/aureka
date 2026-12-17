@@ -864,3 +864,22 @@ test('B09: ambiguous PDF column associations refuse instead of quoting a gutter/
   assert.equal(inTable.answered, true);
   assert.match(inTable.speak.en, /6\.10%/);
 });
+
+test('T09: FD exact-rate synthetic refusal carries profile note iff chunk is profileDependent', () => {
+  const fdPlaceholder = SYNTHETIC_KB_CHUNKS.find((c) => c.id === 'fd_rates')!;
+  const query = 'What is the 1 year senior citizen FD interest rate?';
+
+  const dependent = answerKbQuery([{ ...fdPlaceholder, profileDependent: true }], query);
+  assert.equal(dependent.needsTransfer, true);
+  assert.equal(dependent.transferDept, 'deposits');
+  assert.equal(dependent.chunk?.id, 'fd_rates');
+  assert.match(dependent.speak.en, /will not invent a rate/i);
+  assert.match(dependent.speak.en, /Final terms depend on your profile\./);
+  assert.match(dependent.speak.hi, /Final shartein aur eligibility aapki profile par depend karti hain\./);
+
+  const independent = answerKbQuery([{ ...fdPlaceholder, profileDependent: false }], query);
+  assert.equal(independent.needsTransfer, true);
+  assert.equal(independent.chunk?.id, 'fd_rates');
+  assert.doesNotMatch(independent.speak.en, /depend on your profile/i);
+  assert.doesNotMatch(independent.speak.hi, /aapki profile par depend karti hain/i);
+});

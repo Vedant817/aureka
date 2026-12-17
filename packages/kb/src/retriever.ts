@@ -385,9 +385,11 @@ export function answerKbQuery(
   // Critical honesty rule: if caller asks for an exact numeric rate (e.g. "1 year senior citizen FD")
   // and ONLY the synthetic placeholder KB is loaded (no official Rates at a Glance PDF imported),
   // NEVER invent a rate — state clearly that the official rate sheet isn't loaded yet and offer transfer!
+  const profileNoteEn = best.profileDependent ? ' Final terms depend on your profile.' : '';
+  const profileNoteHi = best.profileDependent ? ' Final shartein aur eligibility aapki profile par depend karti hain.' : '';
   if (ctx.product === 'fd' && asksExactRate && ctx.tenure && !best.isOfficial) {
-    const en = `As of ${best.asOf}, exact FD rates for ${ctx.tenure}${ctx.customerSegment === 'senior_citizen' ? ' (senior citizen)' : ''} require the official Rates at a Glance PDF, which is not loaded in this workspace yet. I will not invent a rate — I can connect you to the deposits team for the exact figure.`;
-    const hi = `${best.asOf} ki rate sheet (${best.docTitle}) abhi is workspace mein load nahi hui hai, isliye main ${ctx.tenure}${ctx.customerSegment === 'senior_citizen' ? ' senior citizen' : ''} FD ka exact interest rate invent nahi karunga. Exact rate ke liye main aapko deposits team se jod sakta hoon.`;
+    const en = `As of ${best.asOf}, exact FD rates for ${ctx.tenure}${ctx.customerSegment === 'senior_citizen' ? ' (senior citizen)' : ''} require the official Rates at a Glance PDF, which is not loaded in this workspace yet. I will not invent a rate — I can connect you to the deposits team for the exact figure.${profileNoteEn}`;
+    const hi = `${best.asOf} ki rate sheet (${best.docTitle}) abhi is workspace mein load nahi hui hai, isliye main ${ctx.tenure}${ctx.customerSegment === 'senior_citizen' ? ' senior citizen' : ''} FD ka exact interest rate invent nahi karunga. Exact rate ke liye main aapko deposits team se jod sakta hoon.${profileNoteHi}`;
     return {
       answered: true,
       needsTransfer: true,
@@ -407,9 +409,6 @@ export function answerKbQuery(
       updatedContext: ctx,
     };
   }
-
-  const profileNoteEn = best.profileDependent ? ' Final terms depend on your profile.' : '';
-  const profileNoteHi = best.profileDependent ? ' Final shartein aur eligibility aapki profile par depend karti hain.' : '';
 
   const passage = excerpt ?? (feeTopic && feePassage(best, feeTopic)) ?? best.text;
   const en = `As per ${best.docTitle} (${best.asOf}): ${passage}${profileNoteEn}`;
