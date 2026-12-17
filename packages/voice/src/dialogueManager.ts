@@ -103,6 +103,9 @@ export interface TurnResult {
     auditWrites: number;
   };
   pendingStage: 'none' | 'otp' | 'confirm1' | 'confirm2' | 'clarification';
+  /** S01 listen-arm gate state at turn completion (voice layer). Optional for older fixtures. */
+  listenArmed?: boolean;
+  listenArmReason?: string | null;
   phoneInbox: ReturnType<Phone['inbox']['slice']>;
   handoffs: Record<string, unknown>[];
   appRequests: Gateway['appRequests'];
@@ -141,6 +144,9 @@ export interface SessionSnapshot {
   lastReferent: DialogueSessionState['lastReferent'];
   verifiedReferent?: DialogueSessionState['verifiedReferent'];
   pendingStage: 'none' | 'otp' | 'confirm1' | 'confirm2' | 'clarification';
+  /** S01: server-side listen-arm state. Web should also require this before starting capture/recognition. */
+  listenArmed?: boolean;
+  listenArmReason?: string | null;
   pendingPurposeLabel: string | null;
   pendingPreview?: ActionPreview | null;
   lastSuperseded?: { from: string; to: string; at: number } | null;
@@ -210,6 +216,10 @@ interface DialogueSessionState {
     clarifyReason: string;
     originalUtterance: string;
   } | null;
+  /** S01: cloud-ASR listen gate. Starts disarmed; armed when the greeting (which now carries the keypad instruction) is issued; disarmed while an OTP is pending; re-armed only by a later bot turn. */
+  listenArmed: boolean;
+  listenArmReason: string | null;
+  listenDisarmedForOtp: boolean;
   lastBalanceUtterance?: string;
   clarificationCount: number;
   repeatClarificationCount: number;
@@ -238,9 +248,35 @@ export interface TrustedPersonConsent {
 }
 
 const GREETINGS: Record<Lang, string> = {
-  en: 'Hello! I am AUreka, AU Small Finance Bank’s AI voice assistant. For your security, this call is recorded and policy-audited. Press 1 for English, or press 2 or speak in Hindi or Hinglish.',
-  hi: 'Namaste! Main AUreka hoon, AU Small Finance Bank ka AI voice assistant. Aapki suraksha ke liye yeh call record aur audit ki jaati hai. English ke liye 1 dabayein, ya Hindi / Hinglish mein bolna shuru karein.',
+  en: 'Hello! I am AUreka, AU Small Finance Bank’s AI voice assistant. For your security, this call is recorded and policy-audited. Press 1 for English, or press 2 or speak in Hindi or Hinglish. Please never speak any OTP, PIN or password aloud; use the keypad only.',
+  hi: 'Namaste! Main AUreka hoon, AU Small Finance Bank ka AI voice assistant. Aapki suraksha ke liye yeh call record aur audit ki jaati hai. English ke liye 1 dabayein, ya Hindi / Hinglish mein bolna shuru karein. Kripya OTP, PIN ya password bolkar mat bataiye; sirf keypad use kijiye.',
 };
+
+/**
+ * S01 pre-mute spoken-secret gate (voice/server layer only).
+ *
+ * Decision for one audio turn before any audio leaves for cloud ASR:
+ * - `otp_pending`: OTP outstanding — reject (existing Rule 4 behaviour, wins first).
+ * - `not_armed`: the bot has not yet issued the listening instruction for this
+ *   window (session created but greeting not yet issued, or an OTP was issued
+ *   and no later bot turn has re-armed listen) — reject; audio is NOT sent to ASR.
+ * - `allow`: armed and no OTP outstanding — forward to the STT provider.
+ *
+ * Residual risk (honest): arming flips when the arming bot turn is computed and
+ * returned, not when playback finishes in the browser; a caller can still speak
+ * a secret during bot speech after arming, and browser_local recognition runs
+ * client-side where this server gate cannot see the mic. Web wiring still
+ * needed: start capture/recognition only when snapshot.listenArmed is true
+ * (in addition to the existing pendingStage==='otp' mute). Do not claim all
+ * spontaneous spoken OTPs never reach AI/ASR.
+ */
+export type ListenGateDecision = 'allow' | 'otp_pending' | 'not_armed';
+
+export function listenGateDecision(input: { otpPending: boolean; listenArmed: boolean }): ListenGateDecision {
+  if (input.otpPending) return 'otp_pending';
+  if (!input.listenArmed) return 'not_armed';
+  return 'allow';
+}
 
 const MAX_CLARIFICATIONS = 2;
 
@@ -502,6 +538,9 @@ export class CallOrchestrator {
       lastReferent: null,
       verifiedReferent: null,
       pendingClarification: null,
+      listenArmed: false,
+      listenArmReason: null,
+      listenDisarmedForOtp: false,
       clarificationCount: 0,
       repeatClarificationCount: 0,
       lastClarifyReason: null,
@@ -546,6 +585,14 @@ export class CallOrchestrator {
       tts = synth.tts;
       ttsError = synth.ttsError;
     }
+
+    // S01 listen-arm: the greeting above now carries the keypad-only secret
+    // instruction, so listen arms only once that greeting has been issued.
+    // Audio posted while the session exists but the greeting is still being
+    // synthesized is rejected pre-ASR by handleAudioTurn (LISTEN_NOT_ARMED).
+    state.listenArmed = true;
+    state.listenArmReason = 'greeting_issued';
+    this.audit.append(gwSession.id, 'listen_armed', { reason: 'greeting_issued' });
 
     this.syncInteraction(state);
     return {
@@ -666,7 +713,20 @@ export class CallOrchestrator {
     return this.withSessionLock(sessionId, async () => {
       const st = this.mustSession(sessionId);
       this.requireCurrentTurn(st, revision);
-      if (st.gwSession.pending?.stage === 'otp') throw new Error('OTP_PENDING_AUDIO_BLOCKED: use the secure keypad; audio was not sent to ASR.');
+      // S01 gate: evaluated before provider availability and before any STT call,
+      // so a rejected turn's audio never reaches cloud ASR for this session.
+      const gate = listenGateDecision({
+        otpPending: st.gwSession.pending?.stage === 'otp',
+        listenArmed: st.listenArmed,
+      });
+      if (gate === 'otp_pending') throw new Error('OTP_PENDING_AUDIO_BLOCKED: use the secure keypad; audio was not sent to ASR.');
+      if (gate === 'not_armed') {
+        this.audit.append(sessionId, 'audio_turn_rejected_listen_not_armed', {
+          reason: st.listenArmReason ?? 'never_armed',
+          speechProvider: this.speechProviderId,
+        });
+        throw new Error('LISTEN_NOT_ARMED: bot has not issued the listening instruction yet; audio was not sent to ASR.');
+      }
       const avail = this.stt.isAvailable();
       if (!avail.ok) {
         throw new ProviderMissingKeyError(this.stt.id, avail.missingKey ?? 'SARVAM_API_KEY');
@@ -1401,6 +1461,8 @@ export class CallOrchestrator {
       lastReferent: st.lastReferent,
       verifiedReferent: st.verifiedReferent,
       pendingStage,
+      listenArmed: st.listenArmed,
+      listenArmReason: st.listenArmReason,
       pendingPurposeLabel: s.pending?.purposeLabel ?? null,
       // Pre-auth disclosure guard: card channel/state preview is exposed only
       // after OTP verification (confirm stages), never while OTP is pending.
@@ -1614,6 +1676,34 @@ export class CallOrchestrator {
         // is the synthetic transfer_to_human, which hid real KB gaps.
         st.unresolvedIntent = o.ruleId?.startsWith('KB_') ? 'kb_miss' : (st.gwSession.lastIntent ?? o.reason);
       }
+    }
+    this.syncListenArm(st);
+  }
+
+  /**
+   * S01: keep the listen gate in step with OTP pendency after every bot turn.
+   * Issuing an OTP disarms listen; the first later bot turn that leaves no OTP
+   * outstanding (keypad resolution, spoken-secret refusal, expiry path) re-arms
+   * it. Arming flips at turn computation/return, not at playback completion —
+   * see the residual-risk note on listenGateDecision.
+   */
+  private syncListenArm(st: DialogueSessionState): void {
+    const otpPending = st.gwSession.pending?.stage === 'otp';
+    if (otpPending) {
+      if (st.listenArmed) {
+        st.listenArmed = false;
+        st.listenArmReason = 'otp_pending';
+        st.listenDisarmedForOtp = true;
+        this.audit.append(st.gwSession.id, 'listen_disarmed', { reason: 'otp_pending' });
+      } else {
+        st.listenDisarmedForOtp = true;
+        st.listenArmReason = 'otp_pending';
+      }
+    } else if (st.listenDisarmedForOtp && !st.listenArmed) {
+      st.listenDisarmedForOtp = false;
+      st.listenArmed = true;
+      st.listenArmReason = 'post_otp_bot_turn_issued';
+      this.audit.append(st.gwSession.id, 'listen_armed', { reason: 'post_otp_bot_turn_issued' });
     }
   }
 
@@ -2105,6 +2195,8 @@ export class CallOrchestrator {
       spans,
       ...(spanBreakdown ? { spanBreakdown } : {}),
       pendingStage,
+      listenArmed: st.listenArmed,
+      listenArmReason: st.listenArmReason,
       phoneInbox: this.phone.forSession(s.id),
       handoffs: s.handoffs.slice(-6).map((h) => ({ ...h, assist: buildAgentAssist(h) })),
       appRequests: this.gw.appRequests.filter(
