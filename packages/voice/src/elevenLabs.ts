@@ -29,14 +29,20 @@ export class ElevenLabsTtsProvider implements TtsProvider {
     if (!this.voice) return { ok: false, missingKey: 'ELEVENLABS_VOICE_ID' };
     return { ok: true };
   }
-  async synthesize(text: string, opts: { lang: string }): Promise<TtsResult> {
+  async synthesize(text: string, opts: { lang: string; rate?: number }): Promise<TtsResult> {
     const available = this.isAvailable();
     if (!available.ok) throw new ProviderMissingKeyError(this.id, available.missingKey!);
     if (!['eleven_flash_v2_5', 'eleven_multilingual_v2'].includes(this.model)) throw new UsageBlockedError('BLOCKED_MODEL', this.id);
     // Defense in depth. Call orchestration separately requires approved output, never a draft/caller string.
     const safe = scrub(text, { otpOutstanding: false }).text;
     const lang = opts.lang.slice(0, 2);
-    const digest = createHash('sha256').update(JSON.stringify([new URL(this.base).origin, this.voice, this.model, lang, safe])).digest('hex');
+    const rate = typeof opts.rate === 'number' && opts.rate >= 0.7 && opts.rate <= 1.2 ? Math.round(opts.rate * 100) / 100 : undefined;
+    // Keep the historical cache key when rate is omitted so existing clips still hit.
+    const digest = createHash('sha256').update(JSON.stringify(
+      rate === undefined
+        ? [new URL(this.base).origin, this.voice, this.model, lang, safe]
+        : [new URL(this.base).origin, this.voice, this.model, lang, safe, rate],
+    )).digest('hex');
     const file = path.join(this.cache, digest + '.mp3');
     const t0 = performance.now();
     let audio: Buffer;
@@ -49,7 +55,12 @@ export class ElevenLabsTtsProvider implements TtsProvider {
       const requestOffsetMs = performance.now() - t0;
       const doRequest = (model: string) => quotaFetch(this.id, `${this.base}/v1/text-to-speech/${encodeURIComponent(this.voice)}?output_format=mp3_44100_128`, {
         method: 'POST', headers: { 'xi-api-key': this.key, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: safe, model_id: model, ...(model === 'eleven_flash_v2_5' ? { language_code: lang } : {}) }),
+        body: JSON.stringify({
+          text: safe,
+          model_id: model,
+          ...(model === 'eleven_flash_v2_5' ? { language_code: lang } : {}),
+          ...(rate !== undefined ? { voice_settings: { speed: rate } } : {}),
+        }),
       }, safe.length, safe.length); // Conservative 1 credit/UTF-16 character; API Flash published 0.5.
       let response = await doRequest(this.model);
       // Some language_codes are rejected by Flash (HTTP 400, observed for mr-IN on
@@ -74,6 +85,6 @@ export class ElevenLabsTtsProvider implements TtsProvider {
         fs.renameSync(temporary, file);
       } finally { fs.rmSync(temporary, { force: true }); }
     }
-    return { audioBase64: audio.toString('base64'), mimeType: 'audio/mpeg', latencyMs: performance.now() - t0, firstByteMs, byteSource, modeLabel: this.modeLabel };
+    return { audioBase64: audio.toString('base64'), mimeType: 'audio/mpeg', latencyMs: performance.now() - t0, firstByteMs, byteSource, modeLabel: this.modeLabel, ...(rate !== undefined ? { rate } : {}) };
   }
 }

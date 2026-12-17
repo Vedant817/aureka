@@ -533,3 +533,85 @@ describe('recording mode (demo/video capture)', { concurrency: false }, () => {
     }
   });
 });
+
+describe('S14 error boundaries fail safe without leaking error content', () => {
+  const SECRETISH = 'FAKEVALUE99';
+
+  it('AppErrorBoundary fallback is generic and never renders the caught error', async () => {
+    const { AppErrorBoundary } = await loadWebModule<{ AppErrorBoundary: React.ComponentType<Record<string, unknown>> }>(
+      '/src/components/AppErrorBoundary.tsx',
+    );
+    // Direct state-driven render: deterministic under SSR, no React error logging.
+    const boundary = new (AppErrorBoundary as unknown as new (p: Record<string, unknown>) => {
+      state: { failed: boolean };
+      props: Record<string, unknown>;
+      render: () => React.ReactElement;
+    })({ children: null });
+    boundary.state = { failed: true };
+    const html = renderToStaticMarkup(boundary.render());
+    assert.match(html, /Reload workspace/);
+    assert.match(html, /Retry workspace/);
+    assert.equal(html.includes(SECRETISH), false);
+    // getDerivedStateFromError ignores the error payload entirely.
+    const derived = (AppErrorBoundary as unknown as { getDerivedStateFromError: (e: unknown) => { failed: boolean } }).getDerivedStateFromError(new Error(`boom ${SECRETISH}`));
+    assert.deepEqual(derived, { failed: true });
+  });
+
+  it('SectionErrorBoundary fallback (post-catch state) renders no error text or OTP', async () => {
+    const { SectionErrorBoundary } = await loadWebModule<{ SectionErrorBoundary: React.ComponentType<Record<string, unknown>> }>(
+      '/src/components/AppErrorBoundary.tsx',
+    );
+    // Legacy renderToStaticMarkup rethrows render errors instead of invoking
+    // boundaries (boundaries catch in client rendering), so drive the exact
+    // post-catch state React would produce via getDerivedStateFromError.
+    const Ctor = SectionErrorBoundary as unknown as new (p: Record<string, unknown>) => {
+      state: { failed: boolean };
+      props: Record<string, unknown>;
+      render: () => React.ReactElement;
+    };
+    const derivedFn = (SectionErrorBoundary as unknown as { getDerivedStateFromError: (e: unknown) => { failed: boolean } }).getDerivedStateFromError;
+    assert.deepEqual(derivedFn.call(SectionErrorBoundary, new Error(`render exploded ${SECRETISH}`)), { failed: true });
+    const boundary = new Ctor({ label: 'Live call workspace', children: null });
+    boundary.state = { failed: true };
+    const html = renderToStaticMarkup(boundary.render());
+    assert.match(html, /Live call workspace/);
+    assert.match(html, /Retry this section/);
+    assert.equal(html.includes(SECRETISH), false);
+    assert.equal(html.includes('render exploded'), false);
+  });
+
+  it('healthy children render normally inside both boundaries', async () => {
+    const { AppErrorBoundary, SectionErrorBoundary } = await loadWebModule<{ AppErrorBoundary: React.ComponentType<Record<string, unknown>>; SectionErrorBoundary: React.ComponentType<Record<string, unknown>> }>(
+      '/src/components/AppErrorBoundary.tsx',
+    );
+    assert.match(renderToStaticMarkup(React.createElement(AppErrorBoundary, null, 'healthy app')), /healthy app/);
+    assert.match(renderToStaticMarkup(React.createElement(SectionErrorBoundary, { label: 'x' }, 'healthy section')), /healthy section/);
+  });
+});
+
+describe('S06 ConsentNotice pre-call surface', () => {
+  it('renders purposes + record controls, hides in recording mode, and shows no code-like secret', async () => {
+    const { ConsentNotice } = await loadWebModule<{ ConsentNotice: React.ComponentType<Record<string, unknown>> }>(
+      '/src/components/ConsentNotice.tsx',
+    );
+    const g = globalThis as { window?: unknown };
+    const prevWindow = g.window;
+    try {
+      delete g.window;
+      const html = renderToStaticMarkup(React.createElement(ConsentNotice));
+      assert.match(html, /Privacy notice/);
+      assert.match(html, /Voice call processing/);
+      assert.match(html, /Call recording \/ transcript/);
+      assert.match(html, /Record consent/);
+      assert.match(html, /Decline \/ withdraw/);
+      assert.match(html, /dpdp-notice-v1/);
+
+      g.window = { location: { search: '?record=1' } };
+      const recHtml = renderToStaticMarkup(React.createElement(ConsentNotice));
+      assert.equal(recHtml, '');
+    } finally {
+      if (prevWindow === undefined) delete g.window;
+      else g.window = prevWindow;
+    }
+  });
+});

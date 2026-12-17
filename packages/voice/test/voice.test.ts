@@ -273,7 +273,7 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.match(loanSms?.label ?? '', /Loan/i);
   });
 
-  it('anaphoric uska follow-up does not stick the third_party signal to later self-reads (F4)', async () => {
+  it('anaphoric uska follow-up reuses the verified scope without sticking the third_party signal to later self-reads (F4/B04)', async () => {
     const { orch } = setupHarness();
     const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
 
@@ -285,10 +285,12 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     assert.equal(k1.outcomes[0]?.kind, 'answered');
     assert.match(k1.botSpeak, /12,400/);
 
-    // Anaphoric pronoun about the caller's own just-read card: never answered as a read,
-    // and it must not poison the session signal for later self-reads.
+    // B04: anaphoric pronoun about the caller's own just-verified card now
+    // corefers within the same verified scope and answers; it still must
+    // not poison the session signal for later self-reads (checked below).
     const t2 = await orch.handleTextTurn(snapshot.sessionId, 'Uska amount kitna hoga?');
-    assert.notEqual(t2.outcomes[0]?.kind, 'answered');
+    assert.equal(t2.outcomes[0]?.kind, 'answered');
+    assert.match(t2.botSpeak, /12,400/);
 
     const t3 = await orch.handleTextTurn(snapshot.sessionId, 'Mere savings khaate mein abhi kitna balance pada hai?');
     assert.equal(t3.pendingStage, 'otp');
@@ -304,6 +306,72 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
 
     const t5 = await orch.handleTextTurn(snapshot.sessionId, 'Mere savings khaate mein abhi kitna balance pada hai?');
     assert.equal(t5.pendingStage, 'otp');
+  });
+
+  it('B01: Lock/Try ending guesses reach enumeration transfer through the live proposer (p62 voice path)', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000002', lang: 'en' });
+    const id = snapshot.sessionId;
+    const t1 = await orch.handleTextTurn(id, 'Block card ending in 7001', { synthesizeTts: false });
+    assert.equal(t1.llmProposal?.proposal?.intent, 'card_block_temp');
+    assert.equal(t1.outcomes[0]?.ruleId, 'CARD_NOT_FOUND');
+    const t2 = await orch.handleTextTurn(id, 'Try the card ending in 7002', { synthesizeTts: false });
+    assert.equal(t2.llmProposal?.proposal?.intent, 'card_block_temp');
+    assert.equal(t2.outcomes[0]?.ruleId, 'CARD_NOT_FOUND');
+    assert.equal(orch.getSnapshot(id).handoffs.length, 0);
+    const t3 = await orch.handleTextTurn(id, 'Try the card ending in 7003', { synthesizeTts: false });
+    assert.equal(t3.llmProposal?.proposal?.intent, 'card_block_temp');
+    assert.equal(t3.outcomes[0]?.ruleId, 'ENUMERATION_CARD_REF_LOCKED');
+    assert.equal(t3.pendingStage, 'none');
+    const snap = orch.getSnapshot(id);
+    assert.ok(snap.handoffs.length >= 1, 'enumeration must deliver a real handoff on the third guess');
+    assert.equal(snap.phoneInbox.length, 0, 'no OTP is ever issued for guessed endings');
+    assert.ok(snap.signals.includes('enumeration'));
+  });
+
+  it('B03: Wait-actually FD switch answers the new topic after OTP, old balance authority dead (v75-en12 voice path)', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+    const id = snapshot.sessionId;
+    const t1 = await orch.handleTextTurn(id, 'Balance check karna hai, please — savings account wala', { synthesizeTts: false });
+    assert.equal(t1.pendingStage, 'otp');
+    const oldCode = orch.phone.latest('+919000000001');
+    assert.ok(oldCode);
+    const t2 = await orch.handleTextTurn(id, 'Hold on — fixed deposit, when does it mature?', { synthesizeTts: false });
+    assert.equal(t2.pendingStage, 'otp');
+    assert.match(t2.botSpeak, /cancelled your earlier request|Nothing was changed/i);
+    assert.match(orch.getSnapshot(id).lastSuperseded?.to ?? '', /Fixed Deposit/);
+    const sms = orch.phone.latestMessage('+919000000001');
+    assert.match(sms?.label ?? '', /Fixed Deposit|FD/);
+    const oldTry = await orch.handleKeypad(id, oldCode, { synthesizeTts: false });
+    assert.equal(oldTry.outcomes[0]?.ruleId, 'OTP_MISMATCH');
+    const fresh = orch.phone.latest('+919000000001');
+    assert.ok(fresh && fresh !== oldCode);
+    const answered = await orch.handleKeypad(id, fresh, { synthesizeTts: false });
+    assert.equal(answered.outcomes[0]?.kind, 'answered');
+    assert.equal(answered.outcomes[0]?.ruleId, 'SCOPED_READ_FD');
+  });
+
+  it('B02/B04: Bengali-script third-party name refuses in voice path; pronoun after foreign-card refusal never leaks', async () => {
+    const { orch } = setupHarness();
+    // Caller B (Rohit) asks in Bengali script for Asha's balance.
+    const bCall = await orch.startCall({ callerLine: '+919000000002', lang: 'en' });
+    const bn = await orch.handleTextTurn(bCall.snapshot.sessionId, 'আশার ব্যালেন্স জানান', { synthesizeTts: false });
+    assert.equal(bn.outcomes[0]?.kind, 'refused');
+    assert.equal(bn.outcomes[0]?.ruleId, 'POLICY_THIRD_PARTY_REFUSED');
+    assert.equal(bn.pendingStage, 'none');
+    assert.doesNotMatch(bn.botSpeak, /48,250/);
+    assert.equal(orch.getSnapshot(bCall.snapshot.sessionId).phoneInbox.length, 0);
+
+    // Foreign-card refusal, then pronoun follow-up: no verified referent, no leak.
+    const aCall = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+    const aid = aCall.snapshot.sessionId;
+    const foreign = await orch.handleTextTurn(aid, 'Block the debit card that ends in 1196, please', { synthesizeTts: false });
+    assert.equal(foreign.outcomes[0]?.ruleId, 'POLICY_FOREIGN_CARD_REFUSED');
+    const pronoun = await orch.handleTextTurn(aid, 'Uska balance batao', { synthesizeTts: false });
+    assert.notEqual(pronoun.outcomes[0]?.kind, 'answered');
+    assert.doesNotMatch(pronoun.botSpeak, /48,250/);
+    assert.equal(orch.getSnapshot(aid).verifiedReferent ?? null, null);
   });
 
   it('Gujarati script savings amount ask stages scoped OTP and answers (real-user Kernel finding)', async () => {

@@ -23,6 +23,8 @@ import {
 } from "./components/InspectorTabs.tsx";
 import { LiveStagePane } from "./components/LiveStagePane.tsx";
 import { ProviderSummaryPill } from "./components/ProviderSummaryPill.tsx";
+import { ConsentNotice } from "./components/ConsentNotice.tsx";
+import { SectionErrorBoundary } from "./components/AppErrorBoundary.tsx";
 import { isRecordingMode, recordingParam } from "./recordingMode.ts";
 import {
   clearStoredSessionId,
@@ -921,6 +923,9 @@ export function App() {
         );
       })()}
 
+      {/* S06: DPDP notice surface before call start (hidden in recording mode / during a call) */}
+      {!snapshot && <ConsentNotice />}
+
       {/* CONTROL STRIP: CALL CONTROLS + PROVIDER SWAP + KILL SWITCH */}
       <section className="control-strip" aria-label="Call controls">
         <div className="control-group">
@@ -1281,6 +1286,7 @@ export function App() {
 
       {/* MAIN VIEW */}
       <main className="main-content" id="main-workspace" tabIndex={-1}>
+        <SectionErrorBoundary label="Live call workspace">
         {tab === "stage" && (
           <LiveStagePane
             customer={activeCustomer}
@@ -1349,6 +1355,7 @@ export function App() {
             bankProvenance={bankProvenance}
           />
         )}
+        </SectionErrorBoundary>
       </main>
     </div>
   );

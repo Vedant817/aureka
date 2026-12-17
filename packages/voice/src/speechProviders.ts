@@ -97,7 +97,7 @@ export class SarvamTtsProvider implements TtsProvider {
     return this.apiKey ? { ok: true } : { ok: false, missingKey: 'SARVAM_API_KEY' };
   }
 
-  async synthesize(text: string, opts: { lang: 'en-IN' | 'hi-IN'; speaker?: string; sampleRate?: number }): Promise<TtsResult> {
+  async synthesize(text: string, opts: { lang: 'en-IN' | 'hi-IN'; speaker?: string; sampleRate?: number; rate?: number }): Promise<TtsResult> {
     if (!this.apiKey) throw new ProviderMissingKeyError('sarvam', 'SARVAM_API_KEY');
     const body: Record<string, unknown> = {
       text,
@@ -190,7 +190,7 @@ export class OpenAiCompatTtsProvider implements TtsProvider {
     return this.apiKey ? { ok: true } : { ok: false, missingKey: 'OPENAI_API_KEY' };
   }
 
-  async synthesize(text: string): Promise<TtsResult> {
+  async synthesize(text: string, opts: { rate?: number } = {}): Promise<TtsResult> {
     if (!this.apiKey) throw new ProviderMissingKeyError('openai_compatible', 'OPENAI_API_KEY');
     const t0 = performance.now();
     const res = await quotaFetch(this.id, `${this.baseUrl}/audio/speech`, {
@@ -199,7 +199,13 @@ export class OpenAiCompatTtsProvider implements TtsProvider {
         Authorization: `Bearer ${this.apiKey}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ model: this.model, voice: 'alloy', input: text, response_format: 'wav' }),
+      body: JSON.stringify({
+        model: this.model,
+        voice: 'alloy',
+        input: text,
+        response_format: 'wav',
+        ...(typeof opts.rate === 'number' ? { speed: opts.rate } : {}),
+      }),
     });
     const latencyMs = performance.now() - t0;
     if (!res.ok) {
@@ -240,13 +246,16 @@ export class OfflineBrowserTtsProvider implements TtsProvider {
     return { ok: true };
   }
 
-  async synthesize(): Promise<TtsResult> {
+  async synthesize(_text?: string, opts?: { lang?: string; rate?: number }): Promise<TtsResult> {
+    const rate = typeof opts?.rate === 'number' ? opts.rate : undefined;
     return {
       audioBase64: '',
       mimeType: 'audio/x-browser-speech',
       latencyMs: 0,
+      firstByteMs: 0,
       modeLabel: this.modeLabel,
       isSilentOffline: true,
+      ...(rate !== undefined ? { rate } : {}),
     };
   }
 }

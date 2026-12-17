@@ -30,11 +30,22 @@ const publicCallRef = (id: string): string => id.startsWith('S-')
   ? `Call-${createHash('sha256').update(id).digest('hex').slice(0, 12)}`
   : id;
 
+/** S08: operator roles. `operator` = full mutation rights; `operator_readonly` authenticates but cannot mutate. */
+export type OperatorRole = 'operator' | 'operator_readonly';
+
+export interface OperatorTokenEntry {
+  id: string;
+  token: string;
+  role: OperatorRole;
+}
+
 export interface BuildAppOpts {
   dbPath?: string;
   anchorPath?: string | null;
   anchorSecret?: string;
   operatorToken?: string;
+  /** S08 per-operator tokens. Merged with `operatorToken`/env single token when also supplied. */
+  operatorTokens?: OperatorTokenEntry[];
   otpSeed?: string | null;
   speechProviderId?: SpeechProviderId;
   llmProviderId?: LlmProviderId;
@@ -349,7 +360,10 @@ export interface AurekaAppContext {
   auditStore: SqliteAuditAndFrictionStore;
   dbPath: string;
   anchorPath: string | null;
+  /** Primary (full-role) operator token, kept for existing callers/tests. Never render this. */
   operatorToken: string;
+  /** Non-secret operator identities (id + role only). */
+  operatorIdentities: Array<{ id: string; role: OperatorRole }>;
   getHealth(): AurekaHealthPayload;
   close(): Promise<void>;
 }
@@ -362,36 +376,89 @@ function firstNonBlankEnv(...names: string[]): string | undefined {
   return undefined;
 }
 
-function resolveOperatorToken(
+function validateOperatorEntries(entries: unknown, source: string): OperatorTokenEntry[] {
+  if (!Array.isArray(entries)) throw new Error(`${source} must be a JSON array of {id, token, role} entries.`);
+  const seen = new Set<string>();
+  const out: OperatorTokenEntry[] = [];
+  for (const raw of entries) {
+    const e = raw as Partial<OperatorTokenEntry> | null;
+    const id = typeof e?.id === 'string' ? e.id.trim() : '';
+    const token = typeof e?.token === 'string' ? e.token.trim() : '';
+    const role = e?.role;
+    if (!id) throw new Error(`${source} contains an operator entry without an id.`);
+    if (seen.has(id)) throw new Error(`${source} contains a duplicate operator id.`);
+    seen.add(id);
+    if (token.length < 16) throw new Error(`Operator token for id "${id}" must be at least 16 characters.`);
+    if (role !== 'operator' && role !== 'operator_readonly') {
+      throw new Error(`Operator entry "${id}" has an invalid role (expected operator | operator_readonly).`);
+    }
+    out.push({ id, token, role });
+  }
+  return out;
+}
+
+/**
+ * S08: resolve the operator token list.
+ * Precedence: explicit `operatorTokens` + explicit `operatorToken` (merged,
+ * both validated) > `AUREKA_OPERATOR_TOKENS` JSON env > single
+ * `AUREKA_OPERATOR_TOKEN`/`OPERATOR_TOKEN` env (full `operator` role,
+ * unchanged demo behaviour) > dev-mode generated/file token (full role).
+ * Tokens from JWT-style env parsing errors never echo token material.
+ */
+function resolveOperatorTokens(
   explicitToken: string | undefined,
+  explicitTokens: OperatorTokenEntry[] | undefined,
   dbPath: string,
   devMode: boolean,
-): { token: string; tokenFile: string | null } {
+): OperatorTokenEntry[] {
+  const list: OperatorTokenEntry[] = [];
+  if (explicitTokens !== undefined) {
+    if (!Array.isArray(explicitTokens) || explicitTokens.length === 0) {
+      throw new Error('operatorTokens must contain at least one entry when provided.');
+    }
+    list.push(...validateOperatorEntries(explicitTokens, 'operatorTokens option'));
+  }
   if (explicitToken !== undefined) {
     const trimmed = explicitToken.trim();
     if (trimmed.length < 16) throw new Error('OPERATOR_TOKEN must be at least 16 characters.');
-    return { token: trimmed, tokenFile: null };
+    const id = list.some((e) => e.id === 'primary') ? 'primary-explicit' : 'primary';
+    list.push({ id, token: trimmed, role: 'operator' });
   }
+  if (list.length > 0) return list;
+
+  const tokensEnv = process.env.AUREKA_OPERATOR_TOKENS?.trim();
+  if (tokensEnv) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(tokensEnv);
+    } catch {
+      throw new Error('AUREKA_OPERATOR_TOKENS must be a JSON array of {id, token, role} entries.');
+    }
+    const entries = validateOperatorEntries(parsed, 'AUREKA_OPERATOR_TOKENS');
+    if (entries.length === 0) throw new Error('AUREKA_OPERATOR_TOKENS must contain at least one entry.');
+    return entries;
+  }
+
   const fromEnv = firstNonBlankEnv('AUREKA_OPERATOR_TOKEN', 'OPERATOR_TOKEN');
   if (fromEnv !== undefined) {
     if (fromEnv.length < 16) throw new Error('OPERATOR_TOKEN must be at least 16 characters.');
-    return { token: fromEnv, tokenFile: null };
+    return [{ id: 'primary', token: fromEnv, role: 'operator' }];
   }
   if (!devMode) {
-    throw new Error('OPERATOR_TOKEN (or AUREKA_OPERATOR_TOKEN) is required unless dev mode is explicitly enabled.');
+    throw new Error('OPERATOR_TOKEN (or AUREKA_OPERATOR_TOKEN / AUREKA_OPERATOR_TOKENS) is required unless dev mode is explicitly enabled.');
   }
   if (dbPath !== ':memory:') {
     const tokenFile = path.join(path.dirname(path.resolve(dbPath)), '.operator-dev-token');
     fs.mkdirSync(path.dirname(tokenFile), { recursive: true });
     if (fs.existsSync(tokenFile)) {
       const existing = fs.readFileSync(tokenFile, 'utf8').trim();
-      if (existing.length >= 16) return { token: existing, tokenFile };
+      if (existing.length >= 16) return [{ id: 'dev-primary', token: existing, role: 'operator' }];
     }
     const generated = randomBytes(24).toString('hex');
     fs.writeFileSync(tokenFile, generated + '\n', { encoding: 'utf8', mode: 0o600 });
-    return { token: generated, tokenFile };
+    return [{ id: 'dev-primary', token: generated, role: 'operator' }];
   }
-  return { token: randomBytes(24).toString('hex'), tokenFile: null };
+  return [{ id: 'dev-primary', token: randomBytes(24).toString('hex'), role: 'operator' }];
 }
 
 function resolveOtpSeed(explicitSeed: string | null | undefined, devMode: boolean): string | null {
@@ -449,11 +516,34 @@ function extractOperatorToken(req: FastifyRequest): string | null {
   return null;
 }
 
-function isOperatorAuthorized(req: FastifyRequest, expectedToken: string): boolean {
+/**
+ * S08: authenticate against every configured operator token. Each comparison
+ * hashes both sides with SHA-256 and uses timingSafeEqual (see tokenEquals);
+ * all entries are compared (no early exit) so list position does not leak.
+ */
+function authenticateOperator(req: FastifyRequest, tokens: OperatorTokenEntry[]): OperatorTokenEntry | null {
   const provided = extractOperatorToken(req);
-  if (!provided) return false;
-  return tokenEquals(provided, expectedToken);
+  if (!provided) return null;
+  let match: OperatorTokenEntry | null = null;
+  for (const entry of tokens) {
+    if (tokenEquals(provided, entry.token)) match = entry;
+  }
+  return match;
 }
+
+function isFullOperator(req: FastifyRequest, tokens: OperatorTokenEntry[]): boolean {
+  return authenticateOperator(req, tokens)?.role === 'operator';
+}
+
+/** S06: minimal DPDP notice/consent surface (prototype; not a certified consent manager). */
+export const DPDP_NOTICE_VERSION = 'dpdp-notice-v1';
+export const DPDP_CONSENT_PURPOSES = [
+  { id: 'voice_call_processing', label: 'Voice call processing', description: 'Handle your spoken or typed banking request through the policy gateway.' },
+  { id: 'call_recording_disclosure', label: 'Call recording / transcript', description: 'Keep a masked transcript and audit record of this call.' },
+  { id: 'friction_analytics', label: 'Friction analytics', description: 'Pseudonymised, aggregated service-quality analytics.' },
+] as const;
+export type DpdpConsentPurpose = (typeof DPDP_CONSENT_PURPOSES)[number]['id'];
+const VALID_CONSENT_PURPOSES = new Set<string>(DPDP_CONSENT_PURPOSES.map((p) => p.id));
 
 const VALID_SPEECH = new Set<SpeechProviderId>(['elevenlabs', 'sarvam', 'openai_compatible', 'browser_local']);
 const VALID_LLM = new Set<LlmProviderId>([
@@ -496,10 +586,12 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
   // Fail closed on startup unless all required secrets are explicitly provided or dev mode is enabled.
   const missingErrors: string[] = [];
   let operatorToken = '';
+  let operatorTokens: OperatorTokenEntry[] = [];
   let otpSeed: string | null = null;
   let anchorSecret: string | undefined;
   try {
-    operatorToken = resolveOperatorToken(opts.operatorToken, dbPath, devMode).token;
+    operatorTokens = resolveOperatorTokens(opts.operatorToken, opts.operatorTokens, dbPath, devMode);
+    operatorToken = (operatorTokens.find((e) => e.role === 'operator') ?? operatorTokens[0]).token;
   } catch (err) {
     missingErrors.push(err instanceof Error ? err.message : String(err));
   }
@@ -597,11 +689,21 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
   await app.register(cors, { origin: corsOrigin });
   await app.register(websocket);
 
+  // All currently operator-gated routes are mutations, so they require the
+  // full `operator` role. A valid read-only token gets 403 (authenticated,
+  // insufficient role); missing/invalid tokens get 401.
   const requireOperator = async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!isOperatorAuthorized(req, operatorToken)) {
+    const entry = authenticateOperator(req, operatorTokens);
+    if (!entry) {
       return reply.code(401).send({
         error: 'OPERATOR_AUTH_REQUIRED',
         message: 'Valid x-operator-token or Bearer token is required for operator actions.',
+      });
+    }
+    if (entry.role !== 'operator') {
+      return reply.code(403).send({
+        error: 'OPERATOR_ROLE_INSUFFICIENT',
+        message: 'This action requires the full operator role; the presented token is read-only.',
       });
     }
   };
@@ -840,11 +942,13 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
       if (typeof text !== 'string' || !text.trim()) {
         return reply.code(400).send({ error: 'text must be a non-empty string' });
       }
-      if (injectWrongProposal === true && !isOperatorAuthorized(req, operatorToken)) {
-        return reply.code(401).send({
-          error: 'OPERATOR_AUTH_REQUIRED',
-          message: 'Valid x-operator-token or Bearer token is required for operator actions.',
-        });
+      if (injectWrongProposal === true && !isFullOperator(req, operatorTokens)) {
+        const entry = authenticateOperator(req, operatorTokens);
+        return reply.code(entry ? 403 : 401).send(
+          entry
+            ? { error: 'OPERATOR_ROLE_INSUFFICIENT', message: 'This action requires the full operator role; the presented token is read-only.' }
+            : { error: 'OPERATOR_AUTH_REQUIRED', message: 'Valid x-operator-token or Bearer token is required for operator actions.' },
+        );
       }
       return await orch.handleTextTurn(req.params.id, text, { vadMs, synthesizeTts, injectWrongProposal: injectWrongProposal === true });
     } catch (err) {
@@ -1035,6 +1139,79 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     latencySpans: auditStore.listLatencySpans(100).map((span) => ({ ...span, sessionId: publicCallRef(span.sessionId) })),
   }));
 
+  // S06: DPDP notice + purpose-limited consent recording (prototype).
+  // Public pre-call surface: the caller records their own choice before a
+  // call starts. Only a pseudonymised subject reference reaches the audit
+  // log — raw identifiers, caller lines and any secrets are never stored here.
+  app.get('/api/privacy/notice', async () => ({
+    noticeVersion: DPDP_NOTICE_VERSION,
+    title: 'Privacy notice — AUreka prototype voice banking (SIMULATED)',
+    summary:
+      'This prototype processes your call to answer banking questions and check actions. ' +
+      'Keypad verification digits go straight to the gateway and are never shown to the AI, spoken, or logged. ' +
+      'You may decline or withdraw consent; automated processing then stops and you are offered a human handoff.',
+    purposes: DPDP_CONSENT_PURPOSES,
+    rights: [
+      'Withdraw consent for future processing by recording a withdrawal or asking on the call.',
+      'Request erasure of your transcript/analytics via the DPDP erasure endpoint.',
+      'Ask the agent to transfer you to a human at any time.',
+    ],
+    retention:
+      'Interaction transcripts/analytics expire after the 90-day retention TTL and are wiped on validated erasure. ' +
+      'Masked security audit events and the hash chain are retained for chain integrity (see docs/DPIA-NOTE.md).',
+    limits:
+      'Prototype notice only — not a certified DPDP consent-manager flow and not legal advice.',
+  }));
+
+  app.post<{ Body: { subjectRef?: unknown; granted?: unknown; purposes?: unknown; noticeVersion?: unknown; lang?: unknown } }>(
+    '/api/privacy/consent',
+    async (req, reply) => {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const granted = body.granted;
+      if (typeof granted !== 'boolean') {
+        return reply.code(400).send({ error: 'INVALID_CONSENT_REQUEST', message: 'granted must be a boolean.' });
+      }
+      if (body.noticeVersion !== DPDP_NOTICE_VERSION) {
+        return reply.code(400).send({
+          error: 'NOTICE_VERSION_MISMATCH',
+          message: `noticeVersion must be the current notice version (${DPDP_NOTICE_VERSION}).`,
+        });
+      }
+      if (body.lang !== undefined && body.lang !== 'en' && body.lang !== 'hi') {
+        return reply.code(400).send({ error: 'INVALID_CONSENT_REQUEST', message: 'lang must be en or hi when supplied.' });
+      }
+      let purposes: string[] = [];
+      if (body.purposes !== undefined) {
+        if (!Array.isArray(body.purposes) || body.purposes.some((p) => typeof p !== 'string' || !VALID_CONSENT_PURPOSES.has(p))) {
+          return reply.code(400).send({
+            error: 'INVALID_CONSENT_REQUEST',
+            message: `purposes must be a subset of: ${[...VALID_CONSENT_PURPOSES].join(', ')}.`,
+          });
+        }
+        purposes = [...new Set(body.purposes as string[])];
+      }
+      if (granted && purposes.length === 0) {
+        return reply.code(400).send({ error: 'INVALID_CONSENT_REQUEST', message: 'At least one purpose is required when granting consent.' });
+      }
+      const subjectRef = typeof body.subjectRef === 'string' && body.subjectRef.trim() ? body.subjectRef.trim() : null;
+      const entry = orch.audit.append('SYSTEM', 'dpdp_consent_recorded', {
+        customerPseudoId: subjectRef ? auditStore.pseudonymizeCustomer(subjectRef) : null,
+        granted,
+        purposes,
+        noticeVersion: DPDP_NOTICE_VERSION,
+        lang: typeof body.lang === 'string' ? body.lang : null,
+      });
+      return {
+        ok: true,
+        granted,
+        purposes,
+        noticeVersion: DPDP_NOTICE_VERSION,
+        auditSeq: entry.seq,
+        recordedAt: entry.ts,
+      };
+    },
+  );
+
   app.delete<{ Params: { customerId: string } }>('/api/privacy/customer/:customerId', async (req, reply) => {
     const sessionHeader = req.headers['x-session-id'];
     const sessionId = typeof sessionHeader === 'string' ? sessionHeader.trim() : '';
@@ -1045,7 +1222,9 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
       !!sessionId &&
       callTokenValid(sessionId, req.headers['x-call-token']) &&
       orch.isCustomerVerifiedInSession(sessionId, req.params.customerId);
-    if (!isOperatorAuthorized(req, operatorToken) && !verifiedSelf) {
+    const opEntry = authenticateOperator(req, operatorTokens);
+    const fullOperator = opEntry?.role === 'operator';
+    if (!fullOperator && !verifiedSelf) {
       return reply.code(403).send({
         error: 'FORBIDDEN',
         message: 'DPDP customer erasure requires valid operator authorization or an OTP-verified session presenting its call token for that customer.',
@@ -1057,6 +1236,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
       customerPseudoId: auditStore.pseudonymizeCustomer(req.params.customerId),
       erasedRows,
       authorizedVia: verifiedSelf ? 'verified_customer_session' : 'operator',
+      operatorId: verifiedSelf ? null : (opEntry?.id ?? null),
     });
     return { ok: true, customerId: req.params.customerId, erasedRows };
   });
@@ -1164,6 +1344,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     dbPath,
     anchorPath,
     operatorToken,
+    operatorIdentities: operatorTokens.map(({ id, role }) => ({ id, role })),
     getHealth,
     async close() {
       await app.close();

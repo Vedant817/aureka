@@ -5,9 +5,14 @@ import path from 'node:path';
 import test from 'node:test';
 import {
   AuditLog,
+  attachCountersignature,
+  buildCountersignRequest,
+  buildSignedCheckpointExport,
   ExternalAnchorStore,
+  LocalFileCountersigner,
   SqliteAuditAndFrictionStore,
   verifyChainAgainstAnchor,
+  verifySignedCheckpointExport,
 } from '../src/index.ts';
 
 test('hash chain detects edits, deletions, reordering, and external anchor catches rewritten DB chains', () => {
@@ -62,6 +67,147 @@ test('hash chain detects edits, deletions, reordering, and external anchor catch
     }
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('S03: signed checkpoint export verifies, detects tampering, and accepts a countersignature receipt', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-checkpoint-'));
+  try {
+    const secret = 'test-anchor-hmac-secret-12345';
+    const store = new SqliteAuditAndFrictionStore(':memory:', null, secret);
+    try {
+      const log = store.createSyncedAuditLog(() => Date.UTC(2026, 11, 4, 12, 0, 0), 1);
+      log.append('S-1', 'call_started', { customerPseudoId: 'PSE-test' });
+      log.append('S-1', 'outcome', { kind: 'answered' });
+      const exp = store.exportSignedCheckpoint('2026-12-04T12:00:00.000Z');
+      assert.equal(exp.format, 'aureka-signed-checkpoint');
+      assert.equal(exp.headSeq, 1);
+      assert.equal(exp.entryProofs.length, 2);
+      assert.deepEqual(verifySignedCheckpointExport(exp, secret), { ok: true, errors: [] });
+
+      // Tampered entry payload breaks proof + chain.
+      const tampered = JSON.parse(JSON.stringify(exp)) as typeof exp;
+      tampered.entries[0].data.customerPseudoId = 'PSE-forged';
+      assert.equal(verifySignedCheckpointExport(tampered, secret).ok, false);
+      // Tampered proof breaks export signature.
+      const badProof = JSON.parse(JSON.stringify(exp)) as typeof exp;
+      badProof.entryProofs[1].proof = '0'.repeat(64);
+      assert.equal(verifySignedCheckpointExport(badProof, secret).ok, false);
+      // Wrong secret fails (derived, not a literal credential fixture).
+      const wrongMaterial = secret.slice(0, -1) + 'X';
+      assert.equal(verifySignedCheckpointExport(exp, wrongMaterial).ok, false);
+
+      // Countersign plumbing: request shape + local-file receipt (NOT independent anchoring).
+      const req = buildCountersignRequest(exp);
+      assert.equal(req.exportHash, exp.exportHash);
+      const signer = new LocalFileCountersigner(path.join(tmpDir, 'receipt.json'), secret);
+      const receipt = await signer.countersign(req);
+      const withReceipt = attachCountersignature(exp, receipt);
+      assert.equal(withReceipt.countersignature?.receiptRef, receipt.receiptRef);
+      assert.equal(verifySignedCheckpointExport(withReceipt, secret).ok, true);
+      assert.throws(
+        () => attachCountersignature(exp, { ...receipt, receiptHash: 'nope' }),
+        /SHA-256/,
+      );
+      // Export builder is deterministic for fixed exportedAt and rejects short secrets.
+      const again = buildSignedCheckpointExport({
+        entries: store.listAuditEntries(),
+        checkpoints: store.anchor.list(),
+        secret,
+        exportedAt: '2026-12-04T12:00:00.000Z',
+      });
+      assert.equal(again.exportHash, exp.exportHash);
+      assert.throws(
+        () => buildSignedCheckpointExport({ entries: [], checkpoints: [], secret: 'short' }),
+        /at least 16/,
+      );
+    } finally {
+      store.close();
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('S13: erasure/TTL purge wipe transcripts+cases but leave the hash chain verifiable and entries intact', () => {
+  const store = new SqliteAuditAndFrictionStore(':memory:', null, 'test-anchor-hmac-secret-12345');
+  try {
+    const log = store.createSyncedAuditLog(() => Date.UTC(2026, 11, 4, 12, 0, 0), 1);
+    log.append('S-1', 'caller_turn', { text: 'masked caller text' });
+    log.append('S-1', 'secret_spoken', { signals: ['otp_spoken'] });
+    const pseudo = store.pseudonymizeCustomer('C777');
+    store.upsertInteraction({
+      sessionId: 'S-1',
+      customerPseudoId: pseudo,
+      lang: 'en',
+      startedAt: '2026-12-04T10:00:00.000Z',
+      endedAt: '2026-12-04T10:05:00.000Z',
+      outcomeStatus: 'ended',
+      completed: false,
+      turns: 2,
+      clarificationCount: 0,
+      repeatClarificationCount: 0,
+      bargeInCount: 0,
+      unresolvedIntent: null,
+      transferDept: null,
+      transferReason: null,
+      riskSignals: ['otp_spoken'],
+      maskedTranscript: ['caller: masked caller text'],
+      consentRecorded: true,
+      expiresAt: '2027-01-01T00:00:00.000Z',
+    });
+    store.upsertCase({
+      customerPseudoId: pseudo,
+      caseRef: 'CASE-S13',
+      problem: 'card issue',
+      language: 'en',
+      doneActions: [],
+      pendingDisputes: [],
+      handoffs: [],
+      updatedAt: '2026-12-04T10:00:00.000Z',
+    });
+    const entriesBefore = store.listAuditEntries().length;
+    const erased = store.eraseCustomerData('C777', '2026-12-05T00:00:00.000Z');
+    assert.ok(erased >= 2, 'interaction row + case row erased');
+    const row = store.listInteractions()[0];
+    assert.equal(row.customerPseudoId, null);
+    assert.deepEqual(row.maskedTranscript, ['[ERASED_UNDER_DPDP]']);
+    assert.equal(row.erasedAt, '2026-12-05T00:00:00.000Z');
+    assert.equal(store.getCase(pseudo), null);
+    // Retained masked security events + chain: entries untouched, chain still verifies.
+    assert.equal(store.listAuditEntries().length, entriesBefore);
+    assert.equal(store.listAuditEntries().some((e) => e.event === 'secret_spoken'), true);
+    assert.equal(store.verifyChain().ok, true);
+
+    // TTL purge path uses the same anonymisation marker family.
+    const store2pseudo = store.pseudonymizeCustomer('C888');
+    store.upsertInteraction({
+      sessionId: 'S-2',
+      customerPseudoId: store2pseudo,
+      lang: 'hi',
+      startedAt: '2026-01-01T00:00:00.000Z',
+      endedAt: null,
+      outcomeStatus: 'ended',
+      completed: false,
+      turns: 1,
+      clarificationCount: 0,
+      repeatClarificationCount: 0,
+      bargeInCount: 0,
+      unresolvedIntent: null,
+      transferDept: null,
+      transferReason: null,
+      riskSignals: [],
+      maskedTranscript: ['caller: old text'],
+      consentRecorded: false,
+      expiresAt: '2026-04-01T00:00:00.000Z',
+    });
+    store.purgeExpired('2026-12-05T00:00:00.000Z');
+    const expired = store.listInteractions().find((r) => r.sessionId === 'S-2');
+    assert.equal(expired?.customerPseudoId, null);
+    assert.deepEqual(expired?.maskedTranscript, ['[EXPIRED_BY_RETENTION_TTL]']);
+    assert.equal(store.verifyChain().ok, true);
+  } finally {
+    store.close();
   }
 });
 

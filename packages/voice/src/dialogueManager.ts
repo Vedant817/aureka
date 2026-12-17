@@ -16,6 +16,7 @@ import {
   MockHandoff,
   OtpService,
   Phone,
+  explainPolicyDecision,
   scrub,
   type GatewayConfig,
   type KillSwitchMode,
@@ -43,6 +44,9 @@ import { createSpeechProviders } from './speechProviders.ts';
 import { ElevenLabsTtsProvider } from './elevenLabs.ts';
 import { BankStageTimer } from './bankTiming.ts';
 import { UsageBlockedError } from './quotaClient.ts';
+import { detectCallerLanguage, isPureLanguageSwitch, languageSwitchGreeting, type CallerLang } from './languageSwitch.ts';
+import { isRepeatLastRequest, shortenForSimpleMode, SIMPLE_TTS_RATE } from './simpleMode.ts';
+import { callbackRecord, createIvrState, stepIvr, type CallbackRequestRecord, type IvrState } from './ivrMenu.ts';
 
 export interface ProviderStatusSnapshot {
   tts?: { id: string; modeLabel: ProviderModeLabel; available: boolean; missingKey?: string };
@@ -81,6 +85,7 @@ export interface TurnResult {
   lang: Lang;
   condition: 'clean' | 'telephony_8khz_g711';
   callerScrubbed: string;
+  callerLang?: CallerLang;
   asr?: SttResult;
   llmProposal: ProposerResult | null;
   outcomes: Outcome[];
@@ -120,6 +125,11 @@ export interface SessionSnapshot {
   customerId: string | null;
   customerName: string | null;
   lang: Lang;
+  callerLang?: CallerLang;
+  simpleLanguage?: boolean;
+  ivrActive?: boolean;
+  callbackRequests?: CallbackRequestRecord[];
+  trustedPersonConsent?: TrustedPersonConsent | null;
   condition: 'clean' | 'telephony_8khz_g711';
   turns: number;
   bargeInCount: number;
@@ -128,6 +138,7 @@ export interface SessionSnapshot {
   repeatClarificationCount: number;
   consentRecorded: boolean;
   lastReferent: DialogueSessionState['lastReferent'];
+  verifiedReferent?: DialogueSessionState['verifiedReferent'];
   pendingStage: 'none' | 'otp' | 'confirm1' | 'confirm2' | 'clarification';
   pendingPurposeLabel: string | null;
   pendingPreview?: ActionPreview | null;
@@ -169,6 +180,11 @@ interface TaskItem {
 interface DialogueSessionState {
   gwSession: Session;
   simpleLanguage: boolean;
+  callerLang: CallerLang;
+  lastApprovedSpeak: string;
+  ivr: IvrState | null;
+  callbackRequests: CallbackRequestRecord[];
+  trustedPersonConsent: TrustedPersonConsent | null;
   lastKbWhy: KbWhy | null;
   callToken: string;
   caseRecord: CaseRecord | null;
@@ -187,6 +203,8 @@ interface DialogueSessionState {
   endedIso: string | null;
   kbContext: KbDialogueContext;
   lastReferent: ProposerContext['lastReferent'];
+  /** B04: referent verified by a completed read/execution on this call only. */
+  verifiedReferent: Exclude<ProposerContext['verifiedReferent'], undefined>;
   pendingClarification: {
     clarifyReason: string;
     originalUtterance: string;
@@ -210,6 +228,13 @@ interface DialogueSessionState {
 const RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 const SESSION_IDLE_TTL_MS = 30 * 60 * 1000;
 const MAX_TURNS_HISTORY = 50;
+
+export interface TrustedPersonConsent {
+  consent: true;
+  relationship: 'family' | 'caregiver' | 'other';
+  recordedAt: string;
+  channel: 'voice_disclosed';
+}
 
 const GREETINGS: Record<Lang, string> = {
   en: 'Hello! I am AUreka, AU Small Finance Bank’s AI voice assistant. For your security, this call is recorded and policy-audited. Press 1 for English, or press 2 or speak in Hindi or Hinglish.',
@@ -428,6 +453,7 @@ export class CallOrchestrator {
     condition?: 'clean' | 'telephony_8khz_g711';
     synthesizeGreeting?: boolean;
     simpleLanguage?: boolean;
+    ivr?: boolean;
   }): Promise<{
     snapshot: SessionSnapshot;
     greeting: string;
@@ -454,6 +480,11 @@ export class CallOrchestrator {
     const state: DialogueSessionState = {
       gwSession,
       simpleLanguage: opts.simpleLanguage === true,
+      callerLang: lang,
+      lastApprovedSpeak: '',
+      ivr: opts.ivr === true ? createIvrState() : null,
+      callbackRequests: [],
+      trustedPersonConsent: null,
       lastKbWhy: null,
       callToken: randomUUID(),
       caseRecord,
@@ -468,6 +499,7 @@ export class CallOrchestrator {
       endedIso: null,
       kbContext: {},
       lastReferent: null,
+      verifiedReferent: null,
       pendingClarification: null,
       clarificationCount: 0,
       repeatClarificationCount: 0,
@@ -569,6 +601,35 @@ export class CallOrchestrator {
     this.audit.append(sessionId, 'simple_language_set', { enabled });
   }
 
+  /**
+   * I06 trusted-person handoff. The packet field is written only when consent
+   * is explicitly true. A false or missing consent clears the record and does
+   * not add the field.
+   */
+  recordTrustedPersonConsent(
+    sessionId: string,
+    input: { consented: boolean; relationship?: TrustedPersonConsent['relationship'] },
+  ): { recorded: boolean } {
+    const st = this.mustSession(sessionId);
+    if (input.consented !== true) {
+      st.trustedPersonConsent = null;
+      this.audit.append(sessionId, 'trusted_person_consent', { consent: false });
+      return { recorded: false };
+    }
+    st.trustedPersonConsent = {
+      consent: true,
+      relationship: input.relationship ?? 'other',
+      recordedAt: new Date(this.nowFn()).toISOString(),
+      channel: 'voice_disclosed',
+    };
+    this.audit.append(sessionId, 'trusted_person_consent', {
+      consent: true,
+      relationship: st.trustedPersonConsent.relationship,
+    });
+    this.attachTrustedConsent(st);
+    return { recorded: true };
+  }
+
   async endCall(sessionId: string): Promise<void> {
     if (!this.sessions.has(sessionId)) return;
     try {
@@ -647,11 +708,23 @@ export class CallOrchestrator {
     const asrMs = opts.asr?.latencyMs ?? 0;
     const m0 = this.audit.getSessionMetrics(s.id);
 
-    // Update detected call language heuristically when caller switches language mid-call
+    // Update detected call language heuristically when caller switches language mid-call.
+    // Gateway templates remain en/hi. callerLang can be mr without touching auth or case.
     const detected = detectLanguageHeuristic(rawText, st.lang);
     if (detected !== st.lang) {
       st.lang = detected;
       s.lang = detected;
+    }
+    const previousCaller = st.callerLang;
+    const callerDetected = detectCallerLanguage(rawText, st.callerLang);
+    const languageSwitched = callerDetected !== previousCaller;
+    if (languageSwitched) {
+      st.callerLang = callerDetected;
+      this.audit.append(s.id, 'language_switched', {
+        from: previousCaller,
+        to: callerDetected,
+        authPreserved: true,
+      });
     }
 
     const tGw0 = performance.now();
@@ -675,10 +748,17 @@ export class CallOrchestrator {
     let nluMs = 0;
     let postGwMs = 0;
 
+    // A pure language switch or a repeat-last request must not open a new proposal.
+    // A new proposal can clear verified read scopes (SCHEMA_REJECTED / out of scope).
+    const continuityOnly =
+      !queueHandled &&
+      outcomes.length === 0 &&
+      ((languageSwitched && isPureLanguageSwitch(rawText)) || isRepeatLastRequest(rawText));
     // Only invoke untrusted LLM proposer if the gateway didn't already short-circuit
     // (kill switch, pending confirm1/confirm2, pending OTP negative/affirmative, or spoken secret)
     const shouldCallLlm =
       outcomes.length === 0 &&
+      !continuityOnly &&
       this.gw.killSwitch !== 'human_only';
 
     if (shouldCallLlm) {
@@ -696,6 +776,7 @@ export class CallOrchestrator {
         lang: st.lang,
         llmHistory: this.gw.llmView(s),
         lastReferent: st.lastReferent,
+        verifiedReferent: st.verifiedReferent,
         availableCardKinds: cu ? Array.from(new Set(cu.cards.map((c) => c.kind))) : ['debit', 'credit'],
         availableSavingsLast4s: cu ? cu.savingsAccounts.map((a) => a.last4) : [],
         availableSavingsAccounts: cu ? cu.savingsAccounts.map((a) => ({ type: a.type, last4: a.last4 })) : [],
@@ -824,10 +905,40 @@ export class CallOrchestrator {
       st.pendingClarification = null;
     }
 
+    if (continuityOnly) {
+      if (isRepeatLastRequest(rawText)) {
+        outcomes.push({
+          kind: 'notice',
+          decision: 'ALLOW',
+          ruleId: 'REPEAT_LAST_ANSWER',
+          speak: st.lastApprovedSpeak || (st.lang === 'hi'
+            ? 'Abhi dobara bolne ke liye koi pichla jawab nahi hai.'
+            : 'There is no earlier answer to repeat yet.'),
+          reason: 'repeat_last',
+          bankConfirmed: false,
+          offersTransfer: false,
+        });
+      } else {
+        outcomes.push({
+          kind: 'notice',
+          decision: 'ALLOW',
+          ruleId: 'LANGUAGE_SWITCH_CONTINUITY',
+          speak: languageSwitchGreeting(st.callerLang),
+          reason: 'language_switch',
+          bankConfirmed: false,
+          offersTransfer: false,
+        });
+      }
+    }
+
     await this.advanceTasks(st, outcomes);
     this.applyWelcomeBack(st, outcomes);
     let botSpeak = outcomes.map((o) => o.speak).filter(Boolean).join(' ') || GREETINGS[st.lang];
-    if (st.simpleLanguage) botSpeak = indianiseAmounts(botSpeak);
+    if (languageSwitched && !continuityOnly) {
+      const greet = languageSwitchGreeting(st.callerLang);
+      if (greet && !botSpeak.includes(greet)) botSpeak = `${greet} ${botSpeak}`.trim();
+    }
+    if (st.simpleLanguage) botSpeak = shortenForSimpleMode(indianiseAmounts(botSpeak));
     const gatewayMs = preGwMs + postGwMs;
     const m1 = this.audit.getSessionMetrics(s.id);
     const auditSqlitePersistMs = Math.max(0, m1.persistMs - m0.persistMs);
@@ -988,6 +1099,11 @@ export class CallOrchestrator {
         return tr;
       }
 
+      // IVR menu consumes keypad digits only when no OTP is pending. OTP digits stay on onKeypad.
+      if (st.ivr && s.pending?.stage !== 'otp') {
+        return this.handleIvrDigit(st, cleanDigits, opts, t0);
+      }
+
       // Language menu DTMF shortcut when NO OTP is pending and user taps 1 (English) or 2/3 (Hindi)
       if (s.pending?.stage !== 'otp' && (cleanDigits === '1' || cleanDigits === '2' || cleanDigits === '3')) {
         const nextLang: Lang = cleanDigits === '1' ? 'en' : 'hi';
@@ -1045,7 +1161,7 @@ export class CallOrchestrator {
       await this.advanceTasks(st, keypadOutcomes);
       this.applyWelcomeBack(st, keypadOutcomes);
       let botSpeak = keypadOutcomes.map((o) => o.speak).filter(Boolean).join(' ');
-      if (st.simpleLanguage) botSpeak = indianiseAmounts(botSpeak);
+      if (st.simpleLanguage) botSpeak = shortenForSimpleMode(indianiseAmounts(botSpeak));
       const turnLang = st.lang;
       const gatewayMs = performance.now() - t0;
       const m1 = this.audit.getSessionMetrics(s.id);
@@ -1105,6 +1221,134 @@ export class CallOrchestrator {
     });
   }
 
+  private async handleIvrDigit(
+    st: DialogueSessionState,
+    digits: string,
+    opts: { synthesizeTts?: boolean },
+    t0: number,
+  ): Promise<TurnResult> {
+    const s = st.gwSession;
+    const step = stepIvr(st.ivr ?? createIvrState(), digits, st.callerLang);
+    st.ivr = step.state;
+    let outcome: Outcome;
+    if (step.action === 'set_language' && step.lang) {
+      st.callerLang = step.lang;
+      if (step.lang === 'en' || step.lang === 'hi') {
+        st.lang = step.lang;
+        s.lang = step.lang;
+      }
+      this.audit.append(s.id, 'language_selected', { lang: step.lang, via: 'ivr_keypad' });
+      outcome = {
+        kind: 'notice',
+        decision: 'ALLOW',
+        ruleId: 'IVR_LANGUAGE_SELECTED',
+        speak: step.speak,
+        reason: `lang_${step.lang}`,
+        bankConfirmed: false,
+        offersTransfer: false,
+      };
+    } else if (step.action === 'callback') {
+      st.callbackRequests.push(callbackRecord(new Date(this.nowFn()).toISOString()));
+      this.audit.append(s.id, 'callback_requested', { channel: 'ivr_keypad' });
+      outcome = {
+        kind: 'notice',
+        decision: 'ALLOW',
+        ruleId: 'IVR_CALLBACK_RECORDED',
+        speak: step.speak,
+        reason: 'callback_requested',
+        bankConfirmed: false,
+        offersTransfer: false,
+      };
+    } else if (step.action === 'balance_read' || step.action === 'card_block_temp' || step.action === 'transfer_to_human') {
+      const subject = s.customerId
+        ? { holder: 'self' as const, customer_ref: s.customerId }
+        : { holder: 'unknown' as const };
+      if (step.action === 'card_block_temp') {
+        // Keypad last-4 is a selector, not speech. The gateway only grounds a
+        // last-4 that was spoken, so do not copy keypad digits into the proposal
+        // or into spokenLast4. Match them to the line-matched profile here.
+        const customer = s.customerId ? this.bank.getCustomerById(s.customerId) : undefined;
+        const own = customer?.cards.find((card) => card.kind === 'debit' && card.last4 === step.last4);
+        const debitCount = customer?.cards.filter((card) => card.kind === 'debit').length ?? 0;
+        if (!own || debitCount !== 1) {
+          outcome = {
+            kind: 'refused',
+            decision: 'DENY',
+            ruleId: 'IVR_CARD_NOT_SELECTED',
+            speak: 'I cannot match that keypad selection to a single debit card on your profile. I have not changed anything.',
+            reason: 'ivr_card_not_selected',
+            bankConfirmed: false,
+            offersTransfer: true,
+          };
+        } else {
+          outcome = await this.gw.onLlmIntent(s, {
+            intent: 'card_block_temp',
+            slots: { card: { kind: 'debit' } },
+            session_id: s.id,
+            subject,
+          });
+        }
+      } else {
+        const proposal = step.action === 'balance_read'
+          ? { intent: 'balance_read' as const, slots: { account: 'savings' as const }, session_id: s.id, subject }
+          : {
+              intent: 'transfer_to_human' as const,
+              slots: { dept: 'grievance' as const, reason: 'customer_request' as const },
+              session_id: s.id,
+              subject,
+            };
+        outcome = await this.gw.onLlmIntent(s, proposal);
+      }
+    } else {
+      outcome = {
+        kind: 'notice',
+        decision: 'ALLOW',
+        ruleId: 'IVR_MENU',
+        speak: step.speak,
+        reason: 'ivr_menu',
+        bankConfirmed: false,
+        offersTransfer: false,
+      };
+    }
+    const outcomes = [outcome];
+    await this.advanceTasks(st, outcomes);
+    this.applyWelcomeBack(st, outcomes);
+    let botSpeak = outcomes.map((o) => o.speak).filter(Boolean).join(' ');
+    if (st.simpleLanguage) botSpeak = shortenForSimpleMode(indianiseAmounts(botSpeak));
+    this.updateSessionOutcomes(st, outcomes);
+    const gatewayMs = performance.now() - t0;
+    const tr = this.buildTurnResult(
+      st,
+      '[KEYPAD:****]',
+      undefined,
+      null,
+      outcomes,
+      botSpeak,
+      [],
+      undefined,
+      undefined,
+      {
+        speechProvider: this.speechProviderId,
+        llmProvider: this.llmProviderId,
+        condition: st.condition,
+        vadMs: 0,
+        asrMs: 0,
+        nluMs: 0,
+        gatewayMs,
+        bankMs: this.bankTimer.elapsedMs(),
+        ttsFirstByteMs: 0,
+        e2eMs: gatewayMs,
+      },
+    );
+    const synth = opts.synthesizeTts !== false && botSpeak ? await this.trySynthesize(s.id, botSpeak, st.lang) : {};
+    tr.tts = synth.tts;
+    if (synth.ttsError) tr.ttsError = synth.ttsError;
+    this.completeTiming(tr, synth.tts, performance.now() - t0, performance.now() - t0);
+    this.appendTurnHistory(st, tr);
+    this.syncInteraction(st);
+    return tr;
+  }
+
   getSnapshot(sessionId: string): SessionSnapshot {
     const st = this.mustSession(sessionId);
     const s = st.gwSession;
@@ -1140,6 +1384,11 @@ export class CallOrchestrator {
       customerId: cu?.id ?? null,
       customerName: cu && this.bank.getProvenance().sourceKind === 'SYNTHETIC_SEED' ? cu.name : null,
       lang: st.lang,
+      callerLang: st.callerLang,
+      simpleLanguage: st.simpleLanguage,
+      ivrActive: st.ivr !== null,
+      callbackRequests: st.callbackRequests,
+      trustedPersonConsent: st.trustedPersonConsent,
       condition: st.condition,
       turns: s.turn,
       bargeInCount: st.bargeInCount,
@@ -1149,6 +1398,7 @@ export class CallOrchestrator {
       repeatClarificationCount: st.repeatClarificationCount,
       consentRecorded: st.consentRecorded,
       lastReferent: st.lastReferent,
+      verifiedReferent: st.verifiedReferent,
       pendingStage,
       pendingPurposeLabel: s.pending?.purposeLabel ?? null,
       // Pre-auth disclosure guard: card channel/state preview is exposed only
@@ -1328,6 +1578,28 @@ export class CallOrchestrator {
         st.consentRecorded = false;
       }
       st.outcomeStatus = o.kind;
+      // B04: only a completed scoped read (or executed card action) in THIS
+      // call qualifies as a verified referent for pronoun coreference.
+      // Policy/subject/enumeration refusals clear it (and the gateway clears
+      // its verified scopes on outOfScope), so a pronoun after a foreign
+      // refusal can never reuse a stale referent.
+      if (o.kind === 'answered' && typeof o.ruleId === 'string' && o.ruleId.startsWith('SCOPED_READ')) {
+        const op = (o as { op?: string }).op;
+        st.verifiedReferent =
+          op === 'read_fd' ? 'fd'
+          : op === 'read_loan' ? 'loan'
+          : op === 'read_credit_card' ? 'credit_card'
+          : op === 'read_balance' || op === 'read_txns' ? 'savings'
+          : op === 'read_card_status' ? 'debit_card'
+          : st.verifiedReferent;
+      } else if (o.kind === 'executed') {
+        st.verifiedReferent = 'debit_card';
+      } else if (
+        o.kind === 'refused' &&
+        (o.ruleId.startsWith('POLICY_') || o.ruleId === 'SUBJECT_UNRESOLVED' || o.ruleId === 'ENUMERATION_CARD_REF_LOCKED')
+      ) {
+        st.verifiedReferent = null;
+      }
       if (o.kind === 'executed' || o.kind === 'answered') {
         st.completed = true;
         st.unresolvedIntent = null;
@@ -1353,13 +1625,19 @@ export class CallOrchestrator {
       let safe = scrub(text, { otpOutstanding: false }).text;
       for (const code of this.phone.history) safe = safe.replaceAll(code, '[REDACTED]');
       const spokenText = formatTextForTts(safe);
+      const rate = this.sessions.get(sessionId)?.simpleLanguage ? SIMPLE_TTS_RATE : undefined;
       if (this.speechProviderId !== 'browser_local') {
         const avail = this.tts.isAvailable();
         if (!avail.ok) {
           throw new ProviderMissingKeyError(this.tts.id, avail.missingKey ?? 'SARVAM_API_KEY');
         }
       }
-      const tts = await this.tts.synthesize(spokenText, { lang: lang === 'hi' ? 'hi-IN' : 'en-IN' });
+      const callerLang = this.sessions.get(sessionId)?.callerLang;
+      const speechLang = callerLang === 'mr' ? 'mr-IN' : lang === 'hi' ? 'hi-IN' : 'en-IN';
+      const tts = await this.tts.synthesize(spokenText, {
+        lang: speechLang,
+        ...(rate !== undefined ? { rate } : {}),
+      });
       return { tts: { ...tts, spokenText } };
     } catch (err) {
       const ttsError =
@@ -1680,7 +1958,38 @@ export class CallOrchestrator {
       compactPrevious.splice(0, compactPrevious.length - MAX_TURNS_HISTORY);
     }
     st.turnsHistory = compactPrevious;
+    if (tr.botSpeak) st.lastApprovedSpeak = tr.botSpeak;
+    this.attachTrustedConsent(st);
     this.recordCaseProgress(st, tr);
+  }
+
+  private withReason(st: DialogueSessionState, outcomes: Outcome[]): Outcome[] {
+    return outcomes.map((outcome) => {
+      if (outcome.reasonCode && outcome.reasonPlain) return outcome;
+      const explained = explainPolicyDecision({
+        ruleId: outcome.ruleId,
+        decision: outcome.decision,
+        lang: st.lang,
+        reason: outcome.reason,
+      });
+      return { ...outcome, reasonCode: explained.reasonCode, reasonPlain: explained.reasonPlain };
+    });
+  }
+
+  private attachTrustedConsent(st: DialogueSessionState): void {
+    const consent = st.trustedPersonConsent;
+    if (!consent?.consent) return;
+    for (const packet of st.gwSession.handoffs) {
+      if (!Object.hasOwn(packet, 'trusted_person')) {
+        packet.trusted_person = {
+          consent: true,
+          relationship: consent.relationship,
+          recordedAt: consent.recordedAt,
+          channel: consent.channel,
+          note: 'Consent-gated. No OTP, PIN, CVV or full account number.',
+        };
+      }
+    }
   }
 
   /** Cycle 24: DPDP erasure must also drop in-memory case state of open calls. */
@@ -1781,12 +2090,13 @@ export class CallOrchestrator {
       lang: st.lang,
       condition: st.condition,
       callerScrubbed,
+      callerLang: st.callerLang,
       // Rule 4: never retain the raw ASR transcript in a TurnResult/snapshot.
       // It can contain a spoken OTP/PIN/CVV exactly as heard; the retained
       // transcript is the gateway-scrubbed caller text instead.
       asr: asr ? { ...asr, transcript: callerScrubbed } : asr,
       llmProposal,
-      outcomes,
+      outcomes: this.withReason(st, outcomes),
       botSpeak,
       signals,
       tts,

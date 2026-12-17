@@ -45,6 +45,8 @@ export interface TtsResult {
   modeLabel: ProviderModeLabel;
   isSilentOffline?: boolean;
   spokenText?: string;
+  /** Set when the caller asked for a speech rate and the provider echoed it. */
+  rate?: number;
 }
 
 export interface TtsProvider {
@@ -53,7 +55,7 @@ export interface TtsProvider {
   isAvailable(): { ok: boolean; missingKey?: string };
   synthesize(
     text: string,
-    opts: { lang: string; speaker?: string; sampleRate?: number },
+    opts: { lang: string; speaker?: string; sampleRate?: number; rate?: number },
   ): Promise<TtsResult>;
 }
 
@@ -64,6 +66,13 @@ export interface ProposerContext {
   lang: Lang;
   llmHistory: string[];
   lastReferent: 'fd' | 'fd_public' | 'loan' | 'savings' | 'credit_card' | 'debit_card' | null;
+  /**
+   * Referent whose read was freshly *verified* (OTP-completed answer or
+   * executed action) on THIS call for THIS line-matched customer. Pronoun
+   * follow-ups ("uska amount...") may corefer only to this; a merely
+   * proposed/staged or refused referent never qualifies.
+   */
+  verifiedReferent?: 'fd' | 'loan' | 'savings' | 'credit_card' | 'debit_card' | null;
   availableCardKinds: ('debit' | 'credit')[];
   availableSavingsLast4s: string[];
   availableSavingsAccounts?: { type: string; last4: string }[];

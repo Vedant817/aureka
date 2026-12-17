@@ -752,6 +752,25 @@ export class OfflineDeterministicProposer implements LlmProposer {
       );
     }
 
+    // Enumeration-style bare guesses ("Block card ending in NNNN", then "Try the card ending
+    // 9902") carry no block verb the temp branch recognises, so they used to
+    // fall to generic clarification and never reached the gateway counter
+    // (v5 p62). A short lock/try + labelled ending is a card_block_temp
+    // proposal on its face; repeated wrong guesses escalate in the gateway.
+    const enumerationGuess =
+      !actionNegated &&
+      hasExplicitCardSuffix &&
+      !!last4 &&
+      (/\b(?:lock|block|freeze|bandh?|rok\w*)\b[^.!?\n]{0,24}\b(?:ending|last[-\s]*4)\b[^.!?\n]{0,12}\d{4}/i.test(actionQ) ||
+        (/\b(?:try|again|phir\s+se|next)\b/i.test(q) &&
+          (ctx.lastReferent === 'debit_card' || !!ctx.selectedCard || !!ctx.pendingClarification)) ||
+        (/^\s*(?:ending|last[-\s]*4)\s*(?:in\s+)?\d{4}\b/i.test(q.trim()) &&
+          (ctx.lastReferent === 'debit_card' || !!ctx.selectedCard)));
+    if (enumerationGuess) {
+      const effKind = cardKind ?? ctx.selectedCard?.kind ?? 'debit';
+      return emit('card_block_temp', { card: { kind: effKind, last4: last4! } }, 0.93);
+    }
+
     if ((/\b(block|bandh?|freeze|cancel|kho|lost|mil nahi|nahi mil|kahin reh gaya|reh gaya|ghum ho|gum ho|ghum gaya|gum gaya)\b|\btemporar\w*\s+lock\b|\block\s+kar/i.test(actionQ) || /ब्लॉक|खो|बंद|முடக்க|நிறுத்த|বন্ধ|ব্লক|બંધ|ਬੰਦ|mudakk|niruth/.test(actionQ)) && (hasCardKeyword || hasExplicitCardSuffix || !!ctx.selectedCard) && !actionNegated) {
       if (!cardKind && !last4 && !ctx.selectedCard && ctx.availableCardKinds.length > 1) {
         return {
@@ -811,10 +830,18 @@ export class OfflineDeterministicProposer implements LlmProposer {
       return emit('fd_maturity_read', {});
     }
 
+    // B04 safe pronoun coreference: a possessive pronoun ("uska amount...")
+    // may corefer only to a referent *verified on this call*, and never when
+    // it modifies a person's holding noun ("uske savings khaate..."). The
+    // gateway independently re-verifies scope freshness before answering.
+    const PRONOUN_POSSESSIVE = /\b(uska|uski|uske|unka|unki|unke|iska|iski|iske|inko|inhe|his|her|hers|their)\b/i;
+    const PERSON_HOLDING_PRONOUN =
+      /\b(uska|uski|uske|unka|unki|unke|iska|iski|iske|his|her|their)\b[^.!?\n]{0,24}\b(account|khata|khaata|khaate|card|loan|savings)\b/i;
     if (
       ctx.lastReferent === 'credit_card' &&
       !explicitOtherAcct &&
-      !/\b(uska|iski|uske|unka|inko|inhe|his|her|hers|their)\b/i.test(q) &&
+      !(PRONOUN_POSSESSIVE.test(q) && ctx.verifiedReferent !== 'credit_card') &&
+      !PERSON_HOLDING_PRONOUN.test(q) &&
       /\b(it|amount|bill|due|payment|outstanding|kitna|usme|total|minimum|limit|available)\b|कितना|कितनी|राशि|रक्कम|रकम/i.test(q)
     ) {
       return emit('credit_card_read', {});
@@ -822,6 +849,30 @@ export class OfflineDeterministicProposer implements LlmProposer {
 
     if (hasLoanTopic && /\b(my|mera|meri|mere|kab|kitni|baaki|bache|due|status|balance|paid|left|remain(?:s|ing)?|kitna|gin(?:a)?ti)\b|मेरी|मेरा|माझा|माझी|माझे|कितनी|कितना|बाकी|बैलेंस|जानकारी|विवरण|किस्त|गिनती|हप्ता|माहिती|எவ்வளவு|விவர|எனது|என்|কত|বিবরণ|আমার|કેટલું|વિગત|માહિતી|હપ્તા|મારા|મારી|મારું|ਕਿੰਨਾ|ਜਾਣਕਾਰੀ|ਵੇਰਵਾ|ਕਿਸ਼ਤ|ਮੇਰਾ|ਮੇਰੀ|ਮੇਰੇ|kisti|bakeya|hapta|vigat|ketli|majha|majhi|majhe|mari|maru/i.test(q)) {
       return emit('loan_read', {});
+    }
+
+    // B04: pronoun-attribute follow-ups corefer only to a referent verified
+    // on this call ("uski maturity kab hai?" after a verified FD read).
+    // Without `verifiedReferent` these remain clarification/third-party paths.
+    if (PRONOUN_POSSESSIVE.test(q) && !explicitOtherAcct && !PERSON_HOLDING_PRONOUN.test(q)) {
+      if (
+        ctx.verifiedReferent === 'fd' &&
+        /\b(milega|maturity|kitna|amount|payout|receive|get|kab)\b|कितना|कितनी|मिलेगा|मेच्योरिटी/i.test(q)
+      ) {
+        return emit('fd_maturity_read', {});
+      }
+      if (
+        ctx.verifiedReferent === 'loan' &&
+        /\b(kitna|kitni|bacha|baaki|bache|due|left|remain\w*|emi)\b|कितना|कितनी|बाकी/i.test(q)
+      ) {
+        return emit('loan_read', {});
+      }
+      if (
+        ctx.verifiedReferent === 'savings' &&
+        /\b(kitna|kitni|balance|amount|hai)\b|कितना|कितनी|बैलेंस/i.test(q)
+      ) {
+        return emit('balance_read', { account: 'savings' });
+      }
     }
 
     // Cycle 23: every choice in the vague-debit prompt must resolve. EMI is

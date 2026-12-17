@@ -3,6 +3,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { AuditLog } from './auditLog.ts';
+import {
+  buildSignedCheckpointExport,
+  type SignedCheckpointExport,
+} from './checkpointExport.ts';
 import { ExternalAnchorStore } from './externalAnchor.ts';
 import type {
   AuditEntry,
@@ -181,6 +185,16 @@ export class SqliteAuditAndFrictionStore {
 
   verifyChain(): ChainVerificationResult {
     return this.anchor.verifyAgainstEntries(this.listAuditEntries());
+  }
+
+  /** S03: portable signed export of chain head + anchors + per-entry HMAC proofs. */
+  exportSignedCheckpoint(exportedAt?: string): SignedCheckpointExport {
+    return buildSignedCheckpointExport({
+      entries: this.listAuditEntries(),
+      checkpoints: this.anchor.list(),
+      secret: this.anchor.secret,
+      exportedAt,
+    });
   }
 
   close(): void {

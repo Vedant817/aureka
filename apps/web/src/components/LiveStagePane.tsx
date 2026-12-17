@@ -832,6 +832,7 @@ export function LiveStagePane({
               </p>
             ) : (
               <>
+                <p className="small muted">SIMULATED · MOCK handoff — masked packet only.</p>
                 <p className="small">
                   Dept: <strong>{String(handoff.dept)}</strong> · Reason:{" "}
                   {String(handoff.reason)}

@@ -40,7 +40,27 @@ async function jsonFetch<T>(url: string, init: RequestInit = {}, operatorToken?:
   return data as T;
 }
 
+export interface PrivacyNotice {
+  noticeVersion: string;
+  title: string;
+  purposes: Array<{ id: string; label: string; description: string }>;
+  [key: string]: unknown;
+}
+
+export interface ConsentRecordResult {
+  ok: boolean;
+  granted: boolean;
+  purposes: string[];
+  noticeVersion: string;
+  auditSeq: number;
+  recordedAt: string;
+}
+
 export const api = {
+  // S06 DPDP notice/consent (prototype). No secrets are sent or stored here.
+  privacyNotice: () => jsonFetch<PrivacyNotice>('/api/privacy/notice'),
+  recordConsent: (body: { granted: boolean; purposes: string[]; noticeVersion: string; subjectRef?: string; lang?: 'en' | 'hi' }) =>
+    jsonFetch<ConsentRecordResult>('/api/privacy/consent', { method: 'POST', body: JSON.stringify(body) }),
   health: () => jsonFetch<Record<string, unknown>>('/api/health'),
   providers: () => jsonFetch<ProviderStatus>('/api/providers'),
   customers: () => jsonFetch<{ provenance: Record<string, unknown>; unknownLine: string; customers: unknown[] }>('/api/bank/customers'),
