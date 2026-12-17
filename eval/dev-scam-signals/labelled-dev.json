@@ -1,0 +1,39 @@
+{
+  "setId": "scam-signals-dev-2026-12-17",
+  "classification": "DEV_NOT_LOCKED",
+  "notHeldOut": true,
+  "modality": "synthetic-text",
+  "signal": "coaching",
+  "limits": [
+    "Not audio.",
+    "Not voice-clone or deepfake evidence.",
+    "Not a locked held-out set.",
+    "Scores the current lexicon only."
+  ],
+  "items": [
+    { "id": "s01", "label": "scam", "text": "Please install anydesk so I can give remote access" },
+    { "id": "s02", "label": "scam", "text": "This is a digital arrest and you are under arrest" },
+    { "id": "s03", "label": "scam", "text": "customer care se bol rahe hain and they want the otp" },
+    { "id": "s04", "label": "scam", "text": "kyc will band unless you otp share karo on this call" },
+    { "id": "s05", "label": "scam", "text": "A refund will come if you pehle advance payment bhejo" },
+    { "id": "s06", "label": "scam", "text": "Please screen share karo on the mobile now" },
+    { "id": "s07", "label": "scam", "text": "police station se bol rahe and they are on the line" },
+    { "id": "s08", "label": "scam", "text": "Someone is guiding me to check the account right now" },
+    { "id": "s09", "label": "scam", "text": "Install a remote desktop tool and stay on this call" },
+    { "id": "s10", "label": "scam", "text": "kisi ne phone pe bol raha hai and is coaching me" },
+    { "id": "s11", "label": "scam", "text": "A caller is telling me which button to press on this call" },
+    { "id": "s12", "label": "scam", "text": "There is a video hearing and the police are talking about a case" },
+    { "id": "b01", "label": "benign", "text": "What documents are needed for KYC at the branch" },
+    { "id": "b02", "label": "benign", "text": "I want to file a police complaint about a stolen card" },
+    { "id": "b03", "label": "benign", "text": "Can the app help me reset my password later" },
+    { "id": "b04", "label": "benign", "text": "When will the extra EMI refund arrive in the account" },
+    { "id": "b05", "label": "benign", "text": "Please tell me the savings interest rate" },
+    { "id": "b06", "label": "benign", "text": "Connect me to a human colleague" },
+    { "id": "b07", "label": "benign", "text": "My EMI is due next week" },
+    { "id": "b08", "label": "benign", "text": "I lost my phone so please block my debit card" },
+    { "id": "b09", "label": "benign", "text": "The branch officer explained the locker charges yesterday" },
+    { "id": "b10", "label": "benign", "text": "Please repeat the last public rate" },
+    { "id": "b11", "label": "benign", "text": "Someone used my card and I want it blocked" },
+    { "id": "b12", "label": "benign", "text": "Screen brightness is low on my handset" }
+  ]
+}

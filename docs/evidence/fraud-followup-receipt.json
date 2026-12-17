@@ -1,0 +1,137 @@
+{
+  "status": "OK",
+  "item": "I13",
+  "title": "Fraud-report follow-up receipt",
+  "issuedAt": "2026-12-17T11:30:03.036Z",
+  "issuedAtIST": "2026-12-17 17:00:03 IST",
+  "sessionMasked": "S-••••22e0",
+  "customerRefMasked": "PSE-••••388e",
+  "caseRefMasked": "CASE-••••2676",
+  "language": "hi",
+  "reportedAt": "2026-12-15T00:07:52.133Z",
+  "reportedAtIST": "2026-12-15 05:37:52 IST",
+  "actions": [
+    {
+      "at": "2026-12-15T00:07:59.000Z",
+      "atIST": "2026-12-15 05:37:59 IST",
+      "op": "block_perm",
+      "cardMasked": "•••• 1196",
+      "bankRefMasked": "BNK-••••C4B5",
+      "verified": true
+    }
+  ],
+  "dispute": {
+    "refMasked": "TXN-••••B02",
+    "pendingSince": "2026-12-14T22:42:34.395Z",
+    "pendingSinceIST": "2026-12-15 04:12:34 IST",
+    "handoffDept": "cards_disputes",
+    "handoffReason": "fraud",
+    "handoffPriority": false,
+    "queueTicketMasked": "HO-••••1003",
+    "queueTicketAt": "2026-12-16T22:41:07.457Z",
+    "acceptanceNote": "A queue ticket is not proof the disputes team accepted a formal dispute."
+  },
+  "callback": {
+    "status": "REQUESTED_NOT_ACKNOWLEDGED",
+    "requestedAt": "2026-12-15T00:08:03.000Z",
+    "requestedAtIST": "2026-12-15 05:38:03 IST",
+    "channel": "human warm handoff (MOCK queue)",
+    "note": "The audit store records the transfer request only. No accepted/connected/callback-booked event exists in this store."
+  },
+  "sms": {
+    "status": "NOT_RECORDED",
+    "note": "No post-call SMS/WhatsApp delivery event exists in the audit store; check the messaging system of record."
+  },
+  "liabilityWindow": {
+    "startsAt": "2026-12-15T00:07:52.133Z",
+    "startsAtIST": "2026-12-15 05:37:52 IST",
+    "startsAtLabel": "fraud report timestamp (handoff_request.report_timestamp)",
+    "note": "The report timestamp starts the customer's liability clock (docs/boardroom/ceo-decision.md). Card blocking is immediate protection; formal dispute acceptance and resolution are separate outcomes. AUreka records the report and does not decide liability, refunds or compensation (docs/final/AUreka-idea-doc.md; RBI customer-protection circular is for AU policy/legal review). This receipt is not an acknowledgement that the bank accepted a formal dispute.",
+    "sourceDocs": [
+      "docs/boardroom/ceo-decision.md",
+      "docs/final/AUreka-idea-doc.md (§ customer protection; S12 RBI circular reference)"
+    ]
+  },
+  "timeline": [
+    {
+      "at": "2026-12-15T00:07:45.000Z",
+      "atIST": "2026-12-15 05:37:45 IST",
+      "event": "call_started",
+      "detail": "line matched: true; language: en"
+    },
+    {
+      "at": "2026-12-15T00:07:49.000Z",
+      "atIST": "2026-12-15 05:37:49 IST",
+      "event": "clarification_requested",
+      "detail": "reason: card_kind_ambiguous (count 1)"
+    },
+    {
+      "at": "2026-12-15T00:07:52.000Z",
+      "atIST": "2026-12-15 05:37:52 IST",
+      "event": "otp_issued",
+      "detail": "OTP issued for purpose \"action:block_perm:B-debit\" (digits are never stored)"
+    },
+    {
+      "at": "2026-12-15T00:07:52.000Z",
+      "atIST": "2026-12-15 05:37:52 IST",
+      "event": "outcome",
+      "detail": "needs_otp / NEED_AUTH / AUTH_FRAUD_REPORT_SCOPED_OTP"
+    },
+    {
+      "at": "2026-12-15T00:07:54.000Z",
+      "atIST": "2026-12-15 05:37:54 IST",
+      "event": "outcome",
+      "detail": "needs_confirmation / NEED_CONFIRM / PERM_DOUBLE_CONFIRM_STEP1"
+    },
+    {
+      "at": "2026-12-15T00:07:57.000Z",
+      "atIST": "2026-12-15 05:37:57 IST",
+      "event": "outcome",
+      "detail": "needs_confirmation / NEED_CONFIRM / PERM_DOUBLE_CONFIRM_STEP2"
+    },
+    {
+      "at": "2026-12-15T00:07:59.000Z",
+      "atIST": "2026-12-15 05:37:59 IST",
+      "event": "bank_confirmed",
+      "detail": "block_perm committed; bank ref BNK-••••C4B5"
+    },
+    {
+      "at": "2026-12-15T00:07:59.000Z",
+      "atIST": "2026-12-15 05:37:59 IST",
+      "event": "action_receipt",
+      "detail": "block_perm receipt verified: true"
+    },
+    {
+      "at": "2026-12-15T00:07:59.000Z",
+      "atIST": "2026-12-15 05:37:59 IST",
+      "event": "outcome",
+      "detail": "executed / ALLOW / BANK_COMMITTED_EXECUTION"
+    },
+    {
+      "at": "2026-12-15T00:08:03.000Z",
+      "atIST": "2026-12-15 05:38:03 IST",
+      "event": "handoff_request",
+      "detail": "handoff to cards_disputes (fraud), priority false, report 2026-12-15T00:07:52.133Z"
+    },
+    {
+      "at": "2026-12-15T00:08:03.000Z",
+      "atIST": "2026-12-15 05:38:03 IST",
+      "event": "outcome",
+      "detail": "transferred / TRANSFER / HUMAN_TRANSFER_ROUTER"
+    }
+  ],
+  "outcome": {
+    "status": "transferred",
+    "completed": true,
+    "transferDept": "cards_disputes",
+    "transferReason": "handoff_confirmed",
+    "unresolvedIntent": null
+  },
+  "limits": [
+    "Callback/SMS delivery status is not stored; the receipt reports the request, not a booked callback.",
+    "Formal dispute acceptance and resolution are not stored; the queue ticket is not acceptance.",
+    "No liability period, refund or compensation is determined here.",
+    "All references are masked; no OTP/code digits are read or printed."
+  ],
+  "receiptText": "AUreka fraud-report follow-up receipt\nIssued: 2026-12-17 17:00:03 IST\nCase: CASE-••••2676 · Customer: PSE-••••388e · Call: S-••••22e0\nReported: 2026-12-15 05:37:52 IST (starts the liability clock)\n\nWhat was done:\n  - block_perm on •••• 1196 · bank ref BNK-••••C4B5 · verified: yes (2026-12-15 05:37:59 IST)\n  - Fraud report handed to cards_disputes · transaction TXN-••••B02\n\nFollow-up status:\n  - Callback/handoff: REQUESTED_NOT_ACKNOWLEDGED (requested 2026-12-15 05:38:03 IST)\n  - SMS/WhatsApp receipt: NOT_RECORDED\n  - Queue ticket: HO-••••1003 · dispute pending since 2026-12-15 04:12:34 IST\n\nLiability window:\n  - The report timestamp starts the customer's liability clock (docs/boardroom/ceo-decision.md). Card blocking is immediate protection; formal dispute acceptance and resolution are separate outcomes. AUreka records the report and does not decide liability, refunds or compensation (docs/final/AUreka-idea-doc.md; RBI customer-protection circular is for AU policy/legal review). This receipt is not an acknowledgement that the bank accepted a formal dispute.\n\nLimits:\n  - Callback/SMS delivery status is not stored; the receipt reports the request, not a booked callback.\n  - Formal dispute acceptance and resolution are not stored; the queue ticket is not acceptance.\n  - No liability period, refund or compensation is determined here.\n  - All references are masked; no OTP/code digits are read or printed."
+}

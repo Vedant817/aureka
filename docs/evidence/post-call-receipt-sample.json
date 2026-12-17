@@ -1,0 +1,40 @@
+{
+  "status": "OK",
+  "callRef": "S-••••fdd0",
+  "caseRef": "CASE-••••2676",
+  "customerRef": "PSE-••••388e",
+  "at": "2026-12-17T02:54:16.734Z",
+  "language": "hi",
+  "actions": [
+    {
+      "op": "block_temp",
+      "label": null,
+      "cardLast4": "1196",
+      "cardKind": "debit card",
+      "cardKindHi": "डेबिट कार्ड",
+      "refMasked": "BNK-••••B19A"
+    }
+  ],
+  "transfer": null,
+  "pending": [
+    {
+      "type": "dispute",
+      "refMasked": "TXN-••••B02",
+      "at": "2026-12-14T22:42:34.395Z"
+    }
+  ],
+  "outcome": "executed",
+  "receipt": {
+    "en": "AUreka call receipt\nDate: 2026-12-17 08:24:16 IST\nCase: CASE-••••2676 · Call: S-••••fdd0\n\nWhat we did:\n  - Temporarily blocked your debit card ending 1196.\n\nReference numbers:\n  - Case CASE-••••2676\n  - block_temp BNK-••••B19A\n  - dispute TXN-••••B02\n\nHow to reverse this:\n  - To unblock: AU app → Cards → Manage card → Unblock. Or visit any AU branch with your ID. Voice can only start this; it cannot complete a reversal.\n\nThis receipt never contains OTP/code digits. No money was moved. For questions, use the AU app or visit a branch.",
+    "hi": "AUreka कॉल रसीद\nतारीख: 2026-12-17 08:24:16 IST\nकेस: CASE-••••2676 · कॉल: S-••••fdd0\n\nहमने क्या किया:\n  - आपका डेबिट कार्ड (अंतिम 1196) अस्थायी रूप से ब्लॉक किया।\n\nसंदर्भ संख्या:\n  - केस CASE-••••2676\n  - block_temp BNK-••••B19A\n  - dispute TXN-••••B02\n\nबदलाव कैसे करें (reverse):\n  - अनब्लॉक करने के लिए: AU ऐप → कार्ड → कार्ड प्रबंधन → अनब्लॉक। या पहचान पत्र के साथ किसी AU शाखा में जाएँ। वॉइस केवल शुरू कर सकता है, बदलाव पूरा नहीं।\n\nयह रसीद कोई OTP/कोड नंबर नहीं दिखाती। पैसा ट्रांसफर नहीं किया गया। सवाल हों तो AU ऐप या शाखा से संपर्क करें।"
+  },
+  "limits": [
+    "References are masked; OTP/code digits are never read from the store or printed.",
+    "Callback/SMS delivery status is not stored; the transfer is shown as requested.",
+    "No money was moved. A permanent block is terminal; reversal means replacement, not unblock."
+  ],
+  "generatedAt": "2026-12-17T11:32:26.008Z",
+  "generatedAtIST": "2026-12-17 17:02:26 IST",
+  "store": "apps/server/data/aureka.db",
+  "access": "READ_ONLY"
+}

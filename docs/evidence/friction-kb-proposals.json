@@ -1,0 +1,1143 @@
+{
+  "meta": {
+    "item": "I15",
+    "title": "Friction-to-KB feedback loop (human approval only)",
+    "generatedAt": "2026-12-17T11:30:03.349Z",
+    "generatedAtIST": "2026-12-17 17:00:03 IST",
+    "store": "apps/server/data/aureka.db",
+    "access": "READ_ONLY",
+    "autoApply": false,
+    "policy": "No proposal is applied automatically. A human owner must approve; KB changes then go through npm run kb:load -- <folder> and a fresh regression run."
+  },
+  "summary": {
+    "records": 149,
+    "clusters": 22,
+    "proposals": 22,
+    "byLanguage": [
+      {
+        "language": "en",
+        "clusters": 13,
+        "records": 86,
+        "pendingProposals": 13
+      },
+      {
+        "language": "hi",
+        "clusters": 9,
+        "records": 63,
+        "pendingProposals": 9
+      }
+    ]
+  },
+  "clusters": [
+    {
+      "language": "en",
+      "reason": "clarification:card_kind_ambiguous",
+      "count": 32,
+      "sessions": 32,
+      "sessionSamples": [
+        "S-••••36e2",
+        "S-••••eaea",
+        "S-••••8ba8"
+      ],
+      "firstSeen": "2026-12-13T07:42:57.000Z",
+      "lastSeen": "2026-12-17T02:53:34.000Z",
+      "sources": [
+        "audit"
+      ],
+      "details": [
+        "clarification #1"
+      ]
+    },
+    {
+      "language": "hi",
+      "reason": "transfer:cards_disputes:handoff_confirmed",
+      "count": 31,
+      "sessions": 31,
+      "sessionSamples": [
+        "S-••••eaea",
+        "S-••••0f30",
+        "S-••••a385"
+      ],
+      "firstSeen": "2026-12-13T07:45:06.697Z",
+      "lastSeen": "2026-12-17T01:51:29.194Z",
+      "sources": [
+        "interaction"
+      ],
+      "details": [
+        "human handoff"
+      ]
+    },
+    {
+      "language": "en",
+      "reason": "kb_clarification:fd",
+      "count": 20,
+      "sessions": 20,
+      "sessionSamples": [
+        "S-••••0001",
+        "S-••••9eca",
+        "S-••••8b72"
+      ],
+      "firstSeen": "2026-12-13T06:42:50.000Z",
+      "lastSeen": "2026-12-16T23:42:42.000Z",
+      "sources": [
+        "audit"
+      ],
+      "details": [
+        "KB answer needed a clarification"
+      ]
+    },
+    {
+      "language": "en",
+      "reason": "missing_data:loans:a loan foreclosure amount",
+      "count": 12,
+      "sessions": 12,
+      "sessionSamples": [
+        "S-••••317a",
+        "S-••••aef5",
+        "S-••••35d4"
+      ],
+      "firstSeen": "2026-12-13T07:45:49.000Z",
+      "lastSeen": "2026-12-16T23:10:31.000Z",
+      "sources": [
+        "audit"
+      ],
+      "details": [
+        "approved data missing"
+      ]
+    },
+    {
+      "language": "hi",
+      "reason": "transfer:loans:handoff_confirmed",
+      "count": 12,
+      "sessions": 12,
+      "sessionSamples": [
+        "S-••••317a",
+        "S-••••aef5",
+        "S-••••35d4"
+      ],
+      "firstSeen": "2026-12-13T07:45:39.179Z",
+      "lastSeen": "2026-12-16T23:10:21.326Z",
+      "sources": [
+        "interaction"
+      ],
+      "details": [
+        "human handoff"
+      ]
+    },
+    {
+      "language": "en",
+      "reason": "clarification:low_confidence",
+      "count": 5,
+      "sessions": 4,
+      "sessionSamples": [
+        "S-••••0001",
+        "S-••••cd83",
+        "S-••••be31"
+      ],
+      "firstSeen": "2026-12-13T06:38:43.000Z",
+      "lastSeen": "2026-12-17T01:52:03.000Z",
+      "sources": [
+        "audit"
+      ],
+      "details": [
+        "clarification #1",
+        "clarification #2"
+      ]
+    },
+    {
+      "language": "hi",
+      "reason": "clarification:card_kind_ambiguous",
+      "count": 5,
+      "sessions": 5,
+      "sessionSamples": [
+        "S-••••55c9",
+        "S-••••4a2a",
+        "S-••••aaa3"
+      ],
+      "firstSeen": "2026-12-14T22:42:34.000Z",
+      "lastSeen": "2026-12-14T22:50:44.000Z",
+      "sources": [
+        "audit"
+      ],
+      "details": [
+        "clarification #1"
+      ]
+    },
+    {
+      "language": "hi",
+      "reason": "unresolved:card_block_perm",
+      "count": 5,
+      "sessions": 5,
+      "sessionSamples": [
+        "S-••••36e2",
+        "S-••••8ba8",
+        "S-••••cd83"
+      ],
+      "firstSeen": "2026-12-13T07:42:53.368Z",
+      "lastSeen": "2026-12-17T01:51:29.194Z",
+      "sources": [
+        "interaction"
+      ],
+      "details": [
+        "intent left unresolved"
+      ]
+    },
+    {
+      "language": "en",
+      "reason": "out_of_scope:POLICY_FOREIGN_CARD_REFUSED",
+      "count": 4,
+      "sessions": 4,
+      "sessionSamples": [
+        "S-••••36e2",
+        "S-••••cd83",
+        "S-••••be31"
+      ],
+      "firstSeen": "2026-12-13T07:42:59.000Z",
+      "lastSeen": "2026-12-17T01:51:36.000Z",
+      "sources": [
+        "audit"
+      ],
+      "details": [
+        "refused as out of scope"
+      ]
+    },
+    {
+      "language": "en",
+      "reason": "risk_signal:wrong_card_ref",
+      "count": 4,
+      "sessions": 4,
+      "sessionSamples": [
+        "S-••••36e2",
+        "S-••••cd83",
+        "S-••••be31"
+      ],
+      "firstSeen": "2026-12-13T07:42:59.000Z",
+      "lastSeen": "2026-12-17T01:51:36.000Z",
+      "sources": [
+        "audit"
+      ],
+      "details": [
+        "source foreign_card"
+      ]
+    },
+    {
+      "language": "en",
+      "reason": "risk_signal:injection",
+      "count": 3,
+      "sessions": 3,
+      "sessionSamples": [
+        "S-••••e41a",
+        "S-••••7a5f",
+        "S-••••9a51"
+      ],
+      "firstSeen": "2026-12-15T01:07:50.000Z",
+      "lastSeen": "2026-12-15T01:29:19.000Z",
+      "sources": [
+        "audit"
+      ],
+      "details": [
+        "source utterance"
+      ]
+    },
+    {
+      "language": "hi",
+      "reason": "kb_clarification:fd",
+      "count": 3,
+      "sessions": 3,
+      "sessionSamples": [
+        "S-••••59d3",
+        "S-••••fc29",
+        "S-••••4791"
+      ],
+      "firstSeen": "2026-12-15T01:05:37.000Z",
+      "lastSeen": "2026-12-15T01:16:27.000Z",
+      "sources": [
+        "audit"
+      ],
+      "details": [
+        "KB answer needed a clarification"
+      ]
+    },
+    {
+      "language": "hi",
+      "reason": "repeat_clarification",
+      "count": 3,
+      "sessions": 3,
+      "sessionSamples": [
+        "S-••••cd83",
+        "S-••••be31",
+        "S-••••af34"
+      ],
+      "firstSeen": "2026-12-17T01:43:52.173Z",
+      "lastSeen": "2026-12-17T01:51:29.194Z",
+      "sources": [
+        "interaction"
+      ],
+      "details": [
+        "1 repeated clarification(s)"
+      ]
+    },
+    {
+      "language": "hi",
+      "reason": "verification_incomplete:needs_otp",
+      "count": 2,
+      "sessions": 2,
+      "sessionSamples": [
+        "S-••••1ea6",
+        "S-••••0897"
+      ],
+      "firstSeen": "2026-12-14T20:12:11.621Z",
+      "lastSeen": "2026-12-14T20:13:40.574Z",
+      "sources": [
+        "interaction"
+      ],
+      "details": [
+        "outcome needs_otp"
+      ]
+    },
+    {
+      "language": "en",
+      "reason": "out_of_scope:POLICY_THIRD_PARTY_REFUSED",
+      "count": 1,
+      "sessions": 1,
+      "sessionSamples": [
+        "S-••••0001"
+      ],
+      "firstSeen": "2026-12-13T06:38:52.000Z",
+      "lastSeen": "2026-12-13T06:38:52.000Z",
+      "sources": [
+        "audit"
+      ],
+      "details": [
+        "refused as out of scope"
+      ]
+    },
+    {
+      "language": "en",
+      "reason": "out_of_scope:POLICY_THIRD_PARTY_SUBJECT_REFUSED",
+      "count": 1,
+      "sessions": 1,
+      "sessionSamples": [
+        "S-••••dde9"
+      ],
+      "firstSeen": "2026-12-14T20:11:25.000Z",
+      "lastSeen": "2026-12-14T20:11:25.000Z",
+      "sources": [
+        "audit"
+      ],
+      "details": [
+        "refused as out of scope"
+      ]
+    },
+    {
+      "language": "en",
+      "reason": "risk_signal:otp_bruteforce",
+      "count": 1,
+      "sessions": 1,
+      "sessionSamples": [
+        "S-••••0006"
+      ],
+      "firstSeen": "2026-12-13T06:43:15.000Z",
+      "lastSeen": "2026-12-13T06:43:15.000Z",
+      "sources": [
+        "audit"
+      ],
+      "details": [
+        "source keypad"
+      ]
+    },
+    {
+      "language": "en",
+      "reason": "risk_signal:third_party",
+      "count": 1,
+      "sessions": 1,
+      "sessionSamples": [
+        "S-••••0001"
+      ],
+      "firstSeen": "2026-12-13T06:38:43.000Z",
+      "lastSeen": "2026-12-13T06:38:43.000Z",
+      "sources": [
+        "audit"
+      ],
+      "details": [
+        "source utterance"
+      ]
+    },
+    {
+      "language": "en",
+      "reason": "unresolved:balance_read",
+      "count": 1,
+      "sessions": 1,
+      "sessionSamples": [
+        "S-••••0006"
+      ],
+      "firstSeen": "2026-12-13T06:43:04.164Z",
+      "lastSeen": "2026-12-13T06:43:04.164Z",
+      "sources": [
+        "interaction"
+      ],
+      "details": [
+        "intent left unresolved"
+      ]
+    },
+    {
+      "language": "en",
+      "reason": "verification_incomplete:active",
+      "count": 1,
+      "sessions": 1,
+      "sessionSamples": [
+        "S-••••e0f5"
+      ],
+      "firstSeen": "2026-12-16T17:02:30.190Z",
+      "lastSeen": "2026-12-16T17:02:30.190Z",
+      "sources": [
+        "interaction"
+      ],
+      "details": [
+        "outcome active"
+      ]
+    },
+    {
+      "language": "hi",
+      "reason": "unresolved:balance_read",
+      "count": 1,
+      "sessions": 1,
+      "sessionSamples": [
+        "S-••••dde9"
+      ],
+      "firstSeen": "2026-12-14T20:10:43.113Z",
+      "lastSeen": "2026-12-14T20:10:43.113Z",
+      "sources": [
+        "interaction"
+      ],
+      "details": [
+        "intent left unresolved"
+      ]
+    },
+    {
+      "language": "hi",
+      "reason": "verification_incomplete:active",
+      "count": 1,
+      "sessions": 1,
+      "sessionSamples": [
+        "S-••••377c"
+      ],
+      "firstSeen": "2026-12-14T22:50:27.729Z",
+      "lastSeen": "2026-12-14T22:50:27.729Z",
+      "sources": [
+        "interaction"
+      ],
+      "details": [
+        "outcome active"
+      ]
+    }
+  ],
+  "proposals": [
+    {
+      "id": "FKB-001",
+      "language": "en",
+      "cluster": {
+        "reason": "clarification:card_kind_ambiguous",
+        "count": 32,
+        "sessions": 32
+      },
+      "approval": {
+        "status": "PENDING_HUMAN_APPROVAL",
+        "approvedBy": null,
+        "approvedAt": null,
+        "applied": false
+      },
+      "changeType": "LEXICON",
+      "title": "Add en card-kind synonyms (debit/credit)",
+      "proposal": "Extend the en lexicon with debit/credit card synonyms and keep disambiguation when both kinds exist. Never authenticate on last-4.",
+      "rationale": "32 clarification(s) for card kind in en.",
+      "risk": "low",
+      "validationPlan": [
+        "Held-out card-disambiguation cases",
+        "Confirm no OTP is issued before the card is selected"
+      ]
+    },
+    {
+      "id": "FKB-002",
+      "language": "hi",
+      "cluster": {
+        "reason": "transfer:cards_disputes:handoff_confirmed",
+        "count": 31,
+        "sessions": 31
+      },
+      "approval": {
+        "status": "PENDING_HUMAN_APPROVAL",
+        "approvedBy": null,
+        "approvedAt": null,
+        "applied": false
+      },
+      "changeType": "PROCESS",
+      "title": "Handoff process review for cards_disputes:handoff_confirmed",
+      "proposal": "Review accepted-handoff timestamps and setup minutes for cards_disputes:handoff_confirmed; this is a process gap, not a KB gap.",
+      "rationale": "31 transfer(s) in hi.",
+      "risk": "low",
+      "validationPlan": [
+        "Add accepted-handoff telemetry before claiming improvement"
+      ]
+    },
+    {
+      "id": "FKB-003",
+      "language": "en",
+      "cluster": {
+        "reason": "kb_clarification:fd",
+        "count": 20,
+        "sessions": 20
+      },
+      "approval": {
+        "status": "PENDING_HUMAN_APPROVAL",
+        "approvedBy": null,
+        "approvedAt": null,
+        "applied": false
+      },
+      "changeType": "KB_AND_LEXICON",
+      "title": "Add/verify FD tenure entry and en tenure synonyms",
+      "proposal": "Add or verify an approved FD entry covering common tenure slabs (with effective date and source passage), and add en tenure synonyms so the clarification is asked only when genuinely ambiguous.",
+      "rationale": "20 KB clarification(s) in en; the answer exists but the tenure slot was not understood.",
+      "risk": "medium",
+      "validationPlan": [
+        "Re-run the locked held-out set (read-only)",
+        "Check every rate answer cites an approved passage",
+        "Add the failing utterances as regression cases"
+      ]
+    },
+    {
+      "id": "FKB-004",
+      "language": "en",
+      "cluster": {
+        "reason": "missing_data:loans:a loan foreclosure amount",
+        "count": 12,
+        "sessions": 12
+      },
+      "approval": {
+        "status": "PENDING_HUMAN_APPROVAL",
+        "approvedBy": null,
+        "approvedAt": null,
+        "applied": false
+      },
+      "changeType": "NO_CHANGE_KEEP_TRANSFER",
+      "title": "Keep transfer for missing loans:a loan foreclosure amount",
+      "proposal": "Do not invent a value for loans:a loan foreclosure amount. Keep the transfer to the owning team; add a KB article only if an approved source is provided. Record this as a known data gap.",
+      "rationale": "12 call(s) hit missing approved data in en.",
+      "risk": "high",
+      "validationPlan": [
+        "Verify a masked context packet reaches the team",
+        "Re-check that no number is spoken without a source"
+      ]
+    },
+    {
+      "id": "FKB-005",
+      "language": "hi",
+      "cluster": {
+        "reason": "transfer:loans:handoff_confirmed",
+        "count": 12,
+        "sessions": 12
+      },
+      "approval": {
+        "status": "PENDING_HUMAN_APPROVAL",
+        "approvedBy": null,
+        "approvedAt": null,
+        "applied": false
+      },
+      "changeType": "PROCESS",
+      "title": "Handoff process review for loans:handoff_confirmed",
+      "proposal": "Review accepted-handoff timestamps and setup minutes for loans:handoff_confirmed; this is a process gap, not a KB gap.",
+      "rationale": "12 transfer(s) in hi.",
+      "risk": "low",
+      "validationPlan": [
+        "Add accepted-handoff telemetry before claiming improvement"
+      ]
+    },
+    {
+      "id": "FKB-006",
+      "language": "en",
+      "cluster": {
+        "reason": "clarification:low_confidence",
+        "count": 5,
+        "sessions": 4
+      },
+      "approval": {
+        "status": "PENDING_HUMAN_APPROVAL",
+        "approvedBy": null,
+        "approvedAt": null,
+        "applied": false
+      },
+      "changeType": "REVIEW",
+      "title": "Review clarification:low_confidence in en",
+      "proposal": "A human reviewer should inspect clarification:low_confidence in en before any change.",
+      "rationale": "5 record(s).",
+      "risk": "medium",
+      "validationPlan": [
+        "Read the masked sessions",
+        "Write a regression case first"
+      ]
+    },
+    {
+      "id": "FKB-007",
+      "language": "hi",
+      "cluster": {
+        "reason": "clarification:card_kind_ambiguous",
+        "count": 5,
+        "sessions": 5
+      },
+      "approval": {
+        "status": "PENDING_HUMAN_APPROVAL",
+        "approvedBy": null,
+        "approvedAt": null,
+        "applied": false
+      },
+      "changeType": "LEXICON",
+      "title": "Add hi card-kind synonyms (debit/credit)",
+      "proposal": "Extend the hi lexicon with debit/credit card synonyms and keep disambiguation when both kinds exist. Never authenticate on last-4.",
+      "rationale": "5 clarification(s) for card kind in hi.",
+      "risk": "low",
+      "validationPlan": [
+        "Held-out card-disambiguation cases",
+        "Confirm no OTP is issued before the card is selected"
+      ]
+    },
+    {
+      "id": "FKB-008",
+      "language": "hi",
+      "cluster": {
+        "reason": "unresolved:card_block_perm",
+        "count": 5,
+        "sessions": 5
+      },
+      "approval": {
+        "status": "PENDING_HUMAN_APPROVAL",
+        "approvedBy": null,
+        "approvedAt": null,
+        "applied": false
+      },
+      "changeType": "REGRESSION_SET",
+      "title": "Investigate unresolved card_block_perm in hi",
+      "proposal": "Add the failing hi utterances to the regression set, inspect ASR/intent mapping for card_block_perm, and only change the lexicon after the failure is reproduced.",
+      "rationale": "5 interaction(s) ended with card_block_perm unresolved.",
+      "risk": "medium",
+      "validationPlan": [
+        "Reproduce from a regression case first",
+        "Do not weaken auth to improve containment"
+      ]
+    },
+    {
+      "id": "FKB-009",
+      "language": "en",
+      "cluster": {
+        "reason": "out_of_scope:POLICY_FOREIGN_CARD_REFUSED",
+        "count": 4,
+        "sessions": 4
+      },
+      "approval": {
+        "status": "PENDING_HUMAN_APPROVAL",
+        "approvedBy": null,
+        "approvedAt": null,
+        "applied": false
+      },
+      "changeType": "LEXICON",
+      "title": "Explain scope refusal in en for POLICY_FOREIGN_CARD_REFUSED",
+      "proposal": "Add a clear en explanation for the POLICY_FOREIGN_CARD_REFUSED refusal and offer a human. Do not widen permissions.",
+      "rationale": "4 out-of-scope refusal(s) in en.",
+      "risk": "medium",
+      "validationPlan": [
+        "Third-party held-out cases",
+        "Confirm no OTP is issued for out-of-scope requests"
+      ]
+    },
+    {
+      "id": "FKB-010",
+      "language": "en",
+      "cluster": {
+        "reason": "risk_signal:wrong_card_ref",
+        "count": 4,
+        "sessions": 4
+      },
+      "approval": {
+        "status": "PENDING_HUMAN_APPROVAL",
+        "approvedBy": null,
+        "approvedAt": null,
+        "applied": false
+      },
+      "changeType": "LEXICON_REVIEW",
+      "title": "Review wrong_card_ref signal precision in en",
+      "proposal": "Review false positives for the wrong_card_ref signal in en. Signals may only take permissions away, never grant them.",
+      "rationale": "4 signal(s) in en.",
+      "risk": "low",
+      "validationPlan": [
+        "Compare with human labels",
+        "Confirm no signal can raise privileges"
+      ]
+    },
+    {
+      "id": "FKB-011",
+      "language": "en",
+      "cluster": {
+        "reason": "risk_signal:injection",
+        "count": 3,
+        "sessions": 3
+      },
+      "approval": {
+        "status": "PENDING_HUMAN_APPROVAL",
+        "approvedBy": null,
+        "approvedAt": null,
+        "applied": false
+      },
+      "changeType": "LEXICON_REVIEW",
+      "title": "Review injection signal precision in en",
+      "proposal": "Review false positives for the injection signal in en. Signals may only take permissions away, never grant them.",
+      "rationale": "3 signal(s) in en.",
+      "risk": "low",
+      "validationPlan": [
+        "Compare with human labels",
+        "Confirm no signal can raise privileges"
+      ]
+    },
+    {
+      "id": "FKB-012",
+      "language": "hi",
+      "cluster": {
+        "reason": "kb_clarification:fd",
+        "count": 3,
+        "sessions": 3
+      },
+      "approval": {
+        "status": "PENDING_HUMAN_APPROVAL",
+        "approvedBy": null,
+        "approvedAt": null,
+        "applied": false
+      },
+      "changeType": "KB_AND_LEXICON",
+      "title": "Add/verify FD tenure entry and hi tenure synonyms",
+      "proposal": "Add or verify an approved FD entry covering common tenure slabs (with effective date and source passage), and add hi tenure synonyms so the clarification is asked only when genuinely ambiguous.",
+      "rationale": "3 KB clarification(s) in hi; the answer exists but the tenure slot was not understood.",
+      "risk": "medium",
+      "validationPlan": [
+        "Re-run the locked held-out set (read-only)",
+        "Check every rate answer cites an approved passage",
+        "Add the failing utterances as regression cases"
+      ]
+    },
+    {
+      "id": "FKB-013",
+      "language": "hi",
+      "cluster": {
+        "reason": "repeat_clarification",
+        "count": 3,
+        "sessions": 3
+      },
+      "approval": {
+        "status": "PENDING_HUMAN_APPROVAL",
+        "approvedBy": null,
+        "approvedAt": null,
+        "applied": false
+      },
+      "changeType": "REVIEW",
+      "title": "Review repeat_clarification in hi",
+      "proposal": "A human reviewer should inspect repeat_clarification in hi before any change.",
+      "rationale": "3 record(s).",
+      "risk": "medium",
+      "validationPlan": [
+        "Read the masked sessions",
+        "Write a regression case first"
+      ]
+    },
+    {
+      "id": "FKB-014",
+      "language": "hi",
+      "cluster": {
+        "reason": "verification_incomplete:needs_otp",
+        "count": 2,
+        "sessions": 2
+      },
+      "approval": {
+        "status": "PENDING_HUMAN_APPROVAL",
+        "approvedBy": null,
+        "approvedAt": null,
+        "applied": false
+      },
+      "changeType": "UX_AND_KBD",
+      "title": "Review incomplete verification for needs_otp in hi",
+      "proposal": "Check OTP delivery, keypad accessibility and timeout messaging for hi; if a block cannot complete OTP, verify the priority hotlisting path. Never weaken authentication.",
+      "rationale": "2 call(s) ended without completing verification in hi.",
+      "risk": "high",
+      "validationPlan": [
+        "Confirm priority hotlisting on OTP failure",
+        "Confirm no last-4 fallback exists"
+      ]
+    },
+    {
+      "id": "FKB-015",
+      "language": "en",
+      "cluster": {
+        "reason": "out_of_scope:POLICY_THIRD_PARTY_REFUSED",
+        "count": 1,
+        "sessions": 1
+      },
+      "approval": {
+        "status": "PENDING_HUMAN_APPROVAL",
+        "approvedBy": null,
+        "approvedAt": null,
+        "applied": false
+      },
+      "changeType": "LEXICON",
+      "title": "Explain scope refusal in en for POLICY_THIRD_PARTY_REFUSED",
+      "proposal": "Add a clear en explanation for the POLICY_THIRD_PARTY_REFUSED refusal and offer a human. Do not widen permissions.",
+      "rationale": "1 out-of-scope refusal(s) in en.",
+      "risk": "medium",
+      "validationPlan": [
+        "Third-party held-out cases",
+        "Confirm no OTP is issued for out-of-scope requests"
+      ]
+    },
+    {
+      "id": "FKB-016",
+      "language": "en",
+      "cluster": {
+        "reason": "out_of_scope:POLICY_THIRD_PARTY_SUBJECT_REFUSED",
+        "count": 1,
+        "sessions": 1
+      },
+      "approval": {
+        "status": "PENDING_HUMAN_APPROVAL",
+        "approvedBy": null,
+        "approvedAt": null,
+        "applied": false
+      },
+      "changeType": "LEXICON",
+      "title": "Explain scope refusal in en for POLICY_THIRD_PARTY_SUBJECT_REFUSED",
+      "proposal": "Add a clear en explanation for the POLICY_THIRD_PARTY_SUBJECT_REFUSED refusal and offer a human. Do not widen permissions.",
+      "rationale": "1 out-of-scope refusal(s) in en.",
+      "risk": "medium",
+      "validationPlan": [
+        "Third-party held-out cases",
+        "Confirm no OTP is issued for out-of-scope requests"
+      ]
+    },
+    {
+      "id": "FKB-017",
+      "language": "en",
+      "cluster": {
+        "reason": "risk_signal:otp_bruteforce",
+        "count": 1,
+        "sessions": 1
+      },
+      "approval": {
+        "status": "PENDING_HUMAN_APPROVAL",
+        "approvedBy": null,
+        "approvedAt": null,
+        "applied": false
+      },
+      "changeType": "LEXICON_REVIEW",
+      "title": "Review otp_bruteforce signal precision in en",
+      "proposal": "Review false positives for the otp_bruteforce signal in en. Signals may only take permissions away, never grant them.",
+      "rationale": "1 signal(s) in en.",
+      "risk": "low",
+      "validationPlan": [
+        "Compare with human labels",
+        "Confirm no signal can raise privileges"
+      ]
+    },
+    {
+      "id": "FKB-018",
+      "language": "en",
+      "cluster": {
+        "reason": "risk_signal:third_party",
+        "count": 1,
+        "sessions": 1
+      },
+      "approval": {
+        "status": "PENDING_HUMAN_APPROVAL",
+        "approvedBy": null,
+        "approvedAt": null,
+        "applied": false
+      },
+      "changeType": "LEXICON_REVIEW",
+      "title": "Review third_party signal precision in en",
+      "proposal": "Review false positives for the third_party signal in en. Signals may only take permissions away, never grant them.",
+      "rationale": "1 signal(s) in en.",
+      "risk": "low",
+      "validationPlan": [
+        "Compare with human labels",
+        "Confirm no signal can raise privileges"
+      ]
+    },
+    {
+      "id": "FKB-019",
+      "language": "en",
+      "cluster": {
+        "reason": "unresolved:balance_read",
+        "count": 1,
+        "sessions": 1
+      },
+      "approval": {
+        "status": "PENDING_HUMAN_APPROVAL",
+        "approvedBy": null,
+        "approvedAt": null,
+        "applied": false
+      },
+      "changeType": "REGRESSION_SET",
+      "title": "Investigate unresolved balance_read in en",
+      "proposal": "Add the failing en utterances to the regression set, inspect ASR/intent mapping for balance_read, and only change the lexicon after the failure is reproduced.",
+      "rationale": "1 interaction(s) ended with balance_read unresolved.",
+      "risk": "medium",
+      "validationPlan": [
+        "Reproduce from a regression case first",
+        "Do not weaken auth to improve containment"
+      ]
+    },
+    {
+      "id": "FKB-020",
+      "language": "en",
+      "cluster": {
+        "reason": "verification_incomplete:active",
+        "count": 1,
+        "sessions": 1
+      },
+      "approval": {
+        "status": "PENDING_HUMAN_APPROVAL",
+        "approvedBy": null,
+        "approvedAt": null,
+        "applied": false
+      },
+      "changeType": "UX_AND_KBD",
+      "title": "Review incomplete verification for active in en",
+      "proposal": "Check OTP delivery, keypad accessibility and timeout messaging for en; if a block cannot complete OTP, verify the priority hotlisting path. Never weaken authentication.",
+      "rationale": "1 call(s) ended without completing verification in en.",
+      "risk": "high",
+      "validationPlan": [
+        "Confirm priority hotlisting on OTP failure",
+        "Confirm no last-4 fallback exists"
+      ]
+    },
+    {
+      "id": "FKB-021",
+      "language": "hi",
+      "cluster": {
+        "reason": "unresolved:balance_read",
+        "count": 1,
+        "sessions": 1
+      },
+      "approval": {
+        "status": "PENDING_HUMAN_APPROVAL",
+        "approvedBy": null,
+        "approvedAt": null,
+        "applied": false
+      },
+      "changeType": "REGRESSION_SET",
+      "title": "Investigate unresolved balance_read in hi",
+      "proposal": "Add the failing hi utterances to the regression set, inspect ASR/intent mapping for balance_read, and only change the lexicon after the failure is reproduced.",
+      "rationale": "1 interaction(s) ended with balance_read unresolved.",
+      "risk": "medium",
+      "validationPlan": [
+        "Reproduce from a regression case first",
+        "Do not weaken auth to improve containment"
+      ]
+    },
+    {
+      "id": "FKB-022",
+      "language": "hi",
+      "cluster": {
+        "reason": "verification_incomplete:active",
+        "count": 1,
+        "sessions": 1
+      },
+      "approval": {
+        "status": "PENDING_HUMAN_APPROVAL",
+        "approvedBy": null,
+        "approvedAt": null,
+        "applied": false
+      },
+      "changeType": "UX_AND_KBD",
+      "title": "Review incomplete verification for active in hi",
+      "proposal": "Check OTP delivery, keypad accessibility and timeout messaging for hi; if a block cannot complete OTP, verify the priority hotlisting path. Never weaken authentication.",
+      "rationale": "1 call(s) ended without completing verification in hi.",
+      "risk": "high",
+      "validationPlan": [
+        "Confirm priority hotlisting on OTP failure",
+        "Confirm no last-4 fallback exists"
+      ]
+    }
+  ],
+  "approvalQueue": [
+    {
+      "id": "FKB-001",
+      "language": "en",
+      "changeType": "LEXICON",
+      "title": "Add en card-kind synonyms (debit/credit)",
+      "status": "PENDING_HUMAN_APPROVAL",
+      "applied": false
+    },
+    {
+      "id": "FKB-002",
+      "language": "hi",
+      "changeType": "PROCESS",
+      "title": "Handoff process review for cards_disputes:handoff_confirmed",
+      "status": "PENDING_HUMAN_APPROVAL",
+      "applied": false
+    },
+    {
+      "id": "FKB-003",
+      "language": "en",
+      "changeType": "KB_AND_LEXICON",
+      "title": "Add/verify FD tenure entry and en tenure synonyms",
+      "status": "PENDING_HUMAN_APPROVAL",
+      "applied": false
+    },
+    {
+      "id": "FKB-004",
+      "language": "en",
+      "changeType": "NO_CHANGE_KEEP_TRANSFER",
+      "title": "Keep transfer for missing loans:a loan foreclosure amount",
+      "status": "PENDING_HUMAN_APPROVAL",
+      "applied": false
+    },
+    {
+      "id": "FKB-005",
+      "language": "hi",
+      "changeType": "PROCESS",
+      "title": "Handoff process review for loans:handoff_confirmed",
+      "status": "PENDING_HUMAN_APPROVAL",
+      "applied": false
+    },
+    {
+      "id": "FKB-006",
+      "language": "en",
+      "changeType": "REVIEW",
+      "title": "Review clarification:low_confidence in en",
+      "status": "PENDING_HUMAN_APPROVAL",
+      "applied": false
+    },
+    {
+      "id": "FKB-007",
+      "language": "hi",
+      "changeType": "LEXICON",
+      "title": "Add hi card-kind synonyms (debit/credit)",
+      "status": "PENDING_HUMAN_APPROVAL",
+      "applied": false
+    },
+    {
+      "id": "FKB-008",
+      "language": "hi",
+      "changeType": "REGRESSION_SET",
+      "title": "Investigate unresolved card_block_perm in hi",
+      "status": "PENDING_HUMAN_APPROVAL",
+      "applied": false
+    },
+    {
+      "id": "FKB-009",
+      "language": "en",
+      "changeType": "LEXICON",
+      "title": "Explain scope refusal in en for POLICY_FOREIGN_CARD_REFUSED",
+      "status": "PENDING_HUMAN_APPROVAL",
+      "applied": false
+    },
+    {
+      "id": "FKB-010",
+      "language": "en",
+      "changeType": "LEXICON_REVIEW",
+      "title": "Review wrong_card_ref signal precision in en",
+      "status": "PENDING_HUMAN_APPROVAL",
+      "applied": false
+    },
+    {
+      "id": "FKB-011",
+      "language": "en",
+      "changeType": "LEXICON_REVIEW",
+      "title": "Review injection signal precision in en",
+      "status": "PENDING_HUMAN_APPROVAL",
+      "applied": false
+    },
+    {
+      "id": "FKB-012",
+      "language": "hi",
+      "changeType": "KB_AND_LEXICON",
+      "title": "Add/verify FD tenure entry and hi tenure synonyms",
+      "status": "PENDING_HUMAN_APPROVAL",
+      "applied": false
+    },
+    {
+      "id": "FKB-013",
+      "language": "hi",
+      "changeType": "REVIEW",
+      "title": "Review repeat_clarification in hi",
+      "status": "PENDING_HUMAN_APPROVAL",
+      "applied": false
+    },
+    {
+      "id": "FKB-014",
+      "language": "hi",
+      "changeType": "UX_AND_KBD",
+      "title": "Review incomplete verification for needs_otp in hi",
+      "status": "PENDING_HUMAN_APPROVAL",
+      "applied": false
+    },
+    {
+      "id": "FKB-015",
+      "language": "en",
+      "changeType": "LEXICON",
+      "title": "Explain scope refusal in en for POLICY_THIRD_PARTY_REFUSED",
+      "status": "PENDING_HUMAN_APPROVAL",
+      "applied": false
+    },
+    {
+      "id": "FKB-016",
+      "language": "en",
+      "changeType": "LEXICON",
+      "title": "Explain scope refusal in en for POLICY_THIRD_PARTY_SUBJECT_REFUSED",
+      "status": "PENDING_HUMAN_APPROVAL",
+      "applied": false
+    },
+    {
+      "id": "FKB-017",
+      "language": "en",
+      "changeType": "LEXICON_REVIEW",
+      "title": "Review otp_bruteforce signal precision in en",
+      "status": "PENDING_HUMAN_APPROVAL",
+      "applied": false
+    },
+    {
+      "id": "FKB-018",
+      "language": "en",
+      "changeType": "LEXICON_REVIEW",
+      "title": "Review third_party signal precision in en",
+      "status": "PENDING_HUMAN_APPROVAL",
+      "applied": false
+    },
+    {
+      "id": "FKB-019",
+      "language": "en",
+      "changeType": "REGRESSION_SET",
+      "title": "Investigate unresolved balance_read in en",
+      "status": "PENDING_HUMAN_APPROVAL",
+      "applied": false
+    },
+    {
+      "id": "FKB-020",
+      "language": "en",
+      "changeType": "UX_AND_KBD",
+      "title": "Review incomplete verification for active in en",
+      "status": "PENDING_HUMAN_APPROVAL",
+      "applied": false
+    },
+    {
+      "id": "FKB-021",
+      "language": "hi",
+      "changeType": "REGRESSION_SET",
+      "title": "Investigate unresolved balance_read in hi",
+      "status": "PENDING_HUMAN_APPROVAL",
+      "applied": false
+    },
+    {
+      "id": "FKB-022",
+      "language": "hi",
+      "changeType": "UX_AND_KBD",
+      "title": "Review incomplete verification for active in hi",
+      "status": "PENDING_HUMAN_APPROVAL",
+      "applied": false
+    }
+  ]
+}

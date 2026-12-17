@@ -1,0 +1,286 @@
+{
+  "meta": {
+    "item": "I12",
+    "title": "Measured business-impact readout",
+    "generatedAt": "2026-12-17T11:30:58.556Z",
+    "generatedAtIST": "2026-12-17 17:00:58 IST",
+    "store": "apps/server/data/aureka.db",
+    "access": "READ_ONLY",
+    "storeClassification": "DEMO_SEED_STORE_NOT_A_PILOT_COHORT",
+    "rowCounts": {
+      "interactions": 124,
+      "auditEntries": 2186,
+      "latencySpans": 443,
+      "handoffRequests": 43
+    }
+  },
+  "metrics": {
+    "calls": 124,
+    "distinctCustomers": 3,
+    "erasedCalls": 0,
+    "activeOrIncompleteCalls": 4,
+    "containment": {
+      "definition": "No transfer_dept and outcome_status not in transferred/handed_off/active/needs_otp",
+      "containedCalls": 74,
+      "containmentRatePct": 59.7,
+      "transferredCalls": 46,
+      "transferRatePct": 37.1
+    },
+    "resolution": {
+      "completedCalls": 116,
+      "completionRatePct": 93.5,
+      "outcomeBreakdown": [
+        {
+          "outcome": "answered",
+          "count": 43,
+          "sharePct": 34.7
+        },
+        {
+          "outcome": "transferred",
+          "count": 43,
+          "sharePct": 34.7
+        },
+        {
+          "outcome": "executed",
+          "count": 26,
+          "sharePct": 21
+        },
+        {
+          "outcome": "refused",
+          "count": 4,
+          "sharePct": 3.2
+        },
+        {
+          "outcome": "handed_off",
+          "count": 3,
+          "sharePct": 2.4
+        },
+        {
+          "outcome": "active",
+          "count": 2,
+          "sharePct": 1.6
+        },
+        {
+          "outcome": "needs_otp",
+          "count": 2,
+          "sharePct": 1.6
+        },
+        {
+          "outcome": "ended",
+          "count": 1,
+          "sharePct": 0.8
+        }
+      ]
+    },
+    "repeatContacts": {
+      "windowDays": 7,
+      "callsWithKnownCustomer": 124,
+      "repeatCalls": 121,
+      "repeatCustomers": 3,
+      "repeatRatePct": 97.6,
+      "repeatWithin24h": 115
+    },
+    "transferReasons": [
+      {
+        "dept": "cards_disputes",
+        "reason": "handoff_confirmed",
+        "count": 31,
+        "sharePct": 67.4
+      },
+      {
+        "dept": "loans",
+        "reason": "handoff_confirmed",
+        "count": 12,
+        "sharePct": 26.1
+      }
+    ],
+    "handoffReasons": [
+      {
+        "dept": "cards_disputes",
+        "reason": "fraud",
+        "count": 28
+      },
+      {
+        "dept": "loans",
+        "reason": "unsupported",
+        "count": 12
+      },
+      {
+        "dept": "cards_disputes",
+        "reason": "low_confidence",
+        "count": 3
+      }
+    ],
+    "clarificationTurns": {
+      "totalFromInteractions": 66,
+      "avgPerCall": 0.53,
+      "callsWithRepeatClarification": 3,
+      "repeatClarificationTotal": 3,
+      "auditReasons": [
+        {
+          "key": "card_kind_ambiguous",
+          "count": 37
+        },
+        {
+          "key": "low_confidence",
+          "count": 5
+        }
+      ],
+      "kbClarificationProducts": [
+        {
+          "key": "fd",
+          "count": 23
+        }
+      ]
+    },
+    "unresolvedIntents": [
+      {
+        "key": "card_block_perm",
+        "count": 5
+      },
+      {
+        "key": "balance_read",
+        "count": 2
+      }
+    ],
+    "costPerResolvedCall": {
+      "status": "NOT_DERIVABLE_FROM_STORE",
+      "measuredINR": null,
+      "reason": "No cost, price, minute or INR field exists in the audit/friction store (or in the provider usage ledger).",
+      "missingFields": [
+        "interactions: no cost/price/minute column",
+        "audit_entries: no cost/price column",
+        "latency_spans: durations only, no tariff",
+        "data/provider-usage.db: characters/units only, no INR price"
+      ],
+      "assumptionMemoINR": {
+        "classification": "ESTIMATE_FROM_ASSUMPTIONS_NOT_A_MEASUREMENT",
+        "source": "docs/final/BUSINESS-CASE.md (assumption ranges; the pilot replaces them)",
+        "perResolvedCall": [
+          0.5,
+          1.5,
+          4
+        ],
+        "perTransferredCall": [
+          8.5,
+          31.5,
+          104
+        ],
+        "blendedPerCall": [
+          3.47,
+          12.63,
+          41.1
+        ],
+        "inputs": {
+          "layerCostPerContactINR": [
+            0.5,
+            1.5,
+            4
+          ],
+          "handoffSetupMinutesSaved": [
+            1,
+            2,
+            4
+          ],
+          "humanMinuteCostINR": [
+            8,
+            15,
+            25
+          ],
+          "source": "docs/final/BUSINESS-CASE.md (assumption ranges; the pilot replaces them)"
+        }
+      },
+      "countedCalls": {
+        "resolved": 74,
+        "transferred": 46,
+        "total": 124
+      }
+    },
+    "latency": {
+      "samples": 443,
+      "p50E2eMs": 45,
+      "p95E2eMs": 146,
+      "note": "Offline/dev demo path; not a live-speech measurement."
+    },
+    "byLanguage": [
+      {
+        "lang": "hi",
+        "calls": 117,
+        "contained": 71,
+        "containmentRatePct": 60.7,
+        "transfers": 43,
+        "avgClarifications": 0.56,
+        "avgTurns": 2.62
+      },
+      {
+        "lang": "en",
+        "calls": 7,
+        "contained": 3,
+        "containmentRatePct": 42.9,
+        "transfers": 3,
+        "avgClarifications": 0.14,
+        "avgTurns": 1.43
+      }
+    ]
+  },
+  "pilotTargets": [
+    {
+      "id": "containment",
+      "label": "Correct-outcome containment vs baseline",
+      "target": ">= +3 percentage points",
+      "source": "docs/final/BUSINESS-CASE.md §90-day pilot design",
+      "demoValue": "59.7% contained (no baseline in the demo store)",
+      "status": "NEEDS PILOT BASELINE"
+    },
+    {
+      "id": "unauthorized_actions",
+      "label": "Unauthorized executed actions",
+      "target": "zero",
+      "source": "docs/final/BUSINESS-CASE.md §90-day pilot design",
+      "demoValue": "32 verified action receipts; zero unauthorized is not provable from this store alone",
+      "status": "NEEDS PILOT BASELINE"
+    },
+    {
+      "id": "repeat_contact",
+      "label": "Repeat-contact rate",
+      "target": "-10% relative",
+      "source": "docs/final/BUSINESS-CASE.md §90-day pilot design",
+      "demoValue": "97.6% repeat within 7d (no baseline in the demo store)",
+      "status": "NEEDS PILOT BASELINE"
+    },
+    {
+      "id": "handoff_minutes",
+      "label": "Handoff setup minutes (median)",
+      "target": "-20% median",
+      "source": "docs/final/BUSINESS-CASE.md §90-day pilot design",
+      "demoValue": "NOT DERIVABLE from stored fields",
+      "status": "NOT DERIVABLE (missing accepted-handoff timestamps / human-confirmed labels)"
+    },
+    {
+      "id": "scam_precision",
+      "label": "Scam-pause precision on human-confirmed labels",
+      "target": ">= 85%",
+      "source": "docs/final/BUSINESS-CASE.md §90-day pilot design",
+      "demoValue": "NOT DERIVABLE from stored fields",
+      "status": "NOT DERIVABLE (missing accepted-handoff timestamps / human-confirmed labels)"
+    },
+    {
+      "id": "latency",
+      "label": "p95 turn latency",
+      "target": "within existing voice-AI budget",
+      "source": "docs/final/BUSINESS-CASE.md §90-day pilot design",
+      "demoValue": "p95 e2e 146 ms across 443 spans (offline dev path)",
+      "status": "PARTIAL (demo path only)"
+    }
+  ],
+  "limits": [
+    "Containment here means \"no human transfer and a terminal AUreka outcome\"; it is not proof the outcome was correct. Correct-outcome labels need human review.",
+    "Repeat-contact rate is computed from the same pseudonymous customer id within 7 days; erased calls lose the pseudonym and drop out.",
+    "The demo store comes from repeated rehearsal runs by a handful of synthetic callers, so its repeat rate reflects rehearsal repetition, not real customer behaviour.",
+    "Cost per resolved call is NOT stored: no cost, price, minute or INR fields exist in interactions, audit_entries or latency_spans.",
+    "The provider usage ledger (data/provider-usage.db) records characters/units but no INR tariff, so it cannot price a call either.",
+    "Scam-pause precision and handoff setup minutes need human-confirmed labels and accepted-handoff timestamps that the store does not record.",
+    "Latency spans come from the offline/dev demo path; they are not a live-speech p95 measurement.",
+    "This is the demo/seed store, not a pilot cohort, so the pilot targets can only be shown as \"needs baseline\"."
+  ]
+}

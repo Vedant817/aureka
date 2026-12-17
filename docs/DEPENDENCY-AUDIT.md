@@ -23,4 +23,12 @@ None is labelled “dev-only”: these packages are installed through the produc
 
 The loader is a local operator CLI. Acceptance included the supplied BharatVoice workbook and KB in an isolated database. Arbitrary-file safety remains unverified.
 
+## Re-verification — 17 December 2026 (S11)
+
+`npm audit` re-run (npm 11.20.0, Node v26.12.1) reports the same state: **6 moderate, 0 high, 0 critical** — `exceljs`, `archiver`, `archiver-utils`, `zip-stream`, `glob`, `uuid` (all production-transitive via ExcelJS; reachability assessment unchanged from the table above).
+
+- `npm audit fix --dry-run` (no `--force`): **0 added, 0 changed, 0 removed**. The only fix npm offers is ExcelJS 3.4.0, a major downgrade — not applied.
+- The `uuid` 11.1.1 nested override under `exceljs` was re-tried: workspace resolution again retains `uuid@8.3.2` and marks the tree `invalid`, so the override was reverted byte-for-byte (`package.json`/`package-lock.json` unchanged) rather than shipped as a broken tree.
+- No other override was applied. The six moderate findings therefore **remain open**, with the same scoped reachability rationale as above. Reassess if a patched ExcelJS line or a safe `glob`/`uuid` resolution appears; do not use `--force`.
+
 Full workspace typecheck and existing bank, KB, gateway, voice, server and web tests pass after the API/type adaptations. Generated ownership/declaration tests (144 variants, seed `0x581c2a97`) continue enforcing strict subject handling after the Zod upgrade. No expected output or frozen input was edited. Final browser/aggregate checks and code-review findings are recorded in REVIEWS.md and the completion report.

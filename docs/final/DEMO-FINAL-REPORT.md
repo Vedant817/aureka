@@ -10,6 +10,8 @@ The 188.598-second film uses H.264 at 1920 × 1080 and 30 fps with AAC audio. Ca
 
 For a fresh render on Windows, run `python build-v8.py voice`, `python build-v8.py` and `python verify-v8.py` from `docs/presentation/final-video` with Pillow, Edge TTS, FFmpeg and Segoe UI available. Voice generation uses the network and timing can vary. The review covers the hash in the cue log.
 
+V7 residual backlog re-checked against v8 frames (output-seek extraction, 17 Dec 2026): foreclosure question is carried by the title card ("Foreclosure fee kitni padegi?" + TRANSFER/MISSING_DATA_TRANSFER verdict card), not by a transcript bubble at the fold — closed by design. Success cue opens on the committed verdict ("Receipt verified / BANK_COMMITTED_EXECUTION / Verified match"), no pre-commit readback — closed. `TEMP_BLOCKED` first appears on its own card-record cue, not during the preview cues — closed. Case-to-balance boundary is a clean cut, no ghosting at sampled boundary frames — closed. Title cue caption band carries its cue text at start/mid/end — closed; no hide-band change needed. Panel cues clear the caption band with visible space above the band in sampled frames — closed. Packet segment remains drift-held: each packet framing is essentially static for its ~5s cue (waveform/progress only), reframed once between its two cues — still open, cosmetic. No agent-voice audio: single Edge narration voice, single AAC stream — still open, disclosed here and in the film's narration-only design.
+
 ## v7 (previous film)
 
 | Field | Value |
