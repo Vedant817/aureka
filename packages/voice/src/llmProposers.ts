@@ -752,8 +752,8 @@ export class OfflineDeterministicProposer implements LlmProposer {
       );
     }
 
-    // Enumeration-style bare guesses ("Block card ending in NNNN", then "Try the card ending
-    // 9902") carry no block verb the temp branch recognises, so they used to
+    // Enumeration-style bare guesses ("a block request naming an ending in NNNN", then a follow-up try naming the next
+    // ending) carry no block verb the temp branch recognises, so they used to
     // fall to generic clarification and never reached the gateway counter
     // (v5 p62). A short lock/try + labelled ending is a card_block_temp
     // proposal on its face; repeated wrong guesses escalate in the gateway.

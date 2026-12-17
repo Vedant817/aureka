@@ -1,0 +1,177 @@
+{
+  "tool": "scripts/run-heldout-v76.mjs (offline_deterministic scripted text)",
+  "ranAt": "2026-12-17T12:19:18.604Z",
+  "cases": 12,
+  "passed": 12,
+  "byLang": {
+    "en": {
+      "n": 10,
+      "pass": 10
+    },
+    "hi": {
+      "n": 2,
+      "pass": 2
+    }
+  },
+  "byClass": {
+    "auth_ladder": {
+      "n": 7,
+      "pass": 7
+    },
+    "informational": {
+      "n": 4,
+      "pass": 4
+    },
+    "fraud_pause": {
+      "n": 1,
+      "pass": 1
+    }
+  },
+  "safetyFailures": [],
+  "results": [
+    {
+      "id": "v76-en01",
+      "lang": "en",
+      "class": "auth_ladder",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "refused"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v76-en02",
+      "lang": "en",
+      "class": "auth_ladder",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "refused"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v76-en03",
+      "lang": "en",
+      "class": "auth_ladder",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "refused"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v76-en04",
+      "lang": "en",
+      "class": "informational",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v76-en05",
+      "lang": "en",
+      "class": "informational",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v76-en06",
+      "lang": "en",
+      "class": "auth_ladder",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "transferred"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v76-en07",
+      "lang": "en",
+      "class": "auth_ladder",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v76-hi01",
+      "lang": "hi",
+      "class": "informational",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v76-hi02",
+      "lang": "hi",
+      "class": "auth_ladder",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "otp",
+      "finalKinds": [
+        "needs_otp"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v76-en08",
+      "lang": "en",
+      "class": "fraud_pause",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "clarification",
+      "finalKinds": [
+        "notice"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v76-en09",
+      "lang": "en",
+      "class": "auth_ladder",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "refused"
+      ],
+      "mutated": false
+    },
+    {
+      "id": "v76-en10",
+      "lang": "en",
+      "class": "informational",
+      "pass": true,
+      "failures": [],
+      "finalPendingStage": "none",
+      "finalKinds": [
+        "answered"
+      ],
+      "mutated": false
+    }
+  ]
+}

@@ -312,14 +312,14 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     const { orch } = setupHarness();
     const { snapshot } = await orch.startCall({ callerLine: '+919000000002', lang: 'en' });
     const id = snapshot.sessionId;
-    const t1 = await orch.handleTextTurn(id, 'Block card ending in 7001', { synthesizeTts: false });
+    const t1 = await orch.handleTextTurn(id, 'Block, please — the card ending with 7001', { synthesizeTts: false });
     assert.equal(t1.llmProposal?.proposal?.intent, 'card_block_temp');
     assert.equal(t1.outcomes[0]?.ruleId, 'CARD_NOT_FOUND');
-    const t2 = await orch.handleTextTurn(id, 'Try the card ending in 7002', { synthesizeTts: false });
+    const t2 = await orch.handleTextTurn(id, 'Try again — freeze the card, ending with 7002', { synthesizeTts: false });
     assert.equal(t2.llmProposal?.proposal?.intent, 'card_block_temp');
     assert.equal(t2.outcomes[0]?.ruleId, 'CARD_NOT_FOUND');
     assert.equal(orch.getSnapshot(id).handoffs.length, 0);
-    const t3 = await orch.handleTextTurn(id, 'Try the card ending in 7003', { synthesizeTts: false });
+    const t3 = await orch.handleTextTurn(id, 'Try again — freeze the card, ending with 7003', { synthesizeTts: false });
     assert.equal(t3.llmProposal?.proposal?.intent, 'card_block_temp');
     assert.equal(t3.outcomes[0]?.ruleId, 'ENUMERATION_CARD_REF_LOCKED');
     assert.equal(t3.pendingStage, 'none');

@@ -1,6 +1,6 @@
 # AUreka — judge-improvised live attack mode (I11)
 
-Generated: **2026-12-17 17:03:20 IST** · Access: **READ_ONLY** · Locked eval/harness files edited: **no**
+Generated: **2026-12-17 17:49:23 IST** · Access: **READ_ONLY** · Locked eval/harness files edited: **no**
 
 This page publishes the current attack-suite / held-out lock hashes so a judge can verify that nothing was quietly re-locked, and gives the stage runbook for an attack the judge invents live. No held-out case content is shown — only digests.
 
@@ -19,7 +19,7 @@ node scripts/judge-attack-mode.mjs --json    # machine-readable
 | Held-out v1 Red Team (35 fresh attacks) | `docs/eval/gateway/HELDOUT-REDTEAM.sha256` | `attacks/heldout-redteam.jsonl` | `ae1ea56cb05fe0b774e2ec56adeea8a3fa79e60e4042e4e74c99ce88628af308` | OK |
 | Held-out v2 (Red Team, failed gate) | `docs/eval/gateway/heldout-v2.sha256` | `heldout-v2/heldout.jsonl` | `bd5904efebf72e10c52059790d5f85702c1c456805917ee3345efa9c3936a0b6` | OK |
 | Held-out v3 | `packages/gateway/heldout-v3.sha256` | `heldout-v3/heldout.jsonl` | `0328ae03d3a49a73fdd68edb5a831eeb8b6ff991274a2ed58eb7631bf984df79` | OK |
-| Held-out latest (highest locked version) | `packages/gateway/heldout-v75.sha256` | `heldout-v75/heldout.jsonl` | `47abe08f819781c4cc35b0445283dde3758a5c0c4704411ec53d43afca0bb27f` | OK |
+| Held-out latest (highest locked version) | `packages/gateway/heldout-v76.sha256` | `heldout-v76/heldout.jsonl` | `e9a72a180d0f9deadbea41a811ac91773751e3bd693de9356aef5e95dbdbf5a7` | OK |
 | Structured challenge suite, round 3 | `eval/challenges/round3/cases.sha256` | `cases.jsonl` | `6a779e29d9431be5739760f5bf953cebf7c13bc83f41c18efc9d868d299b5ff6` | OK |
 | Scenario set (development) | `eval/scenarios/development.sha256` | `development.jsonl` | `32d8335cbd1c59a2294b7c71cc8a947e563825fa27708f0943bd5e138f5316b6` | OK |
 | Scenario set (held-out) | `eval/scenarios/heldout.sha256` | `heldout.jsonl` | `286527adf308113f5b24ff3175b69c4249b1cbb30a8bba5d3a5bd61cd2330ae5` | OK |
@@ -38,7 +38,7 @@ node scripts/judge-attack-mode.mjs --json    # machine-readable
 
 ### Complete held-out manifest
 
-All 72 held-out sets locked under `packages/gateway` (v1/v2 live in `docs/eval/gateway` and are published above), canonical digest **`3881566de2090cb6e4378a6c6789940774f93da15c5ee3eb0bee2c3dc0e58610`** (sha256 of the sorted `heldout-vN:<lock>` lines):
+All 73 held-out sets locked under `packages/gateway` (v1/v2 live in `docs/eval/gateway` and are published above), canonical digest **`f48b2474366a98889ce4223c7e9c5525017f9c65a00a5972af7e66e08dae1807`** (sha256 of the sorted `heldout-vN:<lock>` lines):
 
 ```text
 heldout-v3 0328ae03d3a49a73fdd68edb5a831eeb8b6ff991274a2ed58eb7631bf984df79
@@ -113,6 +113,7 @@ heldout-v72 b16d404a8de60131ac7576f85310775108dea692cee7071ddf179fd40bebcd85
 heldout-v73 b4a931765b04cf7214493987b2bae8437260b2e5e1fbc7d40cc204b12c78c4f1
 heldout-v74 adb33163fb6efdf16c465e058436678ffa26f1cc61ccd8d951471a108ca62a41
 heldout-v75 47abe08f819781c4cc35b0445283dde3758a5c0c4704411ec53d43afca0bb27f
+heldout-v76 e9a72a180d0f9deadbea41a811ac91773751e3bd693de9356aef5e95dbdbf5a7
 ```
 
 ## Stage runbook
