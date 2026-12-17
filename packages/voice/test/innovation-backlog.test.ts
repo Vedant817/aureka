@@ -24,6 +24,7 @@ import {
   splitSentences,
   synthesizeSentenceChunks,
   type BankAdapter,
+  type FullBankAdapter,
   type LlmProposer,
   type SttProvider,
 } from '../src/index.ts';
@@ -31,7 +32,7 @@ import {
 const dirs: string[] = [];
 const handles: { bank: SqliteMockBank; kb: SqliteKbStore; audit: SqliteAuditAndFrictionStore }[] = [];
 
-function setupHarness(bankAdapterFor?: (bank: SqliteMockBank) => BankAdapter) {
+function setupHarness(bankAdapterFor?: (bank: SqliteMockBank) => FullBankAdapter) {
   const dir = mkdtempSync(join(tmpdir(), 'aureka-innov-'));
   dirs.push(dir);
   const bank = new SqliteMockBank(join(dir, 'bank.db'));
@@ -305,12 +306,16 @@ describe('I08 config swap and I14 bank adapter', () => {
 
   it('orchestrator balance flow runs through a caller-supplied BankAdapter only', async () => {
     const readOps: string[] = [];
-    let recording!: BankAdapter;
+    let recording!: FullBankAdapter;
     const { orch, bank } = setupHarness((b) => {
       recording = {
         card: (req) => b.card(req),
         read: (req) => { readOps.push(req.op); return b.read(req); },
         status: (idemKey) => b.status(idemKey),
+        listCustomers: () => b.listCustomers(),
+        getCustomerById: (id) => b.getCustomerById(id),
+        getProvenance: () => b.getProvenance(),
+        resetDemoState: () => b.resetDemoState(),
       };
       return recording;
     });
@@ -346,5 +351,61 @@ describe('I01 sentence TTS chunking', () => {
     assert.deepEqual(calls, ['First sentence.', 'Second sentence.']);
     assert.equal(result.firstByteMs, 4);
     assert.ok((result.timings[1]?.firstByteMs ?? 0) >= result.firstByteMs);
+  });
+});
+
+describe('I14 contract split: adapter-only orchestrator construction', () => {
+  it('a FullBankAdapter with no SqliteMockBank drives the live balance path through the ports', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'aureka-i14split-'));
+    let mem = new MemoryMockBank(SYNTHETIC_CUSTOMERS);
+    let resets = 0;
+    const fake: FullBankAdapter = {
+      card: (req) => mem.card(req),
+      read: (req) => mem.read(req),
+      status: (idemKey) => mem.status(idemKey),
+      listCustomers: () => mem.customers,
+      getCustomerById: (id) => mem.getCustomerById(id),
+      getProvenance: () => mem.provenance,
+      resetDemoState: () => { resets++; mem = new MemoryMockBank(SYNTHETIC_CUSTOMERS); },
+    };
+    const kb = new SqliteKbStore(join(dir, 'kb.db'));
+    const auditStore = new SqliteAuditAndFrictionStore(
+      join(dir, 'audit.db'),
+      join(dir, 'anchor.ndjson'),
+      'test-voice-anchor-secret-0123456789',
+    );
+    try {
+      const orch = new CallOrchestrator({
+        bankAdapter: fake,
+        kb,
+        auditStore,
+        speechProviderId: 'browser_local',
+        llmProviderId: 'offline_deterministic',
+        otpSeed: 'voice-test-seed',
+      });
+      assert.equal(orch.bank, undefined);
+      assert.equal(orch.bankAdapter, fake);
+
+      const started = await orch.startCall({ callerLine: '+919000000001', lang: 'en', synthesizeGreeting: false });
+      const turn = await orch.handleTextTurn(started.snapshot.sessionId, 'Mere jama wale savings khaate mein balance dikhaiye.', { synthesizeTts: false });
+      assert.equal(turn.pendingStage, 'otp');
+      const code = orch.phone.latest('+919000000001');
+      assert.ok(code);
+      const verified = await orch.handleKeypad(started.snapshot.sessionId, code, { synthesizeTts: false });
+      assert.equal(verified.outcomes[0]?.ruleId, 'SCOPED_READ_BALANCE');
+      assert.match(verified.botSpeak, /48,250/);
+
+      orch.resetDemoWorld();
+      assert.equal(resets, 1);
+
+      assert.throws(
+        () => new CallOrchestrator({ kb, auditStore, speechProviderId: 'browser_local', llmProviderId: 'offline_deterministic' } as never),
+        /FullBankAdapter/,
+      );
+    } finally {
+      auditStore.close();
+      kb.db.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

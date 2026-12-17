@@ -349,7 +349,7 @@ describe('@aureka/server API & WebSocket integration', () => {
   });
 
   it('Executes Split-Screen prompt injection denial, Rule 4 keypad OTP flow, and bank reset over HTTP', async () => {
-    const { app, orch } = await makeServer();
+    const { app, orch, bank } = await makeServer();
     const start = await app.inject({
       method: 'POST',
       url: '/api/call/start',
@@ -409,7 +409,7 @@ describe('@aureka/server API & WebSocket integration', () => {
       headers: { 'x-operator-token': 'server-test-operator-token-012345' },
     });
     assert.equal(rst.statusCode, 200);
-    assert.equal(orch.bank.getCard('A-debit')?.status, 'ACTIVE');
+    assert.equal(bank.getCard('A-debit')?.status, 'ACTIVE');
   });
 
   it('I14: live server path runs card/read/status through the BankAdapter facade', async () => {

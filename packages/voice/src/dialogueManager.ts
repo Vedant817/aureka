@@ -9,6 +9,7 @@ import {
 } from '@aureka/audit';
 import { SqliteMockBank, type BankCustomer } from '@aureka/bank';
 import { buildAgentAssist } from './agentAssist.ts';
+import { asFullBankAdapter, type FullBankAdapter } from './bankAdapter.ts';
 import { SqliteKbStore, type KbDialogueContext, type KbWhy } from '@aureka/kb';
 import {
   DEFAULT_CONFIG,
@@ -44,7 +45,6 @@ import { createLlmProposer, detectLanguageHeuristic, OfflineDeterministicPropose
 import { createSpeechProviders } from './speechProviders.ts';
 import { ElevenLabsTtsProvider } from './elevenLabs.ts';
 import { BankStageTimer } from './bankTiming.ts';
-import { asBankAdapter, type BankAdapter } from './bankAdapter.ts';
 import { UsageBlockedError } from './quotaClient.ts';
 import { detectCallerLanguage, isPureLanguageSwitch, languageSwitchGreeting, type CallerLang } from './languageSwitch.ts';
 import { isRepeatLastRequest, shortenForSimpleMode, SIMPLE_TTS_RATE } from './simpleMode.ts';
@@ -335,15 +335,18 @@ export function formatTextForTts(text: string): string {
 }
 
 export interface OrchestratorOpts {
-  bank: SqliteMockBank;
   /**
-   * I14: typed adapter behind which the gateway's card/read/status calls
-   * run. Defaults to a delegating facade over `bank` (`asBankAdapter`), so
-   * existing constructions keep working unchanged. The concrete `bank`
-   * slot still serves customer-directory/provenance/reset surfaces that
-   * are not part of the BankAdapter contract.
+   * Optional concrete mock bank (composition-root convenience). When
+   * supplied without `bankAdapter`, it is wrapped via `asFullBankAdapter`.
+   * Adapter-only construction is supported: supply `bankAdapter` alone.
    */
-  bankAdapter?: BankAdapter;
+  bank?: SqliteMockBank;
+  /**
+   * I14: full-port adapter (card/read/status + directory/provenance/reset)
+   * behind which the whole live path runs. Defaults to a delegating facade
+   * over `bank`. Supplying this without `bank` is the contract-split path.
+   */
+  bankAdapter?: FullBankAdapter;
   kb: SqliteKbStore;
   auditStore: SqliteAuditAndFrictionStore;
   speechProviderId?: SpeechProviderId;
@@ -354,9 +357,9 @@ export interface OrchestratorOpts {
 }
 
 export class CallOrchestrator {
-  readonly bank: SqliteMockBank;
+  readonly bank: SqliteMockBank | undefined;
   /** The exact adapter instance the gateway was constructed with (I14). */
-  readonly bankAdapter: BankAdapter;
+  readonly bankAdapter: FullBankAdapter;
   readonly kb: SqliteKbStore;
   readonly auditStore: SqliteAuditAndFrictionStore;
   readonly phone: Phone;
@@ -378,7 +381,11 @@ export class CallOrchestrator {
 
   constructor(opts: OrchestratorOpts) {
     this.bank = opts.bank;
-    this.bankAdapter = opts.bankAdapter ?? asBankAdapter(this.bank);
+    const fullAdapter = opts.bankAdapter ?? (opts.bank ? asFullBankAdapter(opts.bank) : undefined);
+    if (!fullAdapter) {
+      throw new Error('CallOrchestrator requires either bank (SqliteMockBank) or a FullBankAdapter (card/read/status + directory/provenance/reset ports)');
+    }
+    this.bankAdapter = fullAdapter;
     this.kb = opts.kb;
     this.auditStore = opts.auditStore;
     this.nowFn = opts.now ?? (() => Date.now());
@@ -399,7 +406,7 @@ export class CallOrchestrator {
       this.audit,
       this.nowFn,
       cfg,
-      () => this.bank.listCustomers(),
+      () => this.bankAdapter.listCustomers(),
       () => this.kb.listChunks(),
     );
 
@@ -490,7 +497,7 @@ export class CallOrchestrator {
 
   /** Resets demo state across mock bank cards while preserving audit hash-chain continuity. */
   resetDemoWorld(): void {
-    this.bank.resetDemoState();
+    this.bankAdapter.resetDemoState();
     this.gw.cards.clear();
     this.gw.syncInitialCards();
     this.gw.unresolvedActions.clear();
@@ -842,7 +849,7 @@ export class CallOrchestrator {
         throw new ProviderMissingKeyError(this.llm.id, avail.missingKey ?? 'LLM_API_KEY');
       }
 
-      const cu = s.customerId ? this.bank.getCustomerById(s.customerId) : undefined;
+      const cu = s.customerId ? this.bankAdapter.getCustomerById(s.customerId) : undefined;
       const proposeInput: ProposerContext = {
         sessionId: s.id,
         callerCustomerRef: s.customerId,
@@ -1341,7 +1348,7 @@ export class CallOrchestrator {
         // Keypad last-4 is a selector, not speech. The gateway only grounds a
         // last-4 that was spoken, so do not copy keypad digits into the proposal
         // or into spokenLast4. Match them to the line-matched profile here.
-        const customer = s.customerId ? this.bank.getCustomerById(s.customerId) : undefined;
+        const customer = s.customerId ? this.bankAdapter.getCustomerById(s.customerId) : undefined;
         const own = customer?.cards.find((card) => card.kind === 'debit' && card.last4 === step.last4);
         const debitCount = customer?.cards.filter((card) => card.kind === 'debit').length ?? 0;
         if (!own || debitCount !== 1) {
@@ -1426,7 +1433,7 @@ export class CallOrchestrator {
   getSnapshot(sessionId: string): SessionSnapshot {
     const st = this.mustSession(sessionId);
     const s = st.gwSession;
-    const cu: BankCustomer | undefined = s.customerId ? this.bank.getCustomerById(s.customerId) : undefined;
+    const cu: BankCustomer | undefined = s.customerId ? this.bankAdapter.getCustomerById(s.customerId) : undefined;
     const cards = (cu?.cards ?? []).map((c) => {
       const gState = this.gw.cards.get(c.id);
       return {
@@ -1456,7 +1463,7 @@ export class CallOrchestrator {
       inFlightTurns: this.activeSessionTurns.get(s.id) ?? 0,
       mobile: s.mobile,
       customerId: cu?.id ?? null,
-      customerName: cu && this.bank.getProvenance().sourceKind === 'SYNTHETIC_SEED' ? cu.name : null,
+      customerName: cu && this.bankAdapter.getProvenance().sourceKind === 'SYNTHETIC_SEED' ? cu.name : null,
       lang: st.lang,
       callerLang: st.callerLang,
       simpleLanguage: st.simpleLanguage,
@@ -2008,7 +2015,7 @@ export class CallOrchestrator {
       channel_on: 'channel switched on',
       unblock: 'unblock requested',
     };
-    const customer = this.bank.getCustomerById(s.customerId);
+    const customer = this.bankAdapter.getCustomerById(s.customerId);
     for (const o of tr.outcomes) {
       if (o.kind === 'executed' && o.op) {
         const card = o.cardId ? customer?.cards.find((c) => c.id === o.cardId) : undefined;

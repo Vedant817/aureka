@@ -976,7 +976,7 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
   });
 
   it('Call 3: Fraud misuse clarifies card, reads suspicious txn TXN-B02 after scoped OTP, double-confirms perm block, and routes to Disputes', async () => {
-    const { orch, auditStore } = setupHarness();
+    const { orch, auditStore, bank } = setupHarness();
     const { snapshot } = await orch.startCall({ callerLine: '+919000000002', lang: 'hi' });
 
     const t1 = await orch.handleTextTurn(snapshot.sessionId, 'Kisi ne mera card use karke 18,400 ka payment kiya hai.');
@@ -1000,7 +1000,7 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
 
     const t4 = await orch.handleTextTurn(snapshot.sessionId, 'Haan.');
     assert.equal(t4.outcomes[0]?.bankConfirmed, true);
-    assert.equal(orch.bank.getCard('B-debit')?.status, 'PERM_BLOCKED');
+    assert.equal(bank.getCard('B-debit')?.status, 'PERM_BLOCKED');
 
     const t5 = await orch.handleTextTurn(snapshot.sessionId, 'Ab disputes team se baat karwao.');
     assert.equal(t5.outcomes[0]?.kind, 'transferred');

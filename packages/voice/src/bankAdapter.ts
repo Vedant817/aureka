@@ -1,4 +1,4 @@
-import type { BankCardReq, BankClient, BankReadReq } from '@aureka/bank';
+import type { BankCardReq, BankClient, BankCustomer, BankReadReq, DatasetProvenance } from '@aureka/bank';
 import { SpanRecorder, spansEnabled } from './spans.ts';
 
 /**
@@ -16,9 +16,12 @@ import { SpanRecorder, spansEnabled } from './spans.ts';
  * construct the orchestrator directly get the same facade by default via
  * `asBankAdapter(bank)`. The facade only delegates, so results, errors,
  * idempotency replay and `status()` reconcile behaviour are unchanged.
- * Residual (see docs/KNOWN-LIMITATIONS.md): the orchestrator still takes
- * the concrete SqliteMockBank for the customer-directory/provenance/reset
- * surfaces that are not part of this three-method contract.
+ * Contract split (round 3): the orchestrator no longer requires the
+ * concrete SqliteMockBank. Directory/provenance/reset live behind three
+ * small ports below; an adapter implementing BankAdapter + all three
+ * ports (FullBankAdapter) can drive the whole live path. `bank` in
+ * OrchestratorOpts is now optional — a convenience for callers that
+ * already hold the concrete mock.
  */
 export interface BankAdapter {
   card(req: BankCardReq): Promise<unknown>;
@@ -26,15 +29,36 @@ export interface BankAdapter {
   status(idemKey: string): Promise<unknown>;
 }
 
+/** Customer-directory surface the orchestrator/gateway need at call setup. */
+export interface BankDirectoryPort {
+  listCustomers(): BankCustomer[];
+  getCustomerById(id: string): BankCustomer | undefined;
+}
+
+/** Dataset-provenance surface (name masking + health/customer directory endpoints). */
+export interface BankProvenancePort {
+  getProvenance(): DatasetProvenance;
+}
+
+/** Demo-world reset surface (prototype only; a real CBS adapter would refuse). */
+export interface BankResetPort {
+  resetDemoState(): void;
+}
+
+/** Adapter that can replace the whole bank slot in the orchestrator. */
+export type FullBankAdapter = BankAdapter & BankDirectoryPort & BankProvenancePort & BankResetPort;
+
+type FullBankInner = BankClient & Partial<BankDirectoryPort> & Partial<BankProvenancePort> & Partial<BankResetPort>;
+
 /**
  * Thin delegating facade: the mock bank behind the BankAdapter contract.
  * A CBS/card-management adapter would implement BankAdapter directly
  * instead of wrapping a BankClient.
  */
-export class DelegatingBankAdapter implements BankAdapter {
-  private readonly inner: BankClient;
+export class DelegatingBankAdapter implements FullBankAdapter {
+  private readonly inner: FullBankInner;
 
-  constructor(inner: BankClient) {
+  constructor(inner: FullBankInner) {
     this.inner = inner;
   }
 
@@ -49,9 +73,35 @@ export class DelegatingBankAdapter implements BankAdapter {
   status(idemKey: string): Promise<unknown> {
     return this.inner.status(idemKey);
   }
+
+  listCustomers(): BankCustomer[] {
+    if (typeof this.inner.listCustomers !== 'function') throw new Error('inner bank does not implement BankDirectoryPort.listCustomers');
+    return this.inner.listCustomers();
+  }
+
+  getCustomerById(id: string): BankCustomer | undefined {
+    if (typeof this.inner.getCustomerById !== 'function') throw new Error('inner bank does not implement BankDirectoryPort.getCustomerById');
+    return this.inner.getCustomerById(id);
+  }
+
+  getProvenance(): DatasetProvenance {
+    if (typeof this.inner.getProvenance !== 'function') throw new Error('inner bank does not implement BankProvenancePort.getProvenance');
+    return this.inner.getProvenance();
+  }
+
+  resetDemoState(): void {
+    if (typeof this.inner.resetDemoState !== 'function') throw new Error('inner bank does not implement BankResetPort.resetDemoState');
+    this.inner.resetDemoState();
+  }
 }
 
+/** Three-method view for callers that only need card/read/status. */
 export function asBankAdapter(client: BankClient): BankAdapter {
+  return new DelegatingBankAdapter(client);
+}
+
+/** Full-port view: the inner bank must implement directory/provenance/reset too. */
+export function asFullBankAdapter(client: BankClient & BankDirectoryPort & BankProvenancePort & BankResetPort): FullBankAdapter {
   return new DelegatingBankAdapter(client);
 }
 
