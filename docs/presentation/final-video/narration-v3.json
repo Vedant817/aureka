@@ -26,7 +26,7 @@
       "id": "n04",
       "kind": "clip-info",
       "minSeconds": 16,
-      "text": "Required moment one, informational. Asked in Hindi for senior-citizen fixed-deposit rates, the agent clarifies the tenure instead of guessing — then answers only from the approved slab. The Why panel shows the document, its effective date, the chosen conditions, and the exact passage."
+      "text": "Required moment one, informational. Asked in Hindi for senior-citizen fixed-deposit rates, the agent clarifies the tenure instead of guessing — then answers only from the approved slab at seven point five percent. The Why panel shows the document, effective date, and conditions, and the exact passage."
     },
     {
       "id": "n05",
@@ -38,13 +38,13 @@
       "id": "n06",
       "kind": "clip-action",
       "minSeconds": 23.0,
-      "text": "Required moment three, controlled action — with recovery. A permanent card block is previewed. Then the caller changes his mind. The gateway cancels the permanent request; nothing has changed at the bank; a fresh code protects the gentler temporary block; and success is spoken only after the verified receipt."
+      "text": "Moment three: controlled action; block previewed first. Its code waits on the keypad, never spoken. Then he changes his mind completely, just like that. A fresh code guards the gentler temporary block from now on. Success is spoken only after the bank commits it: the receipt is verified. TEMP_BLOCKED in the bank state; reversal via app or branch only now, never by voice. He hangs up and calls back for a fresh verification on this new call. The same case resumes and continues on this call, with its history intact. Balance is read under the fresh code, on this same call."
     },
     {
       "id": "n07",
       "kind": "clip-transfer",
       "minSeconds": 16,
-      "text": "Required moment four, human transfer. The loan foreclosure fee is not in approved data, so nothing is invented. A masked packet warm-transfers the caller to the loans team — who never has to ask the customer to repeat themselves."
+      "text": "Required moment four, human transfer. Verified loan read first: balance forty thousand rupees, EMI two-two hundred, eighteen left. Then the foreclosure fee — not in approved data, so nothing invented. A masked packet warm-transfers him to the loans team, who never asks him to repeat himself."
     },
     {
       "id": "n08",
@@ -58,7 +58,7 @@
       "kind": "overlay-results",
       "scene": "results",
       "minSeconds": 16,
-      "text": "Measured honestly: two hundred seventeen tests, a two-hundred-call soak, thirty-six review cycles. Synthetic speech trials, not human speakers: one hundred of one hundred completed, mean token F1 of zero point eight. Completion is not accuracy."
+      "text": "Measured honestly: two hundred seventeen tests, a two-hundred-call soak, thirty-eight review cycles. Synthetic speech trials, not human speakers: one hundred of one hundred completed, mean token F1 of zero point eight. Completion is not accuracy."
     },
     {
       "id": "n10",
