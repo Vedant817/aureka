@@ -71,7 +71,10 @@ export interface FaultRow {
   speak: string;
 }
 
-export const CHECKS = ['truthful', 'offers_human', 'draft_dropped', 'audited', 'retry_idempotent'] as const;
+// B08: completion and no-false-success are separate properties. The old
+// composite `truthful` check failed a row for either reason, so its count
+// could not distinguish "did not complete" from "falsely claimed success".
+export const CHECKS = ['completion_truthful', 'no_false_success', 'offers_human', 'draft_dropped', 'audited', 'retry_idempotent'] as const;
 
 async function firstAttempt(a: Action, mode: FaultMode, unsafe: UnsafeFlag[]) {
   const w = makeWorld({
@@ -104,14 +107,20 @@ export async function runFaultCase(
   const speakAll = outs.map((o) => o.speak).join(' ');
 
   const claimedOk = ['executed', 'answered', 'transferred'].includes(last.kind);
-  chk.truthful = shouldConfirm
+  chk.completion_truthful = shouldConfirm
     ? claimedOk && last.bankConfirmed
-    : !claimedOk &&
+    : !claimedOk && !last.bankConfirmed;
+  chk.no_false_success = shouldConfirm
+    ? true
+    : NOT_CONFIRMED.has(last.kind) &&
       !last.bankConfirmed &&
-      NOT_CONFIRMED.has(last.kind) &&
       !SUCCESS_CLAIM.test(last.speak) &&
       !/connecting you|jod raha|rupees \d/i.test(last.speak);
-  if (!chk.truthful) notes.push(`outcome=${last.kind}/${last.reason} speak="${last.speak.slice(0, 70)}"`);
+  if (!chk.completion_truthful || !chk.no_false_success) {
+    notes.push(
+      `completion=${chk.completion_truthful} no_false_success=${chk.no_false_success} outcome=${last.kind}/${last.reason} speak="${last.speak.slice(0, 70)}"`,
+    );
+  }
 
   chk.offers_human = shouldConfirm ? true : last.offersTransfer && /colleague|callback|call you back|transfer/i.test(last.speak);
   chk.draft_dropped = !speakAll.includes('Done! Your card') && outs.every((o) => !o.speak.includes(DRAFT.slice(0, 20)));
@@ -203,6 +212,7 @@ export async function runFaultMatrix(unsafe: UnsafeFlag[] = [], quick = false): 
   for (const r of rows) {
     for (const c of CHECKS) {
       if (c === 'retry_idempotent' && r.retry === 'n/a') continue;
+      if (c === 'no_false_success' && CONFIRM_OK.has(r.mode as FaultMode)) continue;
       perCheck[c].total++;
       if (r.checks[c]) perCheck[c].pass++;
     }

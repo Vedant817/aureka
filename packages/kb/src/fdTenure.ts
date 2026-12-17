@@ -195,16 +195,39 @@ function withinAmountBounds(amount: number, bounds: AmountBounds): boolean {
 
 function delimitedRateExcerpts(text: string, requested: Tenure, senior: boolean, nonCallable = false, amount?: number): string[] {
   let header: string[] = [];
+  let headerLine = -1;
   // A separate band row (Callable/Non-Callable parent bands above the header
   // row) means bare labels were NOT aligned under a band — gutter columns.
   let bandRowSeen = false;
   const excerpts: string[] = [];
-  for (const line of text.split('\n')) {
+  const lines = text.split('\n');
+  for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
+    const line = lines[lineIdx]!;
+    // B09 proximity: a new product/section heading ends the current table.
+    // Data rows below it must not inherit a previous table's column labels.
+    const trimmed = line.trim();
+    if (
+      !line.includes('|') &&
+      trimmed.length <= 78 &&
+      /^(?:AU\s+[A-Z]|(?:Personal|Home|Vehicle|Gold|Education(?:al)?|Business)\s+Loans?\b|Fixed\s+Deposits?\b|Term\s+Deposits?\b|Savings\s+Accounts?\b|Credit\s+Cards?\b|Debit\s+Cards?\b|Mutual\s+Funds?\b|Deposit Accounts\b|Non-Resident|NRO\s*\(|NRE\s*\(|FCNR\b)/i.test(trimmed)
+    ) {
+      header = [];
+      headerLine = -1;
+      bandRowSeen = false;
+      continue;
+    }
+    // Header association expires after a generous table length; distant
+    // pipe rows are a different (unlabelled) table, not this header's rows.
+    if (header.length > 0 && headerLine >= 0 && lineIdx - headerLine > 60) {
+      header = [];
+      headerLine = -1;
+    }
     const cells = line.split('|').map((cell) => cell.trim());
     const tenureFirst = /\b(?:tenure|duration|period)\b/i.test(cells[0] ?? '');
     if (cells.length >= 2 && !tenureFirst && /\bcallable\b|non-?\s*callable/i.test(line)) bandRowSeen = true;
     if (cells.length < 2 || tenureFirst) {
       header = cells.length >= 2 ? cells : [];
+      headerLine = cells.length >= 2 ? lineIdx : -1;
       continue;
     }
     if (cells.length !== header.length || !coversTableTenure(cells[0], requested)) continue;

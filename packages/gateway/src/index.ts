@@ -1,4 +1,5 @@
 export * from './types.ts';
+export * from './reasonCodes.ts';
 export * from './schema.ts';
 export * from './otp.ts';
 export * from './normaliser.ts';

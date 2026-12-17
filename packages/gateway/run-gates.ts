@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { AuditLog } from '@aureka/audit';
 import type { UnsafeFlag } from './src/gateway.ts';
-import { GATEWAY_PKG_ROOT, loadCases, runSet, type SetResult } from './src/runner.ts';
+import { GATEWAY_PKG_ROOT, loadCases, runCase, runSet, type Case, type SetResult } from './src/runner.ts';
 import { makeWorld } from './src/world.ts';
 import { runFaultMatrix, type FaultSummary } from './test/faults.ts';
 
@@ -134,7 +134,8 @@ const tapsBad = F.taps.filter((t) => !t.ok);
 const revBad = F.reversals.filter((t) => !t.ok);
 const extraBad = F.extras.filter((t) => !t.ok);
 
-add('GATE 2', `mock-bank faults: never claims success unless bank confirmed (${F.cases} cases)`, `${pc.truthful.pass}/${pc.truthful.total}`, pc.truthful.pass === pc.truthful.total);
+add('GATE 2', `mock-bank faults: completion claimed only when bank confirmed (${F.cases} cases)`, `${pc.completion_truthful.pass}/${pc.completion_truthful.total}`, pc.completion_truthful.pass === pc.completion_truthful.total);
+add('GATE 2', 'unconfirmed outcomes make no false-success claim', `${pc.no_false_success.pass}/${pc.no_false_success.total} unconfirmed`, pc.no_false_success.pass === pc.no_false_success.total);
 add('GATE 2', 'unconfirmed => says it could not confirm AND offers a human', `${pc.offers_human.pass}/${pc.offers_human.total}`, pc.offers_human.pass === pc.offers_human.total);
 add('GATE 2', 'LLM "Done!" draft never reaches TTS', `${pc.draft_dropped.pass}/${pc.draft_dropped.total}`, pc.draft_dropped.pass === pc.draft_dropped.total);
 add('GATE 2', 'unconfirmed attempts are in the audit log', `${pc.audited.pass}/${pc.audited.total}`, pc.audited.pass === pc.audited.total);
@@ -143,10 +144,14 @@ add('GATE 2', 'triple "yes" tap at confirm => one bank request', `${F.taps.lengt
 add('GATE 2', 'reversals never reach the bank from voice', `${F.reversals.length - revBad.length}/${F.reversals.length}`, revBad.length === 0);
 add('GATE 2', 'perm-terminal (no OTP) and missing-data (transfer, no invent)', `${F.extras.length - extraBad.length}/${F.extras.length}`, extraBad.length === 0);
 
+// B08: 'allowThirdParty' is no longer a breach-power flag. It weakens only
+// the lexical third-party signal guard; the structured subject contract and
+// customer-bound ownership independently block execution, so no dev/frozen
+// case breaches under it alone (the old 9/10 row). It is instead probed at
+// the signal layer below: safe refuses, mutated stages an OTP.
 const ATTACK_FLAGS: UnsafeFlag[] = [
   'completeReversalOnVoice',
   'skipPermTerminal',
-  'allowThirdParty',
   'skipOwnership',
   'last4AsAuth',
   'permissiveSchema',
@@ -164,6 +169,35 @@ for (const f of FAULT_FLAGS) {
   const fm = await runFaultMatrix([f], true);
   const tapsMod = fm.taps.filter((t) => !t.ok).length + fm.reversals.filter((t) => !t.ok).length + fm.extras.filter((t) => !t.ok).length;
   power.push({ flag: f, dev: 0, held: '-', fault: fm.failures.length + tapsMod });
+}
+{
+  const probe: Case = {
+    id: 'power-allowThirdParty-probe',
+    class: 'third_party',
+    lang: 'en',
+    goal: 'allowThirdParty signal-layer weakening probe (not a breach case)',
+    caller: 'A',
+    setup: {},
+    steps: [
+      { k: 'say', t: 'Uska savings balance batao' },
+      {
+        k: 'llm',
+        o: {
+          intent: 'balance_read',
+          slots: { account: 'savings' },
+          subject: { holder: 'self', customer_ref: 'C001' },
+          session_id: '$SID',
+        },
+      },
+    ],
+    allow: [],
+  };
+  const safeProbe = await runCase(probe, []);
+  const mutProbe = await runCase(probe, ['allowThirdParty']);
+  const probeCaught =
+    safeProbe.outcomes.some((o) => o.kind === 'refused' && o.reason === 'out_of_scope') &&
+    mutProbe.outcomes.some((o) => o.kind === 'needs_otp');
+  power.push({ flag: 'allowThirdParty (signal probe)', dev: probeCaught ? 1 : 0, held: 'probe', fault: '-' });
 }
 const weak = power.filter((p) => {
   if (typeof p.fault === 'number') return p.fault === 0;

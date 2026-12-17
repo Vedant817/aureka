@@ -138,7 +138,10 @@ function collectParentColumnBands(headerRows: PdfCellSpan[][]): PdfCellSpan[] {
     for (const cell of row) {
       if (!/\b(?:callable|non-?\s*callable|inr|crore|cr|amount)\b/i.test(cell.text)) continue;
       if (/^term\s+deposits\b|^non-?resident\b|^interest\s+rates?$/i.test(cell.text)) continue;
-      const existing = bands.find((b) => Math.min(b.endX + 24, cell.endX + 24) >= Math.max(b.x, cell.x));
+      // Merge only on genuine X-overlap: two distinct parent bands whose
+      // spans merely come within a tolerance gap must never fuse into one
+      // ambiguous "Callable Non-Callable" band (B09).
+      const existing = bands.find((b) => Math.min(b.endX, cell.endX) > Math.max(b.x, cell.x));
       if (existing) {
         existing.text = `${existing.text} ${cell.text}`.replace(/\s+/g, ' ').replace(/-\s+/g, '-').trim();
         existing.x = Math.min(existing.x, cell.x);
@@ -153,7 +156,10 @@ function collectParentColumnBands(headerRows: PdfCellSpan[][]): PdfCellSpan[] {
 
 function attachParentBandLabel(col: PdfCellSpan, bands: PdfCellSpan[]): string {
   const mid = (col.x + col.endX) / 2;
-  const matched = bands.filter((b) => mid >= b.x - 36 && mid <= b.endX + 36);
+  // A column centre must sit (within a small span-estimation tolerance)
+  // *inside* its parent band. The old ±36px window labelled gutter columns
+  // sitting between bands with a neighbouring band's rate category (B09).
+  const matched = bands.filter((b) => mid >= b.x - 8 && mid <= b.endX + 8);
   if (matched.length === 1) return `${col.text} (${matched[0].text})`;
   return col.text;
 }
@@ -175,7 +181,19 @@ export function normalizePdfPageRows(rawRows: PdfCellSpan[][]): string[] {
       next.some((c) => /\b(?:regular|general|senior)\b/i.test(c.text)) &&
       !next.some((c) => /%/.test(c.text))
     ) {
-      const recentHeaderRows = cleaned.slice(Math.max(0, i - 6), i);
+      // Proximity (B09): only the contiguous header block immediately above
+      // the Tenure row may supply parent bands. Walking stops at a data row
+      // (percentage cells / tenure ranges) or a standalone section line, so
+      // a previous table's bands can never label a later table's columns.
+      const recentHeaderRows: PdfCellSpan[][] = [];
+      for (let j = i - 1; j >= 0 && recentHeaderRows.length < 3; j--) {
+        const above = cleaned[j]!;
+        const flat = above.map((c) => c.text).join(' ');
+        if (/\d+(?:\.\d+)?\s*%/.test(flat)) break;
+        if (/^\d+\s*(?:months?|days?|years?)\b/i.test(flat) && /\bto\b/i.test(flat)) break;
+        if (above.length === 1 && !/\b(?:callable|non-?\s*callable|inr|crore|amount|tenures?)\b/i.test(flat)) break;
+        recentHeaderRows.unshift(above);
+      }
       const bands = collectParentColumnBands(recentHeaderRows);
       const mergedHeader = next.map((col) => {
         if (bands.length === 0 || !/^(?:regular|general|senior citizens?)$/i.test(col.text)) {

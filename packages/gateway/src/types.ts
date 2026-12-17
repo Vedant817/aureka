@@ -139,6 +139,10 @@ export interface Outcome {
   /** The ONLY text that may reach TTS for this decision. Rendered from templates + verified bank/KB data, never from LLM. */
   speak: string;
   reason: string;
+  /** I10 stable policy reason code. Additive; speech text is unchanged. */
+  reasonCode?: string;
+  /** I10 plain-language reason in the caller's template language (en/hi). Never includes secrets. */
+  reasonPlain?: string;
   /** true only when the bank returned a validated COMMITTED / ALREADY_APPLIED (or read data) */
   bankConfirmed: boolean;
   offersTransfer: boolean;

@@ -215,14 +215,173 @@ function transliterateDevanagariWord(word: string): string {
   return out;
 }
 
-/** Transliterates Devanagari segments inside mixed Hindi/English/Hinglish text to phonetic Latin. */
+/**
+ * Generic ISCII-layout transliteration for Bengali, Gurmukhi, Gujarati, Oriya,
+ * Telugu, Kannada and Malayalam (shared codepoint offsets within each block),
+ * plus Tamil, whose sparse offsets differ. Long vowels fold to short forms
+ * exactly like the Devanagari path, so a customer name spoken/written in any
+ * of these scripts lands on the same Latin token as its Roman spelling.
+ */
+const ISCII_VOWELS: Record<number, string> = {
+  0x05: 'a', 0x06: 'a', 0x07: 'i', 0x08: 'i', 0x09: 'u', 0x0a: 'u', 0x0b: 'ri', 0x0c: 'ri', 0x0d: 'e', 0x0e: 'e', 0x0f: 'e', 0x10: 'ai', 0x11: 'o', 0x12: 'o', 0x13: 'o', 0x14: 'au',
+};
+const ISCII_CONSONANTS: Record<number, string> = {
+  0x15: 'k', 0x16: 'kh', 0x17: 'g', 0x18: 'gh', 0x19: 'n', 0x1a: 'ch', 0x1b: 'chh', 0x1c: 'j', 0x1d: 'jh', 0x1e: 'ny',
+  0x1f: 't', 0x20: 'th', 0x21: 'd', 0x22: 'dh', 0x23: 'n', 0x24: 't', 0x25: 'th', 0x26: 'd', 0x27: 'dh', 0x28: 'n',
+  0x2a: 'p', 0x2b: 'ph', 0x2c: 'b', 0x2d: 'bh', 0x2e: 'm', 0x2f: 'y', 0x30: 'r', 0x32: 'l', 0x33: 'l', 0x34: 'l', 0x35: 'v',
+  0x36: 'sh', 0x37: 'sh', 0x38: 's', 0x39: 'h',
+};
+const ISCII_MATRAS: Record<number, string> = {
+  0x3e: 'a', 0x3f: 'i', 0x40: 'i', 0x41: 'u', 0x42: 'u', 0x43: 'ri', 0x44: 'ri', 0x45: 'e', 0x46: 'e', 0x47: 'e', 0x48: 'ai', 0x49: 'o', 0x4a: 'o', 0x4b: 'o', 0x4c: 'au',
+};
+const TAMIL_VOWELS: Record<number, string> = { 0x05: 'a', 0x06: 'a', 0x07: 'i', 0x08: 'i', 0x09: 'u', 0x0a: 'u', 0x0e: 'e', 0x0f: 'e', 0x10: 'ai', 0x12: 'o', 0x13: 'o', 0x14: 'au' };
+const TAMIL_CONSONANTS: Record<number, string> = {
+  0x15: 'k', 0x19: 'n', 0x1a: 's', 0x1c: 'j', 0x1e: 'ny', 0x1f: 't', 0x23: 'n', 0x24: 't', 0x28: 'n', 0x29: 'n',
+  0x2a: 'p', 0x2e: 'm', 0x2f: 'y', 0x30: 'r', 0x31: 'r', 0x32: 'l', 0x33: 'l', 0x34: 'l', 0x35: 'v', 0x36: 'sh', 0x37: 'sh', 0x38: 's', 0x39: 'h',
+};
+const TAMIL_MATRAS: Record<number, string> = {
+  0x3e: 'a', 0x3f: 'i', 0x40: 'i', 0x41: 'u', 0x42: 'u', 0x46: 'e', 0x47: 'e', 0x48: 'ai', 0x4a: 'o', 0x4b: 'o', 0x4c: 'au',
+};
+const BENGALI_SPECIALS: Record<number, string> = { 0x5c: 'r', 0x5d: 'r', 0x5f: 'y' };
+
+interface IndicTable {
+  base: number;
+  vowels: Map<string, string>;
+  consonants: Map<string, string>;
+  matras: Map<string, string>;
+  halant: string;
+  visarga: string;
+  nukta: string;
+  nasals: Set<string>;
+  specials: Map<string, string>;
+}
+
+const indicTableCache = new Map<number, IndicTable>();
+function indicTableFor(cp: number): IndicTable {
+  const base = cp - (cp % 0x80);
+  const cached = indicTableCache.get(base);
+  if (cached) return cached;
+  const tamil = base === 0x0b80;
+  const build = (rec: Record<number, string>) =>
+    new Map(Object.entries(rec).map(([off, v]) => [String.fromCodePoint(base + Number(off)), v] as const));
+  const table: IndicTable = {
+    base,
+    vowels: build(tamil ? TAMIL_VOWELS : ISCII_VOWELS),
+    consonants: build(tamil ? TAMIL_CONSONANTS : ISCII_CONSONANTS),
+    matras: build(tamil ? TAMIL_MATRAS : ISCII_MATRAS),
+    halant: String.fromCodePoint(base + 0x4d),
+    visarga: String.fromCodePoint(base + 0x03),
+    nukta: String.fromCodePoint(base + 0x3c),
+    nasals: new Set([
+      String.fromCodePoint(base + 0x01),
+      String.fromCodePoint(base + 0x02),
+      // Gurmukhi nasalization sign U+0A70 is the nasal mark used in modern Punjabi text.
+      ...(base === 0x0a00 ? [String.fromCodePoint(base + 0x70)] : []),
+    ]),
+    specials: base === 0x0980 ? build(BENGALI_SPECIALS) : new Map(),
+  };
+  indicTableCache.set(base, table);
+  return table;
+}
+
+function transliterateIndicWord(word: string): string {
+  const firstCp = word.codePointAt(0) ?? 0;
+  const table = indicTableFor(firstCp);
+  const chars = Array.from(word);
+  const offsetOf = (ch: string): number => (ch.codePointAt(0) ?? 0) - table.base;
+  let out = '';
+  let i = 0;
+  const nasalSuffix = (nextIdx: number): string => {
+    const nextC = nextIdx < chars.length ? chars[nextIdx] : '';
+    const off = nextC ? offsetOf(nextC) : -1;
+    return off >= 0x2a && off <= 0x2e ? 'm' : 'n';
+  };
+  while (i < chars.length) {
+    const ch = chars[i];
+    if (table.vowels.has(ch)) {
+      out += table.vowels.get(ch) ?? '';
+      i++;
+      if (i < chars.length && table.nasals.has(chars[i])) {
+        out += nasalSuffix(i + 1);
+        i++;
+      }
+      continue;
+    }
+    if (table.consonants.has(ch)) {
+      let base = table.consonants.get(ch)!;
+      const off = offsetOf(ch);
+      i++;
+      // Nukta combining sign (e.g. Punjabi ਸ਼, Bengali য়-style sequences).
+      if (i < chars.length && chars[i] === table.nukta) {
+        if (base === 's') base = 'sh';
+        else if (base === 'j') base = 'z';
+        else if (base === 'ph') base = 'f';
+        else if (base === 'd' && off === 0x21) base = 'r';
+        i++;
+      }
+      const next = i < chars.length ? chars[i] : '';
+      if (next === table.halant) {
+        out += base;
+        i++;
+      } else if (table.matras.has(next)) {
+        out += base + table.matras.get(next);
+        i++;
+      } else {
+        // Inherent vowel: the *next* character is not consumed here.
+        out += next ? base + 'a' : base;
+      }
+      if (i < chars.length && table.nasals.has(chars[i])) {
+        out += nasalSuffix(i + 1);
+        i++;
+      }
+      if (i < chars.length && chars[i] === table.visarga) i++;
+      continue;
+    }
+    if (table.specials.has(ch)) {
+      out += table.specials.get(ch);
+      i++;
+      continue;
+    }
+    if (table.matras.has(ch)) {
+      out += table.matras.get(ch);
+      i++;
+      continue;
+    }
+    if (table.nasals.has(ch)) {
+      out += nasalSuffix(i + 1);
+      i++;
+      continue;
+    }
+    // Gurmukhi addak (U+0A71) doubles the following consonant; orthographically
+    // it carries no sound of its own in the Roman token.
+    if (ch === table.halant || ch === table.visarga || ch === table.nukta || (table.base === 0x0a00 && offsetOf(ch) === 0x71)) {
+      i++;
+      continue;
+    }
+    // Unmapped codepoints (grantha letters, chillu forms, reserved slots):
+    // emit a placeholder letter rather than leaking script characters into
+    // the Latin token, which would split one word into short fragments that
+    // can collide with unrelated Roman kinship/keyword tokens.
+    out += 'x';
+    i++;
+  }
+  return out;
+}
+
+/** Transliterates Indic-script segments (Devanagari + other ISCII scripts) to phonetic Latin. */
 export function transliterateDevanagari(input: string): string {
   const folded = foldDevanagariAndDigits(input);
-  return folded.replace(/[\u0900-\u097F]+/g, (segment) => {
+  return folded.replace(/[\u0900-\u0D7F]+/g, (segment) => {
     if (segment === '।' || segment === '॥') return '. ';
-    return transliterateDevanagariWord(segment);
+    const cp = segment.codePointAt(0) ?? 0;
+    if (cp >= 0x0900 && cp <= 0x097f) return transliterateDevanagariWord(segment);
+    if (cp >= 0x0980) return transliterateIndicWord(segment);
+    return segment;
   });
 }
+
+/** Alias making the multi-script scope explicit for new callers. */
+export const transliterateIndicScripts = transliterateDevanagari;
 
 /**
  * Standard bilingual Hindi-English vocabulary (general kinship nouns and core banking words;

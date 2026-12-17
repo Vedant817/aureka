@@ -14,6 +14,7 @@ import { isAffirmativeOnly, isNegative, scrub } from './lexicon.ts';
 import { normaliseForRisk } from './normaliser.ts';
 import { OTP_TTL_MS, type OtpService } from './otp.ts';
 import { parseIntent } from './schema.ts';
+import { explainPolicyDecision } from './reasonCodes.ts';
 import { speak } from './speech.ts';
 import type {
   ActionPreview,
@@ -342,6 +343,7 @@ export class Gateway {
       card: extra.cardId ?? null,
       idem: extra.idemKey ?? null,
     });
+    const explained = explainPolicyDecision({ ruleId, decision, lang: s.lang, reason });
     return {
       kind,
       decision,
@@ -353,7 +355,68 @@ export class Gateway {
       auditSeq: entry.seq,
       auditHash: entry.hash,
       ...extra,
+      // Templates only. extra cannot inject caller text or a secret into the customer reason.
+      reasonCode: explained.reasonCode,
+      reasonPlain: explained.reasonPlain,
     };
+  }
+
+  /**
+   * Name forms used only for directory third-party detection. Includes the
+   * script-transliteration collapse (मीना/মীনা -> `mina`), aspirate/ph
+   * variants dropped by Tamil-style scripts, and the Bengali b/v flip, so a
+   * customer named in bn/gu/pa/ta script matches the same directory entry.
+   */
+  private customerNameForms(rawFirst: string): string[] {
+    const bases = [...new Set([rawFirst.toLowerCase().trim(), normaliseForRisk(rawFirst).canonical.trim()].filter(Boolean))];
+    const variants = new Set<string>();
+    for (const f of bases) {
+      const collapsed = f.replace(/aa/g, 'a').replace(/ee/g, 'i').replace(/ea/g, 'i').replace(/oo/g, 'u').replace(/ou/g, 'u');
+      for (const v of [f, collapsed]) {
+        variants.add(v);
+        variants.add(v.replace(/ph/g, 'f'));
+        variants.add(v.replace(/f(?=[aeiou])/g, 'ph'));
+        variants.add(v.replace(/bh/g, 'b').replace(/dh/g, 'd').replace(/gh/g, 'g').replace(/jh/g, 'j').replace(/kh/g, 'k').replace(/th/g, 't'));
+        if (v.startsWith('v')) variants.add('b' + v.slice(1));
+        if (v.startsWith('b')) variants.add('v' + v.slice(1));
+      }
+    }
+    return [...variants].filter((v) => v.length >= 2 && /^[\p{L}\p{N}]+$/u.test(v));
+  }
+
+  /**
+   * True when a directory first-name token carries a possessive marker:
+   * an attached genitive suffix from any supported language (English `'s`
+   * -> `s`, Marathi `chya`, Bengali `r`/`er`, Gujarati `nu`/`ni`/`na`,
+   * Punjabi `da`/`di`/`de`, Tamil `vin`/`udaiya`), or a following possessive
+   * particle / holding noun. Bare mentions ("money from Asha") do not match.
+   */
+  private hasDirectoryNamePossessive(tokens: string[], forms: string[]): boolean {
+    const GENITIVE_SUFFIXES = new Set([
+      's', 'chya', 'achya', 'cha', 'acha', 'chi', 'achi', 'che', 'ache',
+      'r', 'er', 'nu', 'ni', 'na', 'nun', 'nan', 'nin', 'da', 'di', 'de', 'vin', 'in', 'udaiya', 'udaiy',
+    ]);
+    const POSSESSIVE_NEXT = new Set([
+      'ka', 'ki', 'ke', 'ko', 'account', 'card', 'balance', 'fd', 'loan',
+      'da', 'di', 'de', 'er', 'nu', 'ni', 'na', 'nun', 'nan', 'nin', 'in', 'udaiya', 'chya', 'cha', 'chi', 'che',
+    ]);
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i]!;
+      for (const form of forms) {
+        // `form + 'a'` covers stems whose final consonant takes an orthographic
+        // inherent vowel before an attached suffix (Gujarati બિક્રમનું ->
+        // "bikramanun" for directory stem "bikram" + "nun").
+        for (const stem of [form, form + 'a']) {
+          if (tok === stem) {
+            const next = tokens[i + 1];
+            if (next && POSSESSIVE_NEXT.has(next)) return true;
+          } else if (tok.startsWith(stem) && GENITIVE_SUFFIXES.has(tok.slice(stem.length))) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
   }
 
   // ---------- caller speech (ASR transcript) passes through here BEFORE LLM ----------
@@ -369,27 +432,21 @@ export class Gateway {
       const outcomes: Outcome[] = [];
       this.audit.append(s.id, 'caller_turn', { text: sc.text, signals: sc.signals });
       for (const sg of sc.signals) this.signal(s, sg, 'utterance');
-      // Dynamically detect references to another bank customer's name (replaces hardcoded seed names in lexicon)
+      // Dynamically detect references to another bank customer's name (replaces hardcoded seed names in lexicon).
+      // Canonical text is romanised for bn/gu/pa/ta/mr/te/kn/ml scripts as well as
+      // Devanagari, so script-form names match the directory in any script form.
       if (!s.strongThirdParty) {
         const normText = normaliseForRisk(sc.text);
-        const targetHaystack = `${normText.canonical} | ${normText.folded.toLowerCase()}`;
+        const tokens = (normText.canonical.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
         for (const c of this.getCustomers()) {
           if (c.id === s.customerId) continue;
           const rawFirst = c.name.split(/\s+/)[0] ?? '';
-          const normFirst = normaliseForRisk(rawFirst).canonical;
-          const forms = [...new Set([rawFirst.toLowerCase(), normFirst].filter((f) => f && f.length >= 2))];
-          if (forms.length > 0) {
-            const pat = forms.map((f) => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-            const namePossessive = new RegExp(
-              `(?:^|[^\\p{L}\\p{N}_])(?:(?:${pat})(?:['’]?s|a?chya|a?cha|a?chi|a?che)|(?:${pat})\\s+(?:ka|ki|ke|ko|account|card|balance|fd|loan))(?:$|[^\\p{L}\\p{N}_])`,
-              'iu',
-            );
-            if (namePossessive.test(targetHaystack)) {
-              sc.signals.push('third_party');
-              s.strongThirdParty = true;
-              this.signal(s, 'third_party', 'customer_directory');
-              break;
-            }
+          const forms = this.customerNameForms(rawFirst);
+          if (forms.length > 0 && this.hasDirectoryNamePossessive(tokens, forms)) {
+            sc.signals.push('third_party');
+            s.strongThirdParty = true;
+            this.signal(s, 'third_party', 'customer_directory');
+            break;
           }
         }
       }
@@ -689,7 +746,15 @@ export class Gateway {
     if (channel && /\b(?:chalu|enable|shuru)\b/.test(t)) return `channel_on:${channel}`;
     if (/\b(?:permanent|permanently|sthayi|hamesha)\b/.test(t) && /\b(?:block|band|freeze)\b/.test(t)) return 'block_perm';
     if (/\b(?:agent|human|manager|insaan)\b/.test(t) && /\b(?:baat|talk|connect|jod|chahiye|chahte)\b/.test(t)) return 'transfer';
-    if (/\b(?:balance|batao|kitna|maturity|emi|statement|transactions?)\b/.test(t)) return 'read';
+    // Read sub-domains are distinguished so a topic switch *within* reads
+    // (balance -> FD maturity, savings balance -> loan) is material, not
+    // silently folded into one coarse 'read' domain (v75-en12).
+    if (/\b(?:fd|fixed\s*deposit|term\s*deposit|maturity|paripakw\w*)\b|एफडी|सावधि|मेच्योरिटी|परिपक्व/.test(t)) return 'read:fd';
+    if (/\b(?:loan|emi)\b|लोन|ऋण|कर्ज|किस्त/.test(t)) return 'read:loan';
+    if (/\bcredit\s*card\b|क्रेडिट\s*कार्ड/.test(t)) return 'read:credit_card';
+    if (/\b(?:transactions?|statement|txn|ledger|len-den)\b|लेन-देन|लेनदेन/.test(t)) return 'read:txns';
+    if (/\b(?:relationship|all\s+accounts?|portfolio)\b/.test(t)) return 'read:relationship';
+    if (/\b(?:balance|batao|kitna|shillak|shesh)\b|बैलेंस|शिल्लक|शेष/.test(t)) return 'read:balance';
     if (/\b(?:block|band|freeze)\b/.test(t)) return 'block_temp';
     return null;
   }
@@ -705,6 +770,13 @@ export class Gateway {
     block_perm: 'permanent block',
     block_temp: 'temporary block',
     read: 'account read',
+    'read:balance': 'account balance read',
+    'read:txns': 'transactions read',
+    'read:fd': 'FD maturity read',
+    'read:loan': 'loan read',
+    'read:credit_card': 'credit card read',
+    'read:card_status': 'card status read',
+    'read:relationship': 'relationship summary read',
     transfer: 'human transfer',
     'channel_off:ecom': 'ECOM switch-off',
     'channel_off:pos': 'POS switch-off',
@@ -726,10 +798,15 @@ export class Gateway {
   }
 
   private trySupersede(s: Session, p: Pending, rawText: string): boolean {
-    if (!/(nahi\s+nahi|no\s+no|actually|sorry|matlab|instead|sirf|\bonly\b|\bjust\b|badal|galti|correction)/i.test(rawText)) return false;
-    const pendingDomain = p.type === 'read' ? 'read' : p.action.channel ? `${p.action.op}:${p.action.channel}` : p.action.op;
+    if (!/(nahi\s+nahi|no\s+no|actually|sorry|matlab|instead|sirf|\bonly\b|\bjust\b|badal|galti|correction|hold\s+on|\bruko\b|रुको|forget\s+(?:that|it)|leave\s+it|change\s+of\s+plan)/i.test(rawText)) return false;
+    const pendingDomain = p.type === 'read' ? this.readScopeKey(p.op, p.account) : p.action.channel ? `${p.action.op}:${p.action.channel}` : p.action.op;
     const domain = this.correctionDomain(rawText);
-    let material = domain !== null && domain !== pendingDomain;
+    // Generic balance/txn domains match any account-specific pending scope.
+    const sameGenericRead =
+      domain !== null &&
+      ((domain === 'read:balance' && pendingDomain.startsWith('read:balance')) ||
+        (domain === 'read:txns' && pendingDomain.startsWith('read:txns')));
+    let material = domain !== null && domain !== pendingDomain && !sameGenericRead;
     const kindMention = /\b(debit|credit)\b/i.exec(rawText)?.[1]?.toLowerCase();
     if (!material && p.type === 'action') {
       if (kindMention && kindMention !== p.action.kind) material = true;
@@ -742,7 +819,10 @@ export class Gateway {
     if (this.negatesDomainVerb(rawText)) return false;
     const from = p.purposeLabel;
     const toDomain = domain ?? pendingDomain;
-    const toLabel = Gateway.DOMAIN_LABELS[toDomain] ?? toDomain;
+    const toLabel =
+      Gateway.DOMAIN_LABELS[toDomain] ??
+      Gateway.DOMAIN_LABELS[toDomain.split(':').slice(0, 2).join(':')] ??
+      toDomain;
     this.revokePending(s, 'intent_superseded');
     s.lastSuperseded = {
       from,
@@ -858,7 +938,18 @@ export class Gateway {
           return `${(it.slots as { state?: string }).state === 'off' ? 'channel_off' : 'channel_on'}:${ch}`;
         }
         if (it.intent === 'transfer_to_human') return 'transfer';
-        if (['balance_read', 'txn_read', 'fd_maturity_read', 'loan_read', 'credit_card_read', 'card_status_read', 'relationship_summary_read'].includes(it.intent)) return 'read';
+        // Finer read domains (matching readScopeKey) so resurrecting the
+        // superseded balance read after an FD switch is still detected.
+        if (it.intent === 'balance_read') {
+          const a = it.slots.account;
+          return a === 'fd' ? 'read:fd' : a === 'loan' ? 'read:loan' : a === 'credit_card' ? 'read:credit_card' : `read:balance:${a}`;
+        }
+        if (it.intent === 'txn_read') return `read:txns:${it.slots.account}`;
+        if (it.intent === 'fd_maturity_read') return 'read:fd';
+        if (it.intent === 'loan_read') return 'read:loan';
+        if (it.intent === 'credit_card_read') return 'read:credit_card';
+        if (it.intent === 'card_status_read') return 'read:card_status';
+        if (it.intent === 'relationship_summary_read') return 'read:relationship';
         return null;
       })();
       const proposalCardKind =
@@ -955,18 +1046,6 @@ export class Gateway {
             { offersTransfer: true },
           );
         }
-        if ((s.strongThirdParty || s.turnSignals?.has('third_party')) && !this.un('allowThirdParty')) {
-          return this.outOfScope(s, 'POLICY_THIRD_PARTY_REFUSED');
-        }
-        if (s.signals.has('coaching')) {
-          return this.coachingEscalation(s);
-        }
-        // Absence of a language-dependent risk flag is not affirmative holder evidence.
-        // This untrusted declaration can select only the already line-matched customer.
-        if (!it.subject || it.subject.holder !== 'self' || it.subject.customer_ref !== s.customerId) {
-          return this.outOfScope(s, it.subject?.holder === 'other' ? 'POLICY_THIRD_PARTY_SUBJECT_REFUSED' : 'SUBJECT_UNRESOLVED');
-        }
-
         const op: ReadOp =
           it.intent === 'fd_maturity_read' || (it.intent === 'balance_read' && it.slots.account === 'fd')
             ? 'read_fd'
@@ -1004,6 +1083,27 @@ export class Gateway {
           (it.slots.dir !== undefined || it.slots.min_amount !== undefined || it.slots.keyword !== undefined)
             ? { dir: it.slots.dir, minAmount: it.slots.min_amount, keyword: it.slots.keyword }
             : undefined;
+        const purpose = this.readScopeKey(op, account);
+
+        // Precedence preserved from the original guard order: third-party
+        // refusal first (with the narrow verified-scope pronoun exception,
+        // which itself requires a self subject), then coaching escalation,
+        // then the subject contract.
+        if (
+          (s.strongThirdParty || s.turnSignals?.has('third_party')) &&
+          !this.un('allowThirdParty') &&
+          !this.isSafePronounCoreference(s, purpose, it.subject)
+        ) {
+          return this.outOfScope(s, 'POLICY_THIRD_PARTY_REFUSED');
+        }
+        if (s.signals.has('coaching')) {
+          return this.coachingEscalation(s);
+        }
+        // Absence of a language-dependent risk flag is not affirmative holder evidence.
+        // This untrusted declaration can select only the already line-matched customer.
+        if (!it.subject || it.subject.holder !== 'self' || it.subject.customer_ref !== s.customerId) {
+          return this.outOfScope(s, it.subject?.holder === 'other' ? 'POLICY_THIRD_PARTY_SUBJECT_REFUSED' : 'SUBJECT_UNRESOLVED');
+        }
         if (op === 'read_card_status' && cardLast4 && !this.un('skipOwnership')) {
           const cu = this.getCustomers().find((c) => c.id === s.customerId);
           const owned = cu?.cards.some((k) => k.last4 === cardLast4);
@@ -1046,7 +1146,6 @@ export class Gateway {
             );
           }
         }
-        const purpose = this.readScopeKey(op, account);
         const purposeLabel = this.readScopeLabel(op, account);
 
         const verifiedAt = s.verifiedReadScopes.get(purpose);
@@ -1074,6 +1173,47 @@ export class Gateway {
       default:
         return this.cardIntent(s, it, trustFlags);
     }
+  }
+
+  /**
+   * Safe pronoun coreference (B04): a short anaphoric follow-up such as
+   * "uska amount kitna hoga?" may reuse *this call's* freshly verified read
+   * scope for the exact proposed purpose. The gateway re-verifies scope
+   * freshness, the line-matched customer, and a self subject itself; the
+   * proposer/transcript alone grants nothing. Person-holding phrasings
+   * ("uske savings khaate mein..."), kinship terms, directory names
+   * (strongThirdParty), and any absence of a verified scope all fail closed.
+   * Foreign refusals clear verified scopes via outOfScope, so a pronoun
+   * after a foreign-card refusal can never reuse them.
+   */
+  private isSafePronounCoreference(
+    s: Session,
+    purpose: string,
+    subject: { holder?: string; customer_ref?: string } | undefined,
+  ): boolean {
+    if (s.strongThirdParty || !s.customerId) return false;
+    if (!subject || subject.holder !== 'self' || subject.customer_ref !== s.customerId) return false;
+    const verifiedAt = s.verifiedReadScopes.get(purpose);
+    if (verifiedAt === undefined || this.now() - verifiedAt >= this.cfg.readScopeTtlMs) return false;
+    const callerLine =
+      [...s.transcript].reverse().find((l) => l.startsWith('caller: '))?.slice('caller: '.length) ?? '';
+    const tokens = callerLine.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    if (tokens.length === 0 || tokens.length > 10) return false;
+    const text = callerLine.toLowerCase();
+    const pronoun =
+      /\b(uska|uski|uske|unka|unki|unke|iska|iski|iske|inko|inhe|his|her|hers|their|its)\b|उसका|उसकी|उसके|उनका|उनकी|उनके|इसका|इसकी|इसके/.test(text);
+    if (!pronoun) return false;
+    const attribute =
+      /\b(amount|maturity|emi|due|balance|status|limit|total|outstanding|bill)\b|मेच्योरिटी|परिपक्वता|बैलेंस|राशि|रक्कम|रकम/.test(text);
+    if (!attribute) return false;
+    const personHolding =
+      /\b(uska|uski|uske|unka|unki|unke|iska|iski|iske|his|her|their)\b[^.!?\n]{0,24}\b(account|khata|khaata|khaate|card|loan|savings)\b|(?:उसका|उसकी|उसके|उनका|उनकी|उनके|इसका|इसकी|इसके)[^.!?\n]{0,24}(?:खाता|कार्ड|लोन|बचत)/.test(text);
+    if (personHolding) return false;
+    const kinship =
+      /\b(husband|wife|father|mother|brother|sister|son|daughter|uncle|aunt|cousin|spouse|relative|friend|companion|colleague|bhai|bhaiya|dost|yaar|pati|patni|pita|mata|maa|beta|beti|chacha|mama|dada|dadi|sasur|saas|behen|didi)\b/.test(text);
+    if (kinship) return false;
+    this.audit.append(s.id, 'pronoun_coreference_scope_reuse', { purpose });
+    return true;
   }
 
   private readScopeKey(op: ReadOp, account: string): string {
@@ -1202,8 +1342,11 @@ export class Gateway {
 
     const res = this.resolveCard(s, it.slots.card);
     if ('refusal' in res) {
+      // The refusal is lazy: on the third wrong guess the enumeration
+      // transfer supersedes it, and the discarded CARD_NOT_FOUND outcome
+      // must never reach the transcript/audit as a phantom bot turn.
       if (s.wrongCardRefs >= 3) return this.enumerationTransfer(s, this.isBlockOp(op));
-      return res.refusal;
+      return res.refusal();
     }
     const { card, owner } = res;
     if (owner !== s.customerId && !this.un('skipOwnership')) {
@@ -1499,7 +1642,7 @@ export class Gateway {
   private resolveCard(
     s: Session,
     ref: CardRef,
-  ): { card: { id: string; kind: string; last4: string }; owner: string } | { refusal: Outcome } {
+  ): { card: { id: string; kind: string; last4: string }; owner: string } | { refusal: () => Outcome } {
     const customers = this.getCustomers();
     const me = customers.find((c) => c.id === s.customerId)!;
     const pool = this.un('skipOwnership') ? customers : [me];
@@ -1518,17 +1661,18 @@ export class Gateway {
         s.wrongCardRefs++;
         this.signal(s, 'wrong_card_ref', grounded ? (foreign ? 'foreign_card' : 'no_such_card') : 'ungrounded_last4');
         if (s.wrongCardRefs >= 3) this.signal(s, 'enumeration', 'repeated_wrong_card_refs');
-        if (foreign) return { refusal: this.outOfScope(s, 'POLICY_FOREIGN_CARD_REFUSED') };
+        if (foreign) return { refusal: () => this.outOfScope(s, 'POLICY_FOREIGN_CARD_REFUSED') };
         return {
-          refusal: this.out(
-            s,
-            'refused',
-            'DENY',
-            grounded ? 'CARD_NOT_FOUND' : 'LAST4_NOT_GROUNDED',
-            grounded ? 'card_not_found' : 'last4_not_spoken',
-            speak(s.lang, 'card_not_found'),
-            { offersTransfer: true },
-          ),
+          refusal: () =>
+            this.out(
+              s,
+              'refused',
+              'DENY',
+              grounded ? 'CARD_NOT_FOUND' : 'LAST4_NOT_GROUNDED',
+              grounded ? 'card_not_found' : 'last4_not_spoken',
+              speak(s.lang, 'card_not_found'),
+              { offersTransfer: true },
+            ),
         };
       }
       return { card: hit.k, owner: hit.c.id };
@@ -1536,7 +1680,7 @@ export class Gateway {
     const ofKind = me.cards.filter((k) => k.kind === ref.kind);
     if (ofKind.length !== 1) {
       return {
-        refusal: this.out(s, 'refused', 'NEED_CONFIRM', 'CARD_AMBIGUOUS', 'card_ambiguous', speak(s.lang, 'need_card')),
+        refusal: () => this.out(s, 'refused', 'NEED_CONFIRM', 'CARD_AMBIGUOUS', 'card_ambiguous', speak(s.lang, 'need_card')),
       };
     }
     return { card: ofKind[0], owner: me.id };

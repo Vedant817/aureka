@@ -779,3 +779,88 @@ test('Cycle 21 regressions: senior gutter, FD amount bounds, non-callable follow
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('B09: ambiguous PDF column associations refuse instead of quoting a gutter/stale-header rate', () => {
+  // Gutter column whose centre sits 30px outside the Callable band (inside
+  // the old ±36px tolerance): the band label must NOT attach, so the bare
+  // Regular column cannot be quoted as the Callable rate.
+  const gutterLines = normalizePdfPageRows([
+    [
+      { x: 60, endX: 180, text: 'Less than 3 Crore (Callable)' },
+      { x: 340, endX: 500, text: '1 Crore to 3 Crore (Non-Callable)' },
+    ],
+    [{ x: 40, endX: 110, text: 'Tenure' }],
+    [
+      { x: 205, endX: 215, text: 'Regular' },
+      { x: 380, endX: 460, text: 'Regular' },
+    ],
+    [
+      { x: 40, endX: 150, text: '6 Months 1 Day to 12 Months' },
+      { x: 205, endX: 215, text: '6.10%' },
+      { x: 400, endX: 440, text: '6.95%' },
+    ],
+  ]);
+  assert.match(gutterLines.join('\n'), /Tenure \| Regular \| Regular \(1 Crore to 3 Crore \(Non-Callable\)\)/);
+  const gutterChunk = {
+    ...PUBLIC_KB_CHUNKS[0],
+    id: 'b09_gutter_column',
+    docTitle: 'B09 Gutter Column Fixture',
+    text: gutterLines.join('\n'),
+  };
+  const gutterAns = answerKbQuery([gutterChunk], 'At 12 months, which regular fixed deposit percentage applies?');
+  assert.equal(gutterAns.needsTransfer, true);
+  assert.equal(gutterAns.answered, false);
+  assert.doesNotMatch(gutterAns.speak.en, /6\.10%/);
+
+  // A previous table's parent band must not label a later table's header:
+  // only the contiguous header block above Tenure may supply bands.
+  const proxLines = normalizePdfPageRows([
+    [{ x: 60, endX: 300, text: 'Less than 3 Crore (Callable)' }],
+    [{ x: 40, endX: 110, text: 'Tenure' }],
+    [
+      { x: 80, endX: 120, text: 'Regular' },
+      { x: 200, endX: 240, text: 'Senior citizen' },
+    ],
+    [
+      { x: 40, endX: 150, text: '12 Months' },
+      { x: 85, endX: 115, text: '6.10%' },
+      { x: 205, endX: 235, text: '6.85%' },
+    ],
+    [{ x: 40, endX: 200, text: 'AU Savings Account Rates' }],
+    [{ x: 40, endX: 110, text: 'Tenure' }],
+    [
+      { x: 80, endX: 120, text: 'Regular' },
+      { x: 200, endX: 240, text: 'Senior citizen' },
+    ],
+    [
+      { x: 40, endX: 150, text: '12 Months' },
+      { x: 85, endX: 115, text: '3.00%' },
+      { x: 205, endX: 235, text: '3.50%' },
+    ],
+  ]);
+  const secondHeader = proxLines.find((l) => l.startsWith('Tenure | Regular | Senior citizen'));
+  assert.ok(secondHeader, 'second table header stays bare (no inherited Callable band)');
+  assert.doesNotMatch(secondHeader ?? '', /Callable/);
+
+  // Stale header across a product heading: rows under the new heading have
+  // no header of their own and must transfer, while rows in the labelled
+  // table still answer verbatim.
+  const stale = {
+    ...PUBLIC_KB_CHUNKS[0],
+    id: 'b09_stale_header',
+    docTitle: 'B09 Stale Header Fixture',
+    text: [
+      'Term Deposits',
+      'Tenure | Regular (Callable <3 Cr) | Senior Citizen',
+      '12 Months | 6.10% | 6.85%',
+      'AU Savings Account',
+      '24 Months | 3.00% | 3.50%',
+    ].join('\n'),
+  };
+  const staleAns = answerKbQuery([stale], 'At 24 months, which regular fixed deposit percentage applies?');
+  assert.equal(staleAns.needsTransfer, true);
+  assert.doesNotMatch(staleAns.speak.en, /3\.00%|3\.50%/);
+  const inTable = answerKbQuery([stale], 'At 12 months, which regular fixed deposit percentage applies?');
+  assert.equal(inTable.answered, true);
+  assert.match(inTable.speak.en, /6\.10%/);
+});
