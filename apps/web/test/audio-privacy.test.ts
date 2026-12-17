@@ -433,3 +433,62 @@ test('A stopped or replaced recording cannot interrupt current playback state', 
     restore();
   }
 });
+
+test('S01 web gate: listen-disarmed disables track, blocks cloud capture, and never starts browser recognition', async () => {
+  // Cloud path: disarmed before start -> no capture callbacks; re-arm -> flows.
+  const stream = fakeStream();
+  const fixture = captureFixture(async () => stream);
+  let outgoing = 0;
+  const cloud = new BrowserMicVadController(new SpeechPlayer(), {
+    ...callbacks,
+    onAudioTurn() { outgoing++; },
+    onBrowserTranscript() { outgoing++; },
+  });
+  try {
+    cloud.setMode('cloud', 'en');
+    cloud.setListenArmed(false);
+    assert.equal(cloud.isListenArmed(), false);
+    await cloud.start();
+    assert.equal(stream.track.enabled, false);
+    const audio = new Float32Array(16000).fill(0.1);
+    fixture.frame(100, 0.1);
+    fixture.record(audio);
+    fixture.frame(900, 0);
+    assert.equal(outgoing, 0);
+    cloud.setListenArmed(true);
+    assert.equal(stream.track.enabled, true);
+    fixture.frame(1000, 0.1);
+    fixture.record(audio);
+    fixture.frame(1800, 0);
+    assert.equal(outgoing, 1);
+    // Disarm mid-utterance: buffered audio must not be posted.
+    cloud.setListenArmed(false);
+    fixture.frame(1900, 0.1);
+    fixture.record(audio);
+    cloud.setListenArmed(true);
+    fixture.frame(2700, 0);
+    assert.equal(outgoing, 1);
+  } finally {
+    cloud.stop();
+    fixture.restore();
+  }
+
+  // browser_local path: recognition starts only while armed.
+  const { recognizers, window } = recognitionFixture();
+  const localStream = fakeStream();
+  const localFixture = captureFixture(async () => localStream, window);
+  const local = new BrowserMicVadController(new SpeechPlayer(), callbacks);
+  try {
+    local.setMode('browser_local', 'en');
+    local.setListenArmed(false);
+    await local.start();
+    assert.equal(recognizers.length, 0);
+    local.setListenArmed(true);
+    assert.equal(recognizers.length, 1);
+    local.setListenArmed(false);
+    assert.equal((recognizers[0] as unknown as { onresult: unknown }).onresult, null);
+  } finally {
+    local.stop();
+    localFixture.restore();
+  }
+});

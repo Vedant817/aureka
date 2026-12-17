@@ -8,6 +8,17 @@ import { SpanRecorder, spansEnabled } from './spans.ts';
  * Reconcile-on-timeout is a status read of the same idempotency key — the
  * gateway already does this before a retry; this wrapper makes the same
  * check available behind the typed contract.
+ *
+ * Production wiring (I14 remainder): the live server path constructs a
+ * DelegatingBankAdapter around SqliteMockBank (`apps/server/src/app.ts`
+ * `buildApp`) and passes it to CallOrchestrator, which hands it (timing-
+ * wrapped) to the Gateway for every card/read/status call. Callers that
+ * construct the orchestrator directly get the same facade by default via
+ * `asBankAdapter(bank)`. The facade only delegates, so results, errors,
+ * idempotency replay and `status()` reconcile behaviour are unchanged.
+ * Residual (see docs/KNOWN-LIMITATIONS.md): the orchestrator still takes
+ * the concrete SqliteMockBank for the customer-directory/provenance/reset
+ * surfaces that are not part of this three-method contract.
  */
 export interface BankAdapter {
   card(req: BankCardReq): Promise<unknown>;
@@ -15,8 +26,33 @@ export interface BankAdapter {
   status(idemKey: string): Promise<unknown>;
 }
 
+/**
+ * Thin delegating facade: the mock bank behind the BankAdapter contract.
+ * A CBS/card-management adapter would implement BankAdapter directly
+ * instead of wrapping a BankClient.
+ */
+export class DelegatingBankAdapter implements BankAdapter {
+  private readonly inner: BankClient;
+
+  constructor(inner: BankClient) {
+    this.inner = inner;
+  }
+
+  card(req: BankCardReq): Promise<unknown> {
+    return this.inner.card(req);
+  }
+
+  read(req: BankReadReq): Promise<unknown> {
+    return this.inner.read(req);
+  }
+
+  status(idemKey: string): Promise<unknown> {
+    return this.inner.status(idemKey);
+  }
+}
+
 export function asBankAdapter(client: BankClient): BankAdapter {
-  return client;
+  return new DelegatingBankAdapter(client);
 }
 
 export class TracingBankAdapter implements BankAdapter {

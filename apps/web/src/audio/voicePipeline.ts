@@ -194,6 +194,7 @@ export class BrowserMicVadController {
   private recognitionRestart: ReturnType<typeof setTimeout> | null = null;
   private recognitionRetries = 0;
   private mutedForKeypad = false;
+  private listenDisarmed = false;
   private active = false;
   private captureGen = 0;
   private startInFlight: Promise<void> | null = null;
@@ -234,15 +235,45 @@ export class BrowserMicVadController {
     this.startRecognition();
   }
 
+  private effectiveMuted() {
+    return this.mutedForKeypad || this.listenDisarmed;
+  }
+
+  /**
+   * S01 web half: gate capture/recognition on the server listen-arm state.
+   * The server disarms listen before the greeting is issued and while an OTP
+   * is outstanding; while disarmed the mic track is disabled, no cloud WAV is
+   * captured and browser_local recognition is not started. Independent of
+   * the keypad mute — either one mutes.
+   */
+  setListenArmed(armed: boolean) {
+    const disarmed = !armed;
+    if (this.listenDisarmed === disarmed) return;
+    this.listenDisarmed = disarmed;
+    this.stream?.getAudioTracks().forEach((track) => { track.enabled = !this.effectiveMuted(); });
+    this.resetUtteranceBuffer();
+    if (!this.active) return;
+
+    if (this.effectiveMuted()) {
+      this.stopRecognition();
+    } else if (this.mode === 'browser_local') {
+      this.startRecognition();
+    }
+  }
+
+  isListenArmed() {
+    return !this.listenDisarmed;
+  }
+
   /** Rule 4: Mute mic & ASR immediately whenever keypad drawer is open, and resume cleanly when closed. */
   setKeypadMuted(muted: boolean) {
     if (this.mutedForKeypad === muted) return;
     this.mutedForKeypad = muted;
-    this.stream?.getAudioTracks().forEach((track) => { track.enabled = !muted; });
+    this.stream?.getAudioTracks().forEach((track) => { track.enabled = !this.effectiveMuted(); });
     this.resetUtteranceBuffer();
     if (!this.active) return;
 
-    if (muted) {
+    if (this.effectiveMuted()) {
       this.stopRecognition();
     } else if (this.mode === 'browser_local') {
       this.startRecognition();
@@ -270,7 +301,7 @@ export class BrowserMicVadController {
 
       try {
         acquiredStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        acquiredStream.getAudioTracks().forEach((track) => { track.enabled = !this.mutedForKeypad; });
+        acquiredStream.getAudioTracks().forEach((track) => { track.enabled = !this.effectiveMuted(); });
         if (myGen !== this.captureGen) {
           acquiredStream.getTracks().forEach((t) => t.stop());
           return;
@@ -285,7 +316,7 @@ export class BrowserMicVadController {
 
         createdProc = createdCtx.createScriptProcessor(2048, 1, 1);
         createdProc.onaudioprocess = (ev) => {
-          if (myGen !== this.captureGen || !this.active || this.mutedForKeypad || !this.speechActive || this.mode !== 'cloud') {
+          if (myGen !== this.captureGen || !this.active || this.effectiveMuted() || !this.speechActive || this.mode !== 'cloud') {
             return;
           }
           const ch = ev.inputBuffer.getChannelData(0);
@@ -307,7 +338,7 @@ export class BrowserMicVadController {
         this.active = true;
         this.resetUtteranceBuffer();
 
-        if (this.mode === 'browser_local' && !this.mutedForKeypad) {
+        if (this.mode === 'browser_local' && !this.effectiveMuted()) {
           this.startRecognition();
         }
         if (myGen !== this.captureGen) return;
@@ -318,13 +349,13 @@ export class BrowserMicVadController {
           analyser.getFloatTimeDomainData(timeData);
           let sum = 0;
           for (let i = 0; i < timeData.length; i++) sum += timeData[i] * timeData[i];
-          const rms = this.mutedForKeypad ? 0 : Math.sqrt(sum / timeData.length);
+          const rms = this.effectiveMuted() ? 0 : Math.sqrt(sum / timeData.length);
           this.cb.onRms(rms);
 
           const now = performance.now();
           const SPEECH_THRESH = 0.032;
           const END_SILENCE_MS = 650;
-          const voiced = !this.mutedForKeypad && rms > SPEECH_THRESH;
+          const voiced = !this.effectiveMuted() && rms > SPEECH_THRESH;
 
           if (voiced) {
             if (!this.speechActive) {
@@ -337,7 +368,7 @@ export class BrowserMicVadController {
           this.observeBargeIn(now, voiced);
           if (this.speechActive && now - this.silenceAt >= END_SILENCE_MS) {
             const totalSamples = this.recordedChunks.reduce((n, c) => n + c.length, 0);
-            if (!this.mutedForKeypad && this.mode === 'cloud' && totalSamples > this.sampleRate * 0.25) {
+            if (!this.effectiveMuted() && this.mode === 'cloud' && totalSamples > this.sampleRate * 0.25) {
               const merged = new Float32Array(totalSamples);
               let off = 0;
               for (const c of this.recordedChunks) {
@@ -398,7 +429,7 @@ export class BrowserMicVadController {
   }
 
   private observeBargeIn(now: number, voiced: boolean) {
-    if (this.mutedForKeypad || !this.player.isSpeaking() || this.bargeInTriggeredThisUtterance) {
+    if (this.effectiveMuted() || !this.player.isSpeaking() || this.bargeInTriggeredThisUtterance) {
       this.bargeInCandidate = null;
       return;
     }
@@ -428,7 +459,7 @@ export class BrowserMicVadController {
   }
 
   private canRecognize() {
-    return this.active && !this.mutedForKeypad && this.mode === 'browser_local';
+    return this.active && !this.effectiveMuted() && this.mode === 'browser_local';
   }
 
   private startRecognition() {

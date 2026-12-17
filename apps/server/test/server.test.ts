@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Writable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
+import { DelegatingBankAdapter } from '@aureka/voice';
 import { buildApp, buildProviderSummary, formatStartupBanner, type AurekaAppContext } from '../src/app.ts';
 
 const dirs: string[] = [];
@@ -409,6 +410,75 @@ describe('@aureka/server API & WebSocket integration', () => {
     });
     assert.equal(rst.statusCode, 200);
     assert.equal(orch.bank.getCard('A-debit')?.status, 'ACTIVE');
+  });
+
+  it('I14: live server path runs card/read/status through the BankAdapter facade', async () => {
+    const ctx = await makeServer();
+    const { app, orch } = ctx;
+    assert.ok(ctx.bankAdapter instanceof DelegatingBankAdapter);
+    assert.equal(ctx.bankAdapter, orch.bankAdapter);
+    assert.notEqual(ctx.bankAdapter, ctx.bank);
+
+    const cardOps: string[] = [];
+    const readOps: string[] = [];
+    const statusKeys: string[] = [];
+    const adapter = ctx.bankAdapter;
+    const origCard = adapter.card.bind(adapter);
+    const origRead = adapter.read.bind(adapter);
+    const origStatus = adapter.status.bind(adapter);
+    adapter.card = (req) => { cardOps.push(req.op); return origCard(req); };
+    adapter.read = (req) => { readOps.push(req.op); return origRead(req); };
+    adapter.status = (idemKey) => { statusKeys.push(idemKey); return origStatus(idemKey); };
+
+    const start = await app.inject({
+      method: 'POST',
+      url: '/api/call/start',
+      payload: { callerLine: '+919000000001', lang: 'en' },
+    });
+    assert.equal(start.statusCode, 200);
+    const { snapshot } = start.json();
+    const tokH = { 'x-call-token': snapshot.callToken as string };
+
+    const blk = await app.inject({
+      method: 'POST',
+      url: `/api/call/${snapshot.sessionId}/utterance`,
+      headers: tokH,
+      payload: { text: cardCommand('Put a temporary freeze') },
+    });
+    assert.equal(blk.json().pendingStage, 'otp');
+    const code = orch.phone.latest('+919000000001')!;
+    assert.ok(code && /^\d{6}$/.test(code));
+
+    const kp = await app.inject({
+      method: 'POST',
+      url: `/api/call/${snapshot.sessionId}/keypad`,
+      headers: tokH,
+      payload: { digits: code },
+    });
+    assert.equal(kp.json().pendingStage, 'confirm1');
+
+    const cf = await app.inject({
+      method: 'POST',
+      url: `/api/call/${snapshot.sessionId}/utterance`,
+      headers: tokH,
+      payload: { text: 'Yes' },
+    });
+    const outcome = cf.json().outcomes[0];
+    assert.equal(outcome.bankConfirmed, true);
+    assert.equal(outcome.kind, 'executed');
+    assert.ok(typeof outcome.idemKey === 'string' && outcome.idemKey.length > 0);
+    assert.deepEqual(cardOps, ['block_temp']);
+    assert.ok(readOps.includes('read_card_status'));
+    assert.equal(ctx.bank.getCard('A-debit')?.status, 'TEMP_BLOCKED');
+
+    // Idempotency replay + reconcile through the same adapter instance.
+    const replay = await adapter.card({
+      idemKey: outcome.idemKey, op: 'block_temp', cardId: 'A-debit', customerId: 'C001',
+    }) as { status?: string };
+    assert.equal(replay.status, 'ALREADY_APPLIED');
+    const reconciled = await adapter.status(outcome.idemKey) as { status?: string };
+    assert.equal(reconciled.status, 'ALREADY_APPLIED');
+    assert.ok(statusKeys.includes(outcome.idemKey));
   });
 
   it('Enforces operator authorization, Kill Switch modes, non-destructive audit tamper check, friction SQLite views, and DPDP erasure', async () => {

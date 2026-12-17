@@ -14,10 +14,12 @@ import {
   CallOrchestrator,
   ProviderMissingKeyError,
   UsageLedger,
+  asBankAdapter,
   serviceLimits,
   checkLocalModel,
   requireGroqFreeAccount,
   requireNvidiaFreeAccount,
+  type BankAdapter,
   type LlmProviderId,
   type ProviderStatusSnapshot,
   type SpeechProviderId,
@@ -357,6 +359,8 @@ export interface AurekaAppContext {
   app: FastifyInstance;
   orch: CallOrchestrator;
   bank: SqliteMockBank;
+  /** I14: adapter the orchestrator/gateway actually calls for card/read/status. */
+  bankAdapter: BankAdapter;
   kb: SqliteKbStore;
   auditStore: SqliteAuditAndFrictionStore;
   dbPath: string;
@@ -629,8 +633,15 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     // Ignore on :memory:
   }
 
+  // I14: the mock bank sits behind the typed BankAdapter contract on the
+  // live path; the orchestrator hands this adapter (not the raw bank) to
+  // the gateway for every card/read/status call. Delegation only — no
+  // behaviour change (idempotency replay and status reconcile preserved).
+  const bankAdapter = asBankAdapter(bank);
+
   const orch = new CallOrchestrator({
     bank,
+    bankAdapter,
     kb,
     auditStore,
     speechProviderId: opts.speechProviderId,
@@ -1359,6 +1370,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     app,
     orch,
     bank,
+    bankAdapter,
     kb,
     auditStore,
     dbPath,

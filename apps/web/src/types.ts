@@ -159,6 +159,7 @@ export interface TurnResult {
     e2eMs: number;
   };
   pendingStage: 'none' | 'otp' | 'confirm1' | 'confirm2' | 'clarification';
+  listenArmed?: boolean;
   phoneInbox: { mobile: string; purpose: string; label: string; at: number }[];
   handoffs: Record<string, unknown>[];
   appRequests: { session: string; op: string; cardId: string; channel?: string; dest: string; at: number }[];
@@ -181,6 +182,7 @@ export interface SessionSnapshot {
   consentRecorded: boolean;
   lastReferent: string | null;
   pendingStage: 'none' | 'otp' | 'confirm1' | 'confirm2' | 'clarification';
+  listenArmed?: boolean;
   pendingPurposeLabel: string | null;
   pendingPreview?: ActionPreviewView | null;
   lastSuperseded?: { from: string; to: string; at: number } | null;

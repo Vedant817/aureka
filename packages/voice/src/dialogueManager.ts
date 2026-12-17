@@ -44,6 +44,7 @@ import { createLlmProposer, detectLanguageHeuristic, OfflineDeterministicPropose
 import { createSpeechProviders } from './speechProviders.ts';
 import { ElevenLabsTtsProvider } from './elevenLabs.ts';
 import { BankStageTimer } from './bankTiming.ts';
+import { asBankAdapter, type BankAdapter } from './bankAdapter.ts';
 import { UsageBlockedError } from './quotaClient.ts';
 import { detectCallerLanguage, isPureLanguageSwitch, languageSwitchGreeting, type CallerLang } from './languageSwitch.ts';
 import { isRepeatLastRequest, shortenForSimpleMode, SIMPLE_TTS_RATE } from './simpleMode.ts';
@@ -264,11 +265,12 @@ const GREETINGS: Record<Lang, string> = {
  *
  * Residual risk (honest): arming flips when the arming bot turn is computed and
  * returned, not when playback finishes in the browser; a caller can still speak
- * a secret during bot speech after arming, and browser_local recognition runs
- * client-side where this server gate cannot see the mic. Web wiring still
- * needed: start capture/recognition only when snapshot.listenArmed is true
- * (in addition to the existing pendingStage==='otp' mute). Do not claim all
- * spontaneous spoken OTPs never reach AI/ASR.
+ * a secret during bot speech after arming (barge-in by design listens while
+ * the bot speaks). Web wiring done: the client gates capture/recognition on
+ * snapshot.listenArmed via BrowserMicVadController.setListenArmed, in
+ * addition to the existing pendingStage==='otp' mute; browser_local
+ * recognition is gated client-side even though this server gate cannot see
+ * that microphone. Do not claim all spontaneous spoken OTPs never reach AI/ASR.
  */
 export type ListenGateDecision = 'allow' | 'otp_pending' | 'not_armed';
 
@@ -334,6 +336,14 @@ export function formatTextForTts(text: string): string {
 
 export interface OrchestratorOpts {
   bank: SqliteMockBank;
+  /**
+   * I14: typed adapter behind which the gateway's card/read/status calls
+   * run. Defaults to a delegating facade over `bank` (`asBankAdapter`), so
+   * existing constructions keep working unchanged. The concrete `bank`
+   * slot still serves customer-directory/provenance/reset surfaces that
+   * are not part of the BankAdapter contract.
+   */
+  bankAdapter?: BankAdapter;
   kb: SqliteKbStore;
   auditStore: SqliteAuditAndFrictionStore;
   speechProviderId?: SpeechProviderId;
@@ -345,6 +355,8 @@ export interface OrchestratorOpts {
 
 export class CallOrchestrator {
   readonly bank: SqliteMockBank;
+  /** The exact adapter instance the gateway was constructed with (I14). */
+  readonly bankAdapter: BankAdapter;
   readonly kb: SqliteKbStore;
   readonly auditStore: SqliteAuditAndFrictionStore;
   readonly phone: Phone;
@@ -366,6 +378,7 @@ export class CallOrchestrator {
 
   constructor(opts: OrchestratorOpts) {
     this.bank = opts.bank;
+    this.bankAdapter = opts.bankAdapter ?? asBankAdapter(this.bank);
     this.kb = opts.kb;
     this.auditStore = opts.auditStore;
     this.nowFn = opts.now ?? (() => Date.now());
@@ -380,7 +393,7 @@ export class CallOrchestrator {
       unsafe: { ...(opts.gatewayConfig?.unsafe ?? {}) },
     };
     this.gw = new Gateway(
-      this.bankTimer.wrap(this.bank),
+      this.bankTimer.wrap(this.bankAdapter),
       this.handoff,
       this.otp,
       this.audit,

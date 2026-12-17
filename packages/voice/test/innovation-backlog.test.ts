@@ -23,6 +23,7 @@ import {
   shortenForSimpleMode,
   splitSentences,
   synthesizeSentenceChunks,
+  type BankAdapter,
   type LlmProposer,
   type SttProvider,
 } from '../src/index.ts';
@@ -30,7 +31,7 @@ import {
 const dirs: string[] = [];
 const handles: { bank: SqliteMockBank; kb: SqliteKbStore; audit: SqliteAuditAndFrictionStore }[] = [];
 
-function setupHarness() {
+function setupHarness(bankAdapterFor?: (bank: SqliteMockBank) => BankAdapter) {
   const dir = mkdtempSync(join(tmpdir(), 'aureka-innov-'));
   dirs.push(dir);
   const bank = new SqliteMockBank(join(dir, 'bank.db'));
@@ -43,6 +44,7 @@ function setupHarness() {
   handles.push({ bank, kb, audit: auditStore });
   const orch = new CallOrchestrator({
     bank,
+    ...(bankAdapterFor ? { bankAdapter: bankAdapterFor(bank) } : {}),
     kb,
     auditStore,
     speechProviderId: 'browser_local',
@@ -299,6 +301,28 @@ describe('I08 config swap and I14 bank adapter', () => {
     assert.ok(exporter.batches.some((batch) => batch.some((span) => span.name === 'bank.card' && span.status === 'ok')));
     assert.ok(exporter.batches.some((batch) => batch.some((span) => span.name === 'bank.reconcile')));
     assert.equal(exporter.batches.some((batch) => JSON.stringify(batch).includes('4111')), false);
+  });
+
+  it('orchestrator balance flow runs through a caller-supplied BankAdapter only', async () => {
+    const readOps: string[] = [];
+    let recording!: BankAdapter;
+    const { orch, bank } = setupHarness((b) => {
+      recording = {
+        card: (req) => b.card(req),
+        read: (req) => { readOps.push(req.op); return b.read(req); },
+        status: (idemKey) => b.status(idemKey),
+      };
+      return recording;
+    });
+    assert.equal(orch.bankAdapter, recording);
+    assert.notEqual(orch.bankAdapter, bank);
+    const started = await orch.startCall({ callerLine: '+919000000001', lang: 'en', synthesizeGreeting: false });
+    const turn = await orch.handleTextTurn(started.snapshot.sessionId, 'Mere jama wale savings khaate mein balance dikhaiye.', { synthesizeTts: false });
+    assert.equal(turn.pendingStage, 'otp');
+    const verified = await orch.handleLatestSmsKeypad(started.snapshot.sessionId, { synthesizeTts: false });
+    assert.equal(verified.outcomes[0]?.ruleId, 'SCOPED_READ_BALANCE');
+    assert.match(verified.botSpeak, /48,250/);
+    assert.ok(readOps.includes('read_balance'));
   });
 });
 

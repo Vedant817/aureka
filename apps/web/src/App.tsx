@@ -147,6 +147,7 @@ export function App() {
   const applySnapshot = useCallback((next: SessionSnapshot) => {
     sessionMuteRef.current = next.pendingStage === "otp" || Boolean(next.inFlightTurns);
     micRef.current?.setKeypadMuted(sessionMuteRef.current || keypadOpenRef.current);
+    micRef.current?.setListenArmed(next.listenArmed !== false);
     setSnapshot(next);
   }, []);
 
@@ -302,6 +303,7 @@ export function App() {
       setLatestTurn(res);
       sessionMuteRef.current = res.pendingStage === "otp";
       micRef.current?.setKeypadMuted(sessionMuteRef.current || keypadOpenRef.current);
+      micRef.current?.setListenArmed(res.listenArmed !== false);
       if (playback === playbackSequence.current && res.botSpeak && !res.ttsError && !res.playbackInterrupted) {
         void playerRef.current?.play(res.botSpeak, res.lang, res.tts);
       }
@@ -603,6 +605,7 @@ export function App() {
           providers?.speech.id === "browser_local" ? "browser_local" : "cloud";
         ctrl.setMode(speechMode, snapshot?.lang ?? lang, snapshot?.condition ?? condition);
         ctrl.setKeypadMuted(sessionMuteRef.current || keypadOpenRef.current);
+        ctrl.setListenArmed(snapshot?.listenArmed !== false);
         await ctrl.start();
         if (gen !== callGenRef.current) return;
         if (!sessionIdRef.current || needsRecoveryRef.current) {

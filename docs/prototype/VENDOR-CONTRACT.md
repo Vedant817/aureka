@@ -60,6 +60,8 @@ OTP and other secret digits use `Gateway.onKeypad` / `CallOrchestrator.handleKey
 
 `MemoryMockBank` and `SqliteMockBank` already implement `BankClient` with the same three methods, idempotency replay (`ALREADY_APPLIED`), and terminal permanent-block refusal. The tracing wrapper records internal spans. There is no OpenTelemetry package in this repo; see `packages/voice/src/spans.ts`.
 
+Live wiring (I14): `buildApp` (`apps/server/src/app.ts`) constructs a `DelegatingBankAdapter` around `SqliteMockBank` and passes it to `CallOrchestrator`, which hands it to the gateway for every card/read/status call; direct orchestrator constructions default to the same facade via `asBankAdapter(bank)`. The gateway still types its bank parameter as `BankClient`, which is structurally identical to `BankAdapter`, so no gateway change was needed. Residual: the orchestrator still takes the concrete `SqliteMockBank` for customer-directory, provenance and demo-reset surfaces outside this contract (see `docs/KNOWN-LIMITATIONS.md`).
+
 ## What this contract is not
 
 - Not a licence to move money or UPI.
