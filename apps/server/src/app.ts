@@ -21,6 +21,7 @@ import {
   type LlmProviderId,
   type ProviderStatusSnapshot,
   type SpeechProviderId,
+  DISPOSITION_CODES,
 } from '@aureka/voice';
 
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -1162,6 +1163,25 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     limits:
       'Prototype notice only — not a certified DPDP consent-manager flow and not legal advice.',
   }));
+
+  // I07 agent-assist: human-agent disposition fed back onto the audit chain
+  // (operator role required; ticket refs are masked HO-#### ids only).
+  app.post<{ Body: { ticket?: unknown; disposition?: unknown } }>(
+    '/api/handoffs/disposition',
+    { preHandler: requireOperator },
+    async (req, reply) => {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const ticket = typeof body.ticket === 'string' ? body.ticket : '';
+      if (!/^HO-\d+$/.test(ticket)) {
+        return reply.code(400).send({ error: 'INVALID_DISPOSITION_REQUEST', message: 'ticket must be a masked handoff reference (HO-<digits>).' });
+      }
+      if (typeof body.disposition !== 'string' || !(DISPOSITION_CODES as readonly string[]).includes(body.disposition)) {
+        return reply.code(400).send({ error: 'INVALID_DISPOSITION_REQUEST', message: `disposition must be one of: ${DISPOSITION_CODES.join(', ')}.` });
+      }
+      const entry = orch.audit.append('SYSTEM', 'handoff_disposition', { ticket, disposition: body.disposition });
+      return { ok: true, ticket, disposition: body.disposition, auditSeq: entry.seq };
+    },
+  );
 
   app.post<{ Body: { subjectRef?: unknown; granted?: unknown; purposes?: unknown; noticeVersion?: unknown; lang?: unknown } }>(
     '/api/privacy/consent',

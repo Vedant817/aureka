@@ -837,6 +837,12 @@ export function LiveStagePane({
                   Dept: <strong>{String(handoff.dept)}</strong> · Reason:{" "}
                   {String(handoff.reason)}
                 </p>
+                {typeof handoff.assist === "object" && handoff.assist !== null && (
+                  <>
+                    <p className="small muted">{String((handoff.assist as Record<string, unknown>).summaryEn ?? "")}</p>
+                    <p className="small muted">Next: {String((handoff.assist as Record<string, unknown>).suggestedNextStep ?? "")}</p>
+                  </>
+                )}
                 <div className="badge-row">
                   {!!handoff.txn_id && (
                     <span className="pill">Txn: {String(handoff.txn_id)}</span>

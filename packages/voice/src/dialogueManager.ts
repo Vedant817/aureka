@@ -8,6 +8,7 @@ import {
   type LatencySpanRecord,
 } from '@aureka/audit';
 import { SqliteMockBank, type BankCustomer } from '@aureka/bank';
+import { buildAgentAssist } from './agentAssist.ts';
 import { SqliteKbStore, type KbDialogueContext, type KbWhy } from '@aureka/kb';
 import {
   DEFAULT_CONFIG,
@@ -1421,7 +1422,7 @@ export class CallOrchestrator {
       killSwitch: this.gw.killSwitch,
       providers: this.getProviderStatus(),
       phoneInbox: this.phone.forSession(s.id),
-      handoffs: s.handoffs.slice(-6),
+      handoffs: s.handoffs.slice(-6).map((h) => ({ ...h, assist: buildAgentAssist(h) })),
       // Cycle 26: erased dispute ids must not resurface via historical audit
       // tails attached to later turns, nor via app requests.
       appRequests: this.gw.appRequests.filter(
@@ -2105,7 +2106,7 @@ export class CallOrchestrator {
       ...(spanBreakdown ? { spanBreakdown } : {}),
       pendingStage,
       phoneInbox: this.phone.forSession(s.id),
-      handoffs: s.handoffs.slice(-6),
+      handoffs: s.handoffs.slice(-6).map((h) => ({ ...h, assist: buildAgentAssist(h) })),
       appRequests: this.gw.appRequests.filter(
         (a) => a.session === s.id && !st.erasedTxnIds.some((id) => JSON.stringify(a).includes(id)),
       ),

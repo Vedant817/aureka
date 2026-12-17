@@ -15,3 +15,4 @@ export * from './ivrMenu.ts';
 export * from './bankAdapter.ts';
 export * from './spans.ts';
 export * from './ttsChunking.ts';
+export * from './agentAssist.ts';
