@@ -1,6 +1,41 @@
 # AUreka final demo — report
 
-## v4 (current final film)
+## v5 (current final film)
+
+| Field | Value |
+|---|---|
+| File | `docs/final/AUreka-demo-final-v5.mp4` (+ `.srt`, embedded `mov_text`, burned clause captions on a solid band) |
+| Length | 179.8s (3m00s) — within the 2:50–3:30 target |
+| Resolution / codec | 1920×1080, 30fps, H.264 + AAC; sha256 `3b8102d3c094c42c6993688c11854f377e3b667eed3faa347494ad2715bb30d9` |
+| Voice | Microsoft Edge neural TTS (Prabhat narration; Neerja agent glimpses, tempo-fitted ×1.35–1.4 where noted in Cycle 37) — **0 ElevenLabs spend** |
+| Structure | Title (5.2s) → problem/architecture lower-thirds → four required moments → comparison/results side panels → outro (6.0s). Full-cover total 11.2s |
+| App share (frame-measured) | **94.4% app-present** (independent reviewer: 85/90 frames every-2s purple-cover classification, median share 87%). Author coverage geometry agrees (~93% of 1fps frames ≥50% app; only title/outro full-cover). Cards: problem 16%, differentiators 35%, results 30% of frame (≤40%) |
+| Edge integrity (v5 focus) | No zoom rect slices a visible text box: overlay beats are full-frame z=1 (dimmed/softened app behind cards, eq −0.18 / sat 0.8 / boxblur); clip zooms are STEP zooms (constant z, sub-xfades only — no ease/creep sweep) with windows placed in element gaps (x[21,981] why/request-changed, x[0,985] maturity keeping Send Turn whole, x[925,1920] packet) + ≤14px pan drift; verdict is box-only at z=1 ending inside the committed moment. Builder throws if a padded box exceeds its zoom window. Verified at every previously-flagged timestamp (0:16, 0:22, 0:28.5, 1:14.8, 1:31.6, 1:54.2, 2:26) by author + independent reviewer |
+| Caller view | Caption card (no phone frame/status bar/keypad grid) docked bottom-left, opaque, English gloss under Hindi captions — exactly one app status bar per frame; never reaches policy column |
+| Captions | Full-width strip (82% opaque black, gated to cue windows) + ASS back-colour 90% opaque; clause-boundary breaks only (sentence/comma/semicolon/colon), balanced splits, <1.1s cues merged (44 cues, max 77 chars, min 1.45s, ≤2 lines × ≤42 chars) |
+| Audio (measured) | **−16.00 LUFS integrated, −2.92 dBTP** (ffmpeg loudnorm); longest silence 1.03s (all joins ≤1.2s); agent clips lock at claimed times (cross-correlation 0.23–0.95 tempo-aware templates), zero audible overlaps |
+| Numbers | Single consistent set: **217 tests** (11+22+4+52+87+15+26 by execution), 28 tooling checks, 200/200 soak, 36 cycles, 11 languages / 12.24M sourced, trials 100/100 F1 0.80 labelled synthetic/not-human |
+| Safety | No OTP/PIN/CVV digits (keypad dots / `[KEYPAD:****]` only); token grep 0 (pinggy/OFFLINE_DEV/DEGRADED/Operator Token/unavailable); leakage 0, secrets 0; locked eval sets untouched |
+| Review | Cycle 37 independent judge review (grok-4.7, different from Cycle 36's muse-ember): **FAIL 7.5/10 (one P1: edge slicing) → fixes → confirmation PASS 9.0/10, 0 P1/P2**. Logged in `docs/REVIEWS.md` Cycle 37. v1–v4 kept in place |
+
+### v5 timeline (final-cut seconds, after 0.35s crossfades)
+
+| Beat | Start | Dur | Visual |
+|---|---|---|---|
+| n01 title | 0.0 | 5.2 | HTML animated title |
+| n02 problem | 4.85 | 27.6 | Live footage full-frame (dimmed), stat-chip lower-third |
+| n03 architecture | 32.1 | 30.7 | Live audit/friction full-frame (dimmed), 3-stage lower-third |
+| n04 informational | 62.45 | 20.7 | Kernel take + step-zoom Why panel; caption card w/ gloss |
+| n05 personalised | 82.8 | 18.6 | Kernel take + step-zoom maturity bubble, scroll tail; masked dots |
+| n06 controlled action | 101.05 | 23.0 | Recovery preset: request-changed step-zoom + verdict box-only |
+| n07 human transfer | 123.7 | 17.0 | Loan read → foreclosure refused → step-zoom Warm Transfer Packet |
+| n08 comparison | 140.35 | 14.7 | Side panel (dimmed live app behind) |
+| n09 results | 154.7 | 19.4 | Side panel over live dashboard (217 / 200/200 / 36) |
+| n10 close | 173.75 | 6.0 | HTML closing card |
+
+Known honest limits: agent voice is scripted Edge-TTS glimpses (tempo-fitted ×1.35–1.4 in n05/n07; one clean clip per reply cluster); caption strip covers panel footnotes while a cue is active (P3, reviewer-noted); takes are 20fps conformed to 30fps; step zooms cut-land via 0.3s sub-xfades rather than eased camera moves (deliberate: eased sweeps sliced neighbouring UI).
+
+## v4 (superseded, kept in place)
 
 | Field | Value |
 |---|---|
