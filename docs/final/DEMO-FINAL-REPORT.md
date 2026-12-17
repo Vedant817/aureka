@@ -1,6 +1,38 @@
 # AUreka demo — report
 
-## v6 (current final film)
+## v7 (current final film)
+
+| Field | Value |
+|---|---|
+| File | `docs/final/AUreka-demo-final-v7.mp4` (+ `.srt`, embedded `mov_text`, burned clause captions on a solid band) |
+| Length | 198.6s (3m19s) — within the 2:50–3:30 target, tightened from v6's 208.9s |
+| Resolution / codec | 1920×1080, 30fps, H.264 + AAC; sha256 `2cc05728283248f3cb7fee9c6261e0269ddd2c56324e3c04a145232eeb0accbb` |
+| Voice | Microsoft Edge neural TTS (Prabhat narration; Neerja agent glimpses) — **0 ElevenLabs spend** |
+| Sync (v7 focus) | Every SRT cue (43) verified at start/mid/end (`docs/final/sync-v7.md`). v6's three P1-class defects fixed: slab cue now shows the Why-panel passage (7.50%) in zoom with no caller bubble covering it; fresh-code cue held wide on the Request-changed banner + WAITING keypad (no zoom onto demo controls/MOCK panel, keypad header box ends above the caption band); foreclosure cue held wide with question + TRANSFER verdict + populated packet for its full duration. Callout cards belong to their cue at start/mid/end; no leftover bubbles or card-edge fragments |
+| Edge integrity | v5/v6 guarantees kept: step zooms (whole elements, +24px pad), no edge slicing, exactly one app status bar per frame, solid caption band, clause-boundary captions; static text boxes removed where the source scrolls (Moment 2 wide throughout) |
+| Audio (measured) | **−15.94 LUFS integrated, −3.31 dBTP** (ffmpeg loudnorm); no silence >1.2s at −45dB |
+| Numbers | Single consistent set everywhere (panel, narration, captions): **217 tests** (11+22+4+52+87+15+26 by execution), 28 tooling checks, 200/200 soak, **0 verification codes ever spoken, shown or logged**, 11 languages / 12.24M sourced, trials 100/100 F1 0.80 labelled synthetic/not-human. No internal review-cycle count is cited in narration or panel |
+| Safety | No OTP/PIN/CVV digits (keypad dots / `[KEYPAD:****]` only); leakage 0, secrets 0; locked eval sets untouched. Gates: typecheck clean, 217/217 tests, e2e PASS |
+| Review | Cycle 39 independent review (grok-4.7 xhigh, different from Cycles 36–38): **FAIL 6/10 (3 P1 + P2s on boundary frames) → three fix rounds (incl. take-offset recalibration 28.0→26.6 and merging verdict+bank into one wide segment) → confirmation PASS 9/10, 0 P1/P2**. Logged in `docs/REVIEWS.md` Cycle 39. v1–v6 kept in place |
+
+### v7 timeline (final-cut seconds, after 0.35s crossfades)
+
+| Beat | Start | Dur | Visual |
+|---|---|---|---|
+| n01 title | 0.0 | 5.1 | HTML animated title |
+| n02 problem | 4.75 | 18.3 | Live footage full-frame (dimmed), stat-chip lower-third |
+| n03 architecture | 22.7 | 23.2 | Live audit/friction full-frame (dimmed), 3-stage lower-third |
+| n04 informational | 45.55 | 22.9 | Kernel take + step-zoom Why panel (slab passage unobstructed) |
+| n05 personalised | 68.1 | 18.3 | Kernel take wide throughout (maturity/payout bubbles readable); masked dots |
+| n06 controlled action | 86.05 | 44.1 | Manual take: keypad header zoom, wide banner/verdict/bank/call-back, case zoom, balance wide |
+| n07 human transfer | 129.8 | 31.0 | Wide loan/foreclosure (verdict+packet), then packet zoom |
+| n08 comparison | 160.45 | 12.4 | Side panel (dimmed live app behind) |
+| n09 results | 172.5 | 20.9 | Side panel over live dashboard (217 / 200/200 / 0 codes) |
+| n10 close | 193.05 | 6.0 | HTML closing card |
+
+Known honest limits: agent voice is scripted Edge-TTS glimpses; caption strip covers panel footnotes while a cue is active (P3, reviewer-noted); takes are 20fps conformed to 30fps; step zooms cut-land via 0.3s sub-xfades; title/close are animated HTML cards; foreclosure transcript bubble sits at the transcript fold in the source take (phone card carries the full question text).
+
+## v6 (superseded, kept in place)
 
 | Field | Value |
 |---|---|
