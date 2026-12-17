@@ -20,6 +20,20 @@ services:
       AUREKA_ANCHOR_PATH: /app/data/audit-anchor.ndjson
     volumes:
       - aureka-data:/app/data
+    # S09 container hardening: non-root USER is set in the Dockerfile.
+    # read_only rootfs is safe here because every runtime write lives in the
+    # /app/data volume (SQLite DB + WAL, usage ledger, anchor ndjson, dev
+    # token/anchor-secret files) or in the /tmp tmpfs. Caveat: a data volume
+    # created by a pre-hardening image is root-owned; remove and recreate it
+    # (docker compose down -v; synthetic demo data only) if the app cannot
+    # write /app/data after upgrading.
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
     restart: unless-stopped
 
 volumes:
