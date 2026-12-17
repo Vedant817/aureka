@@ -37,7 +37,7 @@
     {
       "id": "n06",
       "kind": "clip-action",
-      "minSeconds": 24.5,
+      "minSeconds": 23.0,
       "text": "Required moment three, controlled action — with recovery. A permanent card block is previewed. Then the caller changes his mind. The gateway cancels the permanent request; nothing has changed at the bank; a fresh code protects the gentler temporary block; and success is spoken only after the verified receipt."
     },
     {
@@ -50,7 +50,7 @@
       "id": "n08",
       "kind": "overlay-comparison",
       "scene": "comparison",
-      "minSeconds": 16,
+      "minSeconds": 14.5,
       "text": "Our claim is narrow and provable: changed minds revoke authorization, scams pause for a human, actions are previewed and receipt-verified, cases survive disconnects, every step is tamper-evidently audited."
     },
     {
