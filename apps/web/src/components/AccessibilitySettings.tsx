@@ -1,15 +1,12 @@
 import type { CSSProperties } from "react";
 
 /**
- * I06 accessibility settings. NEW component — not wired into App.tsx or main.tsx.
- *
- * Wiring (do this in the caller workspace when that file is free):
- * 1. Import { AccessibilitySettings, accessibilityRootProps } from "./components/AccessibilitySettings.tsx".
- * 2. Keep largeText in caller-pane state. Spread accessibilityRootProps(largeText) on the caller pane root.
- * 3. Pass onRepeat to the existing approved-speech replay (synthesizeForSession / onRetryTts of the last bot line).
- *    Do not send keypad digits or a verification code through this button.
- * 4. Optional CSS already expected: [data-large-text="on"] { font-size: 1.25rem; }
- *    See docs/prototype/ACCESSIBILITY-WIRING.md.
+ * I06 accessibility settings. Wired in App.tsx: `largeText` state lives there,
+ * accessibilityRootProps(largeText) is spread on the app root (the pane root),
+ * and onRepeat replays the last approved bot line via the existing retry-TTS
+ * path (api.retryTts -> synthesizeForSession) — never keypad digits.
+ * CSS: [data-large-text="on"] rules in styles.css.
+ * See docs/prototype/ACCESSIBILITY-WIRING.md.
  */
 export interface AccessibilitySettingsProps {
   largeText: boolean;

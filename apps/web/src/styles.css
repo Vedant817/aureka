@@ -750,6 +750,13 @@ th {
 .skip-link:focus {
   top: 12px;
 }
+/* I06 large-text mode: set on the app root by accessibilityRootProps(largeText). */
+[data-large-text="on"] {
+  font-size: 1.25rem;
+}
+[data-large-text="on"] button {
+  min-height: 48px;
+}
 @media (min-width: 1700px) {
   .trust-boundary {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

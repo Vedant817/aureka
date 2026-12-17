@@ -24,6 +24,10 @@ import {
 import { LiveStagePane } from "./components/LiveStagePane.tsx";
 import { ProviderSummaryPill } from "./components/ProviderSummaryPill.tsx";
 import { ConsentNotice } from "./components/ConsentNotice.tsx";
+import {
+  AccessibilitySettings,
+  accessibilityRootProps,
+} from "./components/AccessibilitySettings.tsx";
 import { SectionErrorBoundary } from "./components/AppErrorBoundary.tsx";
 import { isRecordingMode, recordingParam } from "./recordingMode.ts";
 import {
@@ -78,6 +82,7 @@ export function App() {
   const injectWrongRef = useRef(false);
   const [simpleLanguage, setSimpleLanguageState] = useState(false);
   const simpleLanguageRef = useRef(false);
+  const [largeText, setLargeText] = useState(false);
   const [selectedLine, setSelectedLine] = useState("+919000000001");
   const [lang, setLang] = useState<Lang>("en");
   const [condition, setCondition] = useState<"clean" | "telephony_8khz_g711">(
@@ -520,6 +525,54 @@ export function App() {
     micRef.current?.setKeypadMuted(open || sessionMuteRef.current);
   }, []);
 
+  // I06: the accessibility "slower speech" toggle drives the SAME
+  // simple-language flag as the scenario-bar checkbox (single source of
+  // truth: web state + the session's simple-language API when a call is live).
+  const applySimpleLanguage = useCallback((enabled: boolean) => {
+    setSimpleLanguageState(enabled);
+    simpleLanguageRef.current = enabled;
+    const sid = sessionIdRef.current;
+    if (sid) void api.setSimpleLanguage(sid, enabled).catch(() => undefined);
+  }, []);
+
+  // I06 approved-speech replay: reuses the existing retry-TTS path
+  // (POST /api/call/:id/tts -> synthesizeForSession, which refuses text that
+  // was not previously approved bot speech). Callers must pass only the last
+  // approved bot line (latestTurn.botSpeak) — never keypad digits or model text.
+  const handleRetryTts = useCallback(
+    (t: string) => {
+      if (!snapshot) return;
+      const gen = callGenRef.current;
+      const sid = snapshot.sessionId;
+      const curLang = snapshot.lang;
+      const playback = ++playbackSequence.current;
+      void api
+        .retryTts(sid, t)
+        .then(async (r) => {
+          if (
+            gen !== callGenRef.current ||
+            sid !== sessionIdRef.current || playback !== playbackSequence.current
+          )
+            return;
+          if (r.tts) void playerRef.current?.play(t, curLang, r.tts);
+        })
+        .catch((err) => {
+          if (gen === callGenRef.current && playback === playbackSequence.current) {
+            setErrorBanner(
+              err instanceof Error ? err.message : String(err),
+            );
+          }
+        });
+    },
+    [snapshot],
+  );
+
+  const repeatLastBotSpeech = useCallback(() => {
+    const text = latestTurn?.botSpeak;
+    if (!text) return;
+    handleRetryTts(text);
+  }, [latestTurn, handleRetryTts]);
+
   const toggleMic = async () => {
     if (!micRef.current && playerRef.current) {
       micRef.current = new BrowserMicVadController(playerRef.current, {
@@ -773,7 +826,10 @@ export function App() {
 
   runScenarioRef.current = runScenario;
   return (
-    <div className="app-shell">
+    <div
+      {...accessibilityRootProps(largeText)}
+      className={`app-shell ${accessibilityRootProps(largeText).className}`.trim()}
+    >
       <a className="skip-link" href="#main-workspace">
         Skip to call workspace
       </a>
@@ -1208,13 +1264,7 @@ export function App() {
             type="checkbox"
             aria-label="Simple language"
             checked={simpleLanguage}
-            onChange={(e) => {
-              const enabled = e.target.checked;
-              setSimpleLanguageState(enabled);
-              simpleLanguageRef.current = enabled;
-              const sid = sessionIdRef.current;
-              if (sid) void api.setSimpleLanguage(sid, enabled).catch(() => undefined);
-            }}
+            onChange={(e) => applySimpleLanguage(e.target.checked)}
           />{" "}
           Simple language (lakh / hazaar amounts)
         </label>
@@ -1288,6 +1338,29 @@ export function App() {
       <main className="main-content" id="main-workspace" tabIndex={-1}>
         <SectionErrorBoundary label="Live call workspace">
         {tab === "stage" && (
+          <>
+          {/* I06: accessibility settings for the caller pane (large text is
+              spread on the app root via accessibilityRootProps above). The
+              visually-hidden live region announces the last approved bot
+              line to screen readers. */}
+          <AccessibilitySettings
+            largeText={largeText}
+            onLargeTextChange={setLargeText}
+            onRepeat={repeatLastBotSpeech}
+            repeatDisabled={!latestTurn?.botSpeak || busy || needsRecovery}
+            slowerSpeech={simpleLanguage}
+            onSlowerSpeechChange={applySimpleLanguage}
+          />
+          <div
+            className="sr-only"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {latestTurn?.botSpeak
+              ? `Last bot speech: ${latestTurn.botSpeak}`
+              : ""}
+          </div>
           <LiveStagePane
             customer={activeCustomer}
             bankSourceKind={String(
@@ -1307,33 +1380,11 @@ export function App() {
               const stopMs = playerRef.current?.stop() ?? 0;
               interrupt(stopMs, heard);
             }}
-            onRetryTts={(t) => {
-              if (!snapshot) return;
-              const gen = callGenRef.current;
-              const sid = snapshot.sessionId;
-              const curLang = snapshot.lang;
-              const playback = ++playbackSequence.current;
-              void api
-                .retryTts(sid, t)
-                .then(async (r) => {
-                  if (
-                    gen !== callGenRef.current ||
-                    sid !== sessionIdRef.current || playback !== playbackSequence.current
-                  )
-                    return;
-                  if (r.tts) void playerRef.current?.play(t, curLang, r.tts);
-                })
-                .catch((err) => {
-                  if (gen === callGenRef.current && playback === playbackSequence.current) {
-                    setErrorBanner(
-                      err instanceof Error ? err.message : String(err),
-                    );
-                  }
-                });
-            }}
+            onRetryTts={handleRetryTts}
             onKeypadOpenChange={handleKeypadOpenChange}
             busy={busy || needsRecovery || Boolean(snapshot?.inFlightTurns)}
           />
+          </>
         )}
 
         {tab === "audit" && (
