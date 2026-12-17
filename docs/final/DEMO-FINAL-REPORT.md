@@ -1,6 +1,16 @@
 # AUreka demo — report
 
-## v7 (current final film)
+## v8 — recommended submission film
+
+[Watch the film](AUreka-demo-final-v8.mp4) · [Captions](AUreka-demo-final-v8.srt) · [Cue checks](sync-v8.md)
+
+The caller changes a permanent block to a temporary one. The cut opens on that correction and ends on the recorded card status. It also shows the public rate source, private deposit, callback and simulated loan handoff. The app footage comes from the earlier cloud captures with typed input, cropped and retimed for clarity. Edge provides the English narration. The animated waveform follows that narration. The bank, customers and transfer are simulated.
+
+The 188.598-second film uses H.264 at 1920 × 1080 and 30 fps with AAC audio. Captions are already visible. Leave optional subtitles off during playback. Full decode passed. Integrated loudness was −16.1 LUFS with a −4.8 dBTP peak and no silence of 1.2 seconds or longer at −45 dB.
+
+For a fresh render on Windows, run `python build-v8.py voice`, `python build-v8.py` and `python verify-v8.py` from `docs/presentation/final-video` with Pillow, Edge TTS, FFmpeg and Segoe UI available. Voice generation uses the network and timing can vary. The review covers the hash in the cue log.
+
+## v7 (previous film)
 
 | Field | Value |
 |---|---|
