@@ -69,11 +69,14 @@ test('I05 DEV coaching harness scores synthetic text and does not claim audio', 
   assert.equal(toy.recall, 1);
 
   const report = scoreCoaching(set.items);
-  // DEV snapshot of the current lexicon, 17 Dec 2026. Not a production quality gate.
-  // s12 (video hearing / police case) is the retained miss.
+  // DEV snapshot of the current lexicon, 17 Dec 2026 (expanded set: 18 scam / 18 benign).
+  // Not a production quality gate. The expansion items were written against these rules,
+  // so 18/18 is in-sample fit, not independent evidence. On the original 24 items the
+  // pre-expansion lexicon scored tp 11 / fp 0 / fn 1 / tn 12 (miss: s11 "telling me
+  // which button"); s12 already matched the video-hearing rule.
   assert.deepEqual(
     { tp: report.tp, fp: report.fp, fn: report.fn, tn: report.tn },
-    { tp: 11, fp: 0, fn: 1, tn: 12 },
+    { tp: 18, fp: 0, fn: 0, tn: 18 },
   );
   assert.equal(report.tp + report.fp + report.fn + report.tn, set.items.length);
   assert.ok(report.tp >= 1);

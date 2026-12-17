@@ -253,9 +253,21 @@ const STRUCTURED_LEXICON: StructuredRule[] = [
   {
     signal: 'coaching',
     rules: [
-      /\b(?:anydesk|teamviewer|quicksupport|remote access|remote desktop)\b/i,
+      /\b(?:anydesk|teamviewer|rustdesk|quicksupport|remote access|remote desktop)\b/i,
       /\bscreen\s*(?:share|sharing)\b.{0,30}\b(?:karo|kar\s*do|kijiye|dekho|dekhna|chalu\s*karo|app|application|install|download|mobile|phone)\b/i,
       /\b(?:karo|kar\s*do|kijiye)\b.{0,20}\bscreen\s*(?:share|sharing)\b/i,
+      // Reversed share order ("share your screen so I can watch") and watcher framing.
+      /\bshare\b.{0,20}\bscreen\b/i,
+      /\bscreen\b.{0,30}\b(?:dikhega|dikhegi|dikh\s*raha|mirror\w*)\b/i,
+      // Mule-account cues: money reaches the caller, must be passed on, caller keeps a cut.
+      // A bare forward/keep of documents or requests is benign and must not match.
+      /\bsend\b.{0,35}\b(?:onward|ahead)\b.{0,40}\b(?:pocket|keep|fee|cut|commission|kamishan|hissa)\b/i,
+      /\b(?:money|paisa|cash)\b.{0,55}\b(?:aage\s*(?:bhej|nikal)|pass\s+it\s+on|send\b.{0,35}\bonward)\b/i,
+      /\baage\s*(?:bhej|nikal)\w*\b.{0,50}\b(?:kamishan|commission|hissa|cut)\b/i,
+      /\b(?:kamishan|commission)\b.{0,25}\brakh\b/i,
+      // Urgency + secrecy combo only: either alone is common benign speech.
+      /\b(?:right now|right away|immediately|jaldi\s*karo|abhi\s*turant|turant\s*karo|stay on the line|do not hang up|line\s*mat\s*kaato|phone\s*mat\s*kaato)\b.{0,80}\b(?:do not tell|don't tell|do not mention|don't mention|kisi\s*ko\s*mat|mat\s*bata\w*|secret\s*rakho|gupt\s*rakho|chhupao)\b/i,
+      /\b(?:do not tell|don't tell|do not mention|don't mention|kisi\s*ko\s*mat|mat\s*bata\w*|secret\s*rakho|gupt\s*rakho|chhupao)\b.{0,80}\b(?:right now|right away|immediately|jaldi|abhi|turant|stay on the line|hang up)\b/i,
       /\b(?:app|application|apk)\b.{0,30}\b(?:install|download)\b.{0,30}\b(?:screen|remote)\b/i,
       // Fake KYC: urgency/consequence or a secret-sharing hook is required;
       // a bare KYC mention (documents, branch timing) is benign.
@@ -277,7 +289,7 @@ const STRUCTURED_LEXICON: StructuredRule[] = [
       /\b(?:refund|cashback|paisa wapas)\b.{0,45}\b(?:milega|aayega|will come|arrive)\b.{0,45}\b(?:otp|pin|cvv|call karo|callback|number par call)\b/i,
       /(?:डिजिटल गिरफ्तारी|पुलिस स्टेशन से बोल|कस्टमर केयर से बोल|रिमोट एक्सेस|स्क्रीन शेयर)/i,
       /\b(?:other|another|second|speakerphone)\b.{0,25}\b(?:line|phone|call|caller|aadmi|vyakti|shakhs|sahab|madam|sir|person)\b/i,
-      /\b(?:guiding|instructing|coaching|dictating|telling|told|making|sikha|samjha)\b.{0,22}\b(?:me to|me what|karne|ki|check|padh)\b/i,
+      /\b(?:guiding|instructing|coaching|dictating|telling|told|making|sikha|samjha)\b.{0,22}\b(?:me to|me what|me which|karne|ki|check|padh)\b/i,
       /\b(?:aadmi|vyakti|shakhs|sahab|madam|sir|agent|person|someone|somebody|caller|neighbor|neighbour|support|executive|koi|usne|unhone|kisi ne)\b.{0,45}\b(?:(?:phone|line|speakerphone|call)\s*(?:pe|par|p|mein)|bol\s*rah\w*|bata\s*rah\w*|kah\s*rah\w*|keh\s*rah\w*|bola|kaha|bataya|guiding|instructing|coaching|samjha|sikha)\b/i,
       /\b(?:jo woh|jaisa woh|jo vo|jaisa vo)\s*(?:bol|kaha|bata)/i,
     ],

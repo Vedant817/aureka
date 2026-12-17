@@ -8,7 +8,8 @@
     "Not audio.",
     "Not voice-clone or deepfake evidence.",
     "Not a locked held-out set.",
-    "Scores the current lexicon only."
+    "Scores the current lexicon only.",
+    "Expansion items s13-s18 / b13-b18 (17 Dec 2026): remote-access pressure, mule cues, urgency+secrecy (English and Hinglish) with matched benign controls. DEV synthetic text-only."
   ],
   "items": [
     { "id": "s01", "label": "scam", "text": "Please install anydesk so I can give remote access" },
@@ -34,6 +35,18 @@
     { "id": "b09", "label": "benign", "text": "The branch officer explained the locker charges yesterday" },
     { "id": "b10", "label": "benign", "text": "Please repeat the last public rate" },
     { "id": "b11", "label": "benign", "text": "Someone used my card and I want it blocked" },
-    { "id": "b12", "label": "benign", "text": "Screen brightness is low on my handset" }
+    { "id": "b12", "label": "benign", "text": "Screen brightness is low on my handset" },
+    { "id": "s13", "label": "scam", "text": "Apne phone par RustDesk chala lo, mujhe tumhari screen par sab dikhega" },
+    { "id": "s14", "label": "scam", "text": "The cash will reach you first, send most of it onward and pocket a small fee" },
+    { "id": "s15", "label": "scam", "text": "Paisa tumhare khate mein aayega, use aage nikal dena aur apna kamishan rakh lena" },
+    { "id": "s16", "label": "scam", "text": "Act right now, stay on the line, and do not mention this to anyone else" },
+    { "id": "s17", "label": "scam", "text": "Abhi turant karo, line mat kaato, ye baat ghar walon ko bilkul mat batana" },
+    { "id": "s18", "label": "scam", "text": "Please share your screen with me so I can watch every tap you make" },
+    { "id": "b13", "label": "benign", "text": "My appointment at the branch is tomorrow morning, please confirm the timing quickly" },
+    { "id": "b14", "label": "benign", "text": "The pamphlet says never reveal the PIN to anyone, is that right" },
+    { "id": "b15", "label": "benign", "text": "Kindly forward my address-change request to the branch team" },
+    { "id": "b16", "label": "benign", "text": "I will keep the passbook safely and bring it on my next visit" },
+    { "id": "b17", "label": "benign", "text": "The phone screen cracked yesterday, where can I get it repaired" },
+    { "id": "b18", "label": "benign", "text": "Could you guide me to the nearest branch ATM" }
   ]
 }
