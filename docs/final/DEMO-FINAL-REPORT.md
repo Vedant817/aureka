@@ -1,6 +1,38 @@
-# AUreka final demo — report
+# AUreka demo — report
 
-## v5 (current final film)
+## v6 (current final film)
+
+| Field | Value |
+|---|---|
+| File | `docs/final/AUreka-demo-final-v6.mp4` (+ `.srt`, embedded `mov_text`, burned clause captions on a solid band) |
+| Length | 208.9s (3m29s) — within the 2:50–3:30 target |
+| Resolution / codec | 1920×1080, 30fps, H.264 + AAC; sha256 `531684cfde156251bdc4a7cdde528eeb3d9dd04ea0ca8625212ce9441ec77eea` |
+| Voice | Microsoft Edge neural TTS (Prabhat narration; Neerja agent glimpses) — **0 ElevenLabs spend** |
+| Sync (v6 focus) | Every SRT cue (48) has a required-evidence entry in `docs/presentation/final-video/sync-v6.md`; each cue midpoint shows its evidence. Moment 3 re-recorded as a manual paced Kernel take (verdict scroll-into-view dwell, bank dwell, case-card scroll, balance-reply dwell) with step zooms on keypad ×2, Request-changed banner, Trusted Gateway Verdict card (Verified match + BANK_COMMITTED_EXECUTION), bank card (TEMP_BLOCKED) and case card; Moment 4 zooms the populated Warm Transfer Packet. Callout cards match the current cue topic at every midpoint (incl. the cross-call continuity card under its own narrated cue) |
+| Edge integrity | v5 guarantees kept: step zooms (constant z, whole elements, +24px pad, windows in element gaps), no edge slicing, exactly one app status bar per frame (caption card, no phone frame), solid caption band, clause-boundary captions |
+| Audio (measured) | **−15.92 LUFS integrated, −2.92 dBTP** (ffmpeg loudnorm); no silence >1.2s at −45dB |
+| Numbers | Single consistent set: **217 tests** (11+22+4+52+87+15+26 by execution), 28 tooling checks, 200/200 soak, **38 cycles**, 11 languages / 12.24M sourced, trials 100/100 F1 0.80 labelled synthetic/not-human |
+| Safety | No OTP/PIN/CVV digits (keypad dots / `[KEYPAD:****]` only; keypad pad digits are the pad itself); leakage 0, secrets 0; locked eval sets untouched. Gates: typecheck clean, 217/217 tests, e2e PASS |
+| Review | Cycle 38 independent review (subq-savant-1.4-free, different from Cycles 36–37): **FAIL 7/10 (45/48 cues; P1 cue 20, P2 cues 15+33) → two fix rounds → confirmation PASS 10/10, 100% cues matched, 0 P1/P2**. Logged in `docs/REVIEWS.md` Cycle 38. v1–v5 kept in place |
+
+### v6 timeline (final-cut seconds, after 0.35s crossfades)
+
+| Beat | Start | Dur | Visual |
+|---|---|---|---|
+| n01 title | 0.0 | 5.2 | HTML animated title |
+| n02 problem | 4.85 | 27.6 | Live footage full-frame (dimmed), stat-chip lower-third |
+| n03 architecture | 32.1 | 30.7 | Live audit/friction full-frame (dimmed), 3-stage lower-third |
+| n04 informational | 62.45 | 22.0 | Kernel take + step-zoom Why panel; caption card w/ gloss |
+| n05 personalised | 84.1 | 18.6 | Kernel take + step-zoom maturity bubble, scroll tail; masked dots |
+| n06 controlled action | 102.35 | 45.6 | Manual paced take: keypad/banner/verdict/bank/case step zooms, call-back + balance |
+| n07 human transfer | 147.6 | 22.4 | Loan read → foreclosure refused → step-zoom Warm Transfer Packet |
+| n08 comparison | 169.65 | 14.7 | Side panel (dimmed live app behind) |
+| n09 results | 184.0 | 19.2 | Side panel over live dashboard (217 / 200/200 / 38) |
+| n10 close | 202.85 | 6.0 | HTML closing card |
+
+Known honest limits: agent voice is scripted Edge-TTS glimpses; caption strip covers panel footnotes while a cue is active (P3, reviewer-noted); takes are 20fps conformed to 30fps; step zooms cut-land via 0.3s sub-xfades (deliberate: eased sweeps sliced neighbouring UI); title/close are animated HTML cards.
+
+## v5 (superseded, kept in place)
 
 | Field | Value |
 |---|---|
