@@ -1,0 +1,156 @@
+1
+00:00:00,033 --> 00:00:04,100
+What if you change your mind just before your bank blocks your card?
+
+2
+00:00:04,167 --> 00:00:10,300
+You say, wait. Only block it temporarily. What happens to the first request?
+
+3
+00:00:10,367 --> 00:00:14,533
+In AUreka, that correction cancels the original authorization.
+
+4
+00:00:14,600 --> 00:00:18,533
+Watch it happen in the prototype, using a simulated bank.
+
+5
+00:00:18,600 --> 00:00:24,167
+First, a caller asks in Hindi about fixed deposit rates for senior citizens.
+
+6
+00:00:24,233 --> 00:00:28,700
+There's a detail missing. How long does she want to invest?
+
+7
+00:00:28,767 --> 00:00:33,000
+The agent asks for the term. She says two years.
+
+8
+00:00:33,067 --> 00:00:37,767
+Now the agent can pick the right row. Seven point five percent.
+
+9
+00:00:37,833 --> 00:00:42,300
+The document date and deposit conditions are right beside the answer.
+
+10
+00:00:42,367 --> 00:00:47,000
+Now she asks about her own deposit. When does it mature?
+
+11
+00:00:47,067 --> 00:00:51,833
+She uses the secure keypad. The code stays out of the conversation.
+
+12
+00:00:51,900 --> 00:00:56,033
+Only after verification does the agent read the maturity date.
+
+13
+00:00:56,100 --> 00:01:01,667
+She asks, how much will I get? She doesn't have to name the deposit again.
+
+14
+00:01:01,733 --> 00:01:06,300
+The first reply already warned that tax can change the final payout.
+
+15
+00:01:06,367 --> 00:01:10,833
+Now back to the card. The caller says someone else used it.
+
+16
+00:01:10,900 --> 00:01:15,400
+The agent proposes a permanent block and asks for verification.
+
+17
+00:01:15,467 --> 00:01:21,300
+Then he changes his mind. No, no. Just block it temporarily.
+
+18
+00:01:21,367 --> 00:01:26,600
+Watch the request change. The previous code can no longer approve anything.
+
+19
+00:01:26,667 --> 00:01:30,500
+The keypad is waiting for a fresh code for the temporary block.
+
+20
+00:01:30,567 --> 00:01:36,067
+The bank commits the change. The gateway
+checks the result before reporting success.
+
+21
+00:01:36,133 --> 00:01:42,033
+Here's the card record. The block is temporary, exactly as the caller requested.
+
+22
+00:01:42,100 --> 00:01:47,333
+He hangs up. When he calls back, the agent verifies him again.
+
+23
+00:01:47,400 --> 00:01:52,133
+The case history returns, but his previous authorization doesn't carry over.
+
+24
+00:01:52,200 --> 00:01:56,367
+He can now hear his balance without repeating the entire story.
+
+25
+00:01:56,433 --> 00:02:01,700
+For the last call, a borrower wants his loan balance and remaining instalments.
+
+26
+00:02:01,767 --> 00:02:06,633
+Again, the private details stay locked until he verifies on the keypad.
+
+27
+00:02:06,700 --> 00:02:11,833
+The bank shows forty thousand rupees outstanding and eighteen instalments left.
+
+28
+00:02:11,900 --> 00:02:15,633
+Then he asks, what would it cost to close the loan early?
+
+29
+00:02:15,700 --> 00:02:21,567
+The approved data doesn't give that fee. The
+agent hands the question to the loans team.
+
+30
+00:02:21,633 --> 00:02:26,667
+The loans team gets a masked loan reference and the remaining instalment count.
+
+31
+00:02:26,733 --> 00:02:31,733
+This is a simulated handoff. The fee question is still unresolved.
+
+32
+00:02:31,800 --> 00:02:37,900
+Behind each call, the model proposes an
+action. The gateway decides what's allowed.
+
+33
+00:02:37,967 --> 00:02:42,600
+Each verified decision carries an audit sequence number and a hash.
+
+34
+00:02:42,667 --> 00:02:46,200
+We ran two hundred simulated calls to check reliability.
+
+35
+00:02:46,267 --> 00:02:50,667
+In a separate speech test, all one hundred synthetic trials completed.
+
+36
+00:02:50,733 --> 00:02:57,900
+Completion measures whether the pipeline finished.
+The average token F one score was zero point eight.
+
+37
+00:02:57,967 --> 00:03:04,067
+The most important test is the one we started
+with. Did the bank do what the caller meant?
+
+38
+00:03:04,133 --> 00:03:08,533
+He changed his mind. Only the temporary block went through.
