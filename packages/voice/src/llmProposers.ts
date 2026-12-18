@@ -162,7 +162,7 @@ export class OpenAiFormatLlmProposer implements LlmProposer {
     this.id = opts.id;
     this.modeLabel = opts.modeLabel;
     this.apiKey = opts.apiKey.trim();
-    this.baseUrl = opts.baseUrl.replace(/\/$/, '');
+    this.baseUrl = opts.baseUrl.replace(/\/+$/, '');
     this.model = opts.model;
     this.envKeyName = opts.envKeyName;
     this.sendSarvamHeader = !!opts.sendSarvamHeader;
@@ -198,8 +198,17 @@ export class OpenAiFormatLlmProposer implements LlmProposer {
     if (!res.ok) {
       throw new Error(`LLM (${this.id}) HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
     }
-    const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-    const rawText = json.choices?.[0]?.message?.content ?? '';
+    const json = (await res.json()) as {
+      choices?: { message?: { content?: string | Array<{ type?: string; text?: string }> } }[];
+    };
+    // OpenAI-compatible APIs may return content as an array of text parts;
+    // normalize to a single string (non-text parts ignored) before parsing.
+    const rawContent = json.choices?.[0]?.message?.content ?? '';
+    const rawText = Array.isArray(rawContent)
+      ? rawContent.map((part) => (typeof part?.text === 'string' ? part.text : '')).join('')
+      : typeof rawContent === 'string'
+        ? rawContent
+        : '';
     const parsed = parseJsonModelReply(rawText, ctx.sessionId, detectLanguageHeuristic(ctx.scrubbedText, ctx.lang));
     return {
       ...parsed,
@@ -1118,7 +1127,7 @@ export function createLlmProposer(id: LlmProviderId): LlmProposer {
       return new OpenAiFormatLlmProposer({
         id: 'sarvam',
         modeLabel: 'CLOUD_SARVAM',
-        apiKey: process.env.LLM_API_KEY || process.env.SARVAM_API_KEY || '',
+        apiKey: process.env.SARVAM_API_KEY || process.env.LLM_API_KEY || '',
         baseUrl: process.env.LLM_BASE_URL || `${(process.env.SARVAM_BASE_URL || 'https://api.sarvam.ai').replace(/\/$/, '')}/v1`,
         model: process.env.SARVAM_LLM_MODEL || process.env.LLM_MODEL || 'sarvam-105b-conversations',
         envKeyName: 'SARVAM_API_KEY / LLM_API_KEY',
