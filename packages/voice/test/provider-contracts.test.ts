@@ -461,3 +461,105 @@ describe('Provider wire contract tests (CONTRACT_TEST_HTTP_FIXTURE)', () => {
     }
   });
 });
+
+describe('Sarvam application track Part 1: offline contract hardening', () => {
+  it('Sarvam LLM proposer parses array-form chat content (text parts) instead of degrading', async () => {
+    const { baseUrl, requests } = await startFixtureServer((req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: [
+                  { type: 'text', text: JSON.stringify({ intent: 'toggle_ecom', slots: { card: { kind: 'debit', last4: '4821' }, state: 'off' }, session_id: BASE_CTX.sessionId, confidence: 0.9, lang: 'hi' }) },
+                ],
+              },
+            },
+          ],
+        }),
+      );
+      void req;
+    });
+    const prevKey = process.env.SARVAM_API_KEY;
+    const prevUrl = process.env.SARVAM_BASE_URL;
+    process.env.SARVAM_API_KEY = 'fixture-sarvam-key';
+    process.env.SARVAM_BASE_URL = baseUrl;
+    try {
+      const llm = createLlmProposer('sarvam');
+      const prop = await llm.propose(BASE_CTX);
+      assert.equal(prop.proposal?.intent, 'toggle_ecom');
+      assert.equal(requests.length, 1);
+    } finally {
+      if (prevKey === undefined) delete process.env.SARVAM_API_KEY;
+      else process.env.SARVAM_API_KEY = prevKey;
+      if (prevUrl === undefined) delete process.env.SARVAM_BASE_URL;
+      else process.env.SARVAM_BASE_URL = prevUrl;
+    }
+  });
+
+  it('Sarvam LLM factory prefers SARVAM_API_KEY over a generic LLM_API_KEY', async () => {
+    const { baseUrl, requests } = await startFixtureServer((req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ intent: 'balance_read', slots: { account: 'savings' }, session_id: BASE_CTX.sessionId, confidence: 0.9, lang: 'en' }) } }] }));
+      void req;
+    });
+    const prevSarvam = process.env.SARVAM_API_KEY;
+    const prevGeneric = process.env.LLM_API_KEY;
+    const prevUrl = process.env.SARVAM_BASE_URL;
+    const prevBase = process.env.LLM_BASE_URL;
+    process.env.SARVAM_API_KEY = 'sarvam-dedicated-key';
+    process.env.LLM_API_KEY = 'generic-other-key';
+    process.env.SARVAM_BASE_URL = baseUrl;
+    delete process.env.LLM_BASE_URL;
+    try {
+      const llm = createLlmProposer('sarvam');
+      await llm.propose(BASE_CTX);
+      assert.equal(requests[0].headers['api-subscription-key'], 'sarvam-dedicated-key');
+      assert.equal(requests[0].headers.authorization, 'Bearer sarvam-dedicated-key');
+    } finally {
+      if (prevSarvam === undefined) delete process.env.SARVAM_API_KEY; else process.env.SARVAM_API_KEY = prevSarvam;
+      if (prevGeneric === undefined) delete process.env.LLM_API_KEY; else process.env.LLM_API_KEY = prevGeneric;
+      if (prevUrl === undefined) delete process.env.SARVAM_BASE_URL; else process.env.SARVAM_BASE_URL = prevUrl;
+      if (prevBase === undefined) delete process.env.LLM_BASE_URL; else process.env.LLM_BASE_URL = prevBase;
+    }
+  });
+
+  it('Sarvam STT/TTS tolerate trailing-slash base URLs (no double-slash paths)', async () => {
+    const audioOutB64 = makeTinyWav().toString('base64');
+    const { baseUrl, requests } = await startFixtureServer((req, res) => {
+      if (req.url === '/speech-to-text') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ transcript: 'namaste', language_code: 'hi-IN', language_probability: 0.9 }));
+        return;
+      }
+      if (req.url === '/text-to-speech') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ audios: [audioOutB64] }));
+        return;
+      }
+      res.writeHead(404).end('not found');
+    });
+    const stt = new SarvamSttProvider({ apiKey: 'fixture-sarvam-key', baseUrl: `${baseUrl}//` });
+    const sttRes = await stt.transcribe(makeTinyWav(), { lang: 'hi-IN' });
+    assert.equal(sttRes.transcript, 'namaste');
+    const tts = new SarvamTtsProvider({ apiKey: 'fixture-sarvam-key', baseUrl: `${baseUrl}/` });
+    const ttsRes = await tts.synthesize('Namaste', { lang: 'hi-IN' });
+    assert.equal(ttsRes.audioBase64, audioOutB64);
+    assert.deepEqual(requests.map((r) => r.url), ['/speech-to-text', '/text-to-speech']);
+  });
+
+  it('Sarvam TTS does not send a rate field and does not claim echoed rate (bulbul:v4-flash contract pin)', async () => {
+    const audioOutB64 = makeTinyWav().toString('base64');
+    const { baseUrl, requests } = await startFixtureServer((req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ audios: [audioOutB64] }));
+      void req;
+    });
+    const tts = new SarvamTtsProvider({ apiKey: 'fixture-sarvam-key', baseUrl, model: 'bulbul:v4-flash' });
+    const res = await tts.synthesize('Namaste', { lang: 'hi-IN', rate: 0.85 });
+    const body = JSON.parse(requests[0].bodyBuf.toString('utf8')) as Record<string, unknown>;
+    assert.equal('rate' in body, false);
+    assert.equal(res.rate, undefined);
+  });
+});
