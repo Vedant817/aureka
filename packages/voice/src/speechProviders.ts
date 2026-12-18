@@ -35,7 +35,7 @@ export class SarvamSttProvider implements SttProvider {
 
   constructor(opts: { apiKey?: string; baseUrl?: string; model?: string; mode?: string } = {}) {
     this.apiKey = (opts.apiKey ?? process.env.SARVAM_API_KEY ?? '').trim();
-    this.baseUrl = (opts.baseUrl ?? process.env.SARVAM_BASE_URL ?? 'https://api.sarvam.ai').replace(/\/$/, '');
+    this.baseUrl = (opts.baseUrl ?? process.env.SARVAM_BASE_URL ?? 'https://api.sarvam.ai').replace(/\/+$/, '');
     this.model = opts.model ?? process.env.SARVAM_STT_MODEL ?? 'saaras:v4';
     this.mode = opts.mode ?? process.env.SARVAM_STT_MODE ?? 'codemix';
   }
@@ -88,7 +88,7 @@ export class SarvamTtsProvider implements TtsProvider {
 
   constructor(opts: { apiKey?: string; baseUrl?: string; model?: string; speaker?: string } = {}) {
     this.apiKey = (opts.apiKey ?? process.env.SARVAM_API_KEY ?? '').trim();
-    this.baseUrl = (opts.baseUrl ?? process.env.SARVAM_BASE_URL ?? 'https://api.sarvam.ai').replace(/\/$/, '');
+    this.baseUrl = (opts.baseUrl ?? process.env.SARVAM_BASE_URL ?? 'https://api.sarvam.ai').replace(/\/+$/, '');
     this.model = opts.model ?? process.env.SARVAM_TTS_MODEL ?? 'bulbul:v4-flash';
     this.speaker = opts.speaker ?? process.env.SARVAM_TTS_SPEAKER ?? '';
   }
@@ -98,6 +98,10 @@ export class SarvamTtsProvider implements TtsProvider {
   }
 
   async synthesize(text: string, opts: { lang: 'en-IN' | 'hi-IN'; speaker?: string; sampleRate?: number; rate?: number }): Promise<TtsResult> {
+    // Contract note (Part 1 offline verification): bulbul:v4-flash as called
+    // here has no rate parameter — opts.rate (simple-mode slowing) is NOT
+    // sent and result.rate stays unset, so callers must not claim slowed
+    // Sarvam speech. Pinned by test in provider-contracts.test.ts.
     if (!this.apiKey) throw new ProviderMissingKeyError('sarvam', 'SARVAM_API_KEY');
     const body: Record<string, unknown> = {
       text,
@@ -138,7 +142,7 @@ export class OpenAiCompatSttProvider implements SttProvider {
 
   constructor(opts: { apiKey?: string; baseUrl?: string; model?: string } = {}) {
     this.apiKey = (opts.apiKey ?? process.env.OPENAI_API_KEY ?? '').trim();
-    this.baseUrl = (opts.baseUrl ?? process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/$/, '');
+    this.baseUrl = (opts.baseUrl ?? process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/+$/, '');
     this.model = opts.model ?? process.env.OPENAI_STT_MODEL ?? 'whisper-1';
   }
 
@@ -182,7 +186,7 @@ export class OpenAiCompatTtsProvider implements TtsProvider {
 
   constructor(opts: { apiKey?: string; baseUrl?: string; model?: string } = {}) {
     this.apiKey = (opts.apiKey ?? process.env.OPENAI_API_KEY ?? '').trim();
-    this.baseUrl = (opts.baseUrl ?? process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/$/, '');
+    this.baseUrl = (opts.baseUrl ?? process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/+$/, '');
     this.model = opts.model ?? process.env.OPENAI_TTS_MODEL ?? 'gpt-4o-mini-tts';
   }
 
