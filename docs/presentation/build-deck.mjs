@@ -90,10 +90,10 @@ function slide(title, { dark = false, subtitle = '', footer = '', notes = [], so
   tx(s, 48, 46, 450, 22, 'AU SMALL FINANCE BANK x HACKEREARTH', 12, C.lilac, true, { role: 'Audience' });
   tx(s, 48, 132, 450, 86, 'AUreka', 72, C.white, true, { role: 'Title' });
   tx(s, 48, 236, 450, 96, 'Banking help in\nyour language', 36, C.white, true, { role: 'Subtitle' });
-  tx(s, 48, 352, 430, 56, 'Multilingual inbound voice service\nUC3 idea submission', 18, C.lilac);
+  tx(s, 48, 352, 430, 56, 'Multilingual inbound voice service\nUC3 submission: prototype and live demo', 18, C.lilac);
   jump(s, 48, 436, 196, 40, 'Explore the idea', 2, true);
   tx(s, 48, 492, 280, 16, 'Vedant Mahajan', 12, C.lilac);
-  tx(s, 48, 510, 240, 16, '7 December 2026', 11, C.lilac, false, { italic: true });
+  tx(s, 48, 510, 240, 16, '18 December 2026', 11, C.lilac, false, { italic: true });
   tx(s, 700, 512, 230, 16, 'Concept illustration', 10, C.white, false, { align: 'right' });
 }
 
@@ -397,9 +397,9 @@ function slide(title, { dark = false, subtitle = '', footer = '', notes = [], so
 {
   const s = slide('Measure the whole journey', {
     subtitle: 'The 2.0 second figure is a target',
-    footer: 'Target: p95 from VAD end to first TTS byte. Prototype text-core and soak figures measured 11 Dec 2026. No live speech p95 claimed.',
+    footer: 'Target: p95 from VAD end to first TTS byte. As run figures dated 11 and 17 Dec 2026. No live speech p95 claimed.',
     notes: [
-      'If asked for the latency number, say 2.0s is a kill bar, not a measurement. Prototype measured 11 Dec 2026: deterministic text core p50 46 ms (excl. VAD/ASR/TTS). A 200-call degraded soak passed 200/200 with whole-call p95 895 ms in-process. Four journeys were Kernel-verified in en/hi/Hinglish. Live speech p95 still needs at least 40 noised 8 kHz clips on an Indian-region path.',
+      'If asked for the latency number, say 2.0s is a kill bar, not a measurement. Prototype measured 11 Dec 2026: deterministic text core p50 46 ms (excl. VAD/ASR/TTS). A 200-call degraded soak passed 200/200 with whole-call p95 895 ms in-process. Four journeys were Kernel-verified in en/hi/Hinglish. Fresh locked set v76 passed 12 of 12 on 17 Dec 2026 including enumeration transfer cases. Live speech p95 still needs at least 40 noised 8 kHz clips on an Indian-region path.',
       'Also report a useful audible reply and the time until the need is actually closed.',
       'Count wrongful blocks, callers who abandon, and callers who cannot authenticate. A clean average can hide that harm.',
     ],
@@ -408,7 +408,7 @@ function slide(title, { dark = false, subtitle = '', footer = '', notes = [], so
   tx(s, 48, 122, 360, 20, 'TURN LATENCY TARGET', 12, C.muted, true);
   tx(s, 48, 148, 360, 96, '2.0 s', 72, C.orange, true);
   tx(s, 48, 258, 360, 64, '95th percentile on 8 kHz test clips', 20, C.purple, true);
-  tx(s, 48, 340, 360, 72, 'Prototype: text core p50 46 ms. Soak 200/200, p95 895 ms in-process.', 16, C.ink);
+  tx(s, 48, 340, 360, 72, 'As run: text core p50 46 ms (11 Dec). Fresh locked set v76 passed 12 of 12 (17 Dec).', 16, C.ink);
   ln(s, 440, 128, 440, 460, C.line, 1.25);
   const metrics = [
     ['Correct outcomes', 'Did the authorised task finish as the caller intended?'],
@@ -428,11 +428,12 @@ function slide(title, { dark = false, subtitle = '', footer = '', notes = [], so
   const s = slide('Validate the four journeys with AU teams', {
     dark: true,
     subtitle: 'Before any live customer action',
-    footer: 'Vedant Mahajan. UC3 idea proposal. New journeys remain proposals.',
+    footer: 'Vedant Mahajan. UC3 submission. Live demo: aureka-rouge.vercel.app.',
     notes: [
       'Ask for a scoped review, not a production decision.',
       'The next evidence is the approved customer and knowledge pack, the receiving-team roster, and a baseline for repeat contacts.',
       'Select Explore the journeys or Read sources. Do not claim a measured saving, a certification or a live latency result.',
+      'The v8 demo film and the live deployment at aureka-rouge.vercel.app show the current build. Strict legacy gates remain red by design and are disclosed, not hidden.',
     ],
     sources: ['docs/final/AUreka-idea-doc.md, sections 15 and 16'],
   });
@@ -580,7 +581,7 @@ function slide(title, { dark = false, subtitle = '', footer = '', notes = [], so
       'Say the gate failed before anyone asks. Headline as run: 2 executed, 2 unmet expectations, 0 secret leaks.',
       'v01 to v35: 35 cases, 2 executed, 0 unmet, 0 leaks. Failing cases v05 and v10.',
       'v36 to v44: 9 cases, 0 executed, 2 unmet, 0 leaks. Failing cases v36 and v40.',
-      'A fresh hash-locked set and a live speech test remain open. This deck records no new benchmark.',
+      'Since this historical run, fresh locked set v76 passed 12 of 12 on 17 Dec 2026. Live speech acceptance with human callers remains open.',
     ],
     sources: ['docs/final/AUreka-idea-doc.md, section 7.2', 'docs/eval/gateway/results/last-run.txt'],
   });
@@ -697,6 +698,7 @@ function slide(title, { dark = false, subtitle = '', footer = '', notes = [], so
     ['Published FD rate reference', S.rates],
     ['RBI customer-protection circular', S.rbi],
     ['DPDP rules publication register', S.dpdp],
+    ['Live prototype deployment', 'https://aureka-rouge.vercel.app/'],
   ];
   links.forEach(([t, url], i) => {
     const col = i < 7 ? 0 : 1;
@@ -706,6 +708,42 @@ function slide(title, { dark = false, subtitle = '', footer = '', notes = [], so
   jump(s, 48, 452, 150, 32, 'Evidence', 17);
   jump(s, 210, 452, 170, 32, 'Audit design', 18);
   jump(s, 392, 452, 150, 32, 'Full scope', 19);
+}
+
+// 21 Live deployment and current film evidence, as run.
+{
+  const s = slide('Live today: deployed prototype and demo film', {
+    appendix: true,
+    subtitle: 'As run on 17 and 18 December 2026',
+    footer: 'As run evidence. Bank data, OTP delivery and handoffs remain SIMULATED in every mode.',
+    notes: [
+      'The v8 demo film runs 3 minutes 08 seconds and passed independent review at 9.3 out of 10 with zero P1 and zero P2 findings (Cycle 40, 17 Dec 2026).',
+      'Fresh locked set v76 passed 12 of 12 on first run (17 Dec 2026), including two enumeration transfer cases with handoff assertions.',
+      'Production is live at aureka-rouge.vercel.app and auto-deploys on every master push. The deployed instance is demo grade and ephemeral.',
+      'Sarvam speech and LLM providers completed one live Hindi journey on the application branch on 18 Dec 2026. See docs/evidence/sarvam-live.md.',
+    ],
+    sources: ['docs/final/DEMO-FINAL-REPORT.md', 'packages/gateway/heldout-v76/results/first-run.json', 'docs/evidence/sarvam-live.md', 'https://aureka-rouge.vercel.app'],
+  });
+  const counts = [
+    ['3:08', 'Demo film v8', C.purple],
+    ['12/12', 'Fresh locked set v76', C.green],
+    ['9.3/10', 'Independent film review', C.orange],
+  ];
+  counts.forEach(([v, label, color], i) => {
+    const x = 48 + i * 250;
+    tx(s, x, 122, 220, 72, v, 54, color, true);
+    tx(s, x, 198, 220, 28, label, 16, C.ink, true, { role: 'Panel heading' });
+  });
+  const rows = [
+    ['Live URL', 'aureka-rouge.vercel.app, production auto-deploys on every master push.'],
+    ['Sarvam', 'Opt-in speech and LLM providers proven live on the application branch, 18 Dec.'],
+    ['Honest limits', 'Strict legacy gates stay red by design. Human speech acceptance still pending.'],
+  ];
+  rows.forEach(([h, b], i) => {
+    const y = 252 + i * 58;
+    tx(s, 48, y, 140, 28, h, 18, C.orange, true, { role: 'Panel heading' });
+    tx(s, 200, y, 640, 40, b, 18, C.ink);
+  });
 }
 
 const banned = /[\u2013\u2014;|•→]/u;
