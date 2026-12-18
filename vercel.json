@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "npm ci",
-  "buildCommand": "npm run build && esbuild api/index.ts --bundle --platform=node --target=node22 --format=esm --external:@aws-sdk/client-s3 --banner:js=\"import{createRequire}from'node:module';const require=createRequire(import.meta.url);\" --outfile=api/index.js",
+  "buildCommand": "npm run build && node scripts/build-vercel-function.mjs",
   "outputDirectory": "apps/web/dist",
   "functions": {
     "api/index.js": {
