@@ -1,22 +1,21 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "npm ci",
-  "buildCommand": "npm run build",
+  "buildCommand": "npm run build && esbuild api/index.ts --bundle --platform=node --target=node22 --format=esm --external:@aws-sdk/client-s3 --banner:js=\"import{createRequire}from'node:module';const require=createRequire(import.meta.url);\" --outfile=api/index.js",
   "outputDirectory": "apps/web/dist",
   "functions": {
-    "api/index.ts": {
-      "maxDuration": 60,
-      "includeFiles": "apps/server/src/**,packages/*/src/**"
+    "api/index.js": {
+      "maxDuration": 60
     }
   },
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "/api/index.ts"
+      "destination": "/api/index.js"
     },
     {
       "source": "/ready",
-      "destination": "/api/index.ts"
+      "destination": "/api/index.js"
     }
   ]
 }
