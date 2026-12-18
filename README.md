@@ -15,13 +15,13 @@ Both sides in one place, so nothing needs hunting through the docs:
 - Deterministic policy gateway: LLM proposes, gateway decides, mock bank confirms; speech only after a committed result
 - All four required journeys: informational KB answer, personalised FD/balance reads, controlled card actions with scoped keypad OTP, human transfer with a masked packet (v8 film, Cycle 40 review 9.3/10)
 - Multilingual flow in English, Hindi and Hinglish with clarification, correction handling and grounded KB answers (no invented rates)
-- Hash-chained audit record with external anchor export, friction reporting, and a 259-test workspace suite on `master`
+- Hash-chained audit record with external anchor export, friction reporting, and full workspace test suites green on this tree
 
 **Pending, disclosed rather than hidden:**
 
 - Human-speaker acceptance (gold transcripts, native-speaker review, live latency): not measured yet, no WER or p95 claimed
 - Real PSTN/SIP telephony and telco binding: designed, not deployed; queues are MOCK
-- Official AU customer/KB packs loaded into a production data set: loaders ready, acceptance runs pending
+- Official AU packs: organizer workbook and KB are imported into the shipped seed DB (provenance in SOURCE-MANIFEST.json); human acceptance runs still pending
 - Legacy strict regression gates stay red by design (recorded numbers stand); fresh locked set v76 passed 12/12 on 17 Dec 2026
 
 ## Repository layout
@@ -48,6 +48,22 @@ static web from `apps/web/dist`). The deployed instance is demo-grade
 ephemeral (SQLite + anchor under `/tmp`, dev-mode env, SIMULATED data); use
 the local Docker path (`docker compose up --build`) for a persistent
 deployment.
+## Sarvam mode (application-track branch — opt-in, off by default)
+
+On the `sarvam-application` branch only, speech and LLM routing can be switched
+to Sarvam AI (STT `saaras:v4` codemix, TTS `bulbul:v4-flash`, LLM
+`sarvam-105b-conversations`) with `SPEECH_PROVIDER=sarvam` /
+`LLM_PROVIDER=sarvam` and a local `SARVAM_API_KEY`. Defaults on every branch
+remain offline-deterministic with no keys, and the bank/customers/OTP/handoffs
+stay **SIMULATED/MOCK** in Sarvam mode too. Walkthrough + env table:
+[SARVAM-RUNBOOK.md](docs/SARVAM-RUNBOOK.md). Evidence:
+[live-proof status](docs/evidence/sarvam-live.md) (2026-12-18: BLOCKED — no key
+in local env, zero calls made) and the
+[configured-routing screenshot](docs/evidence/sarvam-ui.png) (pills show
+`CLOUD_SARVAM` routing with the missing-key note — routing evidence only, not a
+live-success claim). Offline provider contracts are covered by the voice
+provider-contract tests (loopback fixtures, no live calls).
+
 ## What happens when banking AI gets it wrong?
 
 That is the product question AUreka answers: live, in one continuous **recovery journey**
