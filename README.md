@@ -6,6 +6,15 @@ AU Small Finance Bank × HackerEarth, Use Case 3. **The LLM proposes; a determin
 
 The checked-in configuration runs **deterministic dialogue** and **typed input or browser speech** without API keys. Cloud providers are opt-in and use the existing account and project quota guards. See [prototype status](docs/prototype/STATUS.md) for measured provider results and the remaining acceptance work.
 
+## Deployment (Vercel)
+
+Production: **https://aureka-rouge.vercel.app** — linked to this GitHub repo, so
+every push to `master` auto-deploys production and every other branch push
+auto-deploys a preview (`vercel.json` + bundled `api/index.js` function;
+static web from `apps/web/dist`). The deployed instance is demo-grade
+ephemeral (SQLite + anchor under `/tmp`, dev-mode env, SIMULATED data); use
+the local Docker path (`docker compose up --build`) for a persistent
+deployment.
 ## What happens when banking AI gets it wrong?
 
 That is the product question AUreka answers — live, in one continuous **recovery journey**
