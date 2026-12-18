@@ -1,5 +1,5 @@
 {
-  "validated_at_utc": "2026-12-18T16:34:47.040221+00:00",
+  "validated_at_utc": "2026-12-18T17:03:59.713567+00:00",
   "purpose": "AUreka UC3 idea-phase presentation redesign",
   "authoring": "Native Microsoft PowerPoint shapes, text, lines and hyperlinks. Two generated concept illustrations. No screenshot-based slide content.",
   "native_powerpoint_export_and_full_slide_visual_review": true,
@@ -17,7 +17,7 @@
       21,
       22
     ],
-    "native_text_shapes": 458,
+    "native_text_shapes": 459,
     "native_hyperlink_actions": 91,
     "native_hyperlink_destinations_verified": true,
     "link_graph": [
@@ -172,7 +172,7 @@
         "external_link_count": 0
       }
     ],
-    "illustration_images": 2,
+    "illustration_images": 3,
     "embedded_videos": 1,
     "all_native_notes_present": true,
     "text_overflows": [],
@@ -211,13 +211,13 @@
       "findings": [],
       "font_policy": {
         "chart_workbook_text_uses": {},
-        "checked_text_script_count": 377,
+        "checked_text_script_count": 378,
         "native_font_rendering_verified": false,
         "observed_font_families": [
           "Arial"
         ],
         "observed_font_use_counts": {
-          "Arial": 377
+          "Arial": 378
         },
         "passed": true,
         "performed": true,
@@ -396,11 +396,11 @@
           "usable_width_pt": 360.0
         },
         {
-          "character_count": 64,
+          "character_count": 41,
           "font_family": "Arial",
           "font_size_pt": 16.0,
           "kind": "single_line_text_overflow",
-          "measured_width_pt": 463.34,
+          "measured_width_pt": 304.14,
           "object_id": "10",
           "required_two_line_height_pt": 32.64,
           "slide": 13,
@@ -408,11 +408,11 @@
           "usable_width_pt": 268.0
         },
         {
-          "character_count": 70,
+          "character_count": 71,
           "font_family": "Arial",
           "font_size_pt": 16.0,
           "kind": "single_line_text_overflow",
-          "measured_width_pt": 513.57,
+          "measured_width_pt": 518.02,
           "object_id": "13",
           "required_two_line_height_pt": 32.64,
           "slide": 13,
@@ -420,11 +420,11 @@
           "usable_width_pt": 268.0
         },
         {
-          "character_count": 66,
+          "character_count": 43,
           "font_family": "Arial",
           "font_size_pt": 16.0,
           "kind": "single_line_text_overflow",
-          "measured_width_pt": 485.57,
+          "measured_width_pt": 321.94,
           "object_id": "16",
           "required_two_line_height_pt": 32.64,
           "slide": 13,
@@ -510,13 +510,13 @@
   "video_sha256": "d676097280b91ef55a9789641013df2dd01dc758e2da8f9c17aba28e08db4823",
   "deliverable_sha256": {
     "docs/final/AUreka-submission-deck.pptx": {
-      "sha256": "bd95a5136ceffee54bf74a4905aeb80eb25f45cb6b655ba9b09841a4fc0a366f"
+      "sha256": "7e50ce7e4bf597a3a746e9069f2dd27369b61bcee17a129245401a61686d6b7c"
     },
     "docs/final/AUreka-submission-deck.pdf": {
-      "sha256": "baf045525e69f36b47a65e2ef80f646358fd657b08eb9f657b012f5531cf9fde"
+      "sha256": "3a2c86ae26fbbafb9db5ffe1b1e7cb59ecc04399cb04ae1715695917c3780c09"
     },
     "docs/final/AUreka-interactive-deck.html": {
-      "sha256": "41fe67e2c602a3968e130885487b54afbf4f4ff0e307575987726253f548f900"
+      "sha256": "b01616fdd85d5581428b8015df8e292ce9332099c6f2ae6901d619c78e906244"
     }
   },
   "claim_boundary": "Documentation/presentation checks only. No new banking, security, speech, latency, compliance or business-outcome evaluation."
