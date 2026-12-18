@@ -132,7 +132,7 @@ export function serviceLimits(service: string) {
     groq: { calls: 100, hardCalls: 100, units: 150000, hardUnits: 200000, interval: 2100, host: 'api.groq.com' },
     nvidia: { calls: 100, hardCalls: 100, units: 250000, hardUnits: 300000, interval: 5000, host: 'integrate.api.nvidia.com' },
     gemini: { calls: 3, hardCalls: 30, units: 12000, hardUnits: 100000, interval: 20000, host: 'generativelanguage.googleapis.com' },
-    sarvam: { calls: 3, hardCalls: 10, units: 5, hardUnits: 10, interval: 1000, host: 'api.sarvam.ai' },
+    sarvam: { calls: 3, hardCalls: 50, units: 5, hardUnits: 50, interval: 1000, host: 'api.sarvam.ai' },
     // Unit budget (default 2000 local reservation units) is the binding guard.
     // Ceilings raised 14 Dec (owner-authorised live-voice scale-up): hardUnits
     // 2000->40000 and hardCalls 60->600 are anti-runaway maxima only — the default
@@ -176,6 +176,11 @@ export async function quotaFetch(service: string, url: string, init: RequestInit
   const ledger = new UsageLedger();
   let reserved = false;
   try {
+    // Pace instead of failing the turn: wait out the provider minimum
+    // interval (e.g. Sarvam 1s between STT/LLM/TTS legs of one turn).
+    // Minute-unit quotas still fail closed via reserve() BLOCKED_RATE.
+    const waitMs = ledger.intervalDelayMs(service, limits.interval);
+    if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
     ledger.reserve(service, estimate, limits.cap, limits.calls, characters, limits.interval, service === 'groq' ? 8000 : 0); reserved = true;
     const deadline = AbortSignal.timeout(service === 'nvidia' ? 60000 : 20000);
     const response = await fetch(url, { ...init, redirect: 'error', signal: init.signal ? AbortSignal.any([init.signal, deadline]) : deadline });
