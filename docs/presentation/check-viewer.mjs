@@ -8,7 +8,7 @@ const DIR=path.dirname(fileURLToPath(import.meta.url));
 const spec=JSON.parse(fs.readFileSync(path.join(DIR,'deck.json'),'utf8'));
 const num=t=>spec.slides.find(s=>s.title===t).number;
 const total=spec.slides.length;
-const journeys=num('Explore the four proposed journeys');
+const journeys=num('Explore four banking calls');
 const sources=num('Sources and supporting detail');
 const sourceLinks=spec.slides[sources-1].items.filter(e=>e.url).length;
 const closing=spec.slides.findIndex(s=>s.items.some(e=>e.text==='Read sources'));
@@ -23,7 +23,7 @@ try {
  await page.goto(pathToFileURL(path.join(DIR,'build/AUreka-interactive-deck.html')).href);
  await page.getByRole('button',{name:'Explore the idea',exact:true}).click();
  assert.equal(await page.locator('#counter').textContent(),`${pitchTarget} / ${total}`);
- const cases=[['Ask about FD rates','Answer only from the applicable terms'],['Understand an FD','Keep the FD context and label the balance'],['Report card misuse','Block the card, then hand over the report'],['Get an exact loan quote','Carry the quote request to loans']];
+ const cases=[['Find an FD rate','Which deposit rate applies?'],['Check my deposit','When will my deposit mature?'],['Protect my card','Can I change the block?'],['Ask the loans team','What will early loan closure cost?']];
  for(const [label,title] of cases){
   const slide=num(title);
   await page.evaluate(n=>show(n),journeys-1);

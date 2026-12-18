@@ -78,7 +78,7 @@ function slide(title, { dark = false, subtitle = '', footer = '', notes = [], so
   const s = {
     number: 1, title: 'AUreka', dark: true, background: C.plum, items: [], appendix: false,
     notes: [
-      'Open with the caller, not the stack. AUreka is a proposed voice service for Use Case 3.',
+      'Open with the caller, not the stack. AUreka is a prototype voice service for Use Case 3.',
       'The photograph is a generated concept illustration. It does not show an AU customer or a live deployment.',
       'Explore the idea starts the 13-slide pitch. Slide 7 opens the four journeys. Slide 13 opens the sources.',
     ],
@@ -90,488 +90,217 @@ function slide(title, { dark = false, subtitle = '', footer = '', notes = [], so
   tx(s, 48, 46, 450, 22, 'AU SMALL FINANCE BANK x HACKEREARTH', 12, C.lilac, true, { role: 'Audience' });
   tx(s, 48, 132, 450, 86, 'AUreka', 72, C.white, true, { role: 'Title' });
   tx(s, 48, 236, 450, 96, 'Banking help in\nyour language', 36, C.white, true, { role: 'Subtitle' });
-  tx(s, 48, 352, 430, 56, 'Multilingual inbound voice service\nUC3 submission: prototype and live demo', 18, C.lilac);
+  tx(s, 48, 352, 430, 56, 'Multilingual voice banking\nUC3 working prototype', 18, C.lilac);
   jump(s, 48, 436, 196, 40, 'Explore the idea', 2, true);
   tx(s, 48, 492, 280, 16, 'Vedant Mahajan', 12, C.lilac);
   tx(s, 48, 510, 240, 16, '18 December 2026', 11, C.lilac, false, { italic: true });
   tx(s, 700, 512, 230, 16, 'Concept illustration', 10, C.white, false, { align: 'right' });
 }
 
-// 02 The concept animation, embedded as native PowerPoint media.
-{
-  const s = slide('See the idea in motion', {
-    dark: true,
-    subtitle: 'A narrated walkthrough of the proposal, captioned end to end',
-    footer: 'Concept animation. Simulated bank data and OTP delivery are labelled in the video.',
-    notes: [
-      'Play the animation here if the room has two minutes, or skip it and keep the pitch short.',
-      'It is a concept animation, not a live product demo. The bank data and OTP delivery are simulated.',
-      'It runs 2 minutes 19 seconds with narration and matching captions. The file is docs/final/AUreka-explainer.mp4.',
-    ],
-    sources: ['docs/final/AUreka-explainer.mp4', 'docs/presentation/video/README.md'],
-  });
-  box(s, 192, 136, 588, 330.75, C.orange);
-  s.items.push({
-    type: 'video', x: 186, y: 130, w: 588, h: 330.75,
-    file: path.join(DIR, '..', 'final', 'AUreka-explainer.mp4'),
-    poster: path.join(DIR, 'assets', 'explainer-poster.png'),
-  });
-  tx(s, 186, 468, 588, 16, '2 min 19 s  ·  12 scenes  ·  narration and captions', 11, C.lilac, false, { align: 'center' });
-}
-
-// 03 The brief, through one caller.
-{
-  const s = slide('A caller needs help before a menu', {
-    subtitle: 'The brief names rigid menus, repeated checks and transfers',
-    footer: 'Source: HackerEarth UC3 problem statement. The caller line is illustrative.',
-    notes: [
-      'Read the line aloud, then name the three frictions the brief already states.',
-      'Do not claim that AU\'s current voice service fails these tests. That comparison needs AU evidence.',
-      'The pitch that follows asks who owns the need after the call, not only how the bot classifies it.',
-    ],
-    sources: [S.brief],
-  });
-  tx(s, 48, 124, 380, 20, 'ILLUSTRATIVE CALLER', 12, C.muted, true);
-  tx(s, 48, 156, 390, 168, '"Kisi ne mere card\nse payment kiya\nhai."', 32, C.purple, true);
-  tx(s, 48, 348, 380, 72, 'The caller asks for protection and a clear next step.', 20, C.ink);
-  ln(s, 456, 128, 456, 448, C.line, 1.25);
-  const needs = [
-    ['01', 'Find the right option', 'A menu asks the caller to classify the problem before anyone helps.'],
-    ['02', 'Explain it again', 'A transfer can make the caller repeat the story and the checks.'],
-    ['03', 'Keep an owner', 'Routing the call can still leave the need without a named team.'],
-  ];
-  needs.forEach(([n, h, b], i) => {
-    const y = 124 + i * 108;
-    tx(s, 488, y, 52, 32, n, 22, C.orange, true);
-    tx(s, 548, y, 364, 32, h, 22, C.purple, true, { role: 'Panel heading' });
-    tx(s, 548, y + 38, 364, 52, b, 17, C.ink);
-    if (i < 2) ln(s, 548, y + 96, 900, y + 96, C.line, 1);
-  });
-}
-
-// 03 One path, two legitimate finishes.
-{
-  const s = slide('Finish with a bank result or an owner', {
-    subtitle: 'Proposed path in English, Hindi and Hinglish',
-    footer: 'Design proposal. Caller-ID match, OTP delivery and the bank service are simulated in the prototype.',
-    notes: [
-      'Walk left to right, then down. The caller can correct the request before the bank commits it.',
-      'A public rate question does not need personal authentication. A balance or a card change does.',
-      'Point at the two finishes. A committed bank result and an accepted human case are both valid. A transfer attempt alone is neither.',
-    ],
-    sources: [S.brief, 'docs/final/AUreka-idea-doc.md, sections 2 and 15'],
-  });
-  const steps = [
-    ['01', 'Speak', 'The caller uses English, Hindi or Hinglish, and can interrupt.'],
-    ['02', 'Clarify', 'A correction replaces the pending request before commitment.'],
-    ['03', 'Check', 'The gateway tests identity, ownership, purpose and confirmation.'],
-  ];
-  steps.forEach(([n, h, b], i) => {
-    const x = 48 + i * 248;
-    box(s, x, 124, 228, 168, C.white, C.line, true);
-    tx(s, x + 16, 138, 50, 24, n, 14, C.orange, true);
-    tx(s, x + 16, 168, 196, 32, h, 22, C.purple, true, { role: 'Panel heading' });
-    tx(s, x + 16, 208, 196, 68, b, 15, C.ink);
-    if (i < 2) arrow(s, x + 228, 208, x + 248, 208, C.orange, 1.75);
-  });
-  tx(s, 48, 312, 760, 26, 'Then the call finishes in one of two ways', 16, C.muted, true);
-  box(s, 48, 348, 420, 112, C.purple, null, true);
-  tx(s, 68, 364, 380, 30, 'The bank confirms the action', 20, C.white, true, { role: 'Panel heading' });
-  tx(s, 68, 400, 380, 44, 'Success is spoken only after a committed result.', 16, C.lilac);
-  box(s, 492, 348, 420, 112, C.pale, null, true);
-  tx(s, 512, 364, 380, 30, 'A team accepts the open need', 20, C.purple, true, { role: 'Panel heading' });
-  tx(s, 512, 400, 380, 44, 'The caller hears the owner and the next step.', 16, C.ink);
-}
-
-// 04 Trust boundary.
-{
-  const s = slide('The bank keeps control of every action', {
-    dark: true,
-    subtitle: 'The model proposes a typed intent. The gateway decides',
-    footer: 'Proposed trust boundary. A live action still needs bank policy and a verified system result.',
-    notes: [
-      'The model has no bank credentials and no path to the bank. It can only propose a typed intent.',
-      'AI signals may remove permission. They cannot grant it.',
-      'The keypad arrow points only at the gateway. That is the Rule 4 path for the approved code.',
-    ],
-    sources: ['docs/final/AUreka-idea-doc.md, sections 2.1, 2.2 and 5'],
-  });
-  const nodes = [
-    { x: 48, w: 236, k: 'No bank credentials', t: 'Voice model', b: 'Understands the request\nProposes a typed intent' },
-    { x: 348, w: 264, k: 'Bank-owned rules', t: 'Policy gateway', b: 'Identity and ownership\nPurpose and confirmation' },
-    { x: 676, w: 236, k: 'Simulated service', t: 'Bank service', b: 'Returns verified data\nConfirms the action' },
-  ];
-  nodes.forEach((n) => {
-    tx(s, n.x, 122, n.w, 22, n.k, 13, C.peach, true);
-    box(s, n.x, 152, n.w, 148, n.x === 348 ? C.purple : '55215B', null, true);
-    tx(s, n.x + 18, 172, n.w - 36, 36, n.t, 24, C.white, true, { role: 'Panel heading' });
-    tx(s, n.x + 18, 218, n.w - 36, 60, n.b, 16, C.lilac);
-  });
-  arrow(s, 292, 226, 340, 226, C.peach, 2);
-  arrow(s, 620, 226, 668, 226, C.peach, 2);
-  box(s, 348, 348, 264, 52, null, 'C4AACB', true, { weight: 1.5 });
-  tx(s, 364, 362, 232, 28, 'Secure keypad code', 18, C.white, true, { align: 'center' });
-  arrow(s, 480, 348, 480, 308, C.peach, 1.75);
-  tx(s, 48, 360, 276, 64, 'Approved knowledge answers a public question', 16, C.lilac);
-  tx(s, 676, 360, 236, 64, 'Each decision joins a record the bank can check', 16, C.lilac);
-}
-
-// 05 Language and correction.
-{
-  const s = slide('A correction replaces the pending request', {
-    subtitle: 'Illustrative dialogue, not a recorded call',
-    footer: 'Authenticate again and read the new request back before changing a card control.',
-    notes: [
-      'Act out the correction. The first request is a full block. The caller narrows it to online payments.',
-      'English, Hindi and Hinglish are the benchmarked languages. A fourth language needs its own test.',
-      'An interruption cannot undo an action the bank has already committed. Say what happened, and what is still open.',
-    ],
-    sources: [S.brief, 'docs/final/AUreka-idea-doc.md, sections 2.3 and 15'],
-  });
-  box(s, 48, 120, 430, 196, C.pale, null, true);
-  tx(s, 68, 136, 390, 20, 'CALLER, HINGLISH', 12, C.muted, true);
-  tx(s, 68, 166, 390, 128, '"Card block karo.\nNahi, sirf online\nband karo."', 28, C.purple, true);
-  tx(s, 508, 120, 400, 20, 'UPDATED REQUEST', 12, C.muted, true);
-  tx(s, 508, 150, 400, 78, 'Disable online payments', 28, C.purple, true, { role: 'Panel heading' });
-  tx(s, 508, 236, 400, 70, 'Read that request back. Leave POS and ATM unchanged.', 18, C.ink);
-  const langs = [
-    ['English', 'The caller can stay in English.'],
-    ['Hindi', 'The caller can stay in Hindi.'],
-    ['Hinglish', 'The caller can mix and correct.'],
-  ];
-  langs.forEach(([h, b], i) => {
-    const x = 48 + i * 300;
-    tx(s, x, 348, 270, 28, h, 20, i === 2 ? C.orange : C.purple, true, { role: 'Panel heading' });
-    ln(s, x, 382, x + 250, 382, i === 2 ? C.orange : C.line, 2);
-    tx(s, x, 394, 270, 56, b, 16, C.ink);
-  });
-}
-
-// 06 Clickable journey index.
-{
-  const s = slide('Explore the four proposed journeys', {
-    subtitle: 'Select a row in Slide Show to open that case',
-    footer: 'Illustrative journeys. A balance or a card change uses the simulated authentication flow.',
-    notes: [
-      'Invite a judge to pick a row. Each case returns here.',
-      'The four rows match the required informational, personal, controlled-action and human-transfer journeys.',
-      'Stay on this slide if the room wants the short pitch. The cases are optional branches.',
-    ],
-    sources: [S.brief, 'docs/boardroom/round4-B-demo-script.md'],
-  });
-  const rows = [
-    ['01', 'Ask about FD rates', 'Public answer from the matching row', '"Senior citizen ko kitna interest milega?"', 13],
-    ['02', 'Understand an FD', 'Date from the record, balance labelled', '"Mera FD kab mature hoga?"', 14],
-    ['03', 'Report card misuse', 'Block confirmed, report handed on', '"Kisi ne mere card se payment kiya."', 15],
-    ['04', 'Get an exact loan quote', 'Loans accepts the quote request', '"Foreclose karne ke liye kitna dena hai?"', 16],
-  ];
-  rows.forEach(([n, t, outcome, q, target], i) => {
-    const y = 118 + i * 86;
-    box(s, 48, y, 864, 78, i % 2 ? C.pale : C.white, null, false, { target });
-    tx(s, 64, y + 22, 48, 32, n, 22, C.orange, true, { target });
-    tx(s, 124, y + 12, 360, 30, t, 20, C.purple, true, { target, role: 'Panel heading' });
-    tx(s, 124, y + 42, 360, 24, outcome, 14, C.muted, false, { target });
-    tx(s, 500, y + 24, 360, 32, q, 15, C.ink, false, { target });
-    arrow(s, 876, y + 39, 894, y + 39, C.purple, 1.75);
-  });
-}
-
-// 07 Keypad isolation.
-{
-  const s = slide('Secure keypad entry bypasses the AI', {
-    dark: true,
-    subtitle: 'The approved code goes to the gateway and skips the model',
-    footer: 'A spoken code can reach the speech vendor first. Interrupt, scrub it, and invalidate that code.',
-    notes: [
-      'State Rule 4 in the board\'s words if asked: an OTP is never spoken to, heard by or visible to the AI. Keypad digits go straight to the gateway and never pass through ASR, the LLM, transcripts or logs.',
-      'That sentence covers the approved keypad path. It does not mean a volunteered spoken code can be stopped before the speech vendor receives it.',
-      'Last 4 chooses the caller\'s own card. The caller line and the keypad code authenticate. A code for a balance read cannot authorise a block.',
-    ],
-    sources: ['docs/final/AUreka-idea-doc.md, sections 5.1 and 5.2'],
-  });
-  box(s, 78, 148, 86, 112, null, C.white, true, { weight: 2 });
-  for (let r = 0; r < 3; r++) {
-    for (let c = 0; c < 3; c++) circle(s, 96 + c * 22, 166 + r * 28, 10, C.white, C.white, 0);
+const accent = 'B64312', mint = 'DDF3EA', sand = 'FCE6D6';
+const mid = (s,x,y,w,h,t,size=18,c=C.ink,b=true,extra={}) =>
+  tx(s,x,y,w,h,t,size,c,b,{align:'center',...extra});
+function icon(s,x,y,key,col=C.purple) {
+  const l=(a,b,c,d)=>ln(s,x+a,y+b,x+c,y+d,col,2.4);
+  const rect=(a,b,w,h)=>box(s,x+a,y+b,w,h,null,col,true,{weight:2.4});
+  const dot=(a,b,r=4)=>circle(s,x+a-r/2,y+b-r/2,r,col,null);
+  if(key==='voice') [10,24,40,28,14].forEach((h,i)=>l(i*8-16,-h/2,i*8-16,h/2));
+  if(key==='bank') {
+    l(-22,-8,0,-21); l(0,-21,22,-8); l(-22,-8,22,-8);
+    [-15,-5,5,15].forEach(a=>l(a,-4,a,13));l(-22,17,22,17);
   }
-  tx(s, 48, 274, 148, 32, 'Caller keypad', 16, C.white, true, { align: 'center', role: 'Panel heading' });
-  arrow(s, 188, 204, 286, 204, C.peach, 2.5);
-  box(s, 300, 140, 280, 168, C.purple, null, true);
-  tx(s, 320, 176, 240, 96, 'Gateway\nverification', 28, C.white, true, { align: 'center', role: 'Panel heading' });
-  ln(s, 604, 204, 652, 204, '8A6B90', 2.25);
-  ln(s, 664, 184, 692, 220, C.peach, 2.75);
-  ln(s, 692, 184, 664, 220, C.peach, 2.75);
-  tx(s, 712, 176, 180, 56, 'Voice\nmodel', 22, C.white, true, { role: 'Panel heading' });
-  tx(s, 48, 360, 420, 64, 'Each code covers only the purpose named when it was sent.', 18, C.white);
-  tx(s, 500, 360, 412, 64, 'Last 4 selects the caller\'s card. The line and the code authenticate.', 18, C.lilac);
+  if(key==='card'){rect(-23,-15,46,30);l(-23,-6,23,-6);l(-16,7,-5,7);}
+  if(key==='file'){rect(-15,-20,30,40);[-10,0,10].forEach(a=>l(-9,a,9,a));}
+  if(key==='lock'){circle(s,x-12,y-21,24,null,col,2.4);box(s,x-18,y-6,36,26,s.dark?C.plum:C.white,col,true,{weight:2.4});dot(0,4,6);l(0,5,0,12);}
+  if(key==='check'){circle(s,x-20,y-20,40,null,col,2.4);l(-11,0,-3,8);l(-3,8,12,-8);}
+  if(key==='user'){circle(s,x-9,y-21,18,null,col,2.4);rect(-18,3,36,16);}
+  if(key==='keys') for(let i=-1;i<=1;i++) for(let j=-1;j<=1;j++) dot(i*14,j*14,7);
+  if(key==='stop'){circle(s,x-20,y-20,40,null,col,2.4);l(-9,-9,9,9);l(-9,9,9,-9);}
+  if(key==='clock'){circle(s,x-20,y-20,40,null,col,2.4);l(0,-13,0,0);l(0,0,10,6);}
 }
-
-// 08 Ownership through resolution.
-{
-  const s = slide('Keep the case visible through resolution', {
-    subtitle: 'A transfer attempt, an accepted handover and a closed need stay separate',
-    footer: 'Proposed case lifecycle. The photograph is a concept illustration, not an AU employee.',
-    notes: [
-      'Ask who accepts the case, in which language, and what the caller hears if that team is unavailable.',
-      'The packet carries masked verified facts, the authentication scope, the language and the open need. It does not carry a keypad code.',
-      'Do not treat a local reference number as a formal dispute or a liability decision.',
-    ],
-    sources: [S.complaints, S.support, 'docs/final/AUreka-idea-doc.md, section 15'],
-  });
-  const states = [
-    ['Reported', 'The bank records the request.'],
-    ['Accepted', 'A team takes responsibility.'],
-    ['Resolved', 'The bank closes the need.'],
-  ];
-  ln(s, 72, 148, 392, 148, C.line, 1.5);
-  states.forEach(([t, b], i) => {
-    const x = 48 + i * 168;
-    circle(s, x + 8, 138, 20, i === 1 ? C.orange : C.paper, i === 1 ? C.orange : C.line, 1.75);
-    tx(s, x, 172, 156, 28, t, 18, C.purple, true, { role: 'Panel heading' });
-    tx(s, x, 204, 156, 48, b, 15, C.ink);
-  });
-  box(s, 48, 268, 500, 188, C.pale, null, false);
-  tx(s, 68, 284, 180, 22, 'Receiving team', 13, C.muted, true);
-  tx(s, 260, 280, 268, 30, 'Loans servicing', 20, C.purple, true);
-  tx(s, 68, 328, 180, 22, 'Open need', 13, C.muted, true);
-  tx(s, 260, 324, 268, 30, 'Exact foreclosure quote', 18, C.ink, true);
-  tx(s, 68, 372, 180, 22, 'What travels', 13, C.muted, true);
-  tx(s, 260, 368, 268, 64, 'Language, masked facts, and the checks already completed', 16, C.ink);
-  pic(s, 588, 124, 324, 248, 'handover-agent.png', 0.72);
-  tx(s, 588, 382, 324, 48, 'A person receives the open need', 18, C.purple, true);
-  tx(s, 588, 432, 324, 16, 'Concept illustration', 10, C.muted);
+function page(title,sub,notes,dark=false,footer='',opts={}) {
+  const s=slide(title,{dark,subtitle:sub.replace(/\.$/,''),notes,sources:[S.brief,'docs/final/DEMO-FINAL-REPORT.md'],footer,...opts});
+  if(!dark) box(s,0,0,8,540,C.purple);
+  return s;
 }
-
-// 09 The expanded idea, grouped. Full index remains on slide 19.
-{
-  const s = slide('A transfer can leave the need unfinished', {
-    subtitle: 'First validation priorities from the 7 December idea revision',
-    footer: 'Proposed requirements. The reference slide lists all 18. Prevalence and owners need AU confirmation.',
-    notes: [
-      'These four are the first items to test with AU. They are proposals, not findings about the current service.',
-      'Open the full list if a judge asks what else is covered. The six corrections live in the idea document, section 16.4.',
-      'Do not promise a weaker check for a caller who cannot use the keypad. Offer a person, and keep the authority test.',
-    ],
-    sources: ['docs/final/AUreka-idea-doc.md, sections 15 and 16'],
-  });
-  ruleHeading(s, 48, 118, 400, 'Accepted handover', 'A named team takes the case.', { bodyH: 72 });
-  tx(s, 48, 230, 400, 40, 'Plus ownership and continuity.', 15, C.muted);
-  ruleHeading(s, 512, 118, 400, 'Urgent card protection', 'Secure the caller\'s card. Then send the report on.', { bodyH: 72 });
-  tx(s, 512, 230, 400, 40, 'Plus fraud beyond cards and hardship.', 15, C.muted);
-  ruleHeading(s, 48, 286, 400, 'Assisted route', 'Keep checks. Offer a person if keypad fails.', { bodyH: 72 });
-  tx(s, 48, 398, 400, 40, 'Plus representatives and slower speech.', 15, C.muted);
-  ruleHeading(s, 512, 286, 400, 'Applicable knowledge', 'Use the matching product row and period.', { bodyH: 72 });
-  tx(s, 512, 398, 400, 40, 'Plus trade-offs and partial outcomes.', 15, C.muted);
-  jump(s, 724, 452, 188, 32, 'All 18 needs', 19);
-}
-
-// 10 Official weights. Not a self-score.
-{
-  const s = slide('Seventy of 100 points sit in the call', {
-    subtitle: 'Official UC3 weights from the problem statement',
-    footer: 'Source: HackerEarth UC3 problem statement, section 5. This slide assigns no score to the proposal.',
-    notes: [
-      'Customer experience 30, multilingual understanding 20 and journey completion 20 sum to 70. Security is 15, latency and operations 10, demonstration 5.',
-      'Select a row to open the slide that addresses that weight. The bars are the published weights, not a result.',
-      'About 70 percent of the score depends on how the call feels and whether the need finishes. The gateway is what makes action safe.',
-    ],
-    sources: [S.brief],
-  });
-  const weights = [
-    ['Customer experience', 30, 8, C.purple],
-    ['Multilingual understanding', 20, 5, C.purple],
-    ['Journey completion', 20, 6, C.purple],
-    ['Security and audit', 15, 4, '8A4A86'],
-    ['Latency and operations', 10, 11, '8A4A86'],
-    ['Demonstration', 5, 7, '8A4A86'],
-  ];
-  weights.forEach(([label, value, target, fill], i) => {
-    const y = 118 + i * 58;
-    box(s, 48, y, 864, 50, C.paper, null, false, { target });
-    tx(s, 48, y + 12, 280, 26, label, 16, C.ink, true, { target });
-    box(s, 340, y + 14, value * 14, 22, fill, null, false, { target });
-    tx(s, 340 + value * 14 + 12, y + 12, 48, 26, String(value), 18, C.orange, true, { target });
+function trio(s,items,cy=228,connect=true) {
+  const fg=s.dark?C.white:C.purple;
+  items.forEach(([key,title,body],i)=>{
+    const x=180+300*i;
+    if(i<2 && connect) arrow(s,x+62,cy,x+238,cy,s.dark?C.peach:C.orange,2.5);
+    circle(s,x-45,cy-45,90,s.dark?C.plum:C.white,s.dark?C.peach:C.purple,2);
+    icon(s,x,cy,key,fg);
+    mid(s,x-138,cy+63,276,34,title,22,fg);
+    mid(s,x-136,cy+104,272,62,body,17,s.dark?C.lilac:C.ink,false);
   });
 }
-
-// 11 Targets, labelled as targets.
-{
-  const s = slide('Measure the whole journey', {
-    subtitle: 'The 2.0 second figure is a target',
-    footer: 'Target: p95 from VAD end to first TTS byte. As run figures dated 11 and 17 Dec 2026. No live speech p95 claimed.',
-    notes: [
-      'If asked for the latency number, say 2.0s is a kill bar, not a measurement. Prototype measured 11 Dec 2026: deterministic text core p50 46 ms (excl. VAD/ASR/TTS). A 200-call degraded soak passed 200/200 with whole-call p95 895 ms in-process. Four journeys were Kernel-verified in en/hi/Hinglish. Fresh locked set v76 passed 12 of 12 on 17 Dec 2026 including enumeration transfer cases. Live speech p95 still needs at least 40 noised 8 kHz clips on an Indian-region path.',
-      'Also report a useful audible reply and the time until the need is actually closed.',
-      'Count wrongful blocks, callers who abandon, and callers who cannot authenticate. A clean average can hide that harm.',
-    ],
-    sources: ['docs/final/AUreka-idea-doc.md, sections 6.2 and 16.3'],
-  });
-  tx(s, 48, 122, 360, 20, 'TURN LATENCY TARGET', 12, C.muted, true);
-  tx(s, 48, 148, 360, 96, '2.0 s', 72, C.orange, true);
-  tx(s, 48, 258, 360, 64, '95th percentile on 8 kHz test clips', 20, C.purple, true);
-  tx(s, 48, 340, 360, 72, 'As run: text core p50 46 ms (11 Dec). Fresh locked set v76 passed 12 of 12 (17 Dec).', 16, C.ink);
-  ln(s, 440, 128, 440, 460, C.line, 1.25);
-  const metrics = [
-    ['Correct outcomes', 'Did the authorised task finish as the caller intended?'],
-    ['Accepted handovers', 'Did a team take the open need?'],
-    ['Customer effort', 'Did the caller repeat the story or call again?'],
-    ['Wrongful blocks', 'Did a passed check change the wrong card?'],
-  ];
-  metrics.forEach(([h, b], i) => {
-    const y = 122 + i * 86;
-    tx(s, 472, y, 420, 28, h, 20, C.purple, true, { role: 'Panel heading' });
-    tx(s, 472, y + 32, 420, 44, b, 16, C.ink);
-  });
+function ribbon(s,t,y=418){
+  box(s,48,y,864,56,s.dark?'5B225F':C.pale,null,true);
+  mid(s,56,y+14,848,34,t,19,s.dark?C.white:C.purple);
 }
-
-// 12 The ask.
-{
-  const s = slide('Validate the four journeys with AU teams', {
-    dark: true,
-    subtitle: 'Before any live customer action',
-    footer: 'Vedant Mahajan. UC3 submission. Live demo: aureka-rouge.vercel.app.',
-    notes: [
-      'Ask for a scoped review, not a production decision.',
-      'The next evidence is the approved customer and knowledge pack, the receiving-team roster, and a baseline for repeat contacts.',
-      'Select Explore the journeys or Read sources. Do not claim a measured saving, a certification or a live latency result.',
-      'The v8 demo film and the live deployment at aureka-rouge.vercel.app show the current build. Strict legacy gates remain red by design and are disclosed, not hidden.',
-    ],
-    sources: ['docs/final/AUreka-idea-doc.md, sections 15 and 16'],
-  });
-  const asks = [
-    ['Policy owner', 'Name owner and stop condition per action.'],
-    ['Receiving team', 'Name the team that can accept each open need, in the caller\'s language.'],
-    ['Shared baseline', 'Count outcomes, handovers and repeat calls.'],
-  ];
-  asks.forEach(([h, b], i) => {
-    const x = 48 + i * 298;
-    tx(s, x, 140, 268, 36, h, 22, C.white, true, { role: 'Panel heading' });
-    ln(s, x, 184, x + 268, 184, C.orange, 2);
-    tx(s, x, 200, 268, 96, b, 16, C.lilac);
-  });
-  jump(s, 48, 360, 230, 42, 'Explore the journeys', 6, true);
-  jump(s, 296, 360, 176, 42, 'Read sources', 20, true);
-  tx(s, 48, 428, 760, 28, 'Start on approved data. Review decisions before any live action.', 18, C.white);
+function proof(s,name,h,x,y,w){
+  pic(s,x,y,w,w*h/914,'proof-'+name+'.png');
 }
-
-// 13-16 Optional cases.
 {
-  const s = slide('Answer only from the applicable terms', {
-    appendix: true, caseNo: 1,
-    footer: 'Informational journey. No personal authentication. The supplied rate sheet is historical, effective 23 April 2026.',
-    notes: [
-      'Ask the tenure before quoting a rate. Then confirm the customer category.',
-      'A number from the wrong row is still a wrong answer. If the approved source is missing or stale for the question, refuse to invent a rate.',
-      'No rate figure appears on this slide.',
-    ],
-    sources: [S.brief, S.rates, 'docs/final/AUreka-idea-doc.md, sections 4.1 and 15'],
+  const s=page('Watch a caller change his mind','Play the recorded prototype in PowerPoint or explore the four calls on slide 7',
+    ['This film uses typed conversations in the prototype, simulated banking and English narration.','The same four journeys are available as separate interactive case studies.'],true,
+    'Recorded prototype. Simulated customers and bank. Separate live speech test on slide 22.',{sources:['docs/final/AUreka-demo-final-v8.mp4']});
+  s.items.push({type:'video',x:48,y:136,w:592,h:333,file:path.join(DIR,'..','final','AUreka-demo-final-v8.mp4'),poster:path.join(DIR,'assets','film-frame-v8.png')});
+  [['00:19','Find the right rate'],['00:42','Check a deposit'],['01:06','Correct a block'],['01:56','Ask about a fee']].forEach(([t,label],i)=>{
+    tx(s,674,148+68*i,80,23,t,15,C.peach,true);
+    tx(s,674,170+68*i,238,30,label,18,C.white,true);
   });
-  tx(s, 48, 116, 400, 20, 'CASE 01  INFORMATIONAL', 12, C.muted, true);
-  tx(s, 48, 156, 400, 140, '"FD pe senior citizen ko kitna interest milega?"', 26, C.purple, true);
-  tx(s, 48, 320, 390, 80, 'A public question. Answer from the approved row, or say the source does not cover it.', 16, C.ink);
-  const terms = [
-    ['Tenure', 'Ask the period first'],
-    ['Category', 'Use matching eligibility'],
-    ['Approved row', 'Check passage and row'],
-    ['Effective date', 'Say the date it carries'],
-  ];
-  terms.forEach(([h, b], i) => {
-    const x = 500 + (i % 2) * 212;
-    const y = 124 + Math.floor(i / 2) * 132;
-    box(s, x, y, 196, 116, i === 3 ? 'FDEBD9' : C.pale, null, true);
-    tx(s, x + 16, y + 18, 164, 30, h, 19, C.purple, true, { role: 'Panel heading' });
-    tx(s, x + 16, y + 54, 164, 44, b, 14, C.ink);
+  jump(s,674,427,238,40,'Explore the calls',6,true);
+}
+{
+  const s=page('One payment, two urgent questions','A caller reports a debit card payment she does not recognise.',
+    ['The customer wants immediate protection and help investigating a payment.','A block alone cannot resolve the payment dispute.'],false,'Illustrative caller. Investigation and refund decisions stay with the bank.');
+  pic(s,48,130,312,338,'caller-cover.png',0.55);
+  tx(s,402,134,510,84,'“Kisi ne mere card se\npayment kiya hai.”',30,C.purple,true);
+  [['card','Can I stop another payment?','Choose how to protect the card.'],['file','Can I get my money back?','A specialist must review the payment.']].forEach(([k,t,b],i)=>{
+    const y=250+i*112;
+    ln(s,402,y,912,y);icon(s,435,y+52,k);
+    tx(s,480,y+22,435,32,t,21,C.ink,true);tx(s,480,y+59,435,40,b,17,C.ink);
   });
 }
 {
-  const s = slide('Keep the FD context and label the balance', {
-    appendix: true, caseNo: 2,
-    footer: 'Personal journey. Caller-ID match and a keypad code for this read come first. Bank data is simulated.',
-    notes: [
-      'Resolve "usse" against the FD just discussed. Do not invent another deposit.',
-      'Read the stored figure as the balance. An exact maturity payout needs an authorised quote unless the approved method and inputs are both present.',
-      'An accepted transfer does not itself produce the quote.',
-    ],
-    sources: [S.fd, 'docs/final/AUreka-idea-doc.md, section 4.2'],
-  });
-  tx(s, 48, 116, 430, 20, 'CASE 02  PERSONAL INFORMATION', 12, C.muted, true);
-  tx(s, 48, 160, 420, 100, '"Mera FD kab mature hoga?"', 26, C.purple, true);
-  tx(s, 48, 280, 420, 100, '"Aur usse kitna milega?"', 26, C.purple, true);
-  const rows = [
-    ['Maturity date', 'Read it from the verified record', false],
-    ['Stored balance', 'Label the figure as the balance', false],
-    ['Exact payout', 'Ask an authorised team for the quote', true],
-  ];
-  rows.forEach(([h, b, hot], i) => {
-    const y = 128 + i * 96;
-    box(s, 500, y, 412, 84, hot ? C.pale : C.white, null, false);
-    tx(s, 520, y + 12, 372, 28, h, 20, hot ? C.orange : C.purple, true, { role: 'Panel heading' });
-    tx(s, 520, y + 44, 372, 28, b, 16, C.ink);
+  const s=page('How a call reaches the right outcome','The gateway checks what the customer wants and what the bank allows.',
+  ['Public questions can use approved documents. Private requests need verification.','For an action, wait for the bank to confirm the result. An unanswered question stays open.']);
+  box(s,258,124,444,56,C.pale,null,true);
+  mid(s,258,137,444,32,'What does the caller need?',21,C.purple);
+  arrow(s,480,184,480,207);
+  box(s,258,212,444,56,C.purple,null,true);
+  mid(s,258,225,444,32,'Can the bank confirm the result?',21,C.white);
+  ln(s,480,268,480,287,C.purple,2);
+  ln(s,252,287,708,287,C.purple,2);
+  [252,708].forEach((x,i)=>{
+    arrow(s,x,287,x,315,C.purple);
+    box(s,x-204,320,408,146,i?sand:mint,null,true);
+    mid(s,x-196,337,392,24,i?'NO    /    STILL OPEN':'YES    /    CONFIRMED',14,i?accent:C.green);
+    mid(s,x-196,372,392,34,i?'Send the case to a team':'Tell the caller what changed',21);
+    mid(s,x-196,412,392,34,i?'The fee still needs a quote.':'The temporary block is active.',16,C.ink,false);
   });
 }
 {
-  const s = slide('Block the card, then hand over the report', {
-    appendix: true, caseNo: 3,
-    footer: 'Controlled action. A permanent block is terminal. The block, a replacement and a formal dispute stay separate.',
-    notes: [
-      'Keep the locked order: mocked caller-ID match, a keypad code for this block, the caller\'s own card, a supported transaction read-back, an irreversibility warning, two explicit yeses, then the bank result.',
-      'The published transaction fields do not guarantee a card identifier. Do not invent a link.',
-      'If the code cannot be completed, move to priority hotlisting. Do not weaken the check.',
-    ],
-    sources: ['docs/boardroom/round4-B-demo-script.md', 'docs/final/AUreka-idea-doc.md, section 4.3', S.fraud],
-  });
-  tx(s, 48, 112, 500, 18, 'CASE 03  CARD MISUSE', 12, C.muted, true);
-  const nodes = [
-    [48, 146, '01', 'Match the caller line'],
-    [336, 146, '02', 'Enter a keypad code for this block'],
-    [624, 146, '03', 'Select the caller\'s own card'],
-    [624, 292, '04', 'Read a supported transaction'],
-    [336, 292, '05', 'Warn, then collect two yeses'],
-    [48, 292, '06', 'Confirm the block with the bank'],
-  ];
-  nodes.forEach(([x, y, n, t]) => {
-    const last = n === '06';
-    box(s, x, y, 268, 92, last ? C.purple : C.pale, null, true);
-    tx(s, x + 14, y + 12, 40, 22, n, 14, last ? C.peach : C.orange, true);
-    tx(s, x + 14, y + 36, 240, 46, t, 16, last ? C.white : C.purple, true, { role: 'Panel heading' });
-  });
-  arrow(s, 316, 192, 336, 192);
-  arrow(s, 604, 192, 624, 192);
-  arrow(s, 758, 238, 758, 292);
-  arrow(s, 624, 338, 604, 338);
-  arrow(s, 336, 338, 316, 338);
-  tx(s, 48, 404, 660, 28, 'If the code cannot be completed, hand over to hotlisting first.', 16, C.orange, true);
+ const s=page('Who can change a bank record?','The voice model can ask for a change. Only the bank can apply it.',
+ ['The model has no bank credentials. The gateway evaluates a structured proposal.','The prototype uses a simulated bank and checks the resulting state before announcing success.'],true);
+ trio(s,[['voice','Voice model','Understands the caller\nand proposes an action'],['lock','Policy gateway','Checks identity, ownership\nand confirmation'],['bank','Simulated bank','Applies the change and\nreturns the updated record']],200);
+ ribbon(s,'The gateway checks the receipt before the caller hears “done”.');
 }
 {
-  const s = slide('Carry the quote request to loans', {
-    appendix: true, caseNo: 4,
-    footer: 'Human-transfer journey. Disclose only authenticated facts. The quote stays open until an authorized answer arrives.',
-    notes: [
-      'The supplied loan fields can support a balance and EMI read. They do not include an exact foreclosure amount.',
-      'Say what the packet contains, then who must accept it. If that queue fails, keep the request visible and offer an approved alternative.',
-      'Do not infer a closed complaint from a routing decision.',
-    ],
-    sources: [S.loans, 'docs/final/AUreka-idea-doc.md, section 4.4'],
-  });
-  tx(s, 48, 116, 420, 18, 'CASE 04  HUMAN TRANSFER', 12, C.muted, true);
-  tx(s, 48, 148, 420, 88, '"Loan foreclose karna hai. Kitna dena padega?"', 22, C.purple, true);
-  const packet = [
-    ['Language', 'Hinglish, unless the caller switches'],
-    ['Verified facts', 'Loan balance and EMI from the supplied record'],
-    ['Open need', 'Exact foreclosure quote'],
-    ['Already checked', 'Caller line and a code for this read'],
-  ];
-  packet.forEach(([h, b], i) => {
-    const y = 252 + i * 46;
-    tx(s, 48, y, 150, 24, h, 14, C.muted, true);
-    tx(s, 200, y, 270, 40, b, 14, C.ink);
-  });
-  arrow(s, 486, 300, 536, 300, C.orange, 2.25);
-  box(s, 548, 168, 364, 250, C.pale, null, true);
-  tx(s, 572, 196, 316, 28, 'LOANS SERVICING', 12, C.muted, true, { align: 'center' });
-  tx(s, 572, 240, 316, 70, 'Accepts the quote request', 24, C.purple, true, { align: 'center', role: 'Panel heading' });
-  tx(s, 572, 320, 316, 64, 'The caller hears the owner and what happens next.', 16, C.ink, false, { align: 'center' });
+ const s=page('A correction cancels the old code','The caller switches from a permanent block to a temporary one.',
+ ['The first authorization expires when the request changes.','The revised request needs new verification and explicit confirmation.'],false,'Recorded prototype with simulated data. See the full sequence on slide 16.');
+ [['ORIGINAL REQUEST','Permanent block','Code cancelled',C.red,'FBE7E8'],['UPDATED REQUEST','Temporary block','Fresh code required',C.green,mint]].forEach(([label,t,b,c,fill],i)=>{
+   let x=48+i*468;box(s,x,133,396,146,fill,null,true);
+   mid(s,x,152,396,24,label,14,c);mid(s,x,185,396,40,t,26);mid(s,x,233,396,28,b,17,c);
+ });
+ arrow(s,456,206,504,206);
+ proof(s,'change',142,48,322,864);
 }
-
+{
+ const s=page('Explore four banking calls','Select a call in Slide Show mode to see what the prototype did.',
+ ['Each branch shows a recorded result. Use Back to journeys to choose another call.']);
+ const calls=[['file','Find an FD rate','Which rate applies to me?'],['clock','Check my deposit','When does my deposit mature?'],['card','Protect my card','Can I change the block?'],['user','Ask the loans team','What would early closure cost?']];
+ calls.forEach(([key,t,b],i)=>{
+   const x=48+444*(i%2),y=132+178*Math.floor(i/2),target=13+i;
+   box(s,x,y,420,154,C.white,C.line,true,{target});
+   circle(s,x+22,y+42,70,C.pale,null);icon(s,x+57,y+77,key);
+   tx(s,x+110,y+26,286,24,'CALL 0'+(i+1),13,accent,true,{target});
+   tx(s,x+110,y+54,300,32,t,22,C.purple,true,{target});
+   tx(s,x+110,y+95,302,42,b,16,C.ink,false,{target});
+ });
+}
+{
+ const s=page('Where does the verification code go?','The caller enters the code on a separate keypad.',
+ ['The deliberate keypad path bypasses speech and language processing.','A caller who speaks a secret may expose it to the speech provider before detection.'],true,'Illustrated keypad path only. Never speak a verification code.');
+ for(const [i,label,a,b,c,d] of [[0,'VOICE','Caller speaks','Voice model','Proposed request','voice'],[1,'KEYPAD','Caller types','Secure keypad','Code verification','keys']]){
+   const y=138+i*133;
+   icon(s,92,y+24,d,C.peach);mid(s,40,y+57,104,24,label,13,C.peach);
+   [a,b,c].forEach((t,j)=>{
+     const x=156+j*266;
+     box(s,x,y,224,82,i?'5D2464':'502154',C.lilac,true);
+     mid(s,x,y+28,224,32,t,18,C.white);
+     if(j<2)arrow(s,x+230,y+41,x+260,y+41,C.peach);
+   });
+ }
+ ribbon(s,'The model receives the request. The gateway checks the code.',405);
+}
+{
+ const s=page('A transfer still leaves a question open','The caller needs a fee quote that the approved records cannot supply.',
+ ['The prototype simulates a handoff. It cannot prove that a real team accepted the case or answered the question.'],false,'Illustration of a receiving agent. Only the simulated transfer is demonstrated.');
+ pic(s,588,135,324,322,'handover-agent.png',0.56);
+ [['Transferred','The loans team gets a masked summary.'],['Accepted','A named person takes responsibility.'],['Resolved','The caller receives a verified answer.']].forEach(([a,b],i)=>{
+   let y=151+i*112;
+   if(i<2)ln(s,77,y+46,77,y+112,C.line,3);
+   circle(s,54,y,46,i?C.paper:C.purple,C.purple,2);mid(s,54,y+10,46,30,String(i+1),19,i?C.purple:C.white);
+   tx(s,124,y,450,32,a,22,C.purple,true);tx(s,124,y+38,450,43,b,16,C.ink);
+ });
+ tx(s,124,446,440,24,'Steps 2 and 3 still need a real team.',15,accent,true);
+}
+{
+ const s=page('What happens if a call drops?','The case can continue after the caller verifies again.',
+ ['The prototype links a returning caller to prior simulated case history.','A past verification cannot authorize a new private request.'],false,'Recorded call recovery in the v8 demo at 01:42.');
+ trio(s,[['card','First call','The bank confirms a\ntemporary block.'],['voice','Call back','The caller asks for\na savings balance.'],['keys','Verify again','The case returns with\nfresh authorization.']],196);
+ ribbon(s,'Keep the case history. Require a new code for the new request.',394);
+ jump(s,742,461,170,32,'All 18 needs',19);
+}
+{
+ const s=page('Three ways to ask for the same thing','The caller can switch languages without changing the bank’s checks',
+ ['Illustrative prompts. These examples do not measure accuracy across languages.','The UC3 weights are customer experience 30, multilingual understanding 20, journey completion 20, security 15, operational viability 10 and innovation 5.'],false,'Illustrative requests for a savings balance. Hindi is shown in Roman script.');
+ [['ENGLISH','“How much is in my savings account?”'],['HINDI','“Mere bachat khate mein kitne paise hain?”'],['HINGLISH','“Mera savings balance batao.”']].forEach(([tag,words],i)=>{
+    const y=130+105*i;
+    box(s,48,y,432,84,C.white,C.line,true);
+    tx(s,66,y+13,390,23,tag,13,accent,true);
+    tx(s,66,y+41,408,32,words,17,C.ink,true);
+    ln(s,480,y+42,532,y+42,C.purple,2);
+ });
+ ln(s,532,172,532,382,C.purple,2);
+ arrow(s,532,277,581,277,C.purple,2);
+ box(s,588,169,324,216,C.purple,null,true);
+ icon(s,750,222,'bank',C.white);
+ mid(s,588,264,324,40,'Savings balance',24,C.white);
+ mid(s,598,314,304,46,'Verify before sharing',17,C.lilac,false);
+}
+{
+ const s=page('What did the prototype tests show?','Three separate tests answer three different questions.',
+ ['The soak used simulated calls in process. The speech set used synthetic audio.','The 12 fresh cases are a small regression sample. Older strict evaluations still contain failures.','A live speech p95 of two seconds remains a target.'],false,'Sources include the prototype benchmark, demo v8 and the locked v76 run. Human speech testing is pending.');
+ [['200 / 200','Simulated calls','finished in the load test'],['100 / 100','Synthetic speech trials','completed the pipeline'],['12 / 12','New test cases','passed in set v76']].forEach(([n,t,b],i)=>{
+    const x=48+i*294;
+    mid(s,x,167,276,68,n,43,C.purple);mid(s,x,243,276,34,t,20);mid(s,x,280,276,36,b,16,C.ink,false);
+    if(i<2)ln(s,x+285,150,x+285,316,C.line,1.5);
+ });
+ tx(s,48,358,520,30,'Speech accuracy on synthetic audio',19,C.ink,true);
+ tx(s,566,358,346,30,'0.80 mean token F1',19,C.purple,true,{align:'right'});
+ box(s,48,403,864,16,C.line);box(s,48,403,691.2,16,C.purple);
+ tx(s,48,436,864,30,'A trial can finish even when some words are wrong.',16,C.ink);
+}
+{
+ const s=page('What would a bank pilot need?','Start with reviewed cases and a simulated bank.',
+ ['Test the four journeys with AU teams and native speakers. Compare the results with current practice before authorizing live actions.'],true);
+ trio(s,[['file','Agree on rules','Which requests can\nthe agent handle?'],['user','Name the owner','Who takes over when\na case stays open?'],['check','Check the outcome','Did the caller get the\nright result?']],194);
+ jump(s,48,413,270,46,'Explore the calls',6,true);
+ jump(s,345,413,270,46,'Read sources',20,true);
+ jump(s,642,413,270,46,'Prototype evidence',21,true);
+}
+const journeys=[
+ ['Which deposit rate applies?','FD pe senior citizen ko kitna interest milega?','Ask the term','Two years','Check eligibility','Senior citizen','Read the matching row','7.50% in the demo','rate',162,'The recorded example uses the document dated 10 June 2026. It is not a current rate quote.'],
+ ['When will my deposit mature?','Mera FD kab mature hoga?','Verify the caller','Secure keypad','Read the date','15 March 2027','Explain the amount','Tax may affect payout','maturity',116,'The stored balance is different from a guaranteed maturity payout.'],
+ ['Can I change the block?','Nahi nahi, sirf temporary block karo.','Cancel old request','Permanent block','Verify again','Temporary block','Check the receipt','Bank confirmed','receipt',232,'The temporary block is confirmed in the simulated bank. The payment dispute remains separate.'],
+ ['What will early loan closure cost?','Foreclosure fee kitni padegi?','Check the loan','18 instalments left','Fee unavailable','No estimate given','Transfer to loans','Quote still open','loans',304,'The packet carries a masked loan reference. Acceptance and resolution still need a receiving team.']
+];
+journeys.forEach(([title,quote,a,b,c,d,e,f,file,h,note],i)=>{
+ const s=page(title,'“'+quote+'”',[note,'Select Back to journeys to choose another case.'],false,'Recorded prototype with simulated bank data. '+(i===0?'Illustrative rate only.':'No live customer transaction.'),{appendix:true,caseNo:i+1});
+ [[a,b],[c,d],[e,f]].forEach(([label,value],j)=>{
+   const x=48+306*j;
+   box(s,x,119,252,88,j===2?C.purple:C.pale,null,true);
+   mid(s,x,135,252,30,label,18,j===2?C.white:C.purple);
+   mid(s,x,170,252,25,value,16,j===2?C.white:C.ink,false);
+   if(j<2)arrow(s,x+258,163,x+300,163);
+ });
+ const w=Math.min(864,222*914/h);
+ proof(s,file,h,480-w/2,331-w*h/1828,w);
+ tx(s,48,450,666,42,note,14,C.ink);
+});
 // 17 Historical evidence, dated and separate.
 {
   const s = slide('The second attack gate failed', {
@@ -608,39 +337,12 @@ function slide(title, { dark = false, subtitle = '', footer = '', notes = [], so
   });
 }
 
-// 18 Audit design.
 {
-  const s = slide('Keep a record the bank can check', {
-    appendix: true,
-    footer: 'Proposed audit design. An outside checkpoint can reveal a rewritten chain. It does not prove the action was right.',
-    notes: [
-      'The record keeps the masked intent, the rule, the confirmation, the bank result and the open need. Keypad digits stay out of it.',
-      'A hash chain alone can be rewritten by someone with access to the store. The target design adds an independent checkpoint.',
-      'A second local file does not by itself prove an independent anchor.',
-    ],
-    sources: ['docs/final/AUreka-idea-doc.md, sections 5.5 and 5.6', S.brief],
-  });
-  const nodes = [
-    ['Request', 'Masked intent and the facts already verified'],
-    ['Decision', 'The rule used, and the confirmation collected'],
-    ['Outcome', 'The bank response, and any need still open'],
-  ];
-  nodes.forEach(([h, b], i) => {
-    const x = 48 + i * 300;
-    box(s, x, 140, 272, 132, C.pale, null, true);
-    tx(s, x + 18, 156, 236, 32, h, 22, C.purple, true, { role: 'Panel heading' });
-    tx(s, x + 18, 198, 236, 56, b, 16, C.ink);
-    if (i < 2) arrow(s, x + 272, 206, x + 300, 206);
-  });
-  ln(s, 184, 284, 184, 332, C.line, 1.5);
-  ln(s, 184, 332, 776, 332, C.line, 1.5);
-  ln(s, 484, 284, 484, 332, C.line, 1.5);
-  ln(s, 776, 284, 776, 332, C.line, 1.5);
-  arrow(s, 480, 332, 480, 368, C.orange, 1.75);
-  box(s, 250, 368, 460, 52, null, C.purple, true, { weight: 1.5 });
-  tx(s, 266, 382, 428, 28, 'Checkpoint outside the primary store', 18, C.purple, true, { align: 'center' });
+ const s=page('Keep a record the bank can check','A reviewer can follow the request through to the bank response.',
+ ['A hash chain can reveal changes to recorded history when checked against a trusted checkpoint. It cannot establish whether a decision was correct.'],false,'Prototype audit design. The checkpoint requires an independently protected store.',{appendix:true});
+ trio(s,[['file','Request','Masked customer intent'],['lock','Decision','Policy and authorization'],['check','Outcome','Bank result and receipt']],178);
+ ribbon(s,'Compare the audit chain with a separately stored checkpoint.',365);
 }
-
 // 19 Full index. G01-G18 must remain visible text.
 {
   const s = slide('The expanded idea covers eighteen needs', {
@@ -711,44 +413,19 @@ function slide(title, { dark = false, subtitle = '', footer = '', notes = [], so
   jump(s, 392, 452, 150, 32, 'Full scope', 19);
 }
 
-// 21 Live deployment and current film evidence, as run.
 {
-  const s = slide('Live today: deployed prototype and demo film', {
-    appendix: true,
-    subtitle: 'As run on 17 and 18 December 2026',
-    footer: 'As run evidence. Bank data, OTP delivery and handoffs remain SIMULATED in every mode.',
-    notes: [
-      'The v8 demo film runs 3 minutes 08 seconds and passed independent review at 9.3 out of 10 with zero P1 and zero P2 findings (Cycle 40, 17 Dec 2026).',
-      'Fresh locked set v76 passed 12 of 12 on first run (17 Dec 2026), including two enumeration transfer cases with handoff assertions.',
-      'Production is live at aureka-rouge.vercel.app and auto-deploys on every master push. The deployed instance is demo grade and ephemeral.',
-      'Sarvam speech and LLM providers completed one live Hindi journey on the application branch on 18 Dec 2026. See docs/evidence/sarvam-live.md.',
-    ],
-    sources: ['docs/final/DEMO-FINAL-REPORT.md', 'packages/gateway/heldout-v76/results/first-run.json', 'docs/evidence/sarvam-live.md', 'https://aureka-rouge.vercel.app'],
-  });
-  const counts = [
-    ['3:08', 'Demo film v8', C.purple],
-    ['12/12', 'Fresh locked set v76', C.green],
-    ['9.3/10', 'Independent film review', C.orange],
-  ];
-  counts.forEach(([v, label, color], i) => {
-    const x = 48 + i * 250;
-    tx(s, x, 122, 220, 72, v, 54, color, true);
-    tx(s, x, 198, 220, 28, label, 16, C.ink, true, { role: 'Panel heading' });
-  });
-  const rows = [
-    ['Live URL', 'aureka-rouge.vercel.app, production auto-deploys on every master push.'],
-    ['Sarvam', 'Opt-in speech and LLM providers proven live on the application branch, 18 Dec.'],
-    ['Honest limits', 'Strict legacy gates stay red by design. Human speech acceptance still pending.'],
-  ];
-  rows.forEach(([h, b], i) => {
-    const y = 252 + i * 58;
-    tx(s, 48, y, 140, 28, h, 18, C.orange, true, { role: 'Panel heading' });
-    tx(s, 200, y, 514, 52, b, 18, C.ink);
-  });
-  pic(s, 724, 248, 188, 106, 'film-frame-v8.png', 0.5);
-  tx(s, 724, 360, 188, 16, 'v8 film: secure keypad', 10.5, C.muted, false, { align: 'center' });
+ const s=page('What can the judges try?','The public demo uses simulated data. The speech run was separate.',
+ ['The hosted demo uses temporary storage. A cold start can reset a session.','The Sarvam branch completed one synthetic Hindi loopback on 18 December. This does not establish real caller quality.','Historical security evaluations still have failures.'],false,'Evidence as of 18 December 2026. Independent human speech evaluation is pending.',{appendix:true,sources:['https://aureka-rouge.vercel.app/','docs/evidence/sarvam-live.md','docs/final/DEMO-FINAL-REPORT.md']});
+ proof(s,'card',220,48,211,468);
+ tx(s,48,152,480,40,'Recorded card status',22,C.purple,true);
+ tx(s,48,352,465,55,'The debit card is temporarily blocked. The credit card remains active.',17,C.ink);
+ tx(s,546,142,366,34,'Try a new call',22,C.purple,true);
+ tx(s,546,185,366,32,'aureka-rouge.vercel.app',19,C.purple,true,{underline:true,url:'https://aureka-rouge.vercel.app/'});
+ ln(s,546,237,912,237);
+ tx(s,546,263,366,34,'One Hindi speech test',22,C.purple,true);
+ tx(s,546,308,366,110,'Sarvam transcribed a synthetic caller. The gateway verified the request and returned a simulated balance.',17,C.ink);
+ jump(s,48,452,208,32,'Watch the demo',1);
 }
-
 const banned = /[\u2013\u2014;|•→]/u;
 for (const s of slides) {
   const blobs = [...s.items.filter((e) => e.type === 'text').map((e) => e.text), ...s.notes];
@@ -769,7 +446,8 @@ for (const s of slides) {
 slides.forEach((s, i) => {
   s.number = i + 1;
   for (const e of s.items) {
-    if (typeof e.target === 'number' && e.target >= 2) e.target += 1;
+    if (i===21 && e.target===1) e.target=2;
+    else if (typeof e.target === 'number' && e.target >= 2) e.target += 1;
     if (e.role === 'Slide number') e.text = String(s.number).padStart(2, '0');
   }
 });
@@ -785,3 +463,4 @@ const spec = {
 };
 fs.writeFileSync(path.join(DIR, 'deck.json'), JSON.stringify(spec, null, 2) + '\n');
 console.log(`Authored ${slides.length} native slides.`);
+

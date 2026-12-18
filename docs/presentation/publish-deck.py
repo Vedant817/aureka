@@ -11,9 +11,9 @@ ROOT=HERE.parents[1]
 FINAL=ROOT/'docs/final'
 SKILL=Path.home()/'.codex/plugins/cache/openai-primary-runtime/presentations/26.1201.11735/skills/presentations/container_tools'
 candidate=HERE/'build/AUreka-v2-delivery.pptx'
-inspection=json.loads((HERE/'build/inspection.json').read_text())
-viewer=json.loads((HERE/'build/viewer-checks.json').read_text())
-deck=json.loads((HERE/'deck.json').read_text())
+inspection=json.loads((HERE/'build/inspection.json').read_text(encoding='utf-8-sig'))
+viewer=json.loads((HERE/'build/viewer-checks.json').read_text(encoding='utf-8-sig'))
+deck=json.loads((HERE/'deck.json').read_text(encoding='utf-8-sig'))
 assert not inspection['text_overflows']
 assert not inspection['wrapped_body_titles']
 assert inspection['native_hyperlink_destinations_verified']
@@ -40,8 +40,8 @@ for name,source in deliverables.items():
 
 receipt={
  'validated_at_utc':datetime.now(timezone.utc).isoformat(),
- 'purpose':'AUreka UC3 idea-phase presentation redesign',
- 'authoring':'Native Microsoft PowerPoint shapes, text, lines and hyperlinks. Two generated concept illustrations. No screenshot-based slide content.',
+ 'purpose':'AUreka UC3 prototype presentation redesign',
+ 'authoring':'Native Microsoft PowerPoint shapes, text, lines and hyperlinks. Concept illustrations and evidence crops from the prototype recordings.',
  'native_powerpoint_export_and_full_slide_visual_review':True,
  'inspection':inspection,
  'viewer_checks':viewer,
@@ -53,3 +53,4 @@ receipt={
 }
 (HERE/'validation.json').write_text(json.dumps(receipt,indent=2)+'\n',encoding='utf-8')
 print('Published the verified PPTX, PDF and matching offline viewer.')
+

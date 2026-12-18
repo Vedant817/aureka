@@ -130,7 +130,7 @@ try {
                 # Embed the MP4 in the PPTX so the deck stays self-contained.
                 $shape = $slide.Shapes.AddMediaObject2([string]$e.file, 0, -1, [single]$e.x, [single]$e.y, [single]$e.w, [single]$e.h)
                 if ($e.poster) {
-                    try { $shape.Fill.UserPicture([string]$e.poster) }
+                    try { $shape.MediaFormat.SetDisplayPictureFromFile([string]$e.poster) }
                     catch { Write-Warning ('Poster frame not applied: ' + $_.Exception.Message) }
                 }
                 $shape.Name = 'Concept animation_' + $itemIndex

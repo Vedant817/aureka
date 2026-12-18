@@ -1,7 +1,7 @@
 {
-  "validated_at_utc": "2026-12-18T17:03:59.713567+00:00",
-  "purpose": "AUreka UC3 idea-phase presentation redesign",
-  "authoring": "Native Microsoft PowerPoint shapes, text, lines and hyperlinks. Two generated concept illustrations. No screenshot-based slide content.",
+  "validated_at_utc": "2026-12-18T17:41:38.668057+00:00",
+  "purpose": "AUreka UC3 prototype presentation redesign",
+  "authoring": "Native Microsoft PowerPoint shapes, text, lines and hyperlinks. Concept illustrations and evidence crops from the prototype recordings.",
   "native_powerpoint_export_and_full_slide_visual_review": true,
   "inspection": {
     "slide_count": 22,
@@ -18,7 +18,7 @@
       22
     ],
     "native_text_shapes": 459,
-    "native_hyperlink_actions": 91,
+    "native_hyperlink_actions": 70,
     "native_hyperlink_destinations_verified": true,
     "link_graph": [
       {
@@ -30,7 +30,9 @@
       },
       {
         "slide": 2,
-        "targets": [],
+        "targets": [
+          7
+        ],
         "external_link_count": 0
       },
       {
@@ -82,14 +84,7 @@
       },
       {
         "slide": 11,
-        "targets": [
-          5,
-          6,
-          7,
-          8,
-          9,
-          12
-        ],
+        "targets": [],
         "external_link_count": 0
       },
       {
@@ -101,7 +96,8 @@
         "slide": 13,
         "targets": [
           7,
-          21
+          21,
+          22
         ],
         "external_link_count": 0
       },
@@ -167,27 +163,28 @@
       {
         "slide": 22,
         "targets": [
+          2,
           13
         ],
-        "external_link_count": 0
+        "external_link_count": 1
       }
     ],
-    "illustration_images": 3,
+    "illustration_images": 9,
     "embedded_videos": 1,
     "all_native_notes_present": true,
     "text_overflows": [],
     "wrapped_body_titles": []
   },
   "viewer_checks": {
-    "slides": 22,
+    "all_slide_images_loaded": true,
     "journey_branches": 4,
-    "reference_branches": 3,
-    "source_links": 14,
+    "mobile_no_horizontal_overflow": true,
     "notes": true,
     "overview": true,
-    "all_slide_images_loaded": true,
-    "mobile_no_horizontal_overflow": true,
-    "page_or_console_errors": []
+    "page_or_console_errors": [],
+    "reference_branches": 3,
+    "slides": 22,
+    "source_links": 14
   },
   "structural_checks": {
     "package_integrity": {
@@ -211,13 +208,13 @@
       "findings": [],
       "font_policy": {
         "chart_workbook_text_uses": {},
-        "checked_text_script_count": 378,
+        "checked_text_script_count": 326,
         "native_font_rendering_verified": false,
         "observed_font_families": [
           "Arial"
         ],
         "observed_font_use_counts": {
-          "Arial": 378
+          "Arial": 326
         },
         "passed": true,
         "performed": true,
@@ -234,26 +231,26 @@
       "semantic_headings_checked_by_slide": {
         "1": 2,
         "2": 2,
-        "3": 5,
-        "4": 7,
-        "5": 5,
-        "6": 6,
-        "7": 6,
-        "8": 5,
-        "9": 5,
-        "10": 6,
+        "3": 2,
+        "4": 2,
+        "5": 2,
+        "6": 2,
+        "7": 2,
+        "8": 2,
+        "9": 2,
+        "10": 2,
         "11": 2,
-        "12": 6,
-        "13": 5,
-        "14": 5,
-        "15": 4,
-        "16": 7,
+        "12": 2,
+        "13": 2,
+        "14": 2,
+        "15": 2,
+        "16": 2,
         "17": 2,
         "18": 8,
-        "19": 4,
+        "19": 2,
         "20": 19,
         "21": 1,
-        "22": 8
+        "22": 2
       },
       "slide_count": 22,
       "slide_size_in": [
@@ -261,247 +258,31 @@
         7.5
       ],
       "speaker_notes_slides_checked": 22,
-      "warning_count": 20,
+      "warning_count": 2,
       "warnings": [
         {
-          "character_count": 53,
-          "font_family": "Arial",
-          "font_size_pt": 20.0,
-          "kind": "single_line_text_overflow",
-          "measured_width_pt": 453.54,
-          "object_id": "9",
-          "required_two_line_height_pt": 40.8,
-          "slide": 3,
-          "usable_height_pt": 21.81,
-          "usable_width_pt": 380.0
-        },
-        {
-          "character_count": 67,
+          "character_count": 70,
           "font_family": "Arial",
           "font_size_pt": 17.0,
           "kind": "single_line_text_overflow",
-          "measured_width_pt": 509.29,
+          "measured_width_pt": 519.62,
           "object_id": "13",
           "required_two_line_height_pt": 34.68,
-          "slide": 3,
+          "slide": 22,
           "usable_height_pt": 21.81,
-          "usable_width_pt": 364.0
+          "usable_width_pt": 465.0
         },
         {
-          "character_count": 63,
+          "character_count": 105,
           "font_family": "Arial",
           "font_size_pt": 17.0,
           "kind": "single_line_text_overflow",
-          "measured_width_pt": 472.45,
-          "object_id": "17",
-          "required_two_line_height_pt": 34.68,
-          "slide": 3,
-          "usable_height_pt": 21.81,
-          "usable_width_pt": 364.0
-        },
-        {
-          "character_count": 63,
-          "font_family": "Arial",
-          "font_size_pt": 17.0,
-          "kind": "single_line_text_overflow",
-          "measured_width_pt": 471.51,
-          "object_id": "21",
-          "required_two_line_height_pt": 34.68,
-          "slide": 3,
-          "usable_height_pt": 21.81,
-          "usable_width_pt": 364.0
-        },
-        {
-          "character_count": 62,
-          "font_family": "Arial",
-          "font_size_pt": 15.0,
-          "kind": "single_line_text_overflow",
-          "measured_width_pt": 397.65,
-          "object_id": "10",
-          "required_two_line_height_pt": 30.6,
-          "slide": 4,
-          "usable_height_pt": 21.81,
-          "usable_width_pt": 196.0
-        },
-        {
-          "character_count": 60,
-          "font_family": "Arial",
-          "font_size_pt": 15.0,
-          "kind": "single_line_text_overflow",
-          "measured_width_pt": 414.35,
-          "object_id": "15",
-          "required_two_line_height_pt": 30.6,
-          "slide": 4,
-          "usable_height_pt": 21.81,
-          "usable_width_pt": 196.0
-        },
-        {
-          "character_count": 64,
-          "font_family": "Arial",
-          "font_size_pt": 15.0,
-          "kind": "single_line_text_overflow",
-          "measured_width_pt": 431.87,
-          "object_id": "20",
-          "required_two_line_height_pt": 30.6,
-          "slide": 4,
-          "usable_height_pt": 21.81,
-          "usable_width_pt": 196.0
-        },
-        {
-          "character_count": 44,
-          "font_family": "Arial",
-          "font_size_pt": 16.0,
-          "kind": "single_line_text_overflow",
-          "measured_width_pt": 337.94,
-          "object_id": "25",
-          "required_two_line_height_pt": 32.64,
-          "slide": 5,
-          "usable_height_pt": 21.81,
-          "usable_width_pt": 276.0
-        },
-        {
-          "character_count": 47,
-          "font_family": "Arial",
-          "font_size_pt": 16.0,
-          "kind": "single_line_text_overflow",
-          "measured_width_pt": 342.38,
-          "object_id": "26",
-          "required_two_line_height_pt": 32.64,
-          "slide": 5,
-          "usable_height_pt": 21.81,
-          "usable_width_pt": 236.0
-        },
-        {
-          "character_count": 56,
-          "font_family": "Arial",
-          "font_size_pt": 16.0,
-          "kind": "single_line_text_overflow",
-          "measured_width_pt": 426.0,
-          "object_id": "23",
-          "required_two_line_height_pt": 32.64,
-          "slide": 9,
-          "usable_height_pt": 21.81,
-          "usable_width_pt": 268.0
-        },
-        {
-          "character_count": 84,
-          "font_family": "Arial",
-          "font_size_pt": 16.0,
-          "kind": "single_line_text_overflow",
-          "measured_width_pt": 606.5,
-          "object_id": "10",
-          "required_two_line_height_pt": 32.64,
-          "slide": 12,
-          "usable_height_pt": 21.81,
-          "usable_width_pt": 360.0
-        },
-        {
-          "character_count": 41,
-          "font_family": "Arial",
-          "font_size_pt": 16.0,
-          "kind": "single_line_text_overflow",
-          "measured_width_pt": 304.14,
-          "object_id": "10",
-          "required_two_line_height_pt": 32.64,
-          "slide": 13,
-          "usable_height_pt": 21.81,
-          "usable_width_pt": 268.0
-        },
-        {
-          "character_count": 71,
-          "font_family": "Arial",
-          "font_size_pt": 16.0,
-          "kind": "single_line_text_overflow",
-          "measured_width_pt": 518.02,
-          "object_id": "13",
-          "required_two_line_height_pt": 32.64,
-          "slide": 13,
-          "usable_height_pt": 21.81,
-          "usable_width_pt": 268.0
-        },
-        {
-          "character_count": 43,
-          "font_family": "Arial",
-          "font_size_pt": 16.0,
-          "kind": "single_line_text_overflow",
-          "measured_width_pt": 321.94,
-          "object_id": "16",
-          "required_two_line_height_pt": 32.64,
-          "slide": 13,
-          "usable_height_pt": 21.81,
-          "usable_width_pt": 268.0
-        },
-        {
-          "character_count": 85,
-          "font_family": "Arial",
-          "font_size_pt": 16.0,
-          "kind": "single_line_text_overflow",
-          "measured_width_pt": 606.5,
-          "object_id": "10",
-          "required_two_line_height_pt": 32.64,
-          "slide": 14,
-          "usable_height_pt": 21.81,
-          "usable_width_pt": 390.0
-        },
-        {
-          "character_count": 45,
-          "font_family": "Arial",
-          "font_size_pt": 14.0,
-          "kind": "single_line_text_overflow",
-          "measured_width_pt": 294.92,
-          "object_id": "13",
-          "required_two_line_height_pt": 28.56,
-          "slide": 17,
-          "usable_height_pt": 21.81,
-          "usable_width_pt": 270.0
-        },
-        {
-          "character_count": 49,
-          "font_family": "Arial",
-          "font_size_pt": 16.0,
-          "kind": "single_line_text_overflow",
-          "measured_width_pt": 363.74,
-          "object_id": "22",
-          "required_two_line_height_pt": 32.64,
-          "slide": 17,
-          "usable_height_pt": 21.81,
-          "usable_width_pt": 316.0
-        },
-        {
-          "character_count": 44,
-          "font_family": "Arial",
-          "font_size_pt": 16.0,
-          "kind": "single_line_text_overflow",
-          "measured_width_pt": 308.59,
-          "object_id": "10",
-          "required_two_line_height_pt": 32.64,
-          "slide": 19,
-          "usable_height_pt": 21.81,
-          "usable_width_pt": 236.0
-        },
-        {
-          "character_count": 45,
-          "font_family": "Arial",
-          "font_size_pt": 16.0,
-          "kind": "single_line_text_overflow",
-          "measured_width_pt": 319.26,
-          "object_id": "14",
-          "required_two_line_height_pt": 32.64,
-          "slide": 19,
-          "usable_height_pt": 21.81,
-          "usable_width_pt": 236.0
-        },
-        {
-          "character_count": 42,
-          "font_family": "Arial",
-          "font_size_pt": 16.0,
-          "kind": "single_line_text_overflow",
-          "measured_width_pt": 310.4,
+          "measured_width_pt": 796.52,
           "object_id": "18",
-          "required_two_line_height_pt": 32.64,
-          "slide": 19,
+          "required_two_line_height_pt": 34.68,
+          "slide": 22,
           "usable_height_pt": 21.81,
-          "usable_width_pt": 236.0
+          "usable_width_pt": 366.0
         }
       ]
     }
@@ -510,13 +291,13 @@
   "video_sha256": "d676097280b91ef55a9789641013df2dd01dc758e2da8f9c17aba28e08db4823",
   "deliverable_sha256": {
     "docs/final/AUreka-submission-deck.pptx": {
-      "sha256": "7e50ce7e4bf597a3a746e9069f2dd27369b61bcee17a129245401a61686d6b7c"
+      "sha256": "94012452602427df1d17c1519ad9112e973adb5be5b5a947c76a26b1d4777cd4"
     },
     "docs/final/AUreka-submission-deck.pdf": {
-      "sha256": "3a2c86ae26fbbafb9db5ffe1b1e7cb59ecc04399cb04ae1715695917c3780c09"
+      "sha256": "c133b642901ed93f655596d7b3dd874e5335253f003cc67ecb3a35c71a5bd599"
     },
     "docs/final/AUreka-interactive-deck.html": {
-      "sha256": "b01616fdd85d5581428b8015df8e292ce9332099c6f2ae6901d619c78e906244"
+      "sha256": "30cfa6536de505354038a3059161a05f9246e83af691fc90cf4d323ceb084cd4"
     }
   },
   "claim_boundary": "Documentation/presentation checks only. No new banking, security, speech, latency, compliance or business-outcome evaluation."

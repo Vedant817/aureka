@@ -64,8 +64,7 @@ with zipfile.ZipFile(HERE/'build'/f'{args.stem}.pptx') as z:
     assert len(slide_parts)==len(spec['slides'])
     assert hidden==list(range(spec['linearSlides']+1,len(spec['slides'])+1)),hidden
     assert all(notes_ok)
-    # 2 concept illustrations + 1 v8 film still (slide 22)
-    assert images==3,images
+    assert images == sum(e['type']=='image' for slide in spec['slides'] for e in slide['items']) >= 9,images
     media=[n for n in z.namelist() if n.startswith('ppt/media/') and n.lower().endswith(('.mp4','.avi','.wmv'))]
     assert len(media)==videos,(media,videos)
     for e in [f'G{i:02d}' for i in range(1,19)]: assert e in text,e
