@@ -353,14 +353,14 @@ function slide(title, { dark = false, subtitle = '', footer = '', notes = [], so
     ],
     sources: ['docs/final/AUreka-idea-doc.md, sections 15 and 16'],
   });
-  ruleHeading(s, 48, 118, 400, 'Accepted handover', 'A named team takes the case. The caller can ask later what happened.', { bodyH: 72 });
-  tx(s, 48, 230, 400, 40, 'Also covers case ownership and channel continuity.', 15, C.muted);
-  ruleHeading(s, 512, 118, 400, 'Urgent card protection', 'Secure the caller\'s card when the charge cannot be matched. Then send the report on.', { bodyH: 72 });
-  tx(s, 512, 230, 400, 40, 'Also covers fraud beyond cards, exceptions and hardship.', 15, C.muted);
-  ruleHeading(s, 48, 286, 400, 'Assisted route', 'Keep the identity checks. Offer a person if the keypad cannot be finished.', { bodyH: 72 });
-  tx(s, 48, 398, 400, 40, 'Also covers representatives, slower speech and privacy.', 15, C.muted);
-  ruleHeading(s, 512, 286, 400, 'Applicable knowledge', 'Use the matching product, row and period. Confirm that product before a change.', { bodyH: 72 });
-  tx(s, 512, 398, 400, 40, 'Also covers trade-offs, right action, partial outcomes.', 15, C.muted);
+  ruleHeading(s, 48, 118, 400, 'Accepted handover', 'A named team takes the case.', { bodyH: 72 });
+  tx(s, 48, 230, 400, 40, 'Plus ownership and continuity.', 15, C.muted);
+  ruleHeading(s, 512, 118, 400, 'Urgent card protection', 'Secure the caller\'s card. Then send the report on.', { bodyH: 72 });
+  tx(s, 512, 230, 400, 40, 'Plus fraud beyond cards and hardship.', 15, C.muted);
+  ruleHeading(s, 48, 286, 400, 'Assisted route', 'Keep checks. Offer a person if keypad fails.', { bodyH: 72 });
+  tx(s, 48, 398, 400, 40, 'Plus representatives and slower speech.', 15, C.muted);
+  ruleHeading(s, 512, 286, 400, 'Applicable knowledge', 'Use the matching product row and period.', { bodyH: 72 });
+  tx(s, 512, 398, 400, 40, 'Plus trade-offs and partial outcomes.', 15, C.muted);
   jump(s, 724, 452, 188, 32, 'All 18 needs', 19);
 }
 
@@ -438,9 +438,9 @@ function slide(title, { dark = false, subtitle = '', footer = '', notes = [], so
     sources: ['docs/final/AUreka-idea-doc.md, sections 15 and 16'],
   });
   const asks = [
-    ['Policy owner', 'Name the owner and the stop condition for each permitted action.'],
-    ['Receiving team', 'Name the team that can accept each open need in the caller\'s language.'],
-    ['Shared baseline', 'Count correct outcomes, accepted handovers and repeat calls apart.'],
+    ['Policy owner', 'Name owner and stop condition per action.'],
+    ['Receiving team', 'Name the team that can accept each open need, in the caller\'s language.'],
+    ['Shared baseline', 'Count outcomes, handovers and repeat calls.'],
   ];
   asks.forEach(([h, b], i) => {
     const x = 48 + i * 298;
@@ -469,16 +469,17 @@ function slide(title, { dark = false, subtitle = '', footer = '', notes = [], so
   tx(s, 48, 156, 400, 140, '"FD pe senior citizen ko kitna interest milega?"', 26, C.purple, true);
   tx(s, 48, 320, 390, 80, 'A public question. Answer from the approved row, or say the source does not cover it.', 16, C.ink);
   const terms = [
-    ['Tenure', 'Ask which period the caller means.'],
-    ['Customer category', 'Use the eligibility terms that apply.'],
-    ['Rate and conditions', 'Check the approved passage and row.'],
-    ['Effective period', 'Say which date the row carries.'],
+    ['Tenure', 'Ask the period first'],
+    ['Category', 'Use matching eligibility'],
+    ['Approved row', 'Check passage and row'],
+    ['Effective date', 'Say the date it carries'],
   ];
   terms.forEach(([h, b], i) => {
-    const y = 124 + i * 74;
-    circle(s, 500, y + 6, 12, i === 3 ? C.orange : C.purple, null);
-    tx(s, 528, y, 370, 26, h, 18, C.purple, true, { role: 'Panel heading' });
-    tx(s, 528, y + 28, 370, 32, b, 16, C.ink);
+    const x = 500 + (i % 2) * 212;
+    const y = 124 + Math.floor(i / 2) * 132;
+    box(s, x, y, 196, 116, i === 3 ? 'FDEBD9' : C.pale, null, true);
+    tx(s, x + 16, y + 18, 164, 30, h, 19, C.purple, true, { role: 'Panel heading' });
+    tx(s, x + 16, y + 54, 164, 44, b, 14, C.ink);
   });
 }
 {
@@ -664,11 +665,11 @@ function slide(title, { dark = false, subtitle = '', footer = '', notes = [], so
     const col = Math.floor(i / 6);
     const row = i % 6;
     const x = 48 + col * 300;
-    const y = 118 + row * 52;
+    const y = 118 + row * 54;
     const id = 'G' + String(i + 1).padStart(2, '0');
-    tx(s, x, y, 52, 24, id, 13, priority.has(i + 1) ? C.orange : C.muted, true);
-    tx(s, x + 56, y - 2, 220, 28, t, 16, C.purple, true, { role: 'Panel heading' });
-    if (row < 5) ln(s, x, y + 36, x + 270, y + 36, C.line, 0.75);
+    tx(s, x, y, 52, 26, id, 14, priority.has(i + 1) ? C.orange : C.muted, true);
+    tx(s, x + 56, y - 2, 224, 30, t, 17, C.purple, true, { role: 'Panel heading' });
+    if (row < 5) ln(s, x, y + 38, x + 270, y + 38, C.line, 0.75);
   });
 }
 
@@ -742,8 +743,10 @@ function slide(title, { dark = false, subtitle = '', footer = '', notes = [], so
   rows.forEach(([h, b], i) => {
     const y = 252 + i * 58;
     tx(s, 48, y, 140, 28, h, 18, C.orange, true, { role: 'Panel heading' });
-    tx(s, 200, y, 640, 40, b, 18, C.ink);
+    tx(s, 200, y, 514, 52, b, 18, C.ink);
   });
+  pic(s, 724, 248, 188, 106, 'film-frame-v8.png', 0.5);
+  tx(s, 724, 360, 188, 16, 'v8 film: secure keypad', 10.5, C.muted, false, { align: 'center' });
 }
 
 const banned = /[\u2013\u2014;|•→]/u;
