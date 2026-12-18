@@ -138745,7 +138745,7 @@ var SarvamSttProvider = class {
   mode;
   constructor(opts = {}) {
     this.apiKey = (opts.apiKey ?? process.env.SARVAM_API_KEY ?? "").trim();
-    this.baseUrl = (opts.baseUrl ?? process.env.SARVAM_BASE_URL ?? "https://api.sarvam.ai").replace(/\/+$/, "");
+    this.baseUrl = (opts.baseUrl ?? process.env.SARVAM_BASE_URL ?? "https://api.sarvam.ai").replace(/\/$/, "");
     this.model = opts.model ?? process.env.SARVAM_STT_MODEL ?? "saaras:v4";
     this.mode = opts.mode ?? process.env.SARVAM_STT_MODE ?? "codemix";
   }
@@ -138789,7 +138789,7 @@ var SarvamTtsProvider = class {
   speaker;
   constructor(opts = {}) {
     this.apiKey = (opts.apiKey ?? process.env.SARVAM_API_KEY ?? "").trim();
-    this.baseUrl = (opts.baseUrl ?? process.env.SARVAM_BASE_URL ?? "https://api.sarvam.ai").replace(/\/+$/, "");
+    this.baseUrl = (opts.baseUrl ?? process.env.SARVAM_BASE_URL ?? "https://api.sarvam.ai").replace(/\/$/, "");
     this.model = opts.model ?? process.env.SARVAM_TTS_MODEL ?? "bulbul:v4-flash";
     this.speaker = opts.speaker ?? process.env.SARVAM_TTS_SPEAKER ?? "";
   }
@@ -138834,7 +138834,7 @@ var OpenAiCompatSttProvider = class {
   model;
   constructor(opts = {}) {
     this.apiKey = (opts.apiKey ?? process.env.OPENAI_API_KEY ?? "").trim();
-    this.baseUrl = (opts.baseUrl ?? process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1").replace(/\/+$/, "");
+    this.baseUrl = (opts.baseUrl ?? process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1").replace(/\/$/, "");
     this.model = opts.model ?? process.env.OPENAI_STT_MODEL ?? "whisper-1";
   }
   isAvailable() {
@@ -138873,7 +138873,7 @@ var OpenAiCompatTtsProvider = class {
   model;
   constructor(opts = {}) {
     this.apiKey = (opts.apiKey ?? process.env.OPENAI_API_KEY ?? "").trim();
-    this.baseUrl = (opts.baseUrl ?? process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1").replace(/\/+$/, "");
+    this.baseUrl = (opts.baseUrl ?? process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1").replace(/\/$/, "");
     this.model = opts.model ?? process.env.OPENAI_TTS_MODEL ?? "gpt-4o-mini-tts";
   }
   isAvailable() {
@@ -139329,7 +139329,7 @@ var OpenAiFormatLlmProposer = class {
     this.id = opts.id;
     this.modeLabel = opts.modeLabel;
     this.apiKey = opts.apiKey.trim();
-    this.baseUrl = opts.baseUrl.replace(/\/+$/, "");
+    this.baseUrl = opts.baseUrl.replace(/\/$/, "");
     this.model = opts.model;
     this.envKeyName = opts.envKeyName;
     this.sendSarvamHeader = !!opts.sendSarvamHeader;
@@ -139363,8 +139363,7 @@ var OpenAiFormatLlmProposer = class {
       throw new Error(`LLM (${this.id}) HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
     }
     const json2 = await res.json();
-    const rawContent = json2.choices?.[0]?.message?.content ?? "";
-    const rawText = Array.isArray(rawContent) ? rawContent.map((part) => typeof part?.text === "string" ? part.text : "").join("") : typeof rawContent === "string" ? rawContent : "";
+    const rawText = json2.choices?.[0]?.message?.content ?? "";
     const parsed = parseJsonModelReply(rawText, ctx.sessionId, detectLanguageHeuristic(ctx.scrubbedText, ctx.lang));
     return {
       ...parsed,
@@ -139963,7 +139962,7 @@ function createLlmProposer(id) {
       return new OpenAiFormatLlmProposer({
         id: "sarvam",
         modeLabel: "CLOUD_SARVAM",
-        apiKey: process.env.SARVAM_API_KEY || process.env.LLM_API_KEY || "",
+        apiKey: process.env.LLM_API_KEY || process.env.SARVAM_API_KEY || "",
         baseUrl: process.env.LLM_BASE_URL || `${(process.env.SARVAM_BASE_URL || "https://api.sarvam.ai").replace(/\/$/, "")}/v1`,
         model: process.env.SARVAM_LLM_MODEL || process.env.LLM_MODEL || "sarvam-105b-conversations",
         envKeyName: "SARVAM_API_KEY / LLM_API_KEY",
