@@ -6,7 +6,7 @@ import path from 'node:path';
 import { SqliteAuditAndFrictionStore } from '@aureka/audit';
 import { SqliteMockBank } from '@aureka/bank';
 import { SqliteKbStore } from '@aureka/kb';
-import { CallOrchestrator, SarvamBatchSttProvider, SarvamRealtimeSttProvider, type StreamingSttProvider } from '../src/index.ts';
+import { CallOrchestrator, createSarvamPronunciationDictionary, SarvamBatchSttProvider, SarvamRealtimeSttProvider, type StreamingSttProvider } from '../src/index.ts';
 
 const savedEnv: Record<string, string | undefined> = {};
 const dirs: string[] = [];
@@ -106,7 +106,10 @@ describe('SarvamRealtimeSttProvider (offline fake socket)', () => {
     const handlers = new Map<string, (arg: never) => void>();
     const sent: Array<{ event: string }> = [];
     const fakeSocket = {
-      on: (event: string, cb: (arg: never) => void) => handlers.set(event, cb),
+      on: (event: string, cb: (arg: never) => void) => {
+        handlers.set(event, cb);
+        if (event === 'open') queueMicrotask(() => cb(undefined as never));
+      },
       sendRealtimeAudioInput: (msg: { event: string }) => sent.push(msg),
       sendRealtimeEnd: (msg: { event: string }) => {
         sent.push(msg);
@@ -138,6 +141,33 @@ describe('SarvamRealtimeSttProvider (offline fake socket)', () => {
     assert.deepEqual(partialsSeen, ['namaste, mera balance']);
     assert.equal(result.partialCount, 1);
     assert.equal(sent.filter((m) => m.event === 'audio_input').length, 2);
+  });
+});
+
+describe('createSarvamPronunciationDictionary (offline fake fetch)', () => {
+  it('uploads application/json multipart and returns dictionary_id', async () => {
+    let seenUrl = '';
+    let seenInit: RequestInit | null = null;
+    const fakeFetch = async (url: string, init: RequestInit) => {
+      seenUrl = url;
+      seenInit = init;
+      return new Response(JSON.stringify({ dictionary_id: 'p_5cb7faa6' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    };
+    const result = await createSarvamPronunciationDictionary(
+      { 'hi-IN': { EMI: 'ई एम आई' }, 'en-IN': { EMI: 'E M I' } },
+      { apiKey: 'fixture-sarvam-key', baseUrl: 'https://fixture.invalid', fetchImpl: fakeFetch },
+    );
+    assert.equal(result.dictionaryId, 'p_5cb7faa6');
+    assert.match(seenUrl, /\/text-to-speech\/pronunciation-dictionary$/);
+    const form = (seenInit as unknown as RequestInit).body as FormData;
+    const file = form.get('file') as Blob;
+    assert.equal(file.type, 'application/json');
+    const parsed = JSON.parse(await file.text()) as { pronunciations: Record<string, Record<string, string>> };
+    assert.equal(parsed.pronunciations['hi-IN'].EMI, 'ई एम आई');
+    assert.equal(parsed.pronunciations['en-IN'].EMI, 'E M I');
   });
 });
 

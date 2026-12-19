@@ -224,3 +224,103 @@ async function readBoundedBody(response: Response, started: number, service: str
   } finally { reader.releaseLock(); }
   return { body: Buffer.concat(parts), firstByteMs };
 }
+
+/**
+ * Streaming variant of quotaFetch: identical gates (https/host pin,
+ * verified-free-services, pacing, reserve, breaker, 429/402 handling)
+ * but the response body passes through incrementally instead of being
+ * buffered by readBoundedBody. The wrapped stream counts bytes against
+ * the same 2 MB cap and finishes the ledger reservation when the body
+ * completes or is cancelled. Fixture (localhost) URLs also stream raw.
+ */
+export async function quotaFetchStream(
+  service: string,
+  url: string,
+  init: RequestInit,
+  units?: number,
+  characters = 0,
+): Promise<Response> {
+  const started = performance.now();
+  if (fixtureTransport(url)) {
+    const response = await fetch(url, { ...init, redirect: 'error' });
+    return response;
+  }
+  if (new URL(url).protocol !== 'https:') throw new UsageBlockedError('BLOCKED_TRANSPORT', service);
+  const limits = serviceLimits(service);
+  if (limits.host && new URL(url).hostname !== limits.host) throw new UsageBlockedError('BLOCKED_TRANSPORT', service);
+  const verified = (process.env.AUREKA_VERIFIED_FREE_SERVICES ?? '').split(',').map((s) => s.trim());
+  if (!verified.includes(service)) throw new UsageBlockedError('BLOCKED_BILLING', service);
+  const estimate = units ?? (service === 'sarvam' && characters > 0 ? characters * 0.006 : 1);
+  const breaker = breakerFor(service);
+  if (!breaker.canAttempt()) throw new UsageBlockedError('PROVIDER_TRANSPORT_FAILED', service);
+  const ledger = new UsageLedger();
+  let reserved = false;
+  let response: Response;
+  try {
+    const waitMs = ledger.intervalDelayMs(service, limits.interval);
+    if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
+    ledger.reserve(service, estimate, limits.cap, limits.calls, characters, limits.interval, 0);
+    reserved = true;
+    const deadline = AbortSignal.timeout(20000);
+    response = await fetch(url, { ...init, redirect: 'error', signal: init.signal ? AbortSignal.any([init.signal, deadline]) : deadline });
+    if (response.status >= 500) breaker.recordFailure(); else breaker.recordSuccess();
+    const quota = response.status === 429 || response.status === 402;
+    if (quota) {
+      ledger.finish(service, true, Number(response.headers.get('retry-after') ?? 60));
+      reserved = false;
+      await response.body?.cancel();
+      throw new UsageBlockedError('BLOCKED_QUOTA', service);
+    }
+  } catch (err) {
+    if (reserved) { ledger.finish(service); reserved = false; }
+    ledger.close();
+    if (err instanceof UsageBlockedError) throw err;
+    breaker.recordFailure();
+    throw new UsageBlockedError('PROVIDER_TRANSPORT_FAILED', service);
+  }
+
+  if (!response.body) {
+    ledger.finish(service);
+    ledger.close();
+    return response;
+  }
+  const reader = response.body.getReader();
+  let size = 0;
+  let settled = false;
+  const settle = (failed: boolean) => {
+    if (settled) return;
+    settled = true;
+    try { ledger.finish(service, failed); } finally { ledger.close(); }
+  };
+  const stream = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const { done, value } = await reader.read();
+        if (done) {
+          settle(false);
+          controller.close();
+          return;
+        }
+        size += value.length;
+        if (size > 2097152) {
+          settle(true);
+          await reader.cancel();
+          controller.error(new UsageBlockedError('BLOCKED_RESPONSE_CAP', service));
+          return;
+        }
+        controller.enqueue(value);
+      } catch (err) {
+        settle(true);
+        controller.error(err);
+      }
+    },
+    async cancel() {
+      settle(true);
+      await reader.cancel().catch(() => undefined);
+    },
+  });
+  const headers = new Headers(response.headers);
+  headers.set('x-aureka-first-byte-ms-pending', '1');
+  void started;
+  return new Response(stream, { status: response.status, statusText: response.statusText, headers });
+}

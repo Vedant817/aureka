@@ -1,7 +1,7 @@
 import { performance } from 'node:perf_hooks';
 import { ElevenLabsTtsProvider } from './elevenLabs.ts';
 import { ElevenLabsScribeProvider } from './elevenScribe.ts';
-import { quotaFetch } from './quotaClient.ts';
+import { quotaFetch, quotaFetchStream } from './quotaClient.ts';
 import {
   ProviderMissingKeyError,
   type SpeechProviderId,
@@ -86,11 +86,14 @@ export class SarvamTtsProvider implements TtsProvider {
   private model: string;
   private speaker: string;
 
-  constructor(opts: { apiKey?: string; baseUrl?: string; model?: string; speaker?: string } = {}) {
+  private dictId: string;
+
+  constructor(opts: { apiKey?: string; baseUrl?: string; model?: string; speaker?: string; dictId?: string } = {}) {
     this.apiKey = (opts.apiKey ?? process.env.SARVAM_API_KEY ?? '').trim();
     this.baseUrl = (opts.baseUrl ?? process.env.SARVAM_BASE_URL ?? 'https://api.sarvam.ai').replace(/\/+$/, '');
     this.model = opts.model ?? process.env.SARVAM_TTS_MODEL ?? 'bulbul:v4-flash';
     this.speaker = opts.speaker ?? process.env.SARVAM_TTS_SPEAKER ?? '';
+    this.dictId = (opts.dictId ?? process.env.SARVAM_PRONUNCIATION_DICT_ID ?? '').trim();
   }
 
   isAvailable() {
@@ -110,6 +113,8 @@ export class SarvamTtsProvider implements TtsProvider {
     if (opts.rate !== undefined) body.pace = Math.min(2.0, Math.max(0.5, opts.rate));
     const spk = opts.speaker || this.speaker;
     if (spk) body.speaker = spk;
+    const dictId = this.dictId;
+    if (dictId) body.dict_id = dictId;
 
     const t0 = performance.now();
     const res = await quotaFetch(this.id, `${this.baseUrl}/text-to-speech`, {
@@ -129,6 +134,59 @@ export class SarvamTtsProvider implements TtsProvider {
       latencyMs,
       ...(opts.rate !== undefined ? { rate: body.pace as number } : {}),
       modeLabel: this.modeLabel,
+    };
+  }
+
+  /**
+   * Streaming TTS (POST /text-to-speech/stream): raw audio arrives as a
+   * chunked response; firstByteMs measures playback-readiness latency.
+   * Same ledger accounting as synthesize (characters-based).
+   */
+  async synthesizeStream(
+    text: string,
+    opts: { lang: 'en-IN' | 'hi-IN'; speaker?: string; sampleRate?: number; rate?: number; codec?: string; dictId?: string },
+  ): Promise<import('./interfaces.ts').TtsStreamResult> {
+    if (!this.apiKey) throw new ProviderMissingKeyError('sarvam', 'SARVAM_API_KEY');
+    const codec = opts.codec ?? 'mp3';
+    const body: Record<string, unknown> = {
+      text,
+      language_code: opts.lang,
+      model: this.model,
+      speech_sample_rate: opts.sampleRate ?? 16000,
+      output_audio_codec: codec,
+    };
+    if (opts.rate !== undefined) body.pace = Math.min(2.0, Math.max(0.5, opts.rate));
+    const spk = opts.speaker || this.speaker;
+    if (spk) body.speaker = spk;
+    const dictId = opts.dictId || this.dictId;
+    if (dictId) body.dict_id = dictId;
+
+    const t0 = performance.now();
+    const res = await quotaFetchStream(this.id, `${this.baseUrl}/text-to-speech/stream`, {
+      method: 'POST',
+      headers: { 'api-subscription-key': this.apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }, undefined, text.length);
+    if (!res.ok) {
+      throw new Error(`Sarvam TTS stream HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    }
+    if (!res.body) throw new Error('Sarvam TTS stream returned no body');
+    const chunksBase64: string[] = [];
+    let firstByteMs = 0;
+    const reader = res.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value && value.length > 0) {
+        if (firstByteMs === 0) firstByteMs = performance.now() - t0;
+        chunksBase64.push(Buffer.from(value).toString('base64'));
+      }
+    }
+    return {
+      chunksBase64,
+      mimeType: codec === 'wav' ? 'audio/wav' : 'audio/mpeg',
+      firstByteMs,
+      latencyMs: performance.now() - t0,
     };
   }
 }

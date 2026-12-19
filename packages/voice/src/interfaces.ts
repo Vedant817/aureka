@@ -74,6 +74,22 @@ export interface TtsProvider {
   ): Promise<TtsResult>;
 }
 
+export interface TtsStreamResult {
+  /** base64 audio chunks in arrival order (mp3 frames by default). */
+  chunksBase64: string[];
+  mimeType: string;
+  /** ms until first audio chunk arrived (first-byte playback readiness). */
+  firstByteMs: number;
+  latencyMs: number;
+}
+
+export interface StreamingTtsProvider extends TtsProvider {
+  synthesizeStream(
+    text: string,
+    opts: { lang: string; speaker?: string; sampleRate?: number; rate?: number; codec?: string; dictId?: string },
+  ): Promise<TtsStreamResult>;
+}
+
 export interface ProposerContext {
   sessionId: string;
   callerCustomerRef?: string;

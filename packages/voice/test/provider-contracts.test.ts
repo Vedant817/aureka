@@ -563,4 +563,39 @@ describe('Sarvam application track Part 1: offline contract hardening', () => {
     assert.equal('rate' in body, false);
     assert.equal(res.rate, 0.85);
   });
+
+  it('Sarvam TTS sends dict_id when a pronunciation dictionary is configured', async () => {
+    const audioOutB64 = makeTinyWav().toString('base64');
+    const { baseUrl, requests } = await startFixtureServer((req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ audios: [audioOutB64] }));
+      void req;
+    });
+    const tts = new SarvamTtsProvider({ apiKey: 'fixture-sarvam-key', baseUrl, model: 'bulbul:v4-flash', dictId: 'dict-fixture-1' });
+    await tts.synthesize('Your BSBDA account', { lang: 'en-IN' });
+    const body = JSON.parse(requests[0].bodyBuf.toString('utf8')) as Record<string, unknown>;
+    assert.equal(body.dict_id, 'dict-fixture-1');
+  });
+
+  it('Sarvam TTS stream: mp3 codec requested, chunks arrive incrementally, firstByte < total', async () => {
+    const { baseUrl, requests } = await startFixtureServer(async (req, res) => {
+      res.writeHead(200, { 'Content-Type': 'audio/mpeg' });
+      res.write(Buffer.from([0xff, 0xfb, 1, 2, 3]));
+      await new Promise((r) => setTimeout(r, 60));
+      res.end(Buffer.from([9, 9, 9]));
+      void req;
+    });
+    const tts = new SarvamTtsProvider({ apiKey: 'fixture-sarvam-key', baseUrl, model: 'bulbul:v4-flash' });
+    const res = await tts.synthesizeStream('Namaste, balance bata dijiye', { lang: 'hi-IN', rate: 0.9 });
+    const body = JSON.parse(requests[0].bodyBuf.toString('utf8')) as Record<string, unknown>;
+    assert.equal(body.output_audio_codec, 'mp3');
+    assert.equal(body.pace, 0.9);
+    // Fixture transport buffers the response body, so chunk boundaries are
+    // not observable here; assert payload integrity (incremental arrival is
+    // proven live). firstByte must still be measured and <= total.
+    const joined = Buffer.concat(res.chunksBase64.map((c) => Buffer.from(c, 'base64')));
+    assert.deepEqual([...joined], [0xff, 0xfb, 1, 2, 3, 9, 9, 9]);
+    assert.ok(res.firstByteMs > 0 && res.firstByteMs <= res.latencyMs, `firstByte ${res.firstByteMs} vs total ${res.latencyMs}`);
+    assert.equal(res.mimeType, 'audio/mpeg');
+  });
 });

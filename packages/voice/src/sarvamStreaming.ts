@@ -5,7 +5,7 @@ import { performance } from 'node:perf_hooks';
 import { SarvamAIClient } from 'sarvamai';
 import { ProviderMissingKeyError, type SttStreamResult, type StreamingSttProvider } from './interfaces.ts';
 import { SarvamSttProvider } from './speechProviders.ts';
-import { UsageBlockedError, UsageLedger, serviceLimits } from './quotaClient.ts';
+import { UsageBlockedError, UsageLedger, quotaFetch, serviceLimits } from './quotaClient.ts';
 
 /**
  * Sarvam long-audio (Batch) and realtime streaming STT, built on the
@@ -288,4 +288,61 @@ export class SarvamRealtimeSttProvider extends SarvamSttProvider implements Stre
       ledger.close();
     }
   }
+}
+
+/**
+ * Pronunciation dictionary management (POST /text-to-speech/pronunciation-dictionary).
+ * Sarvam docs warn the Node SDK upload is rejected (octet-stream part), so
+ * this uses fetch multipart with an explicit application/json file part,
+ * ledgered through quotaFetch like every other Sarvam REST call.
+ */
+export type PronunciationMap = Record<string, Record<string, string>>;
+
+export async function createSarvamPronunciationDictionary(
+  pronunciations: PronunciationMap,
+  opts: {
+    apiKey?: string;
+    baseUrl?: string;
+    fetchImpl?: (url: string, init: RequestInit) => Promise<Response>;
+  } = {},
+): Promise<{ dictionaryId: string }> {
+  const apiKey = (opts.apiKey ?? process.env.SARVAM_API_KEY ?? '').trim();
+  if (!apiKey) throw new ProviderMissingKeyError('sarvam', 'SARVAM_API_KEY');
+  const baseUrl = (opts.baseUrl ?? process.env.SARVAM_BASE_URL ?? 'https://api.sarvam.ai').replace(/\/+$/, '');
+  const form = new FormData();
+  form.append(
+    'file',
+    new Blob([JSON.stringify({ pronunciations })], { type: 'application/json' }),
+    'pronunciations.json',
+  );
+  const doFetch = opts.fetchImpl ?? ((url: string, init: RequestInit) => quotaFetch('sarvam', url, init, 0.1));
+  const res = await doFetch(`${baseUrl}/text-to-speech/pronunciation-dictionary`, {
+    method: 'POST',
+    headers: { 'api-subscription-key': apiKey },
+    body: form,
+  });
+  if (!res.ok) {
+    throw new Error(`Sarvam pronunciation dictionary HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  }
+  const json = (await res.json()) as { dictionary_id?: string };
+  if (!json.dictionary_id) throw new Error('Sarvam pronunciation dictionary response missing dictionary_id');
+  return { dictionaryId: json.dictionary_id };
+}
+
+export async function listSarvamPronunciationDictionaries(
+  opts: { apiKey?: string; baseUrl?: string; fetchImpl?: (url: string, init: RequestInit) => Promise<Response> } = {},
+): Promise<string[]> {
+  const apiKey = (opts.apiKey ?? process.env.SARVAM_API_KEY ?? '').trim();
+  if (!apiKey) throw new ProviderMissingKeyError('sarvam', 'SARVAM_API_KEY');
+  const baseUrl = (opts.baseUrl ?? process.env.SARVAM_BASE_URL ?? 'https://api.sarvam.ai').replace(/\/+$/, '');
+  const doFetch = opts.fetchImpl ?? ((url: string, init: RequestInit) => quotaFetch('sarvam', url, init, 0.1));
+  const res = await doFetch(`${baseUrl}/text-to-speech/pronunciation-dictionary`, {
+    method: 'GET',
+    headers: { 'api-subscription-key': apiKey },
+  });
+  if (!res.ok) {
+    throw new Error(`Sarvam pronunciation dictionary list HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  }
+  const json = (await res.json()) as { dictionaries?: string[] };
+  return json.dictionaries ?? [];
 }
