@@ -12,13 +12,34 @@ AUreka: Multilingual Voice Banking Agent with a Deterministic Safety Gateway | A
 
 What if you change your mind just before your bank blocks your card?
 
-AUreka is a multilingual inbound voice agent for AU Small Finance Bank (UC3). The LLM proposes a typed intent. A deterministic policy gateway decides. The simulated bank confirms. Speech only claims success after a committed bank result.
+AUreka is a multilingual inbound voice banking agent built for the AU Small Finance Bank Hackathon (Use Case 3). One rule governs the whole system: the LLM proposes, a deterministic policy gateway decides, and the simulated bank confirms. Speech may only claim success after a committed bank result. No model output, however confident, can move money, block a card, or reveal a balance on its own.
 
-In this demo a caller corrects a permanent card block to a temporary one, asks about senior citizen FD rates and her own deposit, and ends with a simulated loan handoff where the fee question stays honestly open. Verification codes go through the secure keypad only and never reach the AI.
+THE DEMO
+A caller reports a card payment she never made. AUreka previews a permanent block, she changes her mind mid-conversation, and the gateway cancels the pending permanent request, nothing has changed at the bank. A fresh scoped verification code then protects a temporary block instead. She confirms, the bank commits, and an independent re-read verifies the recorded status. The same film also shows a senior citizen FD rate question answered only from approved terms, a personalised deposit maturity read after verification, and a loan foreclosure question handed to a human with a masked packet because the approved data does not contain the fee. The fee stays honestly open.
 
+HOW IT WORKS
+- Voice model: understands the request and proposes one typed intent with slots. It has no bank credentials and no network path to the bank.
+- Policy gateway: checks caller identity, resource ownership, purpose and confirmation in ordinary TypeScript code. It can refuse, clarify, stage a scoped OTP, execute, or transfer. The model cannot bypass it.
+- Mock bank: returns verified results only. Timeouts and uncertainty are reconciled by status checks, never narrated as success.
+- Audit: every interaction joins a hash-chained record with an external anchor, so a reviewer can trace each decision back to the request.
+
+SECURITY, IN PLAIN WORDS
+Verification codes are entered on the secure keypad only. They are never spoken, heard by the AI, shown on screen, or written to logs. If a caller speaks a code aloud, the system refuses it, scrubs it, cancels it, and asks for keypad entry. Each code is scoped to one purpose: a balance-read code cannot authorise a card block. Card numbers are masked everywhere, last-4 digits are only a selector, and a permanent block is terminal. Reversals start on voice and complete only in the app or at a branch, never by voice alone.
+
+LANGUAGES
+English, Hindi and Hinglish conversations, including mid-sentence corrections ("actually, the other account"), pronoun follow-ups that only resolve inside a verified scope, and clarification instead of guessing when the account or card is ambiguous. Indicative amounts use Indian number formatting. Simple-language mode shortens sentences and slows speech where the provider supports it, and a trusted-person handoff is available with consent.
+
+EVIDENCE (as run, dated in the repo)
+- Fresh hash-locked held-out set v76: 12 of 12 passed on first run (17 Dec 2026), including enumeration-transfer cases with handoff assertions
+- 259-test workspace suite on master, plus provider contract tests against local mock servers
+- Independent film review: 9.3/10, zero P1/P2 findings (Cycle 40)
+- Live Sarvam journey completed 18 Dec 2026 on the application branch: Saaras v4 codemix STT, sarvam-105b proposal, gateway scoped OTP, Bulbul TTS replies (synthetic voice loopback, no accuracy claim)
+- Strict legacy regression gates remain red by design and are disclosed, not hidden. No latency or speech-accuracy claim is made from this film.
+
+TRY IT
 Live demo: https://aureka-rouge.vercel.app
 Code: https://github.com/Vedant817/aureka
-Deck: docs/final/AUreka-submission-deck.pptx in the repo
+Deck: https://github.com/Vedant817/aureka/blob/master/docs/final/AUreka-submission-deck.pptx
 
 Chapters:
 0:00 The correction that starts the film
@@ -31,7 +52,12 @@ Chapters:
 2:46 Synthetic speech trial results, honestly labelled
 3:04 Closing: only the temporary block went through
 
-Honesty notes: bank, customers, OTP SMS and transfers are SIMULATED/MOCK. Footage is the real prototype with typed input and Edge narration. No latency or speech accuracy claim is made from this film.
+HONESTY NOTES
+Bank, customers, OTP SMS and department queues are SIMULATED/MOCK. Footage is the real prototype driven with typed input and Edge narration over earlier cloud captures. Human-speaker acceptance, real telephony, and live latency measurement are still pending and are labelled as such in the repository. Rates mentioned are from the supplied public slab and are illustrative, not a quote.
+
+Built by Vedant Mahajan for the AU Bank Hackathon, Use Case 3: Multilingual Inbound Voice Agent.
+
+#AUreka #AUBank #Hackathon #UC3 #VoiceAI #AISafety #Hindi #Hinglish #BankingAI
 
 ## Tags
 
