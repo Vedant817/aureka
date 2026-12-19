@@ -549,7 +549,7 @@ describe('Sarvam application track Part 1: offline contract hardening', () => {
     assert.deepEqual(requests.map((r) => r.url), ['/speech-to-text', '/text-to-speech']);
   });
 
-  it('Sarvam TTS does not send a rate field and does not claim echoed rate (bulbul:v4-flash contract pin)', async () => {
+  it('Sarvam TTS maps rate to bulbul pace (clamped 0.5-2.0) and echoes it', async () => {
     const audioOutB64 = makeTinyWav().toString('base64');
     const { baseUrl, requests } = await startFixtureServer((req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -559,7 +559,8 @@ describe('Sarvam application track Part 1: offline contract hardening', () => {
     const tts = new SarvamTtsProvider({ apiKey: 'fixture-sarvam-key', baseUrl, model: 'bulbul:v4-flash' });
     const res = await tts.synthesize('Namaste', { lang: 'hi-IN', rate: 0.85 });
     const body = JSON.parse(requests[0].bodyBuf.toString('utf8')) as Record<string, unknown>;
+    assert.equal(body.pace, 0.85);
     assert.equal('rate' in body, false);
-    assert.equal(res.rate, undefined);
+    assert.equal(res.rate, 0.85);
   });
 });

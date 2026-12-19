@@ -98,10 +98,6 @@ export class SarvamTtsProvider implements TtsProvider {
   }
 
   async synthesize(text: string, opts: { lang: 'en-IN' | 'hi-IN'; speaker?: string; sampleRate?: number; rate?: number }): Promise<TtsResult> {
-    // Contract note (Part 1 offline verification): bulbul:v4-flash as called
-    // here has no rate parameter — opts.rate (simple-mode slowing) is NOT
-    // sent and result.rate stays unset, so callers must not claim slowed
-    // Sarvam speech. Pinned by test in provider-contracts.test.ts.
     if (!this.apiKey) throw new ProviderMissingKeyError('sarvam', 'SARVAM_API_KEY');
     const body: Record<string, unknown> = {
       text,
@@ -109,6 +105,9 @@ export class SarvamTtsProvider implements TtsProvider {
       model: this.model,
       speech_sample_rate: opts.sampleRate ?? 16000,
     };
+    // Bulbul pace (0.5-2.0) is the documented speed control; map the
+    // generic rate opt to it instead of silently dropping simple-mode slowing.
+    if (opts.rate !== undefined) body.pace = Math.min(2.0, Math.max(0.5, opts.rate));
     const spk = opts.speaker || this.speaker;
     if (spk) body.speaker = spk;
 
@@ -128,6 +127,7 @@ export class SarvamTtsProvider implements TtsProvider {
       audioBase64: json.audios[0],
       mimeType: 'audio/wav',
       latencyMs,
+      ...(opts.rate !== undefined ? { rate: body.pace as number } : {}),
       modeLabel: this.modeLabel,
     };
   }
