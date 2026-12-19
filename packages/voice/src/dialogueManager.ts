@@ -10,6 +10,7 @@ import {
 import { SqliteMockBank, type BankCustomer } from '@aureka/bank';
 import { buildAgentAssist } from './agentAssist.ts';
 import { asFullBankAdapter, type FullBankAdapter } from './bankAdapter.ts';
+import { concatWavBase64, splitSentences, synthesizeSentenceChunks } from './ttsChunking.ts';
 import { SqliteKbStore, type KbDialogueContext, type KbWhy } from '@aureka/kb';
 import {
   DEFAULT_CONFIG,
@@ -1745,11 +1746,37 @@ export class CallOrchestrator {
       }
       const callerLang = this.sessions.get(sessionId)?.callerLang;
       const speechLang = callerLang === 'mr' ? 'mr-IN' : lang === 'hi' ? 'hi-IN' : 'en-IN';
-      const tts = await this.tts.synthesize(spokenText, {
+      const synthOpts = {
         lang: speechLang,
         ...(rate !== undefined ? { rate } : {}),
-      });
-      return { tts: { ...tts, spokenText } };
+      };
+      try {
+        const tts = await this.tts.synthesize(spokenText, synthOpts);
+        return { tts: { ...tts, spokenText } };
+      } catch (wholeErr) {
+        // Sentence-chunk fallback for WAV providers: whole-text calls can
+        // fail on long replies; per-sentence calls concatenated into one
+        // WAV keep speech working. Playback still waits for full audio
+        // (streaming playback is separate future work).
+        const wavProvider = this.speechProviderId === 'sarvam' || this.speechProviderId === 'openai_compatible';
+        if (wavProvider && splitSentences(spokenText).length > 1) {
+          const chunked = await synthesizeSentenceChunks(this.tts, spokenText, synthOpts);
+          const merged = concatWavBase64(chunked.chunks.map((c) => c.audioBase64));
+          if (merged) {
+            return {
+              tts: {
+                audioBase64: merged,
+                mimeType: 'audio/wav',
+                latencyMs: chunked.chunks.reduce((n, c) => n + c.latencyMs, 0),
+                firstByteMs: chunked.firstByteMs,
+                modeLabel: chunked.chunks[0]?.modeLabel ?? 'CLOUD_SARVAM',
+                spokenText,
+              },
+            };
+          }
+        }
+        throw wholeErr;
+      }
     } catch (err) {
       const ttsError =
         err instanceof ProviderMissingKeyError

@@ -11,7 +11,7 @@ first-run held-out numbers are kept separate in `docs/STATUS.md` and are not rec
 - Hardware: Vedant's Windows PC (Node v26.12.1). No Indian-region hosted runner.
 - Degraded core runs use typed text input + deterministic NLU (`offline_deterministic`) +
   `browser_local` speech — these measure the gateway/text core, **not** voice E2E latency.
-- Live cloud speech numbers are a single historical turn (n=1). No per-language live p95 exists yet.
+- Live cloud speech measured 14 Dec at n=20/language (provider-call durations): en p50/p95 1,142/2,118 ms, hi 1,019/3,223, hinglish 1,104/2,174, ta 1,124/4,522, mr 2,680/4,043, plus bn/gu/pa extensions below. These are in-process TTS-to-ASR provider durations on synthetic templates, not human VAD-end-to-first-byte E2E (no Indian-region runner).
 - Costs are internal reservation units from the project ledger (conservative), ₹0 actual spend.
   ElevenLabs app budget: 2,000 units (`ELEVENLABS_CREDIT_BUDGET=2000`).
 
@@ -1351,7 +1351,7 @@ Ledger final: **49 calls, 1,966/2,000 units** (34 left — no further live-voice
 Source: `docs/evidence/prototype/audio-benchmark-2026-12-11.json`, `asr-degraded-sample-2026-12-12.json`.
 
 ## Not yet measured (explicit)
-- Live per-language TTFR / turn p50-p95 (needs many trials; single-sentence smoke only).
+- Human E2E per-language TTFR / turn p50-p95 from VAD end (provider-call p95 measured 14 Dec, see Scope; human-device trials still external).
 - ASR WER/entity accuracy on human speech: no recordings/gold transcripts exist (official pack absent).
 - Streaming latency: transport is buffered HTTP turns; 2.0 s end-to-end remains a **Target**.
 

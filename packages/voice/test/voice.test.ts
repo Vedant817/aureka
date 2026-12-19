@@ -9,6 +9,7 @@ import { SqliteMockBank } from '@aureka/bank';
 import { SqliteKbStore } from '@aureka/kb';
 import {
   CallOrchestrator,
+  concatWavBase64,
   formatTextForTts,
   indianiseAmounts,
   OfflineDeterministicProposer,
@@ -1737,5 +1738,57 @@ describe('test-case specifics: upcoming dues and charge checks', () => {
     const t2 = await orch.handleKeypad(snapshot.sessionId, code);
     assert.equal(t2.outcomes[0]?.kind, 'answered');
     assert.match(t2.botSpeak, /seven days/i);
+  });
+});
+
+describe('chunked TTS fallback for long replies', () => {
+  function tinyWavB64(samples = 160): string {
+    const buf = Buffer.alloc(44 + samples * 2);
+    buf.write('RIFF', 0); buf.writeUInt32LE(36 + samples * 2, 4); buf.write('WAVE', 8);
+    buf.write('fmt ', 12); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22);
+    buf.writeUInt32LE(16000, 24); buf.writeUInt32LE(32000, 28); buf.writeUInt16LE(2, 32); buf.writeUInt16LE(16, 34);
+    buf.write('data', 36); buf.writeUInt32LE(samples * 2, 40);
+    return buf.toString('base64');
+  }
+
+  it('concatWavBase64 merges same-format chunks and rejects mismatched formats', () => {
+    const one = tinyWavB64(160);
+    const merged = concatWavBase64([one, one, one]);
+    assert.ok(merged);
+    assert.equal(Buffer.from(merged as string, 'base64').length, 44 + 160 * 2 * 3);
+    assert.equal(concatWavBase64(['aGVsbG8=']), null);
+    assert.equal(concatWavBase64([]), null);
+  });
+
+  it('long FD reply falls back to per-sentence Sarvam synthesis when whole-text call fails', async () => {
+    const { orch } = setupHarness();
+    const chunk = tinyWavB64();
+    const calls: number[] = [];
+    const fakeTts = {
+      id: 'sarvam' as const,
+      modeLabel: 'CLOUD_SARVAM' as const,
+      isAvailable: () => ({ ok: true }),
+      synthesize: async (text: string) => {
+        calls.push(text.length);
+        if (text.length > 120) throw new Error('text too long');
+        return { audioBase64: chunk, mimeType: 'audio/wav', latencyMs: 5, modeLabel: 'CLOUD_SARVAM' as const };
+      },
+    };
+    const mutable = orch as unknown as { tts: unknown; speechProviderId: string };
+    mutable.tts = fakeTts;
+    mutable.speechProviderId = 'sarvam';
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+    const t1 = await orch.handleTextTurn(snapshot.sessionId, 'Meri fixed deposit ki maturity date kya hai?', { synthesizeTts: true });
+    assert.equal(t1.pendingStage, 'otp');
+    const code = orch.phone.latest('+919000000001');
+    assert.ok(code);
+    const callsBefore = calls.length;
+    const t2 = await orch.handleKeypad(snapshot.sessionId, code, { synthesizeTts: true });
+    assert.equal(t2.outcomes[0]?.kind, 'answered');
+    assert.equal(t2.ttsError, undefined);
+    assert.ok(t2.tts?.audioBase64);
+    assert.ok(calls.length > callsBefore + 1, 'sentence fallback should make multiple calls');
+    const mergedLen = Buffer.from(t2.tts?.audioBase64 ?? '', 'base64').length;
+    assert.ok(mergedLen > 44 + 320, 'merged audio longer than one chunk');
   });
 });

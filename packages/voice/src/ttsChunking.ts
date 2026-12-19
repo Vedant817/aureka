@@ -51,3 +51,29 @@ export async function synthesizeSentenceChunks(
     sentenceCount: sentences.length,
   };
 }
+
+/**
+ * Concatenates same-format 44-byte-header WAV base64 chunks into one WAV.
+ * Returns null when formats differ or headers are non-standard, so callers
+ * can fall back instead of emitting corrupt audio.
+ */
+export function concatWavBase64(chunks: string[]): string | null {
+  if (chunks.length === 0) return null;
+  const bufs = chunks.map((c) => Buffer.from(c, 'base64'));
+  const datas: Buffer[] = [];
+  for (const buf of bufs) {
+    if (buf.length < 44 || buf.toString('ascii', 0, 4) !== 'RIFF' || buf.toString('ascii', 8, 12) !== 'WAVE') return null;
+    const dataTag = buf.indexOf('data');
+    if (dataTag !== 36) return null;
+    datas.push(buf.subarray(44));
+  }
+  const fmtId = bufs[0].subarray(0, 36);
+  for (const buf of bufs.slice(1)) {
+    if (!buf.subarray(0, 36).equals(fmtId)) return null;
+  }
+  const totalData = datas.reduce((n, d) => n + d.length, 0);
+  const header = Buffer.from(bufs[0].subarray(0, 44));
+  header.writeUInt32LE(36 + totalData, 4);
+  header.writeUInt32LE(totalData, 40);
+  return Buffer.concat([header, ...datas]).toString('base64');
+}
