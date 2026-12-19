@@ -46,8 +46,7 @@ import {
 } from './interfaces.ts';
 import { createLlmProposer, detectLanguageHeuristic, OfflineDeterministicProposer } from './llmProposers.ts';
 import { createSpeechProviders } from './speechProviders.ts';
-import { SarvamRealtimeSttProvider } from './sarvamStreaming.ts';
-import { ElevenLabsTtsProvider } from './elevenLabs.ts';
+import { resolveSpeechRoles, SpeechProviderRouter } from './providerRouter.ts';
 import { BankStageTimer } from './bankTiming.ts';
 import { UsageBlockedError } from './quotaClient.ts';
 import { detectCallerLanguage, isPureLanguageSwitch, languageSwitchGreeting, type CallerLang } from './languageSwitch.ts';
@@ -377,6 +376,7 @@ export class CallOrchestrator {
   private llmProviderId: LlmProviderId;
   private stt: SttProvider;
   private tts: TtsProvider;
+  private router: SpeechProviderRouter;
   private llm: LlmProposer;
   private sessions = new Map<string, DialogueSessionState>();
   private sessionLocks = new Map<string, Promise<unknown>>();
@@ -423,10 +423,10 @@ export class CallOrchestrator {
 
     this.speechProviderId = opts.speechProviderId ?? defaultSpeech;
     this.llmProviderId = opts.llmProviderId ?? defaultLlm;
-    const sp = createSpeechProviders(this.speechProviderId);
-    this.stt = this.speechProviderId === 'sarvam' ? new SarvamRealtimeSttProvider() : sp.stt;
-    this.tts = sp.tts;
-    if (process.env.TTS_PROVIDER === 'elevenlabs') this.tts = new ElevenLabsTtsProvider();
+    const roles = resolveSpeechRoles(this.speechProviderId);
+    this.router = new SpeechProviderRouter({ dual: roles.dual, sttId: roles.sttId, ttsId: roles.ttsId });
+    this.stt = this.router.sttFor(roles.sttId);
+    this.tts = this.router.ttsFor(roles.ttsId);
     this.llm = createLlmProposer(this.llmProviderId);
   }
 
@@ -481,10 +481,10 @@ export class CallOrchestrator {
   setProviders(next: { speechProviderId?: SpeechProviderId; llmProviderId?: LlmProviderId }): ProviderStatusSnapshot {
     if (next.speechProviderId) {
       this.speechProviderId = next.speechProviderId;
-      const sp = createSpeechProviders(next.speechProviderId);
-      this.stt = next.speechProviderId === 'sarvam' ? new SarvamRealtimeSttProvider() : sp.stt;
-      this.tts = sp.tts;
-      if (process.env.TTS_PROVIDER === 'elevenlabs') this.tts = new ElevenLabsTtsProvider();
+      const roles = resolveSpeechRoles(this.speechProviderId);
+      this.router = new SpeechProviderRouter({ dual: roles.dual, sttId: roles.sttId, ttsId: roles.ttsId });
+      this.stt = this.router.sttFor(roles.sttId);
+      this.tts = this.router.ttsFor(roles.ttsId);
     }
     if (next.llmProviderId) {
       this.llmProviderId = next.llmProviderId;
@@ -745,8 +745,12 @@ export class CallOrchestrator {
     if (!st.gwSession.transcript.includes(`bot: ${text}`) && !st.turnsHistory.some((turn) => turn.botSpeak === text)) {
       return { ttsError: { code: 'TTS_UNAPPROVED_TEXT', message: 'Only previously approved response text can be replayed.' } };
     }
-    const streamer = this.tts as TtsProvider & { synthesizeStream?: StreamingTtsProvider['synthesizeStream'] };
-    if (typeof streamer.synthesizeStream !== 'function') {
+    const callerLang = st.callerLang;
+    const speechLang = callerLang === 'mr' ? 'mr-IN' : st.lang === 'hi' ? 'hi-IN' : 'en-IN';
+    const streamer = this.router.dual
+      ? this.router.streamingTtsFor(speechLang)
+      : (typeof (this.tts as StreamingTtsProvider).synthesizeStream === 'function' ? (this.tts as StreamingTtsProvider) : null);
+    if (!streamer || typeof streamer.synthesizeStream !== 'function') {
       return { ttsError: { code: 'STREAMING_TTS_UNSUPPORTED', message: 'Configured speech provider has no streaming TTS; use whole-clip replay.' } };
     }
     try {
@@ -755,11 +759,9 @@ export class CallOrchestrator {
       const spokenText = formatTextForTts(safe);
       const rate = st.simpleLanguage ? SIMPLE_TTS_RATE : undefined;
       if (this.speechProviderId !== 'browser_local') {
-        const avail = this.tts.isAvailable();
-        if (!avail.ok) throw new ProviderMissingKeyError(this.tts.id, avail.missingKey ?? 'SARVAM_API_KEY');
+        const avail = streamer.isAvailable();
+        if (!avail.ok) throw new ProviderMissingKeyError(streamer.id, avail.missingKey ?? 'SARVAM_API_KEY');
       }
-      const callerLang = st.callerLang;
-      const speechLang = callerLang === 'mr' ? 'mr-IN' : st.lang === 'hi' ? 'hi-IN' : 'en-IN';
       const streamed = await streamer.synthesizeStream(spokenText, {
         lang: speechLang,
         ...(rate !== undefined ? { rate } : {}),
@@ -784,14 +786,46 @@ export class CallOrchestrator {
       const st = this.mustSession(sessionId);
       this.requireCurrentTurn(st, revision);
       this.assertListenAllowed(sessionId, st);
-      const avail = this.stt.isAvailable();
-      if (!avail.ok) {
+      // Dual-provider STT chain (Sarvam codemix <-> ElevenLabs Scribe):
+      // language-aware preference; failure on one falls through to the
+      // next. The S01 gate above runs before any provider is consulted.
+      const asrLang = st.lang === 'hi' ? 'hi-IN' : 'en-IN';
+      const preferredStt = this.router.dual ? [this.stt, ...this.router.sttChain(asrLang)] : [this.stt];
+      const sttChain = preferredStt.filter(
+        (p, i, arr) => arr.findIndex((q) => q.id === p.id) === i && p.isAvailable().ok,
+      );
+      if (sttChain.length === 0) {
+        const avail = this.stt.isAvailable();
         throw new ProviderMissingKeyError(this.stt.id, avail.missingKey ?? 'SARVAM_API_KEY');
       }
-      const asr = await this.stt.transcribe(wavBuf, {
-        lang: st.lang === 'hi' ? 'hi-IN' : 'en-IN',
-        mode: 'codemix',
-      });
+      let asr: Awaited<ReturnType<SttProvider['transcribe']>> | null = null;
+      let lastSttErr: unknown = null;
+      for (let i = 0; i < sttChain.length; i++) {
+        const provider = sttChain[i];
+        try {
+          asr = await provider.transcribe(wavBuf, { lang: asrLang, mode: 'codemix' });
+          if (i > 0) {
+            this.audit.append(sessionId, 'provider_fallback', {
+              role: 'stt',
+              from: sttChain[0].id,
+              to: provider.id,
+              lang: asrLang,
+            });
+          }
+          break;
+        } catch (err) {
+          lastSttErr = err;
+          if (i < sttChain.length - 1) {
+            this.audit.append(sessionId, 'provider_attempt_failed', {
+              role: 'stt',
+              provider: provider.id,
+              next: sttChain[i + 1].id,
+              error: String((err as Error)?.message ?? err).slice(0, 160),
+            });
+          }
+        }
+      }
+      if (!asr) throw lastSttErr ?? new ProviderMissingKeyError(this.stt.id, 'SARVAM_API_KEY');
       return this.handleTextTurnLocked(sessionId, asr.transcript, revision, {
         asr,
         vadMs: opts.vadMs ?? 0, // No VAD observation supplied: do not invent a hangover measurement.
@@ -833,13 +867,15 @@ export class CallOrchestrator {
       const st = this.mustSession(sessionId);
       this.requireCurrentTurn(st, revision);
       this.assertListenAllowed(sessionId, st);
-      const avail = this.stt.isAvailable();
-      if (!avail.ok) {
-        throw new ProviderMissingKeyError(this.stt.id, avail.missingKey ?? 'SARVAM_API_KEY');
-      }
-      const streamer = this.stt as SttProvider & { transcribeStream?: StreamingSttProvider['transcribeStream'] };
-      if (typeof streamer.transcribeStream !== 'function') {
+      const streamer = this.router.dual
+        ? this.router.streamingSttFor(st.lang === 'hi' ? 'hi-IN' : 'en-IN')
+        : (typeof (this.stt as StreamingSttProvider).transcribeStream === 'function' ? (this.stt as StreamingSttProvider) : null);
+      if (!streamer || typeof streamer.transcribeStream !== 'function') {
         throw new Error('STREAMING_STT_UNSUPPORTED: configured STT provider has no streaming transcription');
+      }
+      const avail = streamer.isAvailable();
+      if (!avail.ok) {
+        throw new ProviderMissingKeyError(streamer.id, avail.missingKey ?? 'SARVAM_API_KEY');
       }
       const streamed = await streamer.transcribeStream(chunks, {
         lang: st.lang === 'hi' ? 'hi-IN' : 'en-IN',
@@ -1835,29 +1871,58 @@ export class CallOrchestrator {
       for (const code of this.phone.history) safe = safe.replaceAll(code, '[REDACTED]');
       const spokenText = formatTextForTts(safe);
       const rate = this.sessions.get(sessionId)?.simpleLanguage ? SIMPLE_TTS_RATE : undefined;
-      if (this.speechProviderId !== 'browser_local') {
-        const avail = this.tts.isAvailable();
-        if (!avail.ok) {
-          throw new ProviderMissingKeyError(this.tts.id, avail.missingKey ?? 'SARVAM_API_KEY');
-        }
-      }
       const callerLang = this.sessions.get(sessionId)?.callerLang;
       const speechLang = callerLang === 'mr' ? 'mr-IN' : lang === 'hi' ? 'hi-IN' : 'en-IN';
       const synthOpts = {
         lang: speechLang,
         ...(rate !== undefined ? { rate } : {}),
       };
-      try {
-        const tts = await this.tts.synthesize(spokenText, synthOpts);
-        return { tts: { ...tts, spokenText } };
-      } catch (wholeErr) {
+      // Dual-provider fallback chain (Sarvam <-> ElevenLabs): try each
+      // available provider in preference order; a missing key, quota block
+      // or HTTP failure on one falls through to the next instead of failing
+      // the turn. Honors a directly-injected this.tts as chain head.
+      const preferredChain = this.router.dual ? [this.tts, ...this.router.ttsChain(speechLang)] : [this.tts];
+      const chain = preferredChain.filter(
+        (p, i, arr) => arr.findIndex((q) => q.id === p.id) === i && p.isAvailable().ok,
+      );
+      if (chain.length === 0) {
+        const avail = this.tts.isAvailable();
+        throw new ProviderMissingKeyError(this.tts.id, avail.missingKey ?? 'SARVAM_API_KEY');
+      }
+      let wholeErr: unknown = null;
+      for (let i = 0; i < chain.length; i++) {
+        const provider = chain[i];
+        try {
+          const tts = await provider.synthesize(spokenText, synthOpts);
+          if (i > 0) {
+            this.audit.append(sessionId, 'provider_fallback', {
+              role: 'tts',
+              from: chain[0].id,
+              to: provider.id,
+              lang: speechLang,
+            });
+          }
+          return { tts: { ...tts, spokenText } };
+        } catch (err) {
+          wholeErr = err;
+          if (i < chain.length - 1) {
+            this.audit.append(sessionId, 'provider_attempt_failed', {
+              role: 'tts',
+              provider: provider.id,
+              next: chain[i + 1].id,
+              error: String((err as Error)?.message ?? err).slice(0, 160),
+            });
+          }
+        }
+      }
+      {
         // Sentence-chunk fallback for WAV providers: whole-text calls can
         // fail on long replies; per-sentence calls concatenated into one
         // WAV keep speech working. Playback still waits for full audio
         // (streaming playback is separate future work).
-        const wavProvider = this.speechProviderId === 'sarvam' || this.speechProviderId === 'openai_compatible';
+        const wavProvider = chain[0].id === 'sarvam' || chain[0].id === 'openai_compatible';
         if (wavProvider && splitSentences(spokenText).length > 1) {
-          const chunked = await synthesizeSentenceChunks(this.tts, spokenText, synthOpts);
+          const chunked = await synthesizeSentenceChunks(chain[0], spokenText, synthOpts);
           const merged = concatWavBase64(chunked.chunks.map((c) => c.audioBase64));
           if (merged) {
             return {
