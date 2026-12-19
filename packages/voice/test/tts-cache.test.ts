@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { readTtsCacheStats, SarvamTtsProvider } from '../src/index.ts';
+import { readTtsCacheStats, SarvamTtsProvider, writeTtsCache } from '../src/index.ts';
 
 const FIXTURE_KEY = ['fixture', 'sarvam', 'key'].join('-');
 const savedEnv: Record<string, string | undefined> = {};
@@ -166,5 +166,20 @@ describe('Sarvam TTS cache (stress round 2)', () => {
     assert.ok(replayed.length >= 1);
     const joined = Buffer.concat(second.chunksBase64.map((c) => Buffer.from(c, 'base64')));
     assert.deepEqual(joined, mp3);
+  });
+
+  it('prune bound: cache never exceeds AUREKA_TTS_CACHE_MAX audio files', async () => {
+    const dir = cacheEnv();
+    setEnv('AUREKA_TTS_CACHE_MAX', '10');
+    const wav = Buffer.from(tinyWavB64(), 'base64');
+    for (let i = 0; i < 15; i++) {
+      writeTtsCache(`key-${i}`, 'wav', wav);
+      // stagger mtimes so oldest-first eviction is deterministic
+      const f = path.join(dir, `key-${i}.wav`);
+      const t = new Date(Date.now() - (15 - i) * 1000);
+      fs.utimesSync(f, t, t);
+    }
+    const audioFiles = fs.readdirSync(dir).filter((f) => f.endsWith('.wav') || f.endsWith('.mp3'));
+    assert.ok(audioFiles.length <= 10, `expected <=10 files, got ${audioFiles.length}`);
   });
 });

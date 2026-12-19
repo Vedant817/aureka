@@ -359,6 +359,37 @@ export interface OrchestratorOpts {
   now?: () => number;
 }
 
+/**
+ * Bound LLM proposer history (20 Dec 2026, context budgeting): gateway
+ * llmContext grows per turn and every cloud proposer pays per token.
+ * Keep the disclosure head (first lines carry ai_disclosure/consent
+ * context) plus the most recent tail, within line/char caps (env
+ * AUREKA_LLM_HISTORY_MAX_LINES / _MAX_CHARS). Order preserved; the most
+ * recent line always survives.
+ */
+export function boundLlmHistory(lines: string[], opts: { maxLines?: number; maxChars?: number } = {}): string[] {
+  const maxLines = opts.maxLines ?? Math.max(4, Number(process.env.AUREKA_LLM_HISTORY_MAX_LINES ?? 12));
+  const maxChars = opts.maxChars ?? Math.max(400, Number(process.env.AUREKA_LLM_HISTORY_MAX_CHARS ?? 4000));
+  const totalChars = lines.reduce((n, l) => n + l.length, 0);
+  if (lines.length <= maxLines && totalChars <= maxChars) return [...lines];
+  const headCount = Math.min(2, lines.length);
+  const head = lines.slice(0, headCount);
+  const tailIdx: number[] = [];
+  let chars = head.reduce((n, l) => n + l.length, 0);
+  for (let i = lines.length - 1; i >= headCount; i--) {
+    const line = lines[i];
+    if (head.length + tailIdx.length + 1 > maxLines) break;
+    if (chars + line.length > maxChars && tailIdx.length > 0) break;
+    tailIdx.unshift(i);
+    chars += line.length;
+  }
+  const out = [...head];
+  for (const i of tailIdx) {
+    if (i >= headCount) out.push(lines[i]);
+  }
+  return out;
+}
+
 export class CallOrchestrator {
   readonly bank: SqliteMockBank | undefined;
   /** The exact adapter instance the gateway was constructed with (I14). */
@@ -989,7 +1020,7 @@ export class CallOrchestrator {
         callerCustomerRef: s.customerId,
         scrubbedText: utt.llmText,
         lang: st.lang,
-        llmHistory: this.gw.llmView(s),
+        llmHistory: boundLlmHistory(this.gw.llmView(s)),
         lastReferent: st.lastReferent,
         verifiedReferent: st.verifiedReferent,
         availableCardKinds: cu ? Array.from(new Set(cu.cards.map((c) => c.kind))) : ['debit', 'credit'],

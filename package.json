@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "AUreka — UC3 Multilingual Inbound Voice Agent with Deterministic Policy Gateway",
+  "description": "AUreka \u00e2\u20ac\u201d UC3 Multilingual Inbound Voice Agent with Deterministic Policy Gateway",
   "engines": {
     "node": ">=22.18.0"
   },
@@ -41,7 +41,8 @@
     "scenarios:live": "node --no-warnings eval/scenarios/run-frozen.ts",
     "scenarios:set2": "node --no-warnings eval/scenarios/run-frozen.ts --set2",
     "scenarios:first": "node --no-warnings eval/scenarios/run.ts",
-    "scenarios:regression": "node --no-warnings eval/scenarios/run.ts --regression"
+    "scenarios:regression": "node --no-warnings eval/scenarios/run.ts --regression",
+    "usage:efficiency": "node --no-warnings scripts/usage-efficiency-report.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

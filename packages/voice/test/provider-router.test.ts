@@ -7,10 +7,12 @@ import { SqliteAuditAndFrictionStore } from '@aureka/audit';
 import { SqliteMockBank } from '@aureka/bank';
 import { SqliteKbStore } from '@aureka/kb';
 import {
+  boundLlmHistory,
   CallOrchestrator,
   preferredSttOrder,
   preferredTtsOrder,
   resolveSpeechRoles,
+  UsageBlockedError,
   type SttProvider,
   type TtsProvider,
 } from '../src/index.ts';
@@ -197,5 +199,53 @@ describe('dual-provider fallback (stress round 1)', () => {
     } finally {
       cleanup();
     }
+  });
+
+  it('TTS: quota-blocked primary (budget exhausted) falls through to secondary', async () => {
+    setEnv('AUREKA_DUAL_PROVIDER', '1');
+    const { orch, cleanup } = makeOrch();
+    try {
+      const quotaSarvam: TtsProvider = {
+        ...okTts('sarvam'),
+        synthesize: async () => { throw new UsageBlockedError('BLOCKED_QUOTA', 'sarvam'); },
+      };
+      const router = (orch as unknown as { router: { prime(id: string, pair: Record<string, unknown>): void } }).router;
+      router.prime('sarvam', { tts: quotaSarvam });
+      router.prime('elevenlabs', { tts: okTts('elevenlabs') });
+      (orch as unknown as { tts: unknown }).tts = quotaSarvam;
+
+      const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en', synthesizeGreeting: false });
+      const turn = await orch.handleTextTurn(snapshot.sessionId, 'Please check the balance in savings today', { synthesizeTts: false });
+      const res = await orch.synthesizeForSession(snapshot.sessionId, turn.botSpeak);
+      assert.equal(res.ttsError, undefined);
+      assert.equal(res.tts?.modeLabel, 'CLOUD_ELEVENLABS');
+    } finally {
+      cleanup();
+    }
+  });
+});
+
+describe('llm context budgeting (stress round 3)', () => {
+  it('bounds lines and chars while preserving head, tail, and order', () => {
+    const lines = Array.from({ length: 100 }, (_, i) => `line-${i} ${'x'.repeat(40)}`);
+    const bounded = boundLlmHistory(lines, { maxLines: 12, maxChars: 4000 });
+    assert.ok(bounded.length <= 12, `lines: ${bounded.length}`);
+    assert.ok(bounded.reduce((n, l) => n + l.length, 0) <= 4000);
+    assert.equal(bounded[0], lines[0]);
+    assert.equal(bounded[1], lines[1]);
+    assert.equal(bounded[bounded.length - 1], lines[99]);
+    const idxs = bounded.map((l) => Number(l.split(' ')[0].replace('line-', '')));
+    assert.deepEqual(idxs, [...idxs].sort((a, b) => a - b), 'order preserved');
+  });
+
+  it('short histories pass through untouched', () => {
+    const lines = ['bot: hello', 'caller: hi'];
+    assert.deepEqual(boundLlmHistory(lines), lines);
+  });
+
+  it('most recent line survives even when it alone exceeds the char cap', () => {
+    const lines = ['bot: head', `caller: ${'y'.repeat(5000)}`];
+    const bounded = boundLlmHistory(lines, { maxLines: 12, maxChars: 400 });
+    assert.equal(bounded[bounded.length - 1], lines[1]);
   });
 });
