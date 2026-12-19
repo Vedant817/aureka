@@ -58,7 +58,7 @@ export class SarvamSttProvider implements SttProvider {
       method: 'POST',
       headers: { 'api-subscription-key': this.apiKey },
       body: fd,
-    }, Math.max(1, wavBuf.length / 8000) * 0.59 / 60);
+    }, Math.max(1, wavBuf.length / 32000) * 0.59);
     const latencyMs = performance.now() - t0;
     if (!res.ok) {
       throw new Error(`Sarvam STT HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);

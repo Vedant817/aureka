@@ -132,7 +132,7 @@ export function serviceLimits(service: string) {
     groq: { calls: 100, hardCalls: 100, units: 150000, hardUnits: 200000, interval: 2100, host: 'api.groq.com' },
     nvidia: { calls: 100, hardCalls: 100, units: 250000, hardUnits: 300000, interval: 5000, host: 'integrate.api.nvidia.com' },
     gemini: { calls: 3, hardCalls: 30, units: 12000, hardUnits: 100000, interval: 20000, host: 'generativelanguage.googleapis.com' },
-    sarvam: { calls: 3, hardCalls: 50, units: 5, hardUnits: 50, interval: 1000, host: 'api.sarvam.ai' },
+    sarvam: { calls: 3, hardCalls: 50, units: 5, hardUnits: 100, interval: 1000, host: 'api.sarvam.ai' },
     // Unit budget (default 2000 local reservation units) is the binding guard.
     // Ceilings raised 14 Dec (owner-authorised live-voice scale-up): hardUnits
     // 2000->40000 and hardCalls 60->600 are anti-runaway maxima only — the default
