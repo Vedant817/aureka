@@ -1,7 +1,7 @@
 # YouTube upload package (ready to paste)
 
 Upload file: `docs/final/AUreka-demo-final.mp4` (188.6 s, 1080p)
-Visibility: **Unlisted**
+Visibility: **Unlisted** — uploaded 19 Dec 2026: https://youtu.be/cI9y59bzTSo
 Thumbnail suggestion: `docs/presentation/assets/film-frame-final.png` (secure keypad frame) or a frame at 0:48
 
 ## Title
