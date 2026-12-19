@@ -149,6 +149,16 @@ speech); latency figures there are single-run observations, not p95.
   whole-utterance path. Live proof:
   scripts/sarvam-server-stt-live.mjs (15 partials + turn_result, 20 Dec
   2026; run with --no-experimental-websocket).
+- Browser mic E2E (20 Dec 2026): scripts/e2e-mic-stream-live.mjs drives
+  real Chrome (fake-audio-capture WAV of organizer speech) against the
+  Sarvam-backed server: 94 PCM chunks streamed, 10 asr_partial frames
+  surfaced, final turn landed at OTP stage (screenshot
+  docs/evidence/mic-stream-e2e.png). Gotchas found: fake capture plays
+  from browser start (pad leading silence past greeting playback);
+  headless RAF throttling starves the VAD tick (needs
+  --disable-frame-rate-limit and friends); controller now ends an active
+  stream on reset (listen disarm after barge-in previously orphaned it
+  until the 60s server safety timeout).
 - Web streaming replay: POST /api/call/:id/tts-stream (NDJSON chunks,
   same approved-text guard as /tts). Requires the Sarvam TTS provider
   actually selected: TTS_PROVIDER=elevenlabs in .env overrides the TTS

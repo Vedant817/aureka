@@ -606,6 +606,13 @@ export class BrowserMicVadController {
   }
 
   private resetUtteranceBuffer() {
+    // An active streaming utterance must be ended explicitly (e.g. listen
+    // disarm after barge-in, keypad mute, stop) or the server stream is
+    // orphaned until its safety timeout.
+    if (this.streamingActive) {
+      this.streamingActive = false;
+      this.cb.onStreamingEnd?.();
+    }
     this.speechActive = false;
     this.recordedChunks = [];
     this.streamedBlocks = 0;
