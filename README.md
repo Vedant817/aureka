@@ -31,7 +31,7 @@ Both sides in one place, so nothing needs hunting through the docs:
 - `api/` + `api-src/`: Vercel function bundle and its source; `vercel.json` at root
 - `eval/`: benchmark harnesses and locked held-out sets (never edit locked sets)
 - `tests/`: end-to-end suites; `scripts/`: operator/evidence tooling (incl. SBOM, live journeys)
-- `docs/final/`: submission deliverables only (v8 film, deck PPTX/PDF/HTML, reports)
+- `docs/final/`: submission reports and remaining media (submitted zip/deck/film removed from tree after submission; video on YouTube, linked in DEMO-FINAL-REPORT)
 - `docs/prototype/`: status, security, requirements trace; `docs/evidence/`: measured evidence records
 - `docs/presentation/`: deck builder + film builder sources (build outputs are gitignored)
 - `tools/agent-skills/`: agent skill packs (tooling, excluded from submission and deploys)

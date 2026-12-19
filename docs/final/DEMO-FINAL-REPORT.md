@@ -4,7 +4,7 @@
 
 > Repository restructure (19 Dec 2026): superseded demo films (v1 to v7 and prototype-demo cuts) and their build intermediates were removed from the tree. This film, its captions and cue log are the retained submission film. Removed files remain recoverable from git history.
 
-[Watch the film](AUreka-demo-final.mp4) · [Watch on YouTube (unlisted)](https://youtu.be/cI9y59bzTSo) · [Captions](AUreka-demo-final.srt) · [Cue checks](sync-final.md)
+[Watch the film on YouTube (unlisted)](https://youtu.be/cI9y59bzTSo) · [Cue checks](sync-final.md) · Local film file removed from the tree after submission (19 Dec 2026); the submitted zip remains in git history.
 
 The caller changes a permanent block to a temporary one. The cut opens on that correction and ends on the recorded card status. It also shows the public rate source, private deposit, callback and simulated loan handoff. The app footage comes from the earlier cloud captures with typed input, cropped and retimed for clarity. Edge provides the English narration. The animated waveform follows that narration. The bank, customers and transfer are simulated.
 
