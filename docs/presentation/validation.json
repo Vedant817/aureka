@@ -1,5 +1,5 @@
 {
-  "validated_at_utc": "2026-12-18T17:41:38.668057+00:00",
+  "validated_at_utc": "2026-12-19T14:47:30.091466+00:00",
   "purpose": "AUreka UC3 prototype presentation redesign",
   "authoring": "Native Microsoft PowerPoint shapes, text, lines and hyperlinks. Concept illustrations and evidence crops from the prototype recordings.",
   "native_powerpoint_export_and_full_slide_visual_review": true,
@@ -176,15 +176,15 @@
     "wrapped_body_titles": []
   },
   "viewer_checks": {
-    "all_slide_images_loaded": true,
+    "slides": 22,
     "journey_branches": 4,
-    "mobile_no_horizontal_overflow": true,
+    "reference_branches": 3,
+    "source_links": 14,
     "notes": true,
     "overview": true,
-    "page_or_console_errors": [],
-    "reference_branches": 3,
-    "slides": 22,
-    "source_links": 14
+    "all_slide_images_loaded": true,
+    "mobile_no_horizontal_overflow": true,
+    "page_or_console_errors": []
   },
   "structural_checks": {
     "package_integrity": {
@@ -208,13 +208,13 @@
       "findings": [],
       "font_policy": {
         "chart_workbook_text_uses": {},
-        "checked_text_script_count": 326,
+        "checked_text_script_count": 338,
         "native_font_rendering_verified": false,
         "observed_font_families": [
           "Arial"
         ],
         "observed_font_use_counts": {
-          "Arial": 326
+          "Arial": 338
         },
         "passed": true,
         "performed": true,
@@ -229,28 +229,28 @@
         }
       },
       "semantic_headings_checked_by_slide": {
-        "1": 2,
-        "2": 2,
-        "3": 2,
-        "4": 2,
-        "5": 2,
-        "6": 2,
-        "7": 2,
-        "8": 2,
-        "9": 2,
-        "10": 2,
-        "11": 2,
-        "12": 2,
-        "13": 2,
-        "14": 2,
-        "15": 2,
-        "16": 2,
-        "17": 2,
-        "18": 8,
-        "19": 2,
-        "20": 19,
-        "21": 1,
-        "22": 2
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0,
+        "12": 0,
+        "13": 0,
+        "14": 0,
+        "15": 0,
+        "16": 0,
+        "17": 0,
+        "18": 0,
+        "19": 0,
+        "20": 0,
+        "21": 0,
+        "22": 0
       },
       "slide_count": 22,
       "slide_size_in": [
@@ -258,46 +258,21 @@
         7.5
       ],
       "speaker_notes_slides_checked": 22,
-      "warning_count": 2,
-      "warnings": [
-        {
-          "character_count": 70,
-          "font_family": "Arial",
-          "font_size_pt": 17.0,
-          "kind": "single_line_text_overflow",
-          "measured_width_pt": 519.62,
-          "object_id": "13",
-          "required_two_line_height_pt": 34.68,
-          "slide": 22,
-          "usable_height_pt": 21.81,
-          "usable_width_pt": 465.0
-        },
-        {
-          "character_count": 105,
-          "font_family": "Arial",
-          "font_size_pt": 17.0,
-          "kind": "single_line_text_overflow",
-          "measured_width_pt": 796.52,
-          "object_id": "18",
-          "required_two_line_height_pt": 34.68,
-          "slide": 22,
-          "usable_height_pt": 21.81,
-          "usable_width_pt": 366.0
-        }
-      ]
+      "warning_count": 0,
+      "warnings": []
     }
   },
   "original_video_unchanged": true,
   "video_sha256": "d676097280b91ef55a9789641013df2dd01dc758e2da8f9c17aba28e08db4823",
   "deliverable_sha256": {
     "docs/final/AUreka-submission-deck.pptx": {
-      "sha256": "94012452602427df1d17c1519ad9112e973adb5be5b5a947c76a26b1d4777cd4"
+      "sha256": "2ccd35d7b40c9ea9f78d1f1c999977821c401ab9206ccbee07e4aa96384e20d0"
     },
     "docs/final/AUreka-submission-deck.pdf": {
-      "sha256": "c133b642901ed93f655596d7b3dd874e5335253f003cc67ecb3a35c71a5bd599"
+      "sha256": "a97ffb04e8f3b1ce7a2f38ca3c12c77e2f3f06b5243c17315c1da970c5565ca9"
     },
     "docs/final/AUreka-interactive-deck.html": {
-      "sha256": "30cfa6536de505354038a3059161a05f9246e83af691fc90cf4d323ceb084cd4"
+      "sha256": "370c9a4bf683ba7a89e64a61f3ade01bb3d4ffc4283d7826005b58d2ea6240d9"
     }
   },
   "claim_boundary": "Documentation/presentation checks only. No new banking, security, speech, latency, compliance or business-outcome evaluation."
