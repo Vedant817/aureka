@@ -548,23 +548,41 @@ export function App() {
       const sid = snapshot.sessionId;
       const curLang = snapshot.lang;
       const playback = ++playbackSequence.current;
-      void api
-        .retryTts(sid, t)
-        .then(async (r) => {
+      void (async () => {
+        // Streaming-first replay (Sarvam): chunks play as they arrive.
+        // Providers without streaming TTS fail before the first chunk with
+        // STREAMING_TTS_UNSUPPORTED and fall back to whole-clip replay.
+        try {
+          if (playerRef.current) {
+            await playerRef.current.playStream(t, api.ttsStream(sid, t));
+            return;
+          }
+          throw Object.assign(new Error('no player'), { code: 'STREAMING_TTS_UNSUPPORTED' });
+        } catch (err) {
+          const code = (err as { code?: string })?.code;
+          if (code !== 'STREAMING_TTS_UNSUPPORTED') {
+            if (gen === callGenRef.current && playback === playbackSequence.current) {
+              setErrorBanner(err instanceof Error ? err.message : String(err));
+            }
+            return;
+          }
+        }
+        try {
+          const r = await api.retryTts(sid, t);
           if (
             gen !== callGenRef.current ||
             sid !== sessionIdRef.current || playback !== playbackSequence.current
           )
             return;
           if (r.tts) void playerRef.current?.play(t, curLang, r.tts);
-        })
-        .catch((err) => {
+        } catch (err) {
           if (gen === callGenRef.current && playback === playbackSequence.current) {
             setErrorBanner(
               err instanceof Error ? err.message : String(err),
             );
           }
-        });
+        }
+      })();
     },
     [snapshot],
   );

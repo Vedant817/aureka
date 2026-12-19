@@ -2,6 +2,8 @@ import { cardCommand } from '../../../tests/fixtures/bankUtterances.ts';
 import { afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -835,6 +837,99 @@ describe('@aureka/server API & WebSocket integration', () => {
       assert.equal(transcript2.includes(secretVal), false, `Secret leaked in sid2 transcript: ${secretVal}`);
       assert.equal(llmView1.includes(secretVal), false, `Secret leaked in sid1 LLM view: ${secretVal}`);
       assert.equal(llmView2.includes(secretVal), false, `Secret leaked in sid2 LLM view: ${secretVal}`);
+    }
+  });
+
+  it('streams TTS replay as NDJSON chunks for approved bot speech (fixture Sarvam stream)', async () => {
+    const seenBodies: string[] = [];
+    const fixture = createServer((req, res) => {
+      let body = '';
+      req.on('data', (c: Buffer) => { body += c.toString('utf8'); });
+      req.on('end', async () => {
+        seenBodies.push(`${req.url} ${body}`);
+        if (req.url?.includes('/text-to-speech/stream')) {
+          res.writeHead(200, { 'Content-Type': 'audio/mpeg' });
+          res.write(Buffer.from([0xff, 0xfb, 1]));
+          await new Promise((r) => setTimeout(r, 30));
+          res.end(Buffer.from([2, 3, 4]));
+        } else {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ audios: [Buffer.from([0xff, 0xfb, 1]).toString('base64')] }));
+        }
+      });
+    });
+    await new Promise<void>((resolve) => fixture.listen(0, '127.0.0.1', resolve));
+    const port = (fixture.address() as AddressInfo).port;
+    const savedBase = process.env.SARVAM_BASE_URL;
+    const savedKey = process.env.SARVAM_API_KEY;
+    const fixtureKey = ['fixture', 'sarvam', 'key'].join('-');
+    process.env.SARVAM_BASE_URL = `http://127.0.0.1:${port}`;
+    process.env.SARVAM_API_KEY = fixtureKey;
+    const dir = mkdtempSync(join(tmpdir(), 'aureka-srv-'));
+    dirs.push(dir);
+    try {
+      const ctx = await buildApp({
+        dbPath: join(dir, 'aureka.db'),
+        anchorPath: join(dir, 'anchor.ndjson'),
+        anchorSecret: 'server-test-anchor-secret-0123456789',
+        operatorToken: 'server-test-operator-token-012345',
+        otpSeed: 'server-test-otp-seed',
+        speechProviderId: 'sarvam',
+        llmProviderId: 'offline_deterministic',
+        staticDir: null,
+      });
+      ctxs.push(ctx);
+      const { app } = ctx;
+      const started = await app.inject({
+        method: 'POST',
+        url: '/api/call/start',
+        payload: { callerLine: '+919000000001', lang: 'en' },
+      });
+      assert.equal(started.statusCode, 200, started.body);
+      const startedJson = started.json() as { snapshot: { sessionId: string; callToken: string } };
+      const sid = startedJson.snapshot.sessionId;
+      const tok = startedJson.snapshot.callToken;
+      const turn = await app.inject({
+        method: 'POST',
+        url: `/api/call/${sid}/utterance`,
+        headers: { 'content-type': 'application/json', 'x-call-token': tok },
+        payload: { text: 'Please check the balance in savings today', synthesizeTts: false },
+      });
+      assert.equal(turn.statusCode, 200, turn.body);
+      const botSpeak = (turn.json() as { botSpeak: string }).botSpeak;
+      assert.ok(botSpeak.length > 0);
+
+      const streamed = await app.inject({
+        method: 'POST',
+        url: `/api/call/${sid}/tts-stream`,
+        headers: { 'content-type': 'application/json', 'x-call-token': tok },
+        payload: { text: botSpeak },
+      });
+      assert.equal(streamed.statusCode, 200, streamed.body);
+      const lines = streamed.body.trim().split('\n').map((l) => JSON.parse(l) as Record<string, unknown>);
+      const chunkLines = lines.filter((l) => typeof l.chunk === 'string');
+      assert.ok(chunkLines.length >= 1, `expected chunk lines, got: ${streamed.body}`);
+      const joined = Buffer.concat(chunkLines.map((l) => Buffer.from(l.chunk as string, 'base64')));
+      assert.deepEqual([...joined], [0xff, 0xfb, 1, 2, 3, 4]);
+      const doneLine = lines[lines.length - 1];
+      assert.equal(doneLine.done, true);
+      assert.equal(doneLine.mimeType, 'audio/mpeg');
+      const streamSeen = seenBodies.find((b) => b.startsWith('/text-to-speech/stream ')) ?? '';
+      const upstream = JSON.parse(streamSeen.slice(streamSeen.indexOf(' ') + 1) || '{}') as Record<string, unknown>;
+      assert.equal(upstream.output_audio_codec, 'mp3');
+
+      const unapproved = await app.inject({
+        method: 'POST',
+        url: `/api/call/${sid}/tts-stream`,
+        headers: { 'content-type': 'application/json', 'x-call-token': tok },
+        payload: { text: 'a line the bot never said' },
+      });
+      assert.equal(unapproved.statusCode, 502, unapproved.body);
+      assert.equal((unapproved.json() as { code?: string }).code, 'TTS_UNAPPROVED_TEXT');
+    } finally {
+      if (savedBase === undefined) delete process.env.SARVAM_BASE_URL; else process.env.SARVAM_BASE_URL = savedBase;
+      if (savedKey === undefined) delete process.env.SARVAM_API_KEY; else process.env.SARVAM_API_KEY = savedKey;
+      await new Promise<void>((resolve) => fixture.close(() => resolve()));
     }
   });
 });

@@ -116,6 +116,78 @@ export const api = {
       body: JSON.stringify({ text }),
     }),
 
+  // Streaming TTS replay (POST /api/call/:id/tts-stream): NDJSON lines
+  // {chunk} as audio arrives, then {done:true,...}. Yields chunk events
+  // incrementally; throws before the first chunk when the provider has no
+  // streaming TTS (STREAMING_TTS_UNSUPPORTED) so callers can fall back to
+  // the whole-clip retryTts path above.
+  async *ttsStream(
+    sessionId: string,
+    text: string,
+  ): AsyncGenerator<{ chunk: string } | { done: true; mimeType?: string; firstByteMs?: number; latencyMs?: number; spokenText?: string }> {
+    const headers = new Headers({ 'Content-Type': 'application/json' });
+    try {
+      const tok = window.sessionStorage.getItem(CALL_TOKEN_STORAGE_KEY);
+      if (tok) headers.set('x-call-token', tok);
+    } catch {
+      // Storage unavailable: request fails closed with 401.
+    }
+    const timeout = AbortSignal.timeout(75000);
+    const res = await fetch(`/api/call/${sessionId}/tts-stream`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ text }),
+      signal: timeout,
+    });
+    if (!res.ok || !res.body) {
+      let code = 'TTS_STREAM_FAILED';
+      let message = `HTTP ${res.status}`;
+      try {
+        const data = (await res.json()) as Record<string, unknown>;
+        if (typeof data.code === 'string') code = data.code;
+        if (typeof data.message === 'string') message = data.message;
+        else if (typeof data.error === 'string') message = data.error;
+      } catch {
+        // Non-JSON error body: keep the HTTP fallback message.
+      }
+      const err = new Error(message) as Error & { code?: string };
+      err.code = code;
+      throw err;
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let idx: number;
+      while ((idx = buffer.indexOf('\n')) >= 0) {
+        const line = buffer.slice(0, idx).trim();
+        buffer = buffer.slice(idx + 1);
+        if (!line) continue;
+        const parsed = JSON.parse(line) as Record<string, unknown>;
+        if (typeof parsed.chunk === 'string') {
+          yield { chunk: parsed.chunk };
+        } else if (parsed.done === true) {
+          yield {
+            done: true,
+            mimeType: typeof parsed.mimeType === 'string' ? parsed.mimeType : undefined,
+            firstByteMs: typeof parsed.firstByteMs === 'number' ? parsed.firstByteMs : undefined,
+            latencyMs: typeof parsed.latencyMs === 'number' ? parsed.latencyMs : undefined,
+            spokenText: typeof parsed.spokenText === 'string' ? parsed.spokenText : undefined,
+          };
+          return;
+        } else if (parsed.done === false) {
+          const errObj = (parsed.error ?? {}) as Record<string, unknown>;
+          const err = new Error(typeof errObj.message === 'string' ? errObj.message : 'TTS stream failed') as Error & { code?: string };
+          err.code = typeof errObj.code === 'string' ? errObj.code : 'TTS_STREAM_FAILED';
+          throw err;
+        }
+      }
+    }
+  },
+
   // Operator-authenticated endpoints
   setProviders: (body: { speechProviderId?: SpeechProviderId; llmProviderId?: LlmProviderId }, opToken: string) =>
     jsonFetch<ProviderStatus>('/api/providers/config', { method: 'POST', body: JSON.stringify(body) }, opToken),

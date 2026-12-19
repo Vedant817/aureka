@@ -1044,6 +1044,43 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     }
   });
 
+  // Streaming TTS replay: NDJSON lines {chunk} as Bulbul audio arrives,
+  // terminal {done:true,...} or {done:false,error}. Same call-token and
+  // approved-text guards as /tts; falls back client-side to whole-clip.
+  app.post<{ Params: { id: string }; Body: { text: string } }>('/api/call/:id/tts-stream', async (req, reply) => {
+    try {
+      if (!requireCallToken(req, reply, req.params.id)) return;
+      const text = req.body?.text;
+      if (typeof text !== 'string' || !text.trim()) {
+        return reply.code(400).send({ error: 'text must be a non-empty string' });
+      }
+      let headersSent = false;
+      const ensureHeaders = () => {
+        if (headersSent) return;
+        headersSent = true;
+        reply.hijack();
+        reply.raw.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-cache' });
+      };
+      const res = await orch.streamSynthesizeForSession(req.params.id, text, (chunk) => {
+        ensureHeaders();
+        reply.raw.write(JSON.stringify({ chunk }) + '\n');
+      });
+      if (res.ttsError && !headersSent) {
+        return reply.code(res.ttsError.code === 'PROVIDER_KEY_MISSING' ? 503 : 502).send(res.ttsError);
+      }
+      ensureHeaders();
+      if (res.ttsError) {
+        reply.raw.write(JSON.stringify({ done: false, error: res.ttsError }) + '\n');
+      } else {
+        reply.raw.write(JSON.stringify({ done: true, mimeType: res.mimeType, firstByteMs: res.firstByteMs, latencyMs: res.latencyMs, spokenText: res.spokenText }) + '\n');
+      }
+      reply.raw.end();
+      return reply;
+    } catch (err) {
+      return sendKnownError(reply, err);
+    }
+  });
+
   app.post<{ Params: { id: string }; Body: { stopLatencyMs?: number; heardRatio?: number; heardSource?: string } }>('/api/call/:id/barge-in', async (req, reply) => {
     try {
       if (!requireCallToken(req, reply, req.params.id)) return;

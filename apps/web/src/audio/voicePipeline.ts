@@ -129,6 +129,7 @@ export class SpeechPlayer {
 
     if (!spoken) return;
     if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance !== 'function') {
+
       fail();
       return;
     }
@@ -150,6 +151,149 @@ export class SpeechPlayer {
     } catch {
       fail();
     }
+  }
+
+  /**
+   * Incremental playback of a streaming-TTS event source (Sarvam chunk
+   * events). Uses MediaSource when available so audio starts at the first
+   * chunk; otherwise collects chunks and plays the completed blob.
+   * Returns first-byte timing so callers can surface real streaming latency.
+   */
+  async playStream(
+    text: string,
+    events: AsyncIterable<{ chunk: string } | { done: true; mimeType?: string }>,
+  ): Promise<{ firstByteMs: number; chunks: number }> {
+    this.stop();
+    const generation = this.playbackGen;
+    const startedAt = performance.now();
+    const fail = () => {
+      if (this.finishPlayback(generation)) this.onError('Speech playback is unavailable. Read the reply in the transcript.');
+    };
+    const collected: Uint8Array[] = [];
+    let firstByteMs = 0;
+    let chunkCount = 0;
+    let mimeType = 'audio/mpeg';
+    const decode = (b64: string): Uint8Array => {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    };
+
+    let mediaSource: MediaSource | null = null;
+    let sourceBuffer: SourceBuffer | null = null;
+    let audio: HTMLAudioElement | null = null;
+    let playAttempted = false;
+    const queue: Uint8Array[] = [];
+    let streamEnded = false;
+    const tryPlay = () => {
+      if (audio && sourceBuffer && !playAttempted) {
+        playAttempted = true;
+        this.speaking = true;
+        this.startedAt = performance.now();
+        this.activeText = text;
+        void audio.play().catch(() => undefined);
+      }
+    };
+    const pump = () => {
+      if (!sourceBuffer || sourceBuffer.updating) return;
+      const next = queue.shift();
+      if (!next) {
+        if (streamEnded && mediaSource?.readyState === 'open') {
+          try {
+            mediaSource.endOfStream();
+          } catch {
+            // Already ended.
+          }
+        }
+        return;
+      }
+      try {
+        sourceBuffer.appendBuffer(next.buffer.slice(next.byteOffset, next.byteOffset + next.byteLength) as ArrayBuffer);
+        tryPlay();
+      } catch {
+        fail();
+      }
+    };
+    if (typeof window !== 'undefined' && 'MediaSource' in window && MediaSource.isTypeSupported('audio/mpeg')) {
+      try {
+        mediaSource = new MediaSource();
+        audio = new Audio(URL.createObjectURL(mediaSource));
+        this.currentAudio = audio;
+        audio.onended = () => {
+          this.finishPlayback(generation);
+        };
+        audio.onerror = fail;
+        mediaSource.addEventListener(
+          'sourceopen',
+          () => {
+            try {
+              sourceBuffer = mediaSource!.addSourceBuffer('audio/mpeg');
+            } catch {
+              fail();
+              return;
+            }
+            sourceBuffer.addEventListener('updateend', pump);
+            pump();
+          },
+          { once: true },
+        );
+      } catch {
+        mediaSource = null;
+        audio = null;
+      }
+    }
+
+    try {
+      for await (const ev of events) {
+        if (generation !== this.playbackGen) return { firstByteMs, chunks: chunkCount };
+        if ('done' in ev) {
+          if (ev.mimeType) mimeType = ev.mimeType;
+          break;
+        }
+        const bytes = decode(ev.chunk);
+        if (firstByteMs === 0) firstByteMs = performance.now() - startedAt;
+        chunkCount++;
+        collected.push(bytes);
+        if (mediaSource && audio) {
+          queue.push(bytes);
+          pump();
+        }
+      }
+    } catch (err) {
+      // Unsupported-provider errors must reach the caller untouched so it
+      // can fall back to whole-clip replay without an error banner.
+      if ((err as { code?: string })?.code === 'STREAMING_TTS_UNSUPPORTED') throw err;
+      fail();
+      throw new Error('TTS_STREAM_PLAYBACK_FAILED');
+    }
+    streamEnded = true;
+    if (generation !== this.playbackGen) return { firstByteMs, chunks: chunkCount };
+    if (mediaSource && audio) {
+      pump();
+      return { firstByteMs, chunks: chunkCount };
+    }
+    try {
+      const blob = new Blob(
+        collected.map((b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer),
+        { type: mimeType },
+      );
+      const el = new Audio(URL.createObjectURL(blob));
+      this.currentAudio = el;
+      el.onended = () => {
+        this.finishPlayback(generation);
+      };
+      el.onerror = fail;
+      await el.play();
+      if (generation === this.playbackGen) {
+        this.speaking = true;
+        this.startedAt = performance.now();
+        this.activeText = text;
+      }
+    } catch {
+      fail();
+    }
+    return { firstByteMs, chunks: chunkCount };
   }
 }
 

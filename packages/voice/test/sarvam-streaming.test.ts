@@ -197,6 +197,62 @@ describe('translateSarvamText (offline fake fetch)', () => {
   });
 });
 
+describe('dialogueManager.streamSynthesizeForSession', () => {
+  function makeOrch() {
+    const dbPath = tempDb('aureka.db');
+    const bank = new SqliteMockBank(dbPath);
+    const kb = new SqliteKbStore(dbPath);
+    const anchorDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-anchor-'));
+    dirs.push(anchorDir);
+    const auditStore = new SqliteAuditAndFrictionStore(dbPath, path.join(anchorDir, 'anchor.ndjson'), 'stream-tts-anchor-0123456789abcdef');
+    const orch = new CallOrchestrator({
+      bank,
+      kb,
+      auditStore,
+      speechProviderId: 'browser_local',
+      llmProviderId: 'offline_deterministic',
+      otpSeed: STREAM_OTP_VALUE,
+    });
+    return { orch, cleanup: () => { auditStore.close(); bank.db.close(); kb.db.close(); } };
+  }
+
+  it('refuses unapproved text and unsupported providers; forwards chunks for approved bot speech', async () => {
+    const { orch, cleanup } = makeOrch();
+    try {
+      const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en', synthesizeGreeting: false });
+      const unapproved = await orch.streamSynthesizeForSession(snapshot.sessionId, 'never said by the bot', () => undefined);
+      assert.equal(unapproved.ttsError?.code, 'TTS_UNAPPROVED_TEXT');
+
+      const turn = await orch.handleTextTurn(snapshot.sessionId, 'Please check the balance in savings today', { synthesizeTts: false });
+      const greeting = turn.botSpeak ?? '';
+      assert.ok(greeting.length > 0, 'expected an approved bot line to replay');
+      const unsupported = await orch.streamSynthesizeForSession(snapshot.sessionId, greeting, () => undefined);
+      assert.equal(unsupported.ttsError?.code, 'STREAMING_TTS_UNSUPPORTED');
+
+      const fakeStreamTts = {
+        id: 'sarvam' as const,
+        modeLabel: 'CLOUD_SARVAM' as const,
+        isAvailable: () => ({ ok: true }),
+        synthesize: async () => { throw new Error('whole-clip path unused'); },
+        synthesizeStream: async (_text: string, opts?: { onChunk?: (c: string) => void }) => {
+          opts?.onChunk?.('AAE=');
+          opts?.onChunk?.('AQID');
+          return { chunksBase64: ['AAE=', 'AQID'], mimeType: 'audio/mpeg', firstByteMs: 12, latencyMs: 40 };
+        },
+      };
+      (orch as unknown as { tts: unknown }).tts = fakeStreamTts;
+      const seen: string[] = [];
+      const streamed = await orch.streamSynthesizeForSession(snapshot.sessionId, greeting, (c) => seen.push(c));
+      assert.equal(streamed.ttsError, undefined);
+      assert.deepEqual(seen, ['AAE=', 'AQID']);
+      assert.equal(streamed.mimeType, 'audio/mpeg');
+      assert.equal(streamed.firstByteMs, 12);
+    } finally {
+      cleanup();
+    }
+  });
+});
+
 describe('dialogueManager.handleAudioStream', () => {
   it('drives the locked turn path from streaming final transcript', async () => {
     const dbPath = tempDb('aureka.db');

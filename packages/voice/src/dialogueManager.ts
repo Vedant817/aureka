@@ -38,6 +38,7 @@ import {
   type ProviderModeLabel,
   type SpeechProviderId,
   type StreamingSttProvider,
+  type StreamingTtsProvider,
   type SttProvider,
   type SttResult,
   type TtsProvider,
@@ -725,6 +726,52 @@ export class CallOrchestrator {
       return { ttsError: { code: 'TTS_UNAPPROVED_TEXT', message: 'Only previously approved response text can be replayed.' } };
     }
     return this.trySynthesize(sessionId, text, st.lang);
+  }
+
+  /**
+   * Streaming replay of approved bot text (Sarvam TTS stream): same
+   * approved-text and scrub/redaction guards as synthesizeForSession,
+   * chunks forwarded via onChunk as they arrive from the provider.
+   * Returns STREAMING_TTS_UNSUPPORTED when the configured provider has
+   * no streaming synthesis (callers fall back to whole-clip /tts).
+   */
+  async streamSynthesizeForSession(
+    sessionId: string,
+    text: string,
+    onChunk: (chunkBase64: string) => void,
+  ): Promise<{ mimeType?: string; firstByteMs?: number; latencyMs?: number; spokenText?: string; ttsError?: { code?: string; envVar?: string; message: string } }> {
+    const st = this.mustSession(sessionId);
+    st.lastActivityMs = this.nowFn();
+    if (!st.gwSession.transcript.includes(`bot: ${text}`) && !st.turnsHistory.some((turn) => turn.botSpeak === text)) {
+      return { ttsError: { code: 'TTS_UNAPPROVED_TEXT', message: 'Only previously approved response text can be replayed.' } };
+    }
+    const streamer = this.tts as TtsProvider & { synthesizeStream?: StreamingTtsProvider['synthesizeStream'] };
+    if (typeof streamer.synthesizeStream !== 'function') {
+      return { ttsError: { code: 'STREAMING_TTS_UNSUPPORTED', message: 'Configured speech provider has no streaming TTS; use whole-clip replay.' } };
+    }
+    try {
+      let safe = scrub(text, { otpOutstanding: false }).text;
+      for (const code of this.phone.history) safe = safe.replaceAll(code, '[REDACTED]');
+      const spokenText = formatTextForTts(safe);
+      const rate = st.simpleLanguage ? SIMPLE_TTS_RATE : undefined;
+      if (this.speechProviderId !== 'browser_local') {
+        const avail = this.tts.isAvailable();
+        if (!avail.ok) throw new ProviderMissingKeyError(this.tts.id, avail.missingKey ?? 'SARVAM_API_KEY');
+      }
+      const callerLang = st.callerLang;
+      const speechLang = callerLang === 'mr' ? 'mr-IN' : st.lang === 'hi' ? 'hi-IN' : 'en-IN';
+      const streamed = await streamer.synthesizeStream(spokenText, {
+        lang: speechLang,
+        ...(rate !== undefined ? { rate } : {}),
+        onChunk,
+      });
+      return { mimeType: streamed.mimeType, firstByteMs: streamed.firstByteMs, latencyMs: streamed.latencyMs, spokenText };
+    } catch (err) {
+      if (err instanceof ProviderMissingKeyError) {
+        return { ttsError: { code: 'PROVIDER_KEY_MISSING', envVar: err.envVar, message: err.message } };
+      }
+      return { ttsError: { code: 'TTS_STREAM_FAILED', message: String((err as Error)?.message ?? err).slice(0, 300) } };
+    }
   }
 
   async handleAudioTurn(

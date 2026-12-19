@@ -86,7 +86,7 @@ export interface TtsStreamResult {
 export interface StreamingTtsProvider extends TtsProvider {
   synthesizeStream(
     text: string,
-    opts: { lang: string; speaker?: string; sampleRate?: number; rate?: number; codec?: string; dictId?: string },
+    opts: { lang: string; speaker?: string; sampleRate?: number; rate?: number; codec?: string; dictId?: string; onChunk?: (chunkBase64: string) => void },
   ): Promise<TtsStreamResult>;
 }
 

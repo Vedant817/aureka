@@ -141,6 +141,13 @@ speech); latency figures there are single-run observations, not p95.
   (Batch STT on organizer recordings).
 - Streaming TTS goes through quotaFetchStream (pass-through body); plain
   quotaFetch buffers and must not be used for /text-to-speech/stream.
+- Web streaming replay: POST /api/call/:id/tts-stream (NDJSON chunks,
+  same approved-text guard as /tts). Requires the Sarvam TTS provider
+  actually selected: TTS_PROVIDER=elevenlabs in .env overrides the TTS
+  provider and yields STREAMING_TTS_UNSUPPORTED (client falls back to
+  whole-clip). Live proof: scripts/sarvam-server-stream-live.mjs with
+  TTS_PROVIDER=sarvam SPEECH_PROVIDER=sarvam (30 chunks, first byte
+  185 ms of 998 ms total, 20 Dec 2026).
 - KB localization gate: numeric tables fail token preservation live;
   do not serve machine-localized rate tables without the gate plus human
   review.

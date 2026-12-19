@@ -144,7 +144,7 @@ export class SarvamTtsProvider implements TtsProvider {
    */
   async synthesizeStream(
     text: string,
-    opts: { lang: 'en-IN' | 'hi-IN'; speaker?: string; sampleRate?: number; rate?: number; codec?: string; dictId?: string },
+    opts: { lang: 'en-IN' | 'hi-IN'; speaker?: string; sampleRate?: number; rate?: number; codec?: string; dictId?: string; onChunk?: (chunkBase64: string) => void },
   ): Promise<import('./interfaces.ts').TtsStreamResult> {
     if (!this.apiKey) throw new ProviderMissingKeyError('sarvam', 'SARVAM_API_KEY');
     const codec = opts.codec ?? 'mp3';
@@ -179,7 +179,9 @@ export class SarvamTtsProvider implements TtsProvider {
       if (done) break;
       if (value && value.length > 0) {
         if (firstByteMs === 0) firstByteMs = performance.now() - t0;
-        chunksBase64.push(Buffer.from(value).toString('base64'));
+        const chunkB64 = Buffer.from(value).toString('base64');
+        chunksBase64.push(chunkB64);
+        opts.onChunk?.(chunkB64);
       }
     }
     return {

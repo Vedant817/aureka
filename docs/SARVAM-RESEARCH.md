@@ -109,6 +109,11 @@ Built and verified stage by stage on `sarvam-application`:
 - Streaming TTS: `POST /text-to-speech/stream` through a new pass-through
   `quotaFetchStream` (same gates/ledger; the buffered `quotaFetch` made
   first-byte == total). Live: 18 chunks, first byte 428 ms of 890 ms total.
+  Wired end to end 20 Dec: server route `POST /api/call/:id/tts-stream`
+  (NDJSON, approved-text guard reused), web client streaming reader, and
+  SpeechPlayer incremental playback (MediaSource append-as-they-arrive,
+  blob fallback; whole-clip replay fallback when the provider has no
+  streaming). Live server proof: 30 chunks, first byte 185 ms of 998 ms.
 - Pronunciation dictionary: banking dict created live (`p_6c413031`,
   hi-IN + en-IN: BSBDA, RuPay, EMI, NEFT, RTGS, KYC, IFSC, TDS, CIBIL,
   UPI, OTP); `dict_id` wired into REST and streaming TTS via
