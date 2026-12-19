@@ -1,6 +1,6 @@
 # Judge/demo deployment stays lean: runtime traces apps/+packages/ from
 # api/index.ts and serves the built web app; everything else is repo-only.
-.agents
+tools/agent-skills
 docs
 eval
 tests
