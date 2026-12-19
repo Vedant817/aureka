@@ -144,8 +144,8 @@ function proof(s,name,h,x,y,w){
 {
   const s=page('Watch a caller change his mind','Play the recorded prototype in PowerPoint or explore the four calls on slide 7',
     ['This film uses typed conversations in the prototype, simulated banking and English narration.','The same four journeys are available as separate interactive case studies.'],true,
-    'Recorded prototype. Simulated customers and bank. Separate live speech test on slide 22.',{sources:['docs/final/AUreka-demo-final-v8.mp4']});
-  s.items.push({type:'video',x:48,y:136,w:592,h:333,file:path.join(DIR,'..','final','AUreka-demo-final-v8.mp4'),poster:path.join(DIR,'assets','film-frame-v8.png')});
+    'Recorded prototype. Simulated customers and bank. Separate live speech test on slide 22.',{sources:['docs/final/AUreka-demo-final.mp4']});
+  s.items.push({type:'video',x:48,y:136,w:592,h:333,file:path.join(DIR,'..','final','AUreka-demo-final.mp4'),poster:path.join(DIR,'assets','film-frame-final.png')});
   [['00:19','Find the right rate'],['00:42','Check a deposit'],['01:06','Correct a block'],['01:56','Ask about a fee']].forEach(([t,label],i)=>{
     tx(s,674,148+68*i,80,23,t,15,C.peach,true);
     tx(s,674,170+68*i,238,30,label,18,C.white,true);

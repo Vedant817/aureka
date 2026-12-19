@@ -354,7 +354,7 @@ def render(i):
 with cf.ThreadPoolExecutor(2) as pool:
     clips = list(pool.map(render, ids))
 
-out = Path("../../final/AUreka-demo-final-v8")
+out = Path("../../final/AUreka-demo-final")
 subs = []
 pos = 0
 for idx, (frames, text) in enumerate(clips, 1):

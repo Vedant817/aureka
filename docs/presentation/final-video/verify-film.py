@@ -4,7 +4,7 @@ from pathlib import Path
 
 from PIL import Image
 
-base = Path("../../final/AUreka-demo-final-v8")
+base = Path("../../final/AUreka-demo-final")
 Path("build8").mkdir(exist_ok=True)
 
 

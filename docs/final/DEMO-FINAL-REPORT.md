@@ -2,15 +2,15 @@
 
 ## v8: recommended submission film
 
-> Repository restructure (19 Dec 2026): superseded demo films (v1 to v7 and prototype-demo cuts) and their build intermediates were removed from the tree. This v8 film, its captions and cue log are the retained submission film. Removed files remain recoverable from git history.
+> Repository restructure (19 Dec 2026): superseded demo films (v1 to v7 and prototype-demo cuts) and their build intermediates were removed from the tree. This film, its captions and cue log are the retained submission film. Removed files remain recoverable from git history.
 
-[Watch the film](AUreka-demo-final-v8.mp4) · [Captions](AUreka-demo-final-v8.srt) · [Cue checks](sync-v8.md)
+[Watch the film](AUreka-demo-final.mp4) · [Captions](AUreka-demo-final.srt) · [Cue checks](sync-final.md)
 
 The caller changes a permanent block to a temporary one. The cut opens on that correction and ends on the recorded card status. It also shows the public rate source, private deposit, callback and simulated loan handoff. The app footage comes from the earlier cloud captures with typed input, cropped and retimed for clarity. Edge provides the English narration. The animated waveform follows that narration. The bank, customers and transfer are simulated.
 
 The 188.598-second film uses H.264 at 1920 × 1080 and 30 fps with AAC audio. Captions are already visible. Leave optional subtitles off during playback. Full decode passed. Integrated loudness was −16.1 LUFS with a −4.8 dBTP peak and no silence of 1.2 seconds or longer at −45 dB.
 
-For a fresh render on Windows, run `python build-v8.py voice`, `python build-v8.py` and `python verify-v8.py` from `docs/presentation/final-video` with Pillow, Edge TTS, FFmpeg and Segoe UI available. Voice generation uses the network and timing can vary. The review covers the hash in the cue log.
+For a fresh render on Windows, run `python build-film.py voice`, `python build-film.py` and `python verify-film.py` from `docs/presentation/final-video` with Pillow, Edge TTS, FFmpeg and Segoe UI available. Voice generation uses the network and timing can vary. The review covers the hash in the cue log.
 
 V7 residual backlog re-checked against v8 frames (output-seek extraction, 17 Dec 2026): foreclosure question is carried by the title card ("Foreclosure fee kitni padegi?" + TRANSFER/MISSING_DATA_TRANSFER verdict card), not by a transcript bubble at the fold, closed by design. Success cue opens on the committed verdict ("Receipt verified / BANK_COMMITTED_EXECUTION / Verified match"), no pre-commit readback, closed. `TEMP_BLOCKED` first appears on its own card-record cue, not during the preview cues, closed. Case-to-balance boundary is a clean cut, no ghosting at sampled boundary frames, closed. Title cue caption band carries its cue text at start/mid/end, closed; no hide-band change needed. Panel cues clear the caption band with visible space above the band in sampled frames, closed. Packet segment remains drift-held: each packet framing is essentially static for its ~5s cue (waveform/progress only), reframed once between its two cues, still open, cosmetic. Round-3 frame audit (17 Dec): cues 30-31 hold 10.17s total (99.6-99.9% pixel-identical app region, output-seek frames); a trim cannot be clean: captions are burned into PNG base art (no subtitle stream) and narration leaves only 0.12-0.15s tails, so trimming desyncs captions or cuts words. No candidate produced; the only clean fix is a builder zoom-drift re-render of clips 34-35 bundled with a future v9 + re-review. No agent-voice audio: single Edge narration voice, single AAC stream: still open, disclosed here and in the film's narration-only design.
 

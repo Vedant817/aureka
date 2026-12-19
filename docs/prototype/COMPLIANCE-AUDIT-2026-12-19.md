@@ -54,7 +54,7 @@ acceptance (no WER is claimed anywhere; see backlog T04).
 
 - Submission zip: `submission/AUreka-prototype.zip`
   sha256 `cc55a77bd7e28b6c78f256048bbc1d5a1bb6f129543c1952749906d1c8df0d83` (unchanged through all restructures)
-- Demo film v8: `docs/final/AUreka-demo-final-v8.mp4`
+- Demo film v8: `docs/final/AUreka-demo-final.mp4`
   sha256 `2b18868a0dfe9243a0873a3922654060e66d1371931121c50c8b4bd3b01cb56f`, 188.598 s, Cycle 40 review 9.3/10
 - Deck: `docs/final/AUreka-submission-deck.pptx` (22 slides) + PDF + interactive HTML, validators green
 - Live demo: https://aureka-rouge.vercel.app (`/ready` 200 verified 19 Dec)

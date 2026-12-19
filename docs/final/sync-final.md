@@ -2,7 +2,7 @@
 
 SHA-256 `2b18868a0dfe9243a0873a3922654060e66d1371931121c50c8b4bd3b01cb56f`
 
-Recreate the 1920 × 1080 samples with `verify-v8.py`. Each group in build8 contains the first, middle and last included frame of the SRT interval. The review checks the visible claim and clear space around the evidence.
+Recreate the 1920 × 1080 samples with `verify-film.py`. Each group in build8 contains the first, middle and last included frame of the SRT interval. The review checks the visible claim and clear space around the evidence.
 
 | Cue | Interval | Frame files | Narration | Result |
 |---|---|---|---|---|

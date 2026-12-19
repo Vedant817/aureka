@@ -1,8 +1,8 @@
 # YouTube upload package (ready to paste)
 
-Upload file: `docs/final/AUreka-demo-final-v8.mp4` (188.6 s, 1080p)
+Upload file: `docs/final/AUreka-demo-final.mp4` (188.6 s, 1080p)
 Visibility: **Unlisted**
-Thumbnail suggestion: `docs/presentation/assets/film-frame-v8.png` (secure keypad frame) or a frame at 0:48
+Thumbnail suggestion: `docs/presentation/assets/film-frame-final.png` (secure keypad frame) or a frame at 0:48
 
 ## Title
 
@@ -39,7 +39,7 @@ AUreka, AU Small Finance Bank, Hackathon, UC3, voice agent, multilingual, Hindi,
 
 ## Upload checklist (2 minutes, manual)
 
-1. Upload `AUreka-demo-final-v8.mp4`, paste title and description above.
+1. Upload `AUreka-demo-final.mp4`, paste title and description above.
 2. Set audience to “No, not made for kids” if asked.
 3. Visibility: **Unlisted** (not Public until you choose). Publish.
 4. Copy the watch link and replace the placeholder links in the repo docs if you want the repo to point at the video.
