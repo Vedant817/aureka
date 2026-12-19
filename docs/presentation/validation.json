@@ -1,5 +1,5 @@
 {
-  "validated_at_utc": "2026-12-19T14:47:30.091466+00:00",
+  "validated_at_utc": "2026-12-19T17:38:35.671980+00:00",
   "purpose": "AUreka UC3 prototype presentation redesign",
   "authoring": "Native Microsoft PowerPoint shapes, text, lines and hyperlinks. Concept illustrations and evidence crops from the prototype recordings.",
   "native_powerpoint_export_and_full_slide_visual_review": true,
@@ -17,8 +17,8 @@
       21,
       22
     ],
-    "native_text_shapes": 459,
-    "native_hyperlink_actions": 70,
+    "native_text_shapes": 460,
+    "native_hyperlink_actions": 71,
     "native_hyperlink_destinations_verified": true,
     "link_graph": [
       {
@@ -158,7 +158,7 @@
           19,
           20
         ],
-        "external_link_count": 14
+        "external_link_count": 15
       },
       {
         "slide": 22,
@@ -179,7 +179,7 @@
     "slides": 22,
     "journey_branches": 4,
     "reference_branches": 3,
-    "source_links": 14,
+    "source_links": 15,
     "notes": true,
     "overview": true,
     "all_slide_images_loaded": true,
@@ -208,13 +208,13 @@
       "findings": [],
       "font_policy": {
         "chart_workbook_text_uses": {},
-        "checked_text_script_count": 338,
+        "checked_text_script_count": 339,
         "native_font_rendering_verified": false,
         "observed_font_families": [
           "Arial"
         ],
         "observed_font_use_counts": {
-          "Arial": 338
+          "Arial": 339
         },
         "passed": true,
         "performed": true,
@@ -266,13 +266,13 @@
   "video_sha256": "d676097280b91ef55a9789641013df2dd01dc758e2da8f9c17aba28e08db4823",
   "deliverable_sha256": {
     "docs/final/AUreka-submission-deck.pptx": {
-      "sha256": "2ccd35d7b40c9ea9f78d1f1c999977821c401ab9206ccbee07e4aa96384e20d0"
+      "sha256": "733c6d28fb7c8bd48061801593b85374d4c97b9e0fce73fd74c71443d84c1aed"
     },
     "docs/final/AUreka-submission-deck.pdf": {
-      "sha256": "a97ffb04e8f3b1ce7a2f38ca3c12c77e2f3f06b5243c17315c1da970c5565ca9"
+      "sha256": "89f09d647bde45e7d1061ac634fc07c83cb3989c9a4712c5559d9c7af364b7b6"
     },
     "docs/final/AUreka-interactive-deck.html": {
-      "sha256": "370c9a4bf683ba7a89e64a61f3ade01bb3d4ffc4283d7826005b58d2ea6240d9"
+      "sha256": "d98d38bb38014147b63472cb96869946e5cc62b1bb96caf8fd795fda9d71814d"
     }
   },
   "claim_boundary": "Documentation/presentation checks only. No new banking, security, speech, latency, compliance or business-outcome evaluation."

@@ -402,6 +402,7 @@ journeys.forEach(([title,quote,a,b,c,d,e,f,file,h,note],i)=>{
     ['RBI customer-protection circular', S.rbi],
     ['DPDP rules publication register', S.dpdp],
     ['Live prototype deployment', 'https://aureka-rouge.vercel.app/'],
+    ['Demo film on YouTube', 'https://youtu.be/cI9y59bzTSo'],
   ];
   links.forEach(([t, url], i) => {
     const col = i < 7 ? 0 : 1;
