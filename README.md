@@ -4,7 +4,7 @@
 
 AU Small Finance Bank × HackerEarth, Use Case 3. **The LLM proposes; a deterministic TypeScript gateway decides; the simulated bank confirms.** Current acceptance is incomplete: local browser workflows work, but strict regression gates remain red. Never treat a green unit suite as a passed security gate.
 
-The checked-in configuration runs **deterministic dialogue** and **typed input or browser speech** without API keys. Cloud providers are opt-in and use the existing account and project quota guards. See [prototype status](docs/prototype/STATUS.md) for measured provider results and the remaining acceptance work.
+The checked-in configuration runs **deterministic dialogue** and **typed input or browser speech** without API keys. Cloud providers are opt-in and use the existing account and project quota guards. See [known limitations](docs/KNOWN-LIMITATIONS.md) and the [compliance audit](docs/prototype/COMPLIANCE-AUDIT-2026-12-19.md) for measured results and the remaining acceptance work.
 
 ## Built today, pending honestly
 
@@ -64,7 +64,7 @@ step. Round-2 innovations behind that story: cross-call case continuity with per
 conflicting sources instead of guessing (B3), a resolution dashboard computed from the audit/friction
 store (B4), Indian-number amounts with a simple-language mode and vague-debit clarification (B5), and
 this recovery-journey demo cut (B6). Gujarati/Punjabi ASR evidence is transcript-only: no WER is
-claimed anywhere (see [status](docs/prototype/STATUS.md)).
+claimed anywhere (see [known limitations](docs/KNOWN-LIMITATIONS.md)).
 
 Round-3 judge pack: [differentiation brief](docs/final/DIFFERENTIATION.md) (why AU needs a safety
 layer behind its own voice AI), [business case](docs/final/BUSINESS-CASE.md) (pilot measurement
@@ -127,6 +127,6 @@ npm run benchmark:latency -- --live-vad
 
 Recordings and gold `transcripts.json` belong in ignored `eval/benchmark/clips/provided/`; see its README. E2E uses installed Edge/Chrome or `PLAYWRIGHT_EXECUTABLE_PATH`. Live scenario comparisons use `npm run scenarios:live -- --regression --provider=groq`; current remaining request cap is insufficient, so preflight refuses with zero calls. First-execution files refuse overwrite. No budget was increased for a score.
 
-The [prototype status](docs/prototype/STATUS.md) records current checks and retained failures. The production dependency audit reports six moderate findings and zero high or critical findings. Leakage reports three documented allow-list matches and zero unexplained hits. [Dependency audit](docs/DEPENDENCY-AUDIT.md) · [Leakage allow-list](docs/LEAKAGE-ALLOWLIST.md)
+The [compliance audit](docs/prototype/COMPLIANCE-AUDIT-2026-12-19.md) records current checks and retained failures. The production dependency audit reports six moderate findings and zero high or critical findings. Leakage reports three documented allow-list matches and zero unexplained hits. [Dependency audit](docs/DEPENDENCY-AUDIT.md) · [Leakage allow-list](docs/LEAKAGE-ALLOWLIST.md)
 
-The supplied workbook, three KB documents, historical rate PDF, and three recordings have been inspected locally. The browser demo and submission ZIP use the synthetic bank and public/placeholder KB. Gold transcripts, human mic acceptance, native-speaker review, speech accuracy and latency on the supplied recordings, and a fully passed strict gate remain open. [Prototype status](docs/prototype/STATUS.md)
+The supplied workbook, three KB documents, historical rate PDF, and three recordings have been inspected locally. The browser demo and submission ZIP use the synthetic bank and public/placeholder KB. Gold transcripts, human mic acceptance, native-speaker review, speech accuracy and latency on the supplied recordings, and a fully passed strict gate remain open. [Compliance audit](docs/prototype/COMPLIANCE-AUDIT-2026-12-19.md)

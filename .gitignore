@@ -50,3 +50,9 @@ Thumbs.db
 # Organizer-supplied packs stay outside the repo/archive (see STATUS 13-14 Dec)
 .vercel
 .vercel
+# Internal-only working docs (kept local, excluded from public repo; see docs/prototype/PUBLIC-EXCLUSIONS.md)
+docs/boardroom/
+docs/ideas/
+docs/prototype/STATUS.md
+docs/prototype/HANDOFF.md
+docs/STATUS.md
