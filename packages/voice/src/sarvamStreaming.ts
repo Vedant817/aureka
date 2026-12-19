@@ -177,9 +177,11 @@ interface RealtimeClientLike {
 
 export class SarvamRealtimeSttProvider extends SarvamSttProvider implements StreamingSttProvider {
   private clientFactory: () => RealtimeClientLike;
+  private requireWebsocketFlag: boolean;
 
   constructor(opts: { apiKey?: string; baseUrl?: string; model?: string; clientFactory?: () => RealtimeClientLike } = {}) {
     super({ apiKey: opts.apiKey, baseUrl: opts.baseUrl, model: opts.model, mode: 'codemix' });
+    this.requireWebsocketFlag = !opts.clientFactory;
     this.clientFactory = opts.clientFactory ?? (() => new SarvamAIClient({ apiSubscriptionKey: this.apiKey }) as unknown as RealtimeClientLike);
   }
 
@@ -188,6 +190,17 @@ export class SarvamRealtimeSttProvider extends SarvamSttProvider implements Stre
     opts: { lang?: string; mode?: string; streamType?: string; expectedDurationSec?: number; onPartial?: (text: string) => void } = {},
   ): Promise<SttStreamResult> {
     if (!this.apiKey) throw new ProviderMissingKeyError('sarvam', 'SARVAM_API_KEY');
+    // Node >=22: built-in WebSocket drops connection headers, so the SDK
+    // sends no subscription key and the server closes 401 (found live
+    // 20 Dec; Sarvam docs prescribe --no-experimental-websocket).
+    if (this.requireWebsocketFlag) {
+      const argv = [...process.execArgv, ...(process.env.NODE_OPTIONS ?? '').split(/\s+/)];
+      const flagPresent = argv.includes('--no-experimental-websocket');
+      const nodeMajor = Number((process.version.match(/^v(\d+)/)?.[1] ?? '0'));
+      if (nodeMajor >= 22 && !flagPresent) {
+        throw new Error('SARVAM_REALTIME_NODE_FLAG_REQUIRED: start Node with --no-experimental-websocket (or NODE_OPTIONS=--no-experimental-websocket) so the SDK can send the subscription-key header on the realtime WebSocket.');
+      }
+    }
     const units = Math.max(0.1, ((opts.expectedDurationSec ?? 30) / 60) * 0.59);
     const ledger = reserveSarvamSession(units);
     let reserved = true;
@@ -203,6 +216,14 @@ export class SarvamRealtimeSttProvider extends SarvamSttProvider implements Stre
         encoding: 'linear16',
         sample_rate: '16000',
         'Api-Subscription-Key': this.apiKey,
+      });
+      // SDK connect() resolves before the socket opens; sending audio
+      // early throws "Socket is not open" (found live 20 Dec). Await open.
+      await new Promise<void>((resolveOpen, rejectOpen) => {
+        const timer = setTimeout(() => rejectOpen(new Error('Sarvam realtime STT: socket open timeout (15s)')), 15000);
+        socket.on('open', (() => { clearTimeout(timer); resolveOpen(); }) as never);
+        socket.on('error', ((err: Error) => { clearTimeout(timer); rejectOpen(err instanceof Error ? err : new Error(String(err))); }) as never);
+        socket.on('close', ((ev: { code?: number }) => { clearTimeout(timer); rejectOpen(new Error(`Sarvam realtime STT: socket closed before open (code ${ev?.code ?? '?'})`)); }) as never);
       });
       const partials: string[] = [];
       let finalText = '';
@@ -236,10 +257,16 @@ export class SarvamRealtimeSttProvider extends SarvamSttProvider implements Stre
         }
       }) as never);
       for await (const chunk of chunks) {
-        socket.sendRealtimeAudioInput({ event: 'audio_input', audio: Buffer.from(chunk).toString('base64') });
         if (fatalError) break;
+        try {
+          socket.sendRealtimeAudioInput({ event: 'audio_input', audio: Buffer.from(chunk).toString('base64') });
+        } catch {
+          break; // socket closed (e.g. fatal auth error) — handled below
+        }
       }
-      if (!fatalError) socket.sendRealtimeEnd({ event: 'end' });
+      if (!fatalError) {
+        try { socket.sendRealtimeEnd({ event: 'end' }); } catch { /* closed already */ }
+      }
       await Promise.race([
         done,
         new Promise<void>((resolve) => setTimeout(resolve, 30000)),
