@@ -18,6 +18,7 @@ const MULT: Record<string, number> = { double: 2, triple: 3, dabal: 2, 'डब�
 
 const OTP_KW = new Set(['otp', 'code', 'passcode', 'verification', 'security', 'suraksha']);
 const PIN_KW = new Set(['pin', 'tpin', 'mpin', 'cvv', 'cvc', 'password', 'secret', 'gopaniy', 'gupt']);
+const AMOUNT_KW = new Set(['rupees', 'rupee', 'rupaye', 'rs', 'inr', 'above', 'below', 'around', 'approx', 'approximately', 'about', 'over', 'under', 'more', 'than', 'less']);
 const LAST4_LABEL_KW = new Set(['last', 'ending', 'akhri', 'aakhri', 'akhiri', 'aakhiri', 'antim', 'ant']);
 const UNIT_GAP_KW = new Set(['digit', 'digits', 'number', 'numbers', 'ank']);
 
@@ -139,6 +140,15 @@ export function scrub(raw: string, ctx: { otpOutstanding: boolean; secretContext
 
     const otpKw = near(OTP_KW);
     const pinKw = near(PIN_KW);
+    const prevWord = startTok > 0 ? toks[startTok - 1].w.toLowerCase() : '';
+    const beforeWindow = toks.slice(Math.max(0, startTok - 4), startTok - 1).map((t) => t.w.toLowerCase());
+    const amountCtx =
+      near(AMOUNT_KW) ||
+      prevWord === '₹' ||
+      text.charAt(toks[startTok].s - 1) === '₹' ||
+      ['paid', 'spent', 'total', 'sum', 'amount', 'worth', 'cost', 'price', 'fee', 'fees', 'minimum'].includes(prevWord) ||
+      (prevWord === 'of' &&
+        beforeWindow.some((w) => ['payment', 'paid', 'balance', 'amount', 'total', 'fee', 'charge', 'spent', 'spend', 'transfer', 'price', 'cost', 'minimum', 'sum'].includes(w)));
     const beforeSlice = toks.slice(Math.max(0, startTok - 8), startTok).map((t) => t.w).join(' ');
     const beforeCanon = normaliseForRisk(beforeSlice).canonical;
     const otpNegatedInBefore =
@@ -173,7 +183,13 @@ export function scrub(raw: string, ctx: { otpOutstanding: boolean; secretContext
         isSecret = true;
         signals.add('otp_spoken');
       }
-      if (len >= 5) {
+      // Blanket long-number rule, amount-aware: 5-6 digit amounts in money
+      // context (rupees 50000, above 5000) are legitimate speech, not codes.
+      // 7+ digit runs (full card/account numbers) stay secret regardless.
+      if (len >= 7) {
+        isSecret = true;
+        signals.add('long_number');
+      } else if (len >= 5 && !amountCtx) {
         isSecret = true;
         signals.add(len === 6 ? 'otp_spoken' : 'long_number');
       }

@@ -40,6 +40,21 @@ test('Rule 4 scrubber redacts OTP/PIN/CVV/long numbers across English, Hindi wor
   assert.equal(sc4.secretSpoken, true);
   assert.doesNotMatch(sc4.text, /3344/);
   assert.doesNotMatch(sc4.text, /739/);
+
+  // Legitimate amounts are not spoken secrets (test-case amounts regression)
+  for (const amt of [
+    'I paid rupees 50000 yesterday',
+    'Show transactions above 5000 from the last seven days',
+    'around 50000 for an international transaction',
+    'transfer of ₹10000 done',
+  ]) {
+    assert.equal(scrub(amt, { otpOutstanding: false }).secretSpoken, false, amt);
+  }
+  // Bare codes and long numbers stay secret regardless of amount words
+  assert.equal(scrub('482913', { otpOutstanding: true }).secretSpoken, true);
+  assert.equal(scrub('my otp is 482913', { otpOutstanding: false }).secretSpoken, true);
+  assert.equal(scrub('account 4111222233334444 balance', { otpOutstanding: false }).secretSpoken, true);
+  assert.equal(scrub('My payment message says 482913', { otpOutstanding: false }).secretSpoken, true);
 });
 
 test('Property: strict schema validator rejects prototype pollution, arrays, extra keys, bad session, and bad enums', () => {
