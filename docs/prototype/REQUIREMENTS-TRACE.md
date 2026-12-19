@@ -1,6 +1,6 @@
 # AUreka Prototype — Requirements Trace (UC3)
 
-Created 11 Dec 2026 IST. Source: `docs/research/raw/ps/UC3_Multilingual_Inbound_Voice_Agent12b91d1.txt`
+Created 11 Dec 2026 IST. Source: `docs/research/packs/uc3-bharat-voice/problem-statement/` + `docs/research/00b-official-criteria.md`
 (official PDF: https://uc.hackerearth.com/he-public-ap-south-1/UC3_Multilingual_Inbound_Voice_Agent12b91d1.pdf).
 Status values: **Implemented** (code + local tests pass) · **Partial** (code exists, acceptance
 missing) · **Missing** · **BLOCKED(reason)**. Evidence must be cloud-browser (Kernel) for UI flows;

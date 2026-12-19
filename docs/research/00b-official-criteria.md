@@ -1,5 +1,5 @@
 # OFFICIAL evaluation criteria (from problem-statement PDFs, fetched 4 Dec 1:20 PM IST)
-Full text: research/raw/ps/UC1..UC4 *.txt. These SUPERSEDE the inferred rubric in research/00.
+Full text: docs/research/packs/ (organizer pack extracted 19 Dec 2026; UC1-UC4 problem statements). These SUPERSEDE the inferred rubric in research/00.
 
 Overview page: "Practical, secure, scalable and responsible"; finale = live testing, prototype demos, pitch, jury Q&A. Strong ideas may go to PoC/incubation.
 

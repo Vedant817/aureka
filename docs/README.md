@@ -24,7 +24,7 @@ If you are a coding agent, also read `AGENTS.md` before changing behaviour.
 8. **`eval/gateway/README.md`** and **`eval/gateway/results/last-run.txt`** — the gateway harness and the held-out v2 result as run.
 9. **`extra/SOURCES.md`** — anything that was found outside `aureka-hackathon/`.
 
-Official problem-statement source of truth: `research/raw/ps/UC3_Multilingual_Inbound_Voice_Agent12b91d1.pdf` (text next to it).
+Official problem-statement source of truth: `research/packs/uc3-bharat-voice/` (organizer pack extracted 19 Dec 2026; see `research/packs/README.md`).
 
 ## Binding documents
 
@@ -186,46 +186,21 @@ Every file in this bundle is listed below, with a one-line description generated
 | `research/s2-domain-notes.md` | Domain notes for the UC2 IPO-note problem (used for candidate C). |
 | `research/synthetic-vendor-register.csv` | Synthetic, labelled vendor register used in S4 / candidate A discussions. |
 
-### research/raw/ — source PDFs, HTML and extracts
+### research/packs/ — organizer packs (canonical copies)
 
-| File | What it is |
+| Directory | What it is |
 |---|---|
-| `research/raw/ar26.pdf` | AU annual report FY26 (source PDF). |
-| `research/raw/ar26.txt` | Text extract of the FY26 annual report. |
-| `research/raw/au_home.html` | Saved AU Bank public homepage snapshot. |
-| `research/raw/he_raw.html` | Saved HackerEarth overview HTML (see also extra/tmp-research/hackerearth-overview.html). |
-| `research/raw/he_text.txt` | Plain-text extract of the HackerEarth overview. |
-| `research/raw/inc.pdf` | AU interchange / investor-communication PDF collected during research. |
-| `research/raw/inc.txt` | Text extract of inc.pdf. |
-| `research/raw/q1t.pdf` | AU Q1 earnings transcript/presentation PDF. |
-| `research/raw/q1t.txt` | Text extract of the Q1 earnings document. |
-| `research/raw/q2t.pdf` | AU Q2 earnings transcript/presentation PDF. |
-| `research/raw/q2t.txt` | Text extract of the Q2 earnings document. |
-| `research/raw/q4t.pdf` | AU Q4 earnings transcript/presentation PDF (the 25% figure here is an outbound target; do not cite it for inbound). |
-| `research/raw/q4t.txt` | Text extract of the Q4 earnings document. |
+| `research/packs/brief/` | Problem statement brief description workbook. |
+| `research/packs/uc1-chatbot/` | Official UC1 problem statement. |
+| `research/packs/uc2-ipo-note/` | Official UC2 pack: governance, public input data, redacted internal data, expected output. |
+| `research/packs/uc3-bharat-voice/` | Official UC3 pack we build for: problem statement, dummy data, knowledge base, recordings, test cases. |
+| `research/packs/uc4-easm/` | Official UC4 problem statement. |
+| `research/packs/roadmap/` | AU Bank Hackathon product roadmap PDF (EASM phases 0-6). |
+| `research/packs/organizer/` | AWS sandbox participant user manual. |
 
-### research/raw/ps/ — official problem-statement PDFs and text
-
-| File | What it is |
-|---|---|
-| `research/raw/ps/UC1_AI_Discovery_Conversational_Search_Assistant3b2aaca.pdf` | Official UC1 problem-statement PDF. |
-| `research/raw/ps/UC1_AI_Discovery_Conversational_Search_Assistant3b2aaca.txt` | Text of the official UC1 problem statement. |
-| `research/raw/ps/UC2_IPO_Note_and_Investment_Working_Automation23bab5d.pdf` | Official UC2 problem-statement PDF. |
-| `research/raw/ps/UC2_IPO_Note_and_Investment_Working_Automation23bab5d.txt` | Text of the official UC2 problem statement (weights, 95%/100% bars, Tonbo reference). |
-| `research/raw/ps/UC3_Multilingual_Inbound_Voice_Agent12b91d1.pdf` | Official UC3 problem-statement PDF (the statement we are building). |
-| `research/raw/ps/UC3_Multilingual_Inbound_Voice_Agent12b91d1.txt` | Text of the official UC3 problem statement (must-haves, demo journeys, official weights). |
-| `research/raw/ps/UC4_External_Attack_Surface_and_Supply_Chain_Intelligencef40ef9d.pdf` | Official UC4 problem-statement PDF. |
-| `research/raw/ps/UC4_External_Attack_Surface_and_Supply_Chain_Intelligencef40ef9d.txt` | Text of the official UC4 problem statement (EASM weights). |
-
-### research/raw/s2/ — public RHPs used in the UC2 trial
-
-| File | What it is |
-|---|---|
-| `research/raw/s2/Paras_Healthcare_RHP.pdf` | Public Paras Healthcare RHP; held-out / blind document for the UC2 trial (failed 0/173). |
-| `research/raw/s2/Paras_layout.txt` | Layout dump of the Paras Healthcare RHP. |
-| `research/raw/s2/Swara_layout.txt` | Layout dump of a Swara RHP, used while probing layout-agnostic extraction. |
-| `research/raw/s2/Tonbo_RHP.pdf` | Public Tonbo Imaging RHP (SEBI); in-sample reference for the UC2 trial. |
-| `research/raw/s2/rhp_layout.txt` | Layout dump of the Tonbo RHP, used by the extractor. |
+The previous `research/raw/` dumps (annual-report and earnings PDFs, HTML
+snapshots, RHP layout dumps, and the older `ps/` copies of the problem
+statements) were removed on 19 Dec 2026; the packs above supersede them.
 
 ### research/s2-trial/ — UC2 extraction trial (why candidate C was rejected)
 
@@ -503,14 +478,14 @@ Every file in this bundle is listed below, with a one-line description generated
 | `extra/SOURCES.md` | Provenance of every file under extra/: original path, timestamp, and why it was outside aureka-hackathon/. |
 | `extra/s2-trial-requirements-frozen.txt` | pip freeze of the excluded s2-trial venv, so the UC2 trial can be reproduced without the 420 MB venv. |
 
-### extra/tmp-research/ — research found in /tmp, not in aureka-hackathon/
+### extra/tmp-research/ — REMOVED 19 Dec 2026 (scratch research copies; see packs/)
 
 | File | What it is |
 |---|---|
 | `extra/tmp-research/anthropic-pricing.md` | Saved Anthropic / Claude pricing page (for estimates only). |
 | `extra/tmp-research/hackerearth-overview.html` | HackerEarth overview page scrape from /tmp/he.html (differs slightly from research/raw/he_raw.html). |
 | `extra/tmp-research/q3-fy26-earnings.au.txt` | Fuller text extract of the Q3 deck (from /tmp/au.txt). |
-| `extra/tmp-research/q3-fy26-earnings.pdf` | AU Q3 FY26 earnings deck (20 Jan 2026). Source of the ~25% inbound voice-bot figure. Was missing from research/raw/. |
+| `extra/tmp-research/q3-fy26-earnings.pdf` | AU Q3 FY26 earnings deck (removed 19 Dec 2026 in restructure; was missing from research/raw/). |
 | `extra/tmp-research/q3-fy26-earnings.q3.txt` | Shorter second extract of the same Q3 deck (from /tmp/q3.txt). |
 | `extra/tmp-research/sarvam-developer-docs.txt` | Saved Sarvam developer-docs landing page. |
 | `extra/tmp-research/sarvam-pricing.md` | Saved Sarvam pricing page (for estimates only). |
