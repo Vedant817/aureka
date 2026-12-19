@@ -48,7 +48,7 @@ static web from `apps/web/dist`). The deployed instance is demo-grade
 ephemeral (SQLite + anchor under `/tmp`, dev-mode env, SIMULATED data); use
 the local Docker path (`docker compose up --build`) for a persistent
 deployment.
-## Sarvam mode (application-track branch — opt-in, off by default)
+## Sarvam mode (application-track branch: opt-in, off by default)
 
 On the `sarvam-application` branch only, speech and LLM routing can be switched
 to Sarvam AI (STT `saaras:v4` codemix, TTS `bulbul:v4-flash`, LLM
