@@ -32,38 +32,41 @@ by an importer/test; **Reference** = informs design, not shipped runtime;
 - Frozen zip unchanged through every restructure (sha256 in audit doc);
   production deployment is the labelled ephemeral demo instance.
 
-## Gaps (numbered, with remedy)
+## Gaps (numbered, with remedy) — updated 19 Dec after fix pass
 
-1. **Shipped archive seed vs organizer workbook.** The frozen zip ships the
-   generator seed DB, not a DB imported from the organizer dummy workbook.
-   Both have the same shape and counts and both are synthetic, but provenance
-   to the organizer file is a one-command rebuild (`bank:load` the pack
-   workbook, `kb:load` the pack KB folder, rebuild zip). Not done because
-   the zip is frozen; do it only with an explicit unfreeze decision.
-2. **No human-checked transcripts for the three recordings.** ASR output
-   exists, gold references do not (backlog T04). Remedy is human
-   transcription; until then no WER or language-ID acceptance is claimed.
-3. **Test-case specifics beyond the provided schema.** The dummy schema has
-   no minimum-balance or charge fields, no per-FD list (one aggregated FD),
-   no per-loan failure reasons, no credit-card minimum-due figure, no lounge
-   visits, annual-fee reason, international-use or contactless fields.
-   Correct behaviour today is clarify/transfer on missing figures; judges
-   should be told these are data limits, not build omissions.
-4. **Test-case specifics the build only partially covers:** separate
-   balances for multiple accounts, salary-account identification, available
-   vs ledger balance explanation, minimum-balance charge checks, linked-card
-   lookup by account, earliest-maturing FD, upcoming-payments-in-7-days,
-   transaction filters (amount/date/sender/UPI totals), double-charge and
-   ATM-failed-despute intake wording. Intents exist for txn reads and
-   relationship summaries; the specific filters/comparisons need targeted
-   tests before any claim.
+1. **Shipped archive seed vs organizer workbook — FIXED.** Submission builder
+   gained `AUREKA_SUBMISSION_SEED_XLSX` / `AUREKA_SUBMISSION_KB_DIR` overrides
+   (provenance recorded in the zip manifest `seed` field). Zip rebuilt from
+   the organizer dummy workbook and KB folder, then clean-room verified:
+   provenance `OFFICIAL_UC3_EXCEL` (100 customers / 1,742 transactions) and
+   `OFFICIAL_UC3_KB` (162 chunks, all four categories). New zip sha256 in
+   `docs/prototype/COMPLIANCE-AUDIT-2026-12-19.md` update below. Packs dir is
+   excluded from the zip itself; the imported DB carries the data.
+2. **No gold transcripts for the recordings.** ASR outputs exist (ElevenLabs,
+   earlier pass). Sarvam segmented measurement script is ready, but whole-file
+   synchronous STT exceeds the 30 s API cap and the session unit budget was
+   spent on the failed attempts (20 calls / 48.04 units cumulative). Remedy:
+   run `scripts/recordings-asr-measure.mjs --confirm-live` segment-wise under
+   a fresh budget, or use the batch API. Human gold transcripts remain the
+   external blocker for any WER claim (backlog T04).
+3. **Test-case specifics beyond the provided schema — unchanged, by design.**
+   No minimum-balance/charge fields, no per-FD list, no loan failure reasons,
+   no credit-card minimum-due figure, no lounge/international/contactless
+   fields exist in the dummy schema. Correct behaviour (clarify/transfer, no
+   invented figures) is test-covered for minimum-due and missing figures.
+4. **Test-case specifics — FIXED in this pass:** legitimate spoken amounts no
+   longer trip the Rule-4 spoken-secret refusal (amount-aware scrubber,
+   CodeRabbit-reviewed); upcoming-dues questions route to the relationship
+   summary with an explicit next-seven-days sentence; charge-deducted checks
+   route to transaction search; multi-account balances, salary-credit and
+   UPI-spend reads verified working. Remaining partials: salary-account
+   identification (type taxonomy has no salary marker; honest transfer),
+   available-vs-ledger explanation (balance answered, holds not in data).
 5. **Human acceptance entirely external:** native-speaker review (T05),
    human mic/VAD/barge-in device acceptance, streaming STT (turn-based
    today, T02), live per-language p95 (T03), PSTN/SIP telephony (I02/T01).
-6. **Upload still pending** (owner action): portal deadline 20 Dec 2026,
-   23:59 IST. Everything else (zip, film, deck, live URL) is ready.
-7. **Repo history note:** internal boardroom/status docs were removed from
-   HEAD and gitignored on 19 Dec (ticket X01) but remain in pre-19-Dec
-   commits; only the UC2 redacted-internal-data path was purged from all
-   history. If that matters, a filter-repo pass over those paths is the
-   remedy.
+6. **Upload still pending** (owner action, excluded from this fix pass by
+   instruction): portal deadline 20 Dec 2026, 23:59 IST.
+7. **History note:** internal boardroom/status docs were removed from HEAD
+   and gitignored on 19 Dec (ticket X01) but remain in pre-19-Dec commits;
+   only the UC2 redacted-internal-data path was purged from all history.
