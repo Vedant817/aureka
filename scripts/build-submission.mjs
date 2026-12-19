@@ -21,7 +21,7 @@ const MANIFEST = 'SOURCE-MANIFEST.json';
 const EXCLUDE_DIRS = new Set(['.git', 'node_modules', 'dist', 'build', '.t3', 'submission', 'tmp', 'data', 'agent-skills']);
 // Judge package stays lean: research corpora, pitch-video builds and large media
 // remain in the repo but are not needed to run the prototype.
-const EXCLUDE_PREFIXES = ['docs/research/raw', 'docs/presentation/renders'];
+const EXCLUDE_PREFIXES = ['docs/research/raw', 'docs/research/packs', 'docs/presentation/renders'];
 const EXCLUDE_FILENAMES = new Set(['AUreka-interactive-deck.html', '.env', '.anchor-dev-secret', MANIFEST, 'skills-lock.json']);
 const PROVIDED_CLIPS = 'eval/benchmark/clips/provided/';
 const RUNTIME_ROOTS = ['apps', 'packages', 'scripts', 'eval', 'tests'];
@@ -149,13 +149,28 @@ export async function buildSubmission(outputFile = ZIP) {
   const tempDir = fs.mkdtempSync(path.join(path.dirname(output), '.aureka-package-'));
   const seedDb = path.join(tempDir, 'aureka.db');
   const pendingZip = path.join(tempDir, 'AUreka-prototype.zip');
+  // Seed source: generator by default. Set AUREKA_SUBMISSION_SEED_XLSX to the
+  // organizer dummy workbook and/or AUREKA_SUBMISSION_KB_DIR to the organizer
+  // KB folder to ship a DB imported from the official pack instead (provenance
+  // recorded in the manifest; both paths are labelled SIMULATED by the loaders).
+  const seedXlsx = process.env.AUREKA_SUBMISSION_SEED_XLSX;
+  const kbDir = process.env.AUREKA_SUBMISSION_KB_DIR;
   try {
-    execFileSync(process.execPath, ['--no-warnings', 'packages/bank/src/cli.ts', '--generate'], {
+    execFileSync(process.execPath, ['--no-warnings', 'packages/bank/src/cli.ts', ...(seedXlsx ? [seedXlsx] : ['--generate'])], {
       cwd: ROOT, env: { ...process.env, AUREKA_DB_PATH: seedDb }, stdio: ['ignore', 'ignore', 'inherit'],
     });
+    if (kbDir) {
+      execFileSync(process.execPath, ['--no-warnings', 'packages/kb/src/cli.ts', '--db', seedDb, kbDir], {
+        cwd: ROOT, env: { ...process.env, AUREKA_DB_PATH: seedDb }, stdio: ['ignore', 'ignore', 'inherit'],
+      });
+    }
     addFile('data/aureka.db', fs.readFileSync(seedDb));
     zip.file(MANIFEST, JSON.stringify({
       baseCommit,
+      seed: {
+        bank: seedXlsx ? 'organizer-workbook' : 'synthetic-generator',
+        knowledgeBase: kbDir ? 'organizer-packs' : 'synthetic-seed',
+      },
       description: 'Tracked working tree and generated submission files. Hashes describe the exact archived bytes.',
       files: [...files.keys()].sort().map((name) => ({ path: name, sha256: files.get(name) })),
     }, null, 2) + '\n', fileOptions);
