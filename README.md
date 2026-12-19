@@ -6,6 +6,21 @@ AU Small Finance Bank × HackerEarth, Use Case 3. **The LLM proposes; a determin
 
 The checked-in configuration runs **deterministic dialogue** and **typed input or browser speech** without API keys. Cloud providers are opt-in and use the existing account and project quota guards. See [prototype status](docs/prototype/STATUS.md) for measured provider results and the remaining acceptance work.
 
+## Repository layout
+
+- `apps/` — deployable apps: `server` (Fastify API + static web), `web` (React UI)
+- `packages/` — libraries: `gateway` (policy), `voice` (dialogue + providers), `bank`, `kb`, `audit`
+- `api/` + `api-src/` — Vercel function bundle and its source; `vercel.json` at root
+- `eval/` — benchmark harnesses and locked held-out sets (never edit locked sets)
+- `tests/` — end-to-end suites; `scripts/` — operator/evidence tooling (incl. SBOM, live journeys)
+- `docs/final/` — submission deliverables only (v8 film, deck PPTX/PDF/HTML, reports)
+- `docs/prototype/` — status, security, requirements trace; `docs/evidence/` — measured evidence records
+- `docs/presentation/` — deck builder + film builder sources (build outputs are gitignored)
+- `tools/agent-skills/` — agent skill packs (tooling, excluded from submission and deploys)
+- `submission/` — frozen judge zip (do not rebuild casually; see git log for its sha256)
+
+Superseded demo films, research raw dumps and scratch build trees were removed
+on 19 Dec 2026; git history retains them.
 ## Deployment (Vercel)
 
 Production: **https://aureka-rouge.vercel.app** — linked to this GitHub repo, so
