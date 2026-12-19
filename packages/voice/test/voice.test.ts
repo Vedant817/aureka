@@ -1710,3 +1710,32 @@ describe('CallOrchestrator end-to-end multilingual & safety flows', () => {
     await assert.rejects(() => orch.handleTextTurn(snapshot.sessionId, 'What are savings rates?'), /HTTP 401/);
   });
 });
+
+describe('test-case specifics: upcoming dues and charge checks', () => {
+  it('proposer routes upcoming-dues to relationship summary and charge-deducted checks to txn search', async () => {
+    const p = new OfflineDeterministicProposer();
+    const ctx = {
+      sessionId: 'unit-upcoming', scrubbedText: '', lang: 'en' as const, llmHistory: [] as string[],
+      lastReferent: null, availableCardKinds: ['debit', 'credit'] as Array<'debit' | 'credit'>,
+      availableSavingsLast4s: ['0451'], availableSavingsAccounts: [{ type: 'Value', last4: '0451' }],
+      hasPendingConfirmation: false, hasPendingOtp: false, pendingClarification: null,
+    };
+    const up = await p.propose({ ...ctx, scrubbedText: 'Do I have any EMI, card payment or FD maturity coming up in the next seven days?' });
+    assert.equal(up.proposal?.intent, 'relationship_summary_read');
+    const ch = await p.propose({ ...ctx, scrubbedText: 'I think a minimum balance charge was deducted from my account. Can you check it?' });
+    assert.equal(ch.proposal?.intent, 'txn_read');
+    assert.equal((ch.proposal?.slots as { keyword?: string })?.keyword, 'CHARGE');
+  });
+
+  it('relationship summary speaks upcoming dues or explicitly none in the next seven days', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+    const t1 = await orch.handleTextTurn(snapshot.sessionId, 'Do I have any EMI, card payment or FD maturity coming up in the next seven days?');
+    assert.equal(t1.pendingStage, 'otp');
+    const code = orch.phone.latest('+919000000001');
+    assert.ok(code);
+    const t2 = await orch.handleKeypad(snapshot.sessionId, code);
+    assert.equal(t2.outcomes[0]?.kind, 'answered');
+    assert.match(t2.botSpeak, /seven days/i);
+  });
+});

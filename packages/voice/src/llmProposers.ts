@@ -360,6 +360,16 @@ export class OfflineDeterministicProposer implements LlmProposer {
    * single proposal unless at least two distinct segment intents are found.
    */
   async propose(ctx: ProposerContext): Promise<ProposerResult> {
+    // Upcoming-dues questions are one summary request, not compound tasks:
+    // recognize the whole turn before segment splitting (seven-day horizon only).
+    {
+      const whole = ctx.scrubbedText;
+      const upcomingHit = /\b(?:coming up|upcoming|next (?:seven|7) days|due in the next (?:seven|7) days)\b/i.test(whole);
+      const longHorizon = /\b(?:next|in)\s+(?:thirty|30|fourteen|14|sixty|60|ninety|90)\b/i.test(whole);
+      if (upcomingHit && !longHorizon && /\b(?:emi|payment|due|maturity|bill)\b/i.test(whole)) {
+        return this.proposeSingle(ctx);
+      }
+    }
     const segments = ctx.scrubbedText
       .split(/\s*(?:[,;]|\baur\b|\band\b|\bplus\b)\s*/i)
       .map((seg) => seg.trim())
@@ -819,6 +829,15 @@ export class OfflineDeterministicProposer implements LlmProposer {
       !/maturity date|मेच्योरिटी|परिपक्वता|tareekh|तारीख|मுதிர்ச்சி|মেয়াদ|પરિપક્વ|ਪੱਕਣ/i.test(q)
     ) {
       return emit('kb_answer', { chunk_id: 'fd_rates', query: corrected }, 0.9, { kbQuery: corrected });
+    }
+
+    // Upcoming-dues summary and charge checks route before single-product
+    // patterns (FD/loan keywords in these questions must not steal them).
+    if (/\b(?:coming up|upcoming|next (?:seven|7) days|due in the next (?:seven|7) days)\b/i.test(q) && !/\b(?:next|in)\s+(?:thirty|30|fourteen|14|sixty|60|ninety|90)\b/i.test(q) && /\b(?:emi|payment|due|maturity|bill)\b/i.test(q)) {
+      return emit('relationship_summary_read', {});
+    }
+    if (/\bcharge[sd]?\b/i.test(q) && /\b(?:deduct\w*|debited|kat\w*|cut|lag\w*)\b/i.test(q) && /\b(?:minimum balance|account|check|statement)\b/i.test(q)) {
+      return emit('txn_read', { account: 'savings', count: 5, keyword: 'CHARGE' });
     }
 
     // 7. Personalised reads & coreference ("usse kitna milega?" -> FD, unless caller explicitly names another account)

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { AuditLog } from '@aureka/audit';
 import {
+  parseBankDateMs,
   SYNTHETIC_CUSTOMERS,
   type BankClient,
   type BankCustomer,
@@ -2133,6 +2134,33 @@ export class Gateway {
           );
         }
         if (cardParts.length > 0) extras.push(`Cards: ${cardParts.join(', ')}`);
+        {
+          const nowMs = this.now();
+          const horizon = nowMs + 7 * 86400000;
+          const upcoming: string[] = [];
+          const dueInWindow = (raw: unknown): string | null => {
+            const ms = parseBankDateMs(String(raw ?? ''));
+            return ms !== null && ms >= nowMs && ms <= horizon ? String(raw) : null;
+          };
+          if (isObj(d.loan) && dueInWindow(d.loan.due)) upcoming.push(`loan EMI ${String(d.loan.due)}`);
+          if (isObj(d.fd) && dueInWindow(d.fd.maturity)) upcoming.push(`FD maturity ${String(d.fd.maturity)}`);
+          if (Array.isArray(d.cards)) {
+            for (const k of d.cards as unknown[]) {
+              if (isObj(k) && k.kind === 'credit' && dueInWindow(k.dueDate)) {
+                upcoming.push(`credit card ending ${String(k.last4)} due ${String(k.dueDate)}`);
+              }
+            }
+          }
+          if (upcoming.length > 0) {
+            extras.push(
+              s.lang === 'hi'
+                ? `Agale saat dinon mein due: ${upcoming.join(', ')}`
+                : `Due in the next seven days: ${upcoming.join(', ')}`,
+            );
+          } else {
+            extras.push(s.lang === 'hi' ? 'Agale saat dinon mein kuch due nahi hai' : 'Nothing is due in the next seven days');
+          }
+        }
         if (d.dormantHint === true) extras.push(s.lang === 'hi' ? 'recent activity nahi hai (dormant)' : 'no recent activity (dormant)');
         const summary = [sav, ...extras].filter(Boolean).join(', ');
         this.audit.append(s.id, 'bank_confirmed', { idem: idemKey, op });
