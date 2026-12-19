@@ -346,3 +346,52 @@ export async function listSarvamPronunciationDictionaries(
   const json = (await res.json()) as { dictionaries?: string[] };
   return json.dictionaries ?? [];
 }
+
+/**
+ * Sarvam Translate (Mayura / sarvam-translate:v1) via POST /translate,
+ * ledgered through quotaFetch. Input cap is 1000 chars (mayura:v1) /
+ * 2000 (sarvam-translate:v1); callers chunk longer texts. Used for KB
+ * localization into caller languages (stage F).
+ */
+export async function translateSarvamText(
+  input: string,
+  opts: {
+    source: string;
+    target: string;
+    speakerGender?: string;
+    mode?: string;
+    apiKey?: string;
+    baseUrl?: string;
+    fetchImpl?: (url: string, init: RequestInit) => Promise<Response>;
+  },
+): Promise<{ translatedText: string }> {
+  if (!input.trim()) throw new Error('translateSarvamText requires non-empty input');
+  const apiKey = (opts.apiKey ?? process.env.SARVAM_API_KEY ?? '').trim();
+  if (!apiKey) throw new ProviderMissingKeyError('sarvam', 'SARVAM_API_KEY');
+  const baseUrl = (opts.baseUrl ?? process.env.SARVAM_BASE_URL ?? 'https://api.sarvam.ai').replace(/\/+$/, '');
+  const body: Record<string, unknown> = {
+    input,
+    source_language_code: opts.source,
+    target_language_code: opts.target,
+  };
+  if (opts.speakerGender) body.speaker_gender = opts.speakerGender;
+  if (opts.mode) body.mode = opts.mode;
+  const doFetch = opts.fetchImpl ?? ((url: string, init: RequestInit) => quotaFetch('sarvam', url, init, undefined, input.length));
+  const res = await doFetch(`${baseUrl}/translate`, {
+    method: 'POST',
+    headers: { 'api-subscription-key': apiKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    throw new Error(`Sarvam translate HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  }
+  const json = (await res.json()) as { translated_text?: string };
+  if (!json.translated_text) throw new Error('Sarvam translate response missing translated_text');
+  return { translatedText: json.translated_text };
+}
+
+/** Normalize Devanagari digits (०-९) to ASCII for numeric-token comparison. */
+export function normalizeNumericTokens(text: string): string[] {
+  const ascii = text.replace(/[\u0966-\u096F]/g, (d) => String(d.codePointAt(0)! - 0x0966));
+  return ascii.match(/\d+(?:\.\d+)?/g) ?? [];
+}

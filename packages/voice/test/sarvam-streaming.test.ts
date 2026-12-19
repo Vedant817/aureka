@@ -6,7 +6,7 @@ import path from 'node:path';
 import { SqliteAuditAndFrictionStore } from '@aureka/audit';
 import { SqliteMockBank } from '@aureka/bank';
 import { SqliteKbStore } from '@aureka/kb';
-import { CallOrchestrator, createSarvamPronunciationDictionary, SarvamBatchSttProvider, SarvamRealtimeSttProvider, type StreamingSttProvider } from '../src/index.ts';
+import { CallOrchestrator, createSarvamPronunciationDictionary, normalizeNumericTokens, SarvamBatchSttProvider, SarvamRealtimeSttProvider, translateSarvamText, type StreamingSttProvider } from '../src/index.ts';
 
 const savedEnv: Record<string, string | undefined> = {};
 const dirs: string[] = [];
@@ -168,6 +168,30 @@ describe('createSarvamPronunciationDictionary (offline fake fetch)', () => {
     const parsed = JSON.parse(await file.text()) as { pronunciations: Record<string, Record<string, string>> };
     assert.equal(parsed.pronunciations['hi-IN'].EMI, 'ई एम आई');
     assert.equal(parsed.pronunciations['en-IN'].EMI, 'E M I');
+  });
+});
+
+describe('translateSarvamText (offline fake fetch)', () => {
+  it('posts EN->HI formal and returns translated_text; numeric tokens normalize', async () => {
+    let seenBody: Record<string, unknown> | null = null;
+    const fakeFetch = async (_url: string, init: RequestInit) => {
+      seenBody = JSON.parse(String(init.body)) as Record<string, unknown>;
+      return new Response(JSON.stringify({ translated_text: 'दर ७.६०% है', source_language_code: 'en-IN' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    };
+    const out = await translateSarvamText('The rate is 7.60%', {
+      source: 'en-IN',
+      target: 'hi-IN',
+      mode: 'formal',
+      apiKey: 'fixture-sarvam-key',
+      baseUrl: 'https://fixture.invalid',
+      fetchImpl: fakeFetch,
+    });
+    assert.equal(out.translatedText, 'दर ७.६०% है');
+    assert.equal((seenBody as unknown as { target_language_code: string }).target_language_code, 'hi-IN');
+    assert.deepEqual(normalizeNumericTokens(out.translatedText), ['7.60']);
   });
 });
 
