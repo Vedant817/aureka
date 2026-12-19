@@ -63,11 +63,12 @@ acceptance (no WER is claimed anywhere; see backlog T04).
 
 1. **Repo visibility is the control.** The repo is PRIVATE. The packs
    directory contains organizer-supplied material, including the UC2
-   redacted-internal-data folder and sample recordings. Keep the repo
-   private until judging is done; if it is ever made public, remove
-   `packs/uc2-ipo-note/redacted-internal-data/` (and consider recordings)
-   first. Participant possession and private-repo storage is the intended
-   use; public redistribution is not established by any material we hold.
+   redacted-internal-data folder and sample recordings. UPDATE 19 Dec 2026:
+   the repo was made PUBLIC at owner instruction after the redacted folder
+   was removed from HEAD and purged from all git history (filter-repo,
+   both branches force-pushed; local backup bundle retained outside the
+   repo). Remaining pack material is organizer participant material;
+   the recordings were distributed to all participants for the hackathon.
 2. **Deadline upload is still the owner's action.** Internal freeze was
    19 Dec; portal deadline 20 Dec 2026, 23:59 IST. The zip above is the
    upload candidate; the agent never submits (STATUS, BLOCKED(decision)).
