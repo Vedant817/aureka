@@ -2,8 +2,8 @@
   "generatedFrom": "package-lock.json",
   "lockfileVersion": 3,
   "counts": {
-    "total": 281,
-    "prod": 160,
+    "total": 282,
+    "prod": 161,
     "dev": 121
   },
   "packages": [
@@ -1720,6 +1720,13 @@
       "version": "2.5.0",
       "dev": false,
       "license": "MIT",
+      "resolved": true
+    },
+    {
+      "name": "sarvamai",
+      "version": "1.1.23",
+      "dev": false,
+      "license": null,
       "resolved": true
     },
     {

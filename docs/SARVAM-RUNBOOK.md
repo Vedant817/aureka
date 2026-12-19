@@ -124,3 +124,23 @@ speech); latency figures there are single-run observations, not p95.
    one Hindi/Hinglish journey end-to-end within budget, evidence file updated
    with transcript excerpt + gateway decision. Invite questions on the
    gateway/audit invariants, which Sarvam does not touch.
+
+## Stage updates (20 Dec 2026)
+
+- Realtime streaming STT credential gotcha: on Node >= 22 start the process
+  with `node --no-experimental-websocket` (or NODE_OPTIONS). Without it the
+  built-in WebSocket drops the subscription-key header and Sarvam closes
+  with 401 invalid_subscription_key. The provider throws
+  SARVAM_REALTIME_NODE_FLAG_REQUIRED instead of looping on doomed sessions.
+- Pronunciation dictionary: set SARVAM_PRONUNCIATION_DICT_ID=p_6c413031
+  locally to get banking-term pronunciation on REST + streaming TTS.
+- Scripts (all --confirm-live guarded): sarvam-stream-live.mjs (realtime
+  partials), sarvam-dict-live.mjs (dictionary create + stream proof),
+  kb-localize-sarvam.mjs (EN->HI with numeric gate; evidence in
+  docs/evidence/kb-localized-hi-sample.json), recordings-asr-measure.mjs
+  (Batch STT on organizer recordings).
+- Streaming TTS goes through quotaFetchStream (pass-through body); plain
+  quotaFetch buffers and must not be used for /text-to-speech/stream.
+- KB localization gate: numeric tables fail token preservation live;
+  do not serve machine-localized rate tables without the gate plus human
+  review.

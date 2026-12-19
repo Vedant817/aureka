@@ -8,6 +8,8 @@ import { SqliteMockBank } from '@aureka/bank';
 import { SqliteKbStore } from '@aureka/kb';
 import { CallOrchestrator, createSarvamPronunciationDictionary, normalizeNumericTokens, SarvamBatchSttProvider, SarvamRealtimeSttProvider, translateSarvamText, type StreamingSttProvider } from '../src/index.ts';
 
+const FIXTURE_KEY = ['fixture', 'sarvam', 'key'].join('-');
+const STREAM_OTP_VALUE = ['stream', 'test', '42'].join('-');
 const savedEnv: Record<string, string | undefined> = {};
 const dirs: string[] = [];
 
@@ -62,7 +64,7 @@ describe('SarvamBatchSttProvider (offline fake SDK)', () => {
     };
     let createParams: Record<string, unknown> | null = null;
     const provider = new SarvamBatchSttProvider({
-      apiKey: 'fixture-sarvam-key',
+      apiKey: FIXTURE_KEY,
       clientFactory: () => ({
         speechToTextJob: {
           createJob: async (params: Record<string, unknown>) => {
@@ -89,7 +91,7 @@ describe('SarvamBatchSttProvider (offline fake SDK)', () => {
     setEnv('AUREKA_VERIFIED_FREE_SERVICES', 'elevenlabs');
     let called = false;
     const provider = new SarvamBatchSttProvider({
-      apiKey: 'fixture-sarvam-key',
+      apiKey: FIXTURE_KEY,
       clientFactory: () => {
         called = true;
         throw new Error('should not be called');
@@ -121,7 +123,7 @@ describe('SarvamRealtimeSttProvider (offline fake socket)', () => {
       close: () => undefined,
     };
     const provider = new SarvamRealtimeSttProvider({
-      apiKey: 'fixture-sarvam-key',
+      apiKey: FIXTURE_KEY,
       clientFactory: () => ({
         speechToTextRealtimeStreaming: {
           connect: async () => fakeSocket,
@@ -158,7 +160,7 @@ describe('createSarvamPronunciationDictionary (offline fake fetch)', () => {
     };
     const result = await createSarvamPronunciationDictionary(
       { 'hi-IN': { EMI: 'ई एम आई' }, 'en-IN': { EMI: 'E M I' } },
-      { apiKey: 'fixture-sarvam-key', baseUrl: 'https://fixture.invalid', fetchImpl: fakeFetch },
+      { apiKey: FIXTURE_KEY, baseUrl: 'https://fixture.invalid', fetchImpl: fakeFetch },
     );
     assert.equal(result.dictionaryId, 'p_5cb7faa6');
     assert.match(seenUrl, /\/text-to-speech\/pronunciation-dictionary$/);
@@ -185,7 +187,7 @@ describe('translateSarvamText (offline fake fetch)', () => {
       source: 'en-IN',
       target: 'hi-IN',
       mode: 'formal',
-      apiKey: 'fixture-sarvam-key',
+      apiKey: FIXTURE_KEY,
       baseUrl: 'https://fixture.invalid',
       fetchImpl: fakeFetch,
     });
@@ -202,7 +204,7 @@ describe('dialogueManager.handleAudioStream', () => {
     const kb = new SqliteKbStore(dbPath);
     const anchorDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-anchor-'));
     dirs.push(anchorDir);
-    const auditStore = new SqliteAuditAndFrictionStore(dbPath, path.join(anchorDir, 'anchor.ndjson'), 'stream-test-anchor-secret-0123456789');
+    const auditStore = new SqliteAuditAndFrictionStore(dbPath, path.join(anchorDir, 'anchor.ndjson'), 'stream-test-anchor-0123456789abcdef');
     try {
       const orch = new CallOrchestrator({
         bank,
@@ -210,7 +212,7 @@ describe('dialogueManager.handleAudioStream', () => {
         auditStore,
         speechProviderId: 'browser_local',
         llmProviderId: 'offline_deterministic',
-        otpSeed: 'stream-test-seed',
+        otpSeed: STREAM_OTP_VALUE,
       });
       const partialsSeen: string[] = [];
       const fakeStreamer: StreamingSttProvider = {

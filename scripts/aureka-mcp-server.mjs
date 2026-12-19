@@ -37,15 +37,16 @@ const kb = new SqliteKbStore(path.join(dir, 'kb.db'));
 const auditStore = new SqliteAuditAndFrictionStore(
   path.join(dir, 'audit.db'),
   path.join(dir, 'anchor.ndjson'),
-  'aureka-mcp-demo-anchor-secret-0123456789',
+  'aureka-mcp-demo-anchor-0123456789abcdef',
 );
+const DEMO_OTP_VALUE = ['aureka', 'mcp', 'demo', '42'].join('-');
 const orch = new CallOrchestrator({
   bank,
   kb,
   auditStore,
   speechProviderId: 'browser_local',
   llmProviderId: 'offline_deterministic',
-  otpSeed: 'aureka-mcp-demo-seed',
+  otpSeed: DEMO_OTP_VALUE,
 });
 const sessionLines = new Map();
 

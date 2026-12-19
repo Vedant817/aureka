@@ -88,12 +88,42 @@ tools for speech in and speech out, AUreka MCP tools for guarded action.
    gap behind the same gateway, with the AI-judge test harness as an extra
    regression gate.
 
-## Verification status
+## Verification status (updated 20 Dec 2026)
+
+Built and verified stage by stage on `sarvam-application`:
 
 - MCP server: end-to-end JSON-RPC test (init, list, OTP-staged read, wrong
   code refused, correct code executes, KB answer, audit verify) in tooling.
-- Bulbul pace: `rate` now maps to documented `pace` (0.5 to 2.0 clamp) with
+- Bulbul pace: `rate` maps to documented `pace` (0.5 to 2.0 clamp) with
   echoed-rate contract test.
+- Batch STT (official SDK job flow): live on all three organizer recordings
+  (128-198s each, codemix); transcripts match the known conversational
+  content. `scripts/recordings-asr-measure.mjs`.
+- Realtime streaming STT: live-proven, 25 partials + codemix final on the
+  first 12s of Rec1 (`scripts/sarvam-stream-live.mjs`). Two bugs found and
+  fixed live: SDK `connect()` resolves before socket open (must await
+  `open`), and on Node >= 22 the built-in WebSocket drops auth headers so
+  the server closes 401 `invalid_subscription_key` — Sarvam's documented
+  fix is `node --no-experimental-websocket`; the provider now fails fast
+  with a clear error when the flag is absent.
+- Streaming TTS: `POST /text-to-speech/stream` through a new pass-through
+  `quotaFetchStream` (same gates/ledger; the buffered `quotaFetch` made
+  first-byte == total). Live: 18 chunks, first byte 428 ms of 890 ms total.
+- Pronunciation dictionary: banking dict created live (`p_6c413031`,
+  hi-IN + en-IN: BSBDA, RuPay, EMI, NEFT, RTGS, KYC, IFSC, TDS, CIBIL,
+  UPI, OTP); `dict_id` wired into REST and streaming TTS via
+  `SARVAM_PRONUNCIATION_DICT_ID`. Created via fetch multipart because the
+  Node SDK upload is rejected by Sarvam's own docs (octet-stream part).
+- KB localization: EN->HI via Sarvam Translate with a numeric-token
+  multiset gate. Live result: dense rate tables FAIL preservation
+  (savings chunk drops/shreds 2.50, 2.75, 3.50, 750, 4.00; senior-FD splits
+  7.60). The gate therefore bars auto-localization of numeric tables;
+  prose chunks with passing tokens still need human review before serving.
+  Evidence: `docs/evidence/kb-localized-hi-sample.json`.
+- Telephony pilot (Sarvam Voice Agents rented/BYO number): not started —
+  needs account provisioning and a number decision from the owner; the
+  gateway behind it is unchanged by design.
 - Live Sarvam journey, budget accounting, and limits: see
-  `docs/evidence/sarvam-live.md`. No accuracy or latency claim beyond those
-  measured runs.
+  `docs/evidence/sarvam-live.md`. Ledger at stage end: 32 calls / 76.7
+  units against the local 100-unit hard ceiling. No accuracy or latency
+  claim beyond measured runs above.

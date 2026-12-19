@@ -54,7 +54,12 @@ journey completed live on Sarvam within budget: STT→gateway→LLM→TTS, scope
 OTP, committed SIMULATED balance; synthetic-voice loopback, no WER claim) and
 the [unblocked screenshot](docs/evidence/sarvam-ui.png) (pills show
 `CLOUD_SARVAM` with ASR/TTS/LLM LIVE). Offline provider contracts are covered by the voice
-provider-contract tests (loopback fixtures, no live calls).
+provider-contract tests (loopback fixtures, no live calls). Application-track
+additions verified live 2026-12-20: Batch STT on the organizer recordings,
+realtime streaming STT with partials, streaming Bulbul TTS, a banking
+pronunciation dictionary, the consent-governed MCP server
+(`scripts/aureka-mcp-server.mjs`), and a numeric-gated KB localization proof;
+details in [SARVAM-RESEARCH.md](docs/SARVAM-RESEARCH.md).
 
 ## Deployment (Vercel)
 
