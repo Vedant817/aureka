@@ -141,6 +141,14 @@ speech); latency figures there are single-run observations, not p95.
   (Batch STT on organizer recordings).
 - Streaming TTS goes through quotaFetchStream (pass-through body); plain
   quotaFetch buffers and must not be used for /text-to-speech/stream.
+- Streaming STT over the call WebSocket: client sends audio_stream_start,
+  audio_chunk (PCM16 16kHz base64), audio_stream_end; server replies
+  asr_partial frames then turn_result. S01 gate applies before audio
+  reaches ASR; 60s safety timeout ends abandoned streams. Web mic streams
+  only when the provider summary shows Sarvam ASR LIVE, else the buffered
+  whole-utterance path. Live proof:
+  scripts/sarvam-server-stt-live.mjs (15 partials + turn_result, 20 Dec
+  2026; run with --no-experimental-websocket).
 - Web streaming replay: POST /api/call/:id/tts-stream (NDJSON chunks,
   same approved-text guard as /tts). Requires the Sarvam TTS provider
   actually selected: TTS_PROVIDER=elevenlabs in .env overrides the TTS

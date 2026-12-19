@@ -1318,6 +1318,60 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
       socket.close(4401, 'CALL_TOKEN_REQUIRED');
       return;
     }
+    // Streaming STT over this socket: client sends audio_stream_start,
+    // audio_chunk (PCM16 16kHz base64), audio_stream_end; server feeds
+    // chunks into dialogueManager.handleAudioStream (S01 gate + session
+    // lock apply before any audio reaches ASR) and replies with
+    // asr_partial events as Saaras partials arrive, then turn_result.
+    interface ChunkStreamState {
+      queue: Buffer[];
+      done: boolean;
+      wake: (() => void) | null;
+      timer: ReturnType<typeof setTimeout> | null;
+    }
+    let chunkStream: ChunkStreamState | null = null;
+    const pushChunk = (buf: Buffer) => {
+      if (!chunkStream) return;
+      chunkStream.queue.push(buf);
+      const wake = chunkStream.wake;
+      chunkStream.wake = null;
+      wake?.();
+    };
+    const endChunkStream = () => {
+      if (!chunkStream) return;
+      chunkStream.done = true;
+      if (chunkStream.timer) clearTimeout(chunkStream.timer);
+      chunkStream.timer = null;
+      const wake = chunkStream.wake;
+      chunkStream.wake = null;
+      wake?.();
+    };
+    async function* chunkGenerator(state: ChunkStreamState): AsyncGenerator<Buffer> {
+      for (;;) {
+        const next = state.queue.shift();
+        if (next) {
+          yield next;
+          continue;
+        }
+        if (state.done) return;
+        await new Promise<void>((resolve) => {
+          state.wake = resolve;
+        });
+      }
+    }
+    const sendWsError = (err: unknown) => {
+      if (err instanceof ProviderMissingKeyError) {
+        socket.send(wsJson({ type: 'error', code: err.code, provider: err.provider, envVar: err.envVar, error: err.message }));
+        return;
+      }
+      const message = err instanceof Error ? err.message : String(err);
+      const code = message.startsWith('STREAMING_STT_UNSUPPORTED') ? 'STREAMING_STT_UNSUPPORTED' : undefined;
+      socket.send(wsJson({ type: 'error', ...(code ? { code } : {}), error: message }));
+    };
+    socket.on('close', () => {
+      endChunkStream();
+    });
+
     socket.on('message', async (raw: unknown) => {
       try {
         const msg = JSON.parse(String(raw)) as {
@@ -1331,7 +1385,52 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
           heardSource?: string;
           vadMs?: number;
           synthesizeTts?: boolean;
+          expectedDurationSec?: number;
         };
+        if (msg.type === 'audio_stream_start') {
+          if (chunkStream) {
+            socket.send(wsJson({ type: 'error', code: 'STREAM_ALREADY_ACTIVE', error: 'A streaming audio session is already active on this socket.' }));
+            return;
+          }
+          const state: ChunkStreamState = { queue: [], done: false, wake: null, timer: null };
+          chunkStream = state;
+          // Safety net: never hold the session turn lock forever on a
+          // client that vanishes mid-utterance.
+          state.timer = setTimeout(() => endChunkStream(), 60000);
+          state.timer.unref?.();
+          socket.send(wsJson({ type: 'audio_stream_started' }));
+          void (async () => {
+            try {
+              const res = await orch.handleAudioStream(sessionId, chunkGenerator(state), {
+                synthesizeTts: msg.synthesizeTts,
+                expectedDurationSec: typeof msg.expectedDurationSec === 'number' && msg.expectedDurationSec > 0 ? msg.expectedDurationSec : undefined,
+                onPartial: (text) => {
+                  socket.send(wsJson({ type: 'asr_partial', text }));
+                },
+              });
+              const { phoneInbox: _omittedInbox, ...wsTurnPayload } = res;
+              socket.send(wsJson({ type: 'turn_result', payload: { ...wsTurnPayload, phoneInbox: [] } }));
+            } catch (err) {
+              sendWsError(err);
+            } finally {
+              if (chunkStream === state) chunkStream = null;
+              if (state.timer) clearTimeout(state.timer);
+            }
+          })();
+          return;
+        }
+        if (msg.type === 'audio_chunk' && typeof msg.audioBase64 === 'string') {
+          if (!chunkStream) {
+            socket.send(wsJson({ type: 'error', code: 'NO_ACTIVE_STREAM', error: 'Send audio_stream_start before audio_chunk.' }));
+            return;
+          }
+          pushChunk(Buffer.from(msg.audioBase64, 'base64'));
+          return;
+        }
+        if (msg.type === 'audio_stream_end') {
+          endChunkStream();
+          return;
+        }
         if (msg.type === 'utterance' && typeof msg.text === 'string') {
           const res = await orch.handleTextTurn(sessionId, msg.text, {
             vadMs: msg.vadMs,

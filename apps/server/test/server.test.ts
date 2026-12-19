@@ -932,4 +932,59 @@ describe('@aureka/server API & WebSocket integration', () => {
       await new Promise<void>((resolve) => fixture.close(() => resolve()));
     }
   });
+
+  it('WebSocket streaming STT: chunks drive handleAudioStream, partials forwarded, turn_result returned (fake streamer)', async () => {
+    const ctx = await makeServer();
+    const fakeStreamer = {
+      id: 'sarvam' as const,
+      modeLabel: 'CLOUD_SARVAM' as const,
+      isAvailable: () => ({ ok: true }),
+      transcribe: async () => { throw new Error('batch path unused in WS stream test'); },
+      transcribeStream: async (chunks: AsyncIterable<Buffer>, opts?: { onPartial?: (t: string) => void }) => {
+        let n = 0;
+        for await (const _chunk of chunks) {
+          n++;
+          if (n === 1) opts?.onPartial?.('Please check the balance');
+        }
+        return {
+          transcript: 'Please check the balance in savings today',
+          langDetected: 'en-IN',
+          latencyMs: 5,
+          partialCount: 1,
+          partials: ['Please check the balance'],
+        };
+      },
+    };
+    (ctx.orch as unknown as { stt: unknown }).stt = fakeStreamer;
+    const address = await ctx.app.listen({ port: 0, host: '127.0.0.1' });
+    const started = await ctx.orch.startCall({ callerLine: '+919000000001', lang: 'en', synthesizeGreeting: false });
+    const sid = started.snapshot.sessionId;
+    const frames = await new Promise<Record<string, unknown>[]>((resolve, reject) => {
+      const ws = new WebSocket(address.replace(/^http/, 'ws') + `/ws/call/${sid}?callToken=${encodeURIComponent(started.snapshot.callToken ?? '')}`);
+      const messages: Record<string, unknown>[] = [];
+      const deadline = setTimeout(() => { ws.close(); reject(new Error(`WS stream timeout; frames so far: ${JSON.stringify(messages).slice(0, 400)}`)); }, 10000);
+      const finish = () => { clearTimeout(deadline); ws.close(); resolve(messages); };
+      ws.addEventListener('open', () => {
+        ws.send(JSON.stringify({ type: 'audio_chunk', audioBase64: Buffer.alloc(64).toString('base64') }));
+        ws.send(JSON.stringify({ type: 'audio_stream_start', synthesizeTts: false }));
+        ws.send(JSON.stringify({ type: 'audio_chunk', audioBase64: Buffer.alloc(3200).toString('base64') }));
+        ws.send(JSON.stringify({ type: 'audio_chunk', audioBase64: Buffer.alloc(3200).toString('base64') }));
+        ws.send(JSON.stringify({ type: 'audio_stream_end' }));
+      });
+      ws.addEventListener('message', (event) => {
+        messages.push(JSON.parse(String(event.data)) as Record<string, unknown>);
+        if (messages.some((m) => m.type === 'turn_result')) finish();
+      });
+      ws.addEventListener('error', () => { clearTimeout(deadline); reject(new Error('WS stream connection failed')); });
+    });
+    const types = frames.map((f) => f.type);
+    assert.ok(types.includes('error'), `expected NO_ACTIVE_STREAM error first, frames: ${JSON.stringify(frames).slice(0, 300)}`);
+    assert.ok(types.includes('audio_stream_started'), `expected stream start ack: ${JSON.stringify(frames).slice(0, 300)}`);
+    const partial = frames.find((f) => f.type === 'asr_partial');
+    assert.equal(partial?.text, 'Please check the balance');
+    const turn = frames.find((f) => f.type === 'turn_result');
+    const payload = turn?.payload as { pendingStage?: string; asr?: { transcript?: string } } | undefined;
+    assert.equal(payload?.pendingStage, 'otp');
+    assert.equal(payload?.asr?.transcript, 'Please check the balance in savings today');
+  });
 });

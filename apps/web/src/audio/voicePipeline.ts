@@ -297,12 +297,30 @@ export class SpeechPlayer {
   }
 }
 
+/** Encodes Float32 PCM mono samples to raw 16-bit PCM base64 (no WAV header, for streaming STT frames). */
+export function encodePcm16Base64(samples: Float32Array): string {
+  const bytes = new Uint8Array(samples.length * 2);
+  const view = new DataView(bytes.buffer);
+  for (let i = 0; i < samples.length; i++) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+  }
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
 export interface VadCallbacks {
   onRms: (rms: number) => void;
   onBargeIn: (stopLatencyMs: number, heard?: { ratio: number; source: string }) => void;
   onAudioTurn: (wavBase64: string, vadMs: number) => void;
   onBrowserTranscript: (text: string) => void;
   onError: (msg: string) => void;
+  /** Streaming STT (Sarvam realtime): when useStreaming() is true at utterance start, PCM16 chunks stream via onStreamingChunk and onStreamingEnd replaces onAudioTurn for that utterance. */
+  useStreaming?: () => boolean;
+  onStreamingStart?: () => void;
+  onStreamingChunk?: (pcmBase64: string) => void;
+  onStreamingEnd?: () => void;
 }
 
 interface SpeechRecLike {
@@ -346,6 +364,8 @@ export class BrowserMicVadController {
   private speechActive = false;
   private silenceAt = 0;
   private recordedChunks: Float32Array[] = [];
+  private streamedBlocks = 0;
+  private streamingActive = false;
   private sampleRate = 16000;
   private player: SpeechPlayer;
   private cb: VadCallbacks;
@@ -506,13 +526,33 @@ export class BrowserMicVadController {
               this.speechActive = true;
               this.bargeInTriggeredThisUtterance = false;
               this.recordedChunks = [];
+              this.streamedBlocks = 0;
+              this.streamingActive = this.cb.useStreaming?.() ?? false;
+              if (this.streamingActive) this.cb.onStreamingStart?.();
             }
             this.silenceAt = now;
           }
           this.observeBargeIn(now, voiced);
+          if (this.speechActive && this.streamingActive) {
+            while (this.streamedBlocks < this.recordedChunks.length) {
+              const block = this.recordedChunks[this.streamedBlocks++];
+              const cleanBlock = resample(block, this.sampleRate, ASR_SAMPLE_RATE);
+              const pcmBlock = this.condition === 'telephony_8khz_g711' ? degradeToTelephony(cleanBlock).samples : cleanBlock;
+              this.cb.onStreamingChunk?.(encodePcm16Base64(pcmBlock));
+            }
+          }
           if (this.speechActive && now - this.silenceAt >= END_SILENCE_MS) {
             const totalSamples = this.recordedChunks.reduce((n, c) => n + c.length, 0);
-            if (!this.effectiveMuted() && this.mode === 'cloud' && totalSamples > this.sampleRate * 0.25) {
+            if (this.streamingActive) {
+              while (this.streamedBlocks < this.recordedChunks.length) {
+                const block = this.recordedChunks[this.streamedBlocks++];
+                const cleanBlock = resample(block, this.sampleRate, ASR_SAMPLE_RATE);
+                const pcmBlock = this.condition === 'telephony_8khz_g711' ? degradeToTelephony(cleanBlock).samples : cleanBlock;
+                this.cb.onStreamingChunk?.(encodePcm16Base64(pcmBlock));
+              }
+              this.cb.onStreamingEnd?.();
+              this.streamingActive = false;
+            } else if (!this.effectiveMuted() && this.mode === 'cloud' && totalSamples > this.sampleRate * 0.25) {
               const merged = new Float32Array(totalSamples);
               let off = 0;
               for (const c of this.recordedChunks) {
@@ -525,6 +565,7 @@ export class BrowserMicVadController {
             }
             this.speechActive = false;
             this.recordedChunks = [];
+            this.streamedBlocks = 0;
           }
           this.rafId = requestAnimationFrame(tick);
         };
@@ -567,6 +608,8 @@ export class BrowserMicVadController {
   private resetUtteranceBuffer() {
     this.speechActive = false;
     this.recordedChunks = [];
+    this.streamedBlocks = 0;
+    this.streamingActive = false;
     this.bargeInCandidate = null;
     this.silenceAt = 0;
     this.bargeInTriggeredThisUtterance = false;

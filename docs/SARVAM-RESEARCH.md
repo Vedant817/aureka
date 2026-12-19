@@ -100,7 +100,11 @@ Built and verified stage by stage on `sarvam-application`:
   (128-198s each, codemix); transcripts match the known conversational
   content. `scripts/recordings-asr-measure.mjs`.
 - Realtime streaming STT: live-proven, 25 partials + codemix final on the
-  first 12s of Rec1 (`scripts/sarvam-stream-live.mjs`). Two bugs found and
+  first 12s of Rec1 (`scripts/sarvam-stream-live.mjs`). Wired over the call
+  WebSocket 20 Dec: audio_stream_start/chunk/end feed `handleAudioStream`,
+  partials return as `asr_partial` frames, web mic streams PCM16 chunks
+  when Sarvam ASR is LIVE (buffered path otherwise); live server proof
+  15 partials + turn_result. Two bugs found and
   fixed live: SDK `connect()` resolves before socket open (must await
   `open`), and on Node >= 22 the built-in WebSocket drops auth headers so
   the server closes 401 `invalid_subscription_key` — Sarvam's documented

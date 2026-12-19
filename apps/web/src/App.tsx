@@ -71,6 +71,11 @@ export function App() {
   const [providers, setProviders] = useState<ProviderStatus | null>(null);
   const [providerSummary, setProviderSummary] =
     useState<ProviderSummary | null>(null);
+  const providerSummaryRef = useRef<ProviderSummary | null>(null);
+  const [streamPartial, setStreamPartial] = useState("");
+  useEffect(() => {
+    providerSummaryRef.current = providerSummary;
+  }, [providerSummary]);
   const [elevenBudget, setElevenBudget] = useState<{
     cap: number;
     remaining: number;
@@ -111,6 +116,7 @@ export function App() {
   const playerRef = useRef<SpeechPlayer | null>(null);
   const micRef = useRef<BrowserMicVadController | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
+  const applyTurnResultRef = useRef<(res: TurnResult, gen: number, playback: number) => Promise<void>>(async () => undefined);
   const sessionIdRef = useRef<string | null>(null);
   const callGenRef = useRef(0);
   const healthSequence = useRef(0);
@@ -230,6 +236,11 @@ export function App() {
     [applySnapshot, refreshHealth],
   );
 
+  const sendWs = useCallback((obj: Record<string, unknown>) => {
+    const ws = wsRef.current;
+    if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+  }, []);
+
   const connectStream = useCallback((sid: string, gen: number) => {
     wsRef.current?.close();
     const proto = location.protocol === "https:" ? "wss:" : "ws:";
@@ -237,6 +248,23 @@ export function App() {
     const wsToken = readCallToken(safeSessionStorage()) ?? "";
     const ws = new WebSocket(`${proto}//${location.host}/ws/call/${sid}?callToken=${encodeURIComponent(wsToken)}`);
     wsRef.current = ws;
+    ws.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(String(ev.data)) as { type?: string; text?: string; payload?: TurnResult; error?: string };
+        if (gen !== callGenRef.current || sid !== sessionIdRef.current) return;
+        if (msg.type === "asr_partial" && typeof msg.text === "string") {
+          setStreamPartial(msg.text);
+        } else if (msg.type === "turn_result" && msg.payload) {
+          setStreamPartial("");
+          void applyTurnResultRef.current(msg.payload, gen, ++playbackSequence.current);
+        } else if (msg.type === "error" && typeof msg.error === "string") {
+          setStreamPartial("");
+          setErrorBanner(msg.error);
+        }
+      } catch {
+        // Non-JSON frame: ignore.
+      }
+    };
     ws.onclose = () => {
       if (gen === callGenRef.current && wsRef.current === ws && sid === sessionIdRef.current) {
         setNoticeBanner('Call connection closed. Refresh call state after reconnecting; no request is automatically replayed.');
@@ -312,6 +340,10 @@ export function App() {
     },
     [refreshSession, recoverCall],
   );
+
+  useEffect(() => {
+    applyTurnResultRef.current = applyTurnResult;
+  }, [applyTurnResult]);
 
   const interrupt = useCallback((ms: number, heard?: { ratio: number; source: string }) => {
     ++playbackSequence.current;
@@ -600,6 +632,23 @@ export function App() {
         onBargeIn: interrupt,
         onAudioTurn: (b64, vadMs) => {
           void sendAudioTurn(b64, vadMs);
+        },
+        // Streaming STT (Sarvam realtime): chunks flow over the call WS;
+        // partials surface via streamPartial, the final turn via ws
+        // turn_result. Only when the ASR provider summary says Sarvam.
+        useStreaming: () =>
+          providerSummaryRef.current?.asr.id === "sarvam" &&
+          providerSummaryRef.current?.asr.runtimeState === "LIVE" &&
+          wsRef.current?.readyState === WebSocket.OPEN,
+        onStreamingStart: () => {
+          setStreamPartial("");
+          sendWs({ type: "audio_stream_start", synthesizeTts: true });
+        },
+        onStreamingChunk: (pcmBase64) => {
+          sendWs({ type: "audio_chunk", audioBase64: pcmBase64 });
+        },
+        onStreamingEnd: () => {
+          sendWs({ type: "audio_stream_end" });
         },
         onBrowserTranscript: (text) => {
           if (sessionMuteRef.current || keypadOpenRef.current) return;
@@ -1327,6 +1376,15 @@ export function App() {
       </nav>
 
       {/* STATUS / ERROR BANNERS */}
+      {!recordingMode && streamPartial && (
+        <div style={{ padding: "10px 18px 0" }}>
+          <div className="card-box" role="status" aria-live="polite">
+            <span>
+              <strong>Listening:</strong> {streamPartial}
+            </span>
+          </div>
+        </div>
+      )}
       {!recordingMode && (errorBanner || noticeBanner) && (
         <div style={{ padding: "10px 18px 0" }}>
           {errorBanner && (
