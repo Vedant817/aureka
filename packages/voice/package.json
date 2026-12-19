@@ -14,6 +14,7 @@
     "@aureka/audit": "*",
     "@aureka/bank": "*",
     "@aureka/gateway": "*",
-    "@aureka/kb": "*"
+    "@aureka/kb": "*",
+    "sarvamai": "^1.1.23"
   }
 }

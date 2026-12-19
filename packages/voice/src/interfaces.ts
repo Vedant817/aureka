@@ -26,6 +26,21 @@ export interface SttResult {
   modeLabel: ProviderModeLabel;
 }
 
+export interface SttStreamResult {
+  transcript: string;
+  langDetected?: string;
+  latencyMs: number;
+  partialCount: number;
+  partials: string[];
+}
+
+export interface StreamingSttProvider extends SttProvider {
+  transcribeStream(
+    chunks: AsyncIterable<Buffer>,
+    opts?: { lang?: string; mode?: string; streamType?: string; expectedDurationSec?: number; onPartial?: (text: string) => void },
+  ): Promise<SttStreamResult>;
+}
+
 export interface SttProvider {
   readonly id: SpeechProviderId;
   readonly modeLabel: ProviderModeLabel;

@@ -28,10 +28,10 @@ const DEFAULT_KEYTERMS = [
 export class SarvamSttProvider implements SttProvider {
   readonly id: SpeechProviderId = 'sarvam';
   readonly modeLabel = 'CLOUD_SARVAM' as const;
-  private apiKey: string;
-  private baseUrl: string;
-  private model: string;
-  private mode: string;
+  protected apiKey: string;
+  protected baseUrl: string;
+  protected model: string;
+  protected mode: string;
 
   constructor(opts: { apiKey?: string; baseUrl?: string; model?: string; mode?: string } = {}) {
     this.apiKey = (opts.apiKey ?? process.env.SARVAM_API_KEY ?? '').trim();

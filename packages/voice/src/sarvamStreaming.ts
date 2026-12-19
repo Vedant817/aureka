@@ -1,0 +1,264 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { performance } from 'node:perf_hooks';
+import { SarvamAIClient } from 'sarvamai';
+import { ProviderMissingKeyError, type SttStreamResult, type StreamingSttProvider } from './interfaces.ts';
+import { SarvamSttProvider } from './speechProviders.ts';
+import { UsageBlockedError, UsageLedger, serviceLimits } from './quotaClient.ts';
+
+/**
+ * Sarvam long-audio (Batch) and realtime streaming STT, built on the
+ * official sarvamai JS SDK (docs.sarvam.ai, Dec 2026). Both paths go
+ * through the local quota ledger first: one reserve per batch job /
+ * realtime session, host pinned by configuration, verified-services gate
+ * identical to quotaFetch. SDK-internal HTTP calls are not individually
+ * ledgered; the job/session reservation is the accounting unit.
+ */
+function reserveSarvamSession(units: number): UsageLedger {
+  const verified = (process.env.AUREKA_VERIFIED_FREE_SERVICES ?? '').split(',').map((s) => s.trim());
+  if (!verified.includes('sarvam')) throw new UsageBlockedError('BLOCKED_BILLING', 'sarvam');
+  const limits = serviceLimits('sarvam');
+  const ledger = new UsageLedger();
+  try {
+    ledger.reserve('sarvam', units, limits.cap, limits.calls, 0, limits.interval);
+  } catch (err) {
+    ledger.close();
+    throw err;
+  }
+  return ledger;
+}
+
+async function paceSarvam(ledger: UsageLedger): Promise<void> {
+  const limits = serviceLimits('sarvam');
+  const waitMs = ledger.intervalDelayMs('sarvam', limits.interval);
+  if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
+}
+
+export interface SarvamBatchFileResult {
+  fileName: string;
+  status: string;
+  transcriptExcerpt: string;
+}
+
+export interface SarvamBatchResult {
+  jobId?: string;
+  transcript: string;
+  langDetected?: string;
+  files: SarvamBatchFileResult[];
+}
+
+interface BatchJobLike {
+  uploadFiles(filePaths: string[]): Promise<unknown>;
+  start(): Promise<unknown>;
+  waitUntilComplete(pollIntervalSeconds?: number, timeoutSeconds?: number): Promise<unknown>;
+  getFileResults(): Promise<{
+    successful: Array<{ file_name: string; status: string; error_message?: string; output_file?: string }>;
+    failed: Array<{ file_name: string; status: string; error_message?: string; output_file?: string }>;
+  }>;
+  downloadOutputs(outputDir: string): Promise<boolean>;
+}
+
+interface BatchClientLike {
+  speechToTextJob: {
+    createJob(params: Record<string, unknown>): Promise<BatchJobLike>;
+  };
+}
+
+export class SarvamBatchSttProvider {
+  readonly id = 'sarvam' as const;
+  readonly modeLabel = 'CLOUD_SARVAM' as const;
+  private apiKey: string;
+  private clientFactory: () => BatchClientLike;
+
+  constructor(opts: { apiKey?: string; clientFactory?: () => BatchClientLike } = {}) {
+    this.apiKey = (opts.apiKey ?? process.env.SARVAM_API_KEY ?? '').trim();
+    this.clientFactory = opts.clientFactory ?? (() => new SarvamAIClient({ apiSubscriptionKey: this.apiKey }) as unknown as BatchClientLike);
+  }
+
+  isAvailable() {
+    return this.apiKey ? { ok: true } : { ok: false, missingKey: 'SARVAM_API_KEY' };
+  }
+
+  async transcribeFiles(
+    filePaths: string[],
+    opts: {
+      lang?: string;
+      mode?: string;
+      diarization?: boolean;
+      numSpeakers?: number;
+      keyterms?: string[];
+      durationSecTotal?: number;
+      pollIntervalSec?: number;
+      timeoutSec?: number;
+    } = {},
+  ): Promise<SarvamBatchResult> {
+    if (!this.apiKey) throw new ProviderMissingKeyError('sarvam', 'SARVAM_API_KEY');
+    if (filePaths.length === 0) throw new Error('Sarvam batch requires at least one audio file');
+    const units = Math.max(0.1, ((opts.durationSecTotal ?? 60) / 60) * 0.59);
+    const ledger = reserveSarvamSession(units);
+    const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-batch-'));
+    let reserved = true;
+    try {
+      await paceSarvam(ledger);
+      const client = this.clientFactory();
+      const job = await client.speechToTextJob.createJob({
+        model: 'saaras:v4',
+        mode: opts.mode ?? 'codemix',
+        languageCode: opts.lang ?? 'hi-IN',
+        withDiarization: opts.diarization ?? false,
+        ...(opts.numSpeakers ? { numSpeakers: opts.numSpeakers } : {}),
+        ...(opts.keyterms ? { keyterms: opts.keyterms } : {}),
+      });
+      await job.uploadFiles(filePaths);
+      await job.start();
+      await job.waitUntilComplete(opts.pollIntervalSec ?? 5, opts.timeoutSec ?? 600);
+      const results = await job.getFileResults();
+      const files: SarvamBatchFileResult[] = [];
+      let transcript = '';
+      let langDetected: string | undefined;
+      if (results.successful.length > 0) {
+        await job.downloadOutputs(outDir);
+      }
+      const downloaded = fs.existsSync(outDir) ? fs.readdirSync(outDir).filter((f) => f.endsWith('.json')) : [];
+      const used = new Set<string>();
+      for (const ok of results.successful) {
+        let text = '';
+        // SDK downloads land as <input-filename>.json; output_file is the
+        // logical name (e.g. 0.json). Resolve either, then any unused json.
+        const candidates = [
+          ok.output_file ? path.join(outDir, ok.output_file) : '',
+          path.join(outDir, `${ok.file_name}.json`),
+        ];
+        const found = candidates.find((c) => c && fs.existsSync(c))
+          ?? downloaded.map((f) => path.join(outDir, f)).find((c) => !used.has(c));
+        if (found) {
+          used.add(found);
+          try {
+            const parsed = JSON.parse(fs.readFileSync(found, 'utf8')) as {
+              transcript?: string;
+              language_code?: string;
+            };
+            text = parsed.transcript ?? '';
+            langDetected ??= parsed.language_code;
+          } catch {
+            text = '';
+          }
+        }
+        files.push({ fileName: ok.file_name, status: ok.status, transcriptExcerpt: text.replace(/\s+/g, ' ').slice(0, 220) });
+        transcript = transcript ? `${transcript}\n${text}` : text;
+      }
+      for (const bad of results.failed) {
+        files.push({ fileName: bad.file_name, status: bad.status, transcriptExcerpt: `FAILED: ${bad.error_message ?? 'unknown error'}` });
+      }
+      ledger.finish('sarvam');
+      reserved = false;
+      return { transcript, langDetected, files };
+    } finally {
+      if (reserved) ledger.finish('sarvam');
+      ledger.close();
+      fs.rmSync(outDir, { recursive: true, force: true });
+    }
+  }
+}
+
+interface RealtimeSocketLike {
+  on(event: 'message' | 'open' | 'close' | 'error', callback: (arg: never) => void): void;
+  sendRealtimeAudioInput(message: { event: 'audio_input'; audio: string }): void;
+  sendRealtimeEnd(message: { event: 'end' }): void;
+  close(): void;
+}
+
+interface RealtimeClientLike {
+  speechToTextRealtimeStreaming: {
+    connect(args: Record<string, unknown>): Promise<RealtimeSocketLike>;
+  };
+}
+
+export class SarvamRealtimeSttProvider extends SarvamSttProvider implements StreamingSttProvider {
+  private clientFactory: () => RealtimeClientLike;
+
+  constructor(opts: { apiKey?: string; baseUrl?: string; model?: string; clientFactory?: () => RealtimeClientLike } = {}) {
+    super({ apiKey: opts.apiKey, baseUrl: opts.baseUrl, model: opts.model, mode: 'codemix' });
+    this.clientFactory = opts.clientFactory ?? (() => new SarvamAIClient({ apiSubscriptionKey: this.apiKey }) as unknown as RealtimeClientLike);
+  }
+
+  async transcribeStream(
+    chunks: AsyncIterable<Buffer>,
+    opts: { lang?: string; mode?: string; streamType?: string; expectedDurationSec?: number; onPartial?: (text: string) => void } = {},
+  ): Promise<SttStreamResult> {
+    if (!this.apiKey) throw new ProviderMissingKeyError('sarvam', 'SARVAM_API_KEY');
+    const units = Math.max(0.1, ((opts.expectedDurationSec ?? 30) / 60) * 0.59);
+    const ledger = reserveSarvamSession(units);
+    let reserved = true;
+    const started = performance.now();
+    try {
+      await paceSarvam(ledger);
+      const client = this.clientFactory();
+      const socket = await client.speechToTextRealtimeStreaming.connect({
+        language_code: opts.lang ?? 'hi-IN',
+        model: this.model,
+        stream_type: opts.streamType ?? 'fast',
+        mode: opts.mode ?? 'codemix',
+        encoding: 'linear16',
+        sample_rate: '16000',
+        'Api-Subscription-Key': this.apiKey,
+      });
+      const partials: string[] = [];
+      let finalText = '';
+      let langDetected: string | undefined;
+      let fatalError: string | null = null;
+      let resolveDone: (() => void) | null = null;
+      const done = new Promise<void>((resolve) => {
+        resolveDone = resolve;
+      });
+      socket.on('message', ((msg: {
+        event?: string;
+        text?: string;
+        language?: string;
+        code?: string;
+        message?: string;
+        is_fatal?: boolean;
+      }) => {
+        if (msg.event === 'transcript.partial' && typeof msg.text === 'string') {
+          partials.push(msg.text);
+          opts.onPartial?.(msg.text);
+        } else if (msg.event === 'transcript.final' && typeof msg.text === 'string') {
+          finalText = msg.text;
+          langDetected ??= msg.language;
+        } else if (msg.event === 'session.end') {
+          resolveDone?.();
+        } else if (msg.event === 'error') {
+          if (msg.is_fatal) {
+            fatalError = `${msg.code ?? 'error'}: ${msg.message ?? 'realtime STT error'}`;
+            resolveDone?.();
+          }
+        }
+      }) as never);
+      for await (const chunk of chunks) {
+        socket.sendRealtimeAudioInput({ event: 'audio_input', audio: Buffer.from(chunk).toString('base64') });
+        if (fatalError) break;
+      }
+      if (!fatalError) socket.sendRealtimeEnd({ event: 'end' });
+      await Promise.race([
+        done,
+        new Promise<void>((resolve) => setTimeout(resolve, 30000)),
+      ]);
+      socket.close();
+      if (fatalError) throw new Error(`Sarvam realtime STT: ${fatalError}`);
+      if (!finalText && partials.length > 0) finalText = partials[partials.length - 1] ?? '';
+      ledger.finish('sarvam');
+      reserved = false;
+      return {
+        transcript: finalText,
+        langDetected,
+        latencyMs: performance.now() - started,
+        partialCount: partials.length,
+        partials,
+      };
+    } finally {
+      if (reserved) ledger.finish('sarvam');
+      ledger.close();
+    }
+  }
+}

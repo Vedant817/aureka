@@ -37,6 +37,7 @@ import {
   type ProposerResult,
   type ProviderModeLabel,
   type SpeechProviderId,
+  type StreamingSttProvider,
   type SttProvider,
   type SttResult,
   type TtsProvider,
@@ -44,6 +45,7 @@ import {
 } from './interfaces.ts';
 import { createLlmProposer, detectLanguageHeuristic, OfflineDeterministicProposer } from './llmProposers.ts';
 import { createSpeechProviders } from './speechProviders.ts';
+import { SarvamRealtimeSttProvider } from './sarvamStreaming.ts';
 import { ElevenLabsTtsProvider } from './elevenLabs.ts';
 import { BankStageTimer } from './bankTiming.ts';
 import { UsageBlockedError } from './quotaClient.ts';
@@ -421,7 +423,7 @@ export class CallOrchestrator {
     this.speechProviderId = opts.speechProviderId ?? defaultSpeech;
     this.llmProviderId = opts.llmProviderId ?? defaultLlm;
     const sp = createSpeechProviders(this.speechProviderId);
-    this.stt = sp.stt;
+    this.stt = this.speechProviderId === 'sarvam' ? new SarvamRealtimeSttProvider() : sp.stt;
     this.tts = sp.tts;
     if (process.env.TTS_PROVIDER === 'elevenlabs') this.tts = new ElevenLabsTtsProvider();
     this.llm = createLlmProposer(this.llmProviderId);
@@ -479,7 +481,7 @@ export class CallOrchestrator {
     if (next.speechProviderId) {
       this.speechProviderId = next.speechProviderId;
       const sp = createSpeechProviders(next.speechProviderId);
-      this.stt = sp.stt;
+      this.stt = next.speechProviderId === 'sarvam' ? new SarvamRealtimeSttProvider() : sp.stt;
       this.tts = sp.tts;
       if (process.env.TTS_PROVIDER === 'elevenlabs') this.tts = new ElevenLabsTtsProvider();
     }
@@ -734,20 +736,7 @@ export class CallOrchestrator {
     return this.withSessionLock(sessionId, async () => {
       const st = this.mustSession(sessionId);
       this.requireCurrentTurn(st, revision);
-      // S01 gate: evaluated before provider availability and before any STT call,
-      // so a rejected turn's audio never reaches cloud ASR for this session.
-      const gate = listenGateDecision({
-        otpPending: st.gwSession.pending?.stage === 'otp',
-        listenArmed: st.listenArmed,
-      });
-      if (gate === 'otp_pending') throw new Error('OTP_PENDING_AUDIO_BLOCKED: use the secure keypad; audio was not sent to ASR.');
-      if (gate === 'not_armed') {
-        this.audit.append(sessionId, 'audio_turn_rejected_listen_not_armed', {
-          reason: st.listenArmReason ?? 'never_armed',
-          speechProvider: this.speechProviderId,
-        });
-        throw new Error('LISTEN_NOT_ARMED: bot has not issued the listening instruction yet; audio was not sent to ASR.');
-      }
+      this.assertListenAllowed(sessionId, st);
       const avail = this.stt.isAvailable();
       if (!avail.ok) {
         throw new ProviderMissingKeyError(this.stt.id, avail.missingKey ?? 'SARVAM_API_KEY');
@@ -759,6 +748,67 @@ export class CallOrchestrator {
       return this.handleTextTurnLocked(sessionId, asr.transcript, revision, {
         asr,
         vadMs: opts.vadMs ?? 0, // No VAD observation supplied: do not invent a hangover measurement.
+        synthesizeTts: opts.synthesizeTts,
+      });
+    });
+  }
+
+  private assertListenAllowed(sessionId: string, st: DialogueSessionState): void {
+    // S01 gate: evaluated before provider availability and before any STT call,
+    // so a rejected turn's audio never reaches cloud ASR for this session.
+    const gate = listenGateDecision({
+      otpPending: st.gwSession.pending?.stage === 'otp',
+      listenArmed: st.listenArmed,
+    });
+    if (gate === 'otp_pending') throw new Error('OTP_PENDING_AUDIO_BLOCKED: use the secure keypad; audio was not sent to ASR.');
+    if (gate === 'not_armed') {
+      this.audit.append(sessionId, 'audio_turn_rejected_listen_not_armed', {
+        reason: st.listenArmReason ?? 'never_armed',
+        speechProvider: this.speechProviderId,
+      });
+      throw new Error('LISTEN_NOT_ARMED: bot has not issued the listening instruction yet; audio was not sent to ASR.');
+    }
+  }
+
+  /**
+   * Streaming audio turn (Sarvam realtime STT): partials surface via
+   * onPartial as they arrive (UI/barge-in hooks); the final transcript
+   * drives the normal locked turn path. Falls back to an explicit error
+   * when the configured provider has no streaming transcription.
+   */
+  async handleAudioStream(
+    sessionId: string,
+    chunks: AsyncIterable<Buffer>,
+    opts: { synthesizeTts?: boolean; onPartial?: (text: string) => void; expectedDurationSec?: number } = {},
+  ): Promise<TurnResult> {
+    const revision = this.mustSession(sessionId).bargeInCount;
+    return this.withSessionLock(sessionId, async () => {
+      const st = this.mustSession(sessionId);
+      this.requireCurrentTurn(st, revision);
+      this.assertListenAllowed(sessionId, st);
+      const avail = this.stt.isAvailable();
+      if (!avail.ok) {
+        throw new ProviderMissingKeyError(this.stt.id, avail.missingKey ?? 'SARVAM_API_KEY');
+      }
+      const streamer = this.stt as SttProvider & { transcribeStream?: StreamingSttProvider['transcribeStream'] };
+      if (typeof streamer.transcribeStream !== 'function') {
+        throw new Error('STREAMING_STT_UNSUPPORTED: configured STT provider has no streaming transcription');
+      }
+      const streamed = await streamer.transcribeStream(chunks, {
+        lang: st.lang === 'hi' ? 'hi-IN' : 'en-IN',
+        mode: 'codemix',
+        expectedDurationSec: opts.expectedDurationSec,
+        onPartial: opts.onPartial,
+      });
+      const asr = {
+        transcript: streamed.transcript,
+        langDetected: streamed.langDetected,
+        latencyMs: streamed.latencyMs,
+        modeLabel: this.stt.modeLabel,
+      };
+      return this.handleTextTurnLocked(sessionId, asr.transcript, revision, {
+        asr,
+        vadMs: 0,
         synthesizeTts: opts.synthesizeTts,
       });
     });
