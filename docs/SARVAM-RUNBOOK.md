@@ -14,7 +14,7 @@ Providers: `SarvamSttProvider` (`saaras:v4`, mode `codemix`),
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `SARVAM_API_KEY` | Credential for STT, TTS and LLM (sent as `api-subscription-key`; LLM also sends Bearer) | _empty — required for live calls_ |
+| `SARVAM_API_KEY` | Credential for STT, TTS and LLM (sent as `api-subscription-key`; LLM also sends Bearer) | _empty: required for live calls_ |
 | `SARVAM_BASE_URL` | API base (https only; live host pinned to `api.sarvam.ai` by quota guard) | `https://api.sarvam.ai` |
 | `LLM_BASE_URL` | Optional generic override for the Sarvam LLM proposer base (gets `/v1` appended only via the Sarvam default path) | unset |
 | `SARVAM_STT_MODEL` | Speech-to-text model | `saaras:v4` |
@@ -52,7 +52,7 @@ SPEECH_PROVIDER=sarvam LLM_PROVIDER=sarvam AUREKA_DEV_MODE=true npm run dev
 With a key present locally, add it to `.env` only:
 
 ```bash
-# .env (gitignored — never commit)
+# .env (gitignored: never commit)
 SARVAM_API_KEY=<your key>
 SARVAM_CALL_BUDGET=50
 SARVAM_UNIT_BUDGET=50
@@ -61,22 +61,22 @@ AUREKA_VERIFIED_FREE_SERVICES=sarvam
 
 ## Live journey (Part 2 status)
 
-Planned single Hindi/Hinglish journey: Sarvam TTS generates the caller audio →
-Sarvam STT transcribes → Sarvam LLM proposes → deterministic gateway decides →
-keypad OTP (simulated SMS) → Sarvam TTS speaks replies. Expected Sarvam calls:
-~5–6, inside a local 50-call budget. As of 2026-12-18 this is **BLOCKED — no
-key in the local environment**; see
-[evidence/sarvam-live.md](evidence/sarvam-live.md) for the recorded status, the
-exact unblock step, and (once run) date/models/budget/transcript/gateway
-decision. No WER or quality claim is made unless measured against human-checked
-transcripts; the planned loopback is synthetic TTS speech, not a human caller.
+Completed 2026-12-18: one Hindi/Hinglish journey ran live end-to-end
+(Bulbul caller audio → Saaras v4 codemix STT → sarvam-105b proposal →
+gateway scoped OTP → keypad → committed SIMULATED balance read → Bulbul
+replies), 5 calls in the clean final run. Session-cumulative ledger:
+14 calls / 7.28 units including earlier blocked/degraded attempts and one
+diagnostic: full accounting in [evidence/sarvam-live.md](evidence/sarvam-live.md).
+No WER or quality claim is made (synthetic TTS loopback, n=1, not human
+speech); latency figures there are single-run observations, not p95.
 
 ## Contract notes & troubleshooting
 
-- **Screenshot honesty:** `docs/evidence/sarvam-ui.png` shows the header pills
-  (`Speech: sarvam [CLOUD_SARVAM]`, `LLM: sarvam [CLOUD_SARVAM]`) captured with
-  Sarvam routing configured but **no key present** — it evidences routing
-  configuration only, not successful live calls.
+- **Screenshot:** `docs/evidence/sarvam-ui.png` (recaptured 2026-12-18 with
+  the key present locally) shows `Speech: sarvam [CLOUD_SARVAM]`,
+  `LLM: sarvam [CLOUD_SARVAM]`, `Providers: ASR LIVE · TTS LIVE · LLM LIVE`.
+  An earlier capture without a key showed the `(Missing SARVAM_API_KEY)`
+  pills; the current one post-dates the completed live journey above.
 - **TTS rate:** `bulbul:v4-flash` as called here has no rate parameter;
   simple-mode slowing (`rate: 0.85`) is not sent and no echoed rate is claimed.
 - **Missing key:** pills append `(Missing SARVAM_API_KEY)`; calls throw
@@ -84,32 +84,43 @@ transcripts; the planned loopback is synthetic TTS speech, not a human caller.
 - **`BLOCKED_BILLING`:** add `sarvam` to `AUREKA_VERIFIED_FREE_SERVICES`.
 - **`BLOCKED_TRANSPORT`:** live calls must be https to the pinned host
   `api.sarvam.ai`; loopback http is test-fixture only.
-- **401s:** check key precedence — the Sarvam proposer uses `SARVAM_API_KEY`
+- **401s:** check key precedence: the Sarvam proposer uses `SARVAM_API_KEY`
   before generic `LLM_API_KEY` (fixed in Part 1).
 - **Timeouts:** quota guard applies a 20s deadline per Sarvam call and a
   circuit breaker after repeated 5xx/transport failures.
+- **`TTS_PROVIDER` override trap:** if the local `.env` sets
+  `TTS_PROVIDER=elevenlabs`, the orchestrator uses ElevenLabs TTS regardless
+  of `SPEECH_PROVIDER=sarvam` (replies then fail on the ElevenLabs budget).
+  For a Sarvam session set `TTS_PROVIDER=sarvam` (and `STT_PROVIDER=sarvam`)
+  in the process env: the live journey does exactly this.
+- **Budget ceiling:** `SARVAM_CALL_BUDGET`/`SARVAM_UNIT_BUDGET` cannot exceed
+  the code hard ceiling in `serviceLimits` (Sarvam: 50/50 since Part 2);
+  larger env values fail closed with `BLOCKED_CONFIG` before any spend.
+- **Pacing:** back-to-back Sarvam legs faster than the 1s minimum interval
+  now wait in `quotaFetch` instead of failing the turn as `BLOCKED_RATE`
+  (minute-unit quotas still fail closed).
 
 ## 3-minute Loom outline
 
-1. **0:00–0:30 — The problem in one breath.** AUreka's invariant: the LLM
+1. **0:00-0:30: The problem in one breath.** AUreka's invariant: the LLM
    proposes, the deterministic gateway decides, the simulated bank confirms.
    Sarvam is shown as a swappable voice front-end behind that gateway, not as
    the decision-maker.
-2. **0:30–1:15 — Configuration.** Open this runbook's env table; show
+2. **0:30-1:15: Configuration.** Open this runbook's env table; show
    `.env.example` Sarvam lines; set `SPEECH_PROVIDER=sarvam` /
    `LLM_PROVIDER=sarvam` for the run only. Point at the header pills in the
    screenshot: `Speech: sarvam [CLOUD_SARVAM]`, `LLM: sarvam [CLOUD_SARVAM]`
-   — and say out loud that the capture also shows `(Missing SARVAM_API_KEY)`,
+  : and say out loud that the capture also shows `(Missing SARVAM_API_KEY)`,
    i.e. routing evidence, not a live-success claim.
-3. **1:15–2:15 — Contract proof.** Run/show the offline provider-contract
+3. **1:15-2:15: Contract proof.** Run/show the offline provider-contract
    tests (loopback fixtures): STT multipart + header, TTS JSON in → WAV out,
    LLM Bearer + `api-subscription-key`, array-content parsing, key
    precedence. Name the three Part-1 bug fixes briefly.
-4. **2:15–2:45 — Honest status.** Live journey is BLOCKED on the key (evidence
+4. **2:15-2:45: Honest status.** Live journey is BLOCKED on the key (evidence
    file: 0 calls, budget prepped at 50 locally); mock bank/OTP/handoffs stay
    SIMULATED; TTS rate is not claimed for bulbul:v4-flash. No WER/latency
    numbers are claimed anywhere.
-5. **2:45–3:00 — Close.** What happens the moment a key is added locally:
+5. **2:45-3:00: Close.** What happens the moment a key is added locally:
    one Hindi/Hinglish journey end-to-end within budget, evidence file updated
    with transcript excerpt + gateway decision. Invite questions on the
    gateway/audit invariants, which Sarvam does not touch.

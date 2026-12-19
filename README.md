@@ -15,13 +15,13 @@ Both sides in one place, so nothing needs hunting through the docs:
 - Deterministic policy gateway: LLM proposes, gateway decides, mock bank confirms; speech only after a committed result
 - All four required journeys: informational KB answer, personalised FD/balance reads, controlled card actions with scoped keypad OTP, human transfer with a masked packet (v8 film, Cycle 40 review 9.3/10)
 - Multilingual flow in English, Hindi and Hinglish with clarification, correction handling and grounded KB answers (no invented rates)
-- Hash-chained audit record with external anchor export, friction reporting, and full workspace test suites green on this tree
+- Hash-chained audit record with external anchor export, friction reporting, and a 259-test workspace suite on `master`
 
 **Pending, disclosed rather than hidden:**
 
 - Human-speaker acceptance (gold transcripts, native-speaker review, live latency): not measured yet, no WER or p95 claimed
 - Real PSTN/SIP telephony and telco binding: designed, not deployed; queues are MOCK
-- Official AU packs: organizer workbook and KB are imported into the shipped seed DB (provenance in SOURCE-MANIFEST.json); human acceptance runs still pending
+- Official AU customer/KB packs loaded into a production data set: loaders ready, acceptance runs pending
 - Legacy strict regression gates stay red by design (recorded numbers stand); fresh locked set v76 passed 12/12 on 17 Dec 2026
 
 ## Repository layout
@@ -39,15 +39,7 @@ Both sides in one place, so nothing needs hunting through the docs:
 
 Superseded demo films, research raw dumps and scratch build trees were removed
 on 19 Dec 2026; git history retains them.
-## Deployment (Vercel)
 
-Production: **https://aureka-rouge.vercel.app**: linked to this GitHub repo, so
-every push to `master` auto-deploys production and every other branch push
-auto-deploys a preview (`vercel.json` + bundled `api/index.js` function;
-static web from `apps/web/dist`). The deployed instance is demo-grade
-ephemeral (SQLite + anchor under `/tmp`, dev-mode env, SIMULATED data); use
-the local Docker path (`docker compose up --build`) for a persistent
-deployment.
 ## Sarvam mode (application-track branch: opt-in, off by default)
 
 On the `sarvam-application` branch only, speech and LLM routing can be switched
@@ -57,12 +49,22 @@ to Sarvam AI (STT `saaras:v4` codemix, TTS `bulbul:v4-flash`, LLM
 remain offline-deterministic with no keys, and the bank/customers/OTP/handoffs
 stay **SIMULATED/MOCK** in Sarvam mode too. Walkthrough + env table:
 [SARVAM-RUNBOOK.md](docs/SARVAM-RUNBOOK.md). Evidence:
-[live-proof status](docs/evidence/sarvam-live.md) (2026-12-18: BLOCKED — no key
-in local env, zero calls made) and the
-[configured-routing screenshot](docs/evidence/sarvam-ui.png) (pills show
-`CLOUD_SARVAM` routing with the missing-key note — routing evidence only, not a
-live-success claim). Offline provider contracts are covered by the voice
+[live proof](docs/evidence/sarvam-live.md) (2026-12-18: one Hindi/Hinglish
+journey completed live on Sarvam within budget: STT→gateway→LLM→TTS, scoped
+OTP, committed SIMULATED balance; synthetic-voice loopback, no WER claim) and
+the [unblocked screenshot](docs/evidence/sarvam-ui.png) (pills show
+`CLOUD_SARVAM` with ASR/TTS/LLM LIVE). Offline provider contracts are covered by the voice
 provider-contract tests (loopback fixtures, no live calls).
+
+## Deployment (Vercel)
+
+Production: **https://aureka-rouge.vercel.app**: linked to this GitHub repo, so
+every push to `master` auto-deploys production and every other branch push
+auto-deploys a preview (`vercel.json` + bundled `api/index.js` function;
+static web from `apps/web/dist`). The deployed instance is demo-grade
+ephemeral (SQLite + anchor under `/tmp`, dev-mode env, SIMULATED data), see
+[docs/SARVAM-RUNBOOK.md](docs/SARVAM-RUNBOOK.md) for env vars and the local
+Docker path (`docker compose up --build`) for a persistent deployment.
 
 ## What happens when banking AI gets it wrong?
 

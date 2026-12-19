@@ -135784,6 +135784,7 @@ var WORD_DIGIT = {
 var MULT = { double: 2, triple: 3, dabal: 2, "\u0921\u092C\u0932": 2, "\u091F\u094D\u0930\u093F\u092A\u0932": 3 };
 var OTP_KW = /* @__PURE__ */ new Set(["otp", "code", "passcode", "verification", "security", "suraksha"]);
 var PIN_KW = /* @__PURE__ */ new Set(["pin", "tpin", "mpin", "cvv", "cvc", "password", "secret", "gopaniy", "gupt"]);
+var AMOUNT_KW = /* @__PURE__ */ new Set(["rupees", "rupee", "rupaye", "rs", "inr", "above", "below", "around", "approx", "approximately", "about", "over", "under", "more", "than", "less"]);
 var LAST4_LABEL_KW = /* @__PURE__ */ new Set(["last", "ending", "akhri", "aakhri", "akhiri", "aakhiri", "antim", "ant"]);
 var UNIT_GAP_KW = /* @__PURE__ */ new Set(["digit", "digits", "number", "numbers", "ank"]);
 function tokenise(text) {
@@ -135876,6 +135877,9 @@ function scrub(raw, ctx) {
     };
     const otpKw = near(OTP_KW);
     const pinKw = near(PIN_KW);
+    const prevWord = startTok > 0 ? toks[startTok - 1].w.toLowerCase() : "";
+    const beforeWindow = toks.slice(Math.max(0, startTok - 4), startTok - 1).map((t) => t.w.toLowerCase());
+    const amountCtx = near(AMOUNT_KW) || prevWord === "\u20B9" || text.charAt(toks[startTok].s - 1) === "\u20B9" || ["paid", "spent", "total", "sum", "amount", "worth", "cost", "price", "fee", "fees", "minimum"].includes(prevWord) || prevWord === "of" && beforeWindow.some((w) => ["payment", "paid", "balance", "amount", "total", "fee", "charge", "spent", "spend", "transfer", "price", "cost", "minimum", "sum"].includes(w));
     const beforeSlice = toks.slice(Math.max(0, startTok - 8), startTok).map((t) => t.w).join(" ");
     const beforeCanon = normaliseForRisk(beforeSlice).canonical;
     const otpNegatedInBefore = /\b(?:otp|code|sms|verification)\b.{0,22}\b(?:cannot get|nahi|nhi|ni|nhe|no|not|never|cant|cannot|impossible|disabled|unavailable)\b/i.test(
@@ -135900,7 +135904,10 @@ function scrub(raw, ctx) {
         isSecret = true;
         signals.add("otp_spoken");
       }
-      if (len >= 5) {
+      if (len >= 7) {
+        isSecret = true;
+        signals.add("long_number");
+      } else if (len >= 5 && !amountCtx) {
         isSecret = true;
         signals.add(len === 6 ? "otp_spoken" : "long_number");
       }
@@ -138002,6 +138009,31 @@ var Gateway = class _Gateway {
           );
         }
         if (cardParts.length > 0) extras.push(`Cards: ${cardParts.join(", ")}`);
+        {
+          const nowMs = this.now();
+          const horizon = nowMs + 7 * 864e5;
+          const upcoming = [];
+          const dueInWindow = (raw) => {
+            const ms = parseBankDateMs(String(raw ?? ""));
+            return ms !== null && ms >= nowMs && ms <= horizon ? String(raw) : null;
+          };
+          if (isObj2(d.loan) && dueInWindow(d.loan.due)) upcoming.push(`loan EMI ${String(d.loan.due)}`);
+          if (isObj2(d.fd) && dueInWindow(d.fd.maturity)) upcoming.push(`FD maturity ${String(d.fd.maturity)}`);
+          if (Array.isArray(d.cards)) {
+            for (const k of d.cards) {
+              if (isObj2(k) && k.kind === "credit" && dueInWindow(k.dueDate)) {
+                upcoming.push(`credit card ending ${String(k.last4)} due ${String(k.dueDate)}`);
+              }
+            }
+          }
+          if (upcoming.length > 0) {
+            extras.push(
+              s.lang === "hi" ? `Agale saat dinon mein due: ${upcoming.join(", ")}` : `Due in the next seven days: ${upcoming.join(", ")}`
+            );
+          } else {
+            extras.push(s.lang === "hi" ? "Agale saat dinon mein kuch due nahi hai" : "Nothing is due in the next seven days");
+          }
+        }
         if (d.dormantHint === true) extras.push(s.lang === "hi" ? "recent activity nahi hai (dormant)" : "no recent activity (dormant)");
         const summary = [sav, ...extras].filter(Boolean).join(", ");
         this.audit.append(s.id, "bank_confirmed", { idem: idemKey, op });
@@ -138396,7 +138428,7 @@ function serviceLimits(service) {
     groq: { calls: 100, hardCalls: 100, units: 15e4, hardUnits: 2e5, interval: 2100, host: "api.groq.com" },
     nvidia: { calls: 100, hardCalls: 100, units: 25e4, hardUnits: 3e5, interval: 5e3, host: "integrate.api.nvidia.com" },
     gemini: { calls: 3, hardCalls: 30, units: 12e3, hardUnits: 1e5, interval: 2e4, host: "generativelanguage.googleapis.com" },
-    sarvam: { calls: 3, hardCalls: 10, units: 5, hardUnits: 10, interval: 1e3, host: "api.sarvam.ai" },
+    sarvam: { calls: 3, hardCalls: 50, units: 5, hardUnits: 50, interval: 1e3, host: "api.sarvam.ai" },
     // Unit budget (default 2000 local reservation units) is the binding guard.
     // Ceilings raised 14 Dec (owner-authorised live-voice scale-up): hardUnits
     // 2000->40000 and hardCalls 60->600 are anti-runaway maxima only — the default
@@ -138439,6 +138471,8 @@ async function quotaFetch(service, url2, init, units, characters = 0) {
   const ledger = new UsageLedger();
   let reserved = false;
   try {
+    const waitMs = ledger.intervalDelayMs(service, limits.interval);
+    if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
     ledger.reserve(service, estimate, limits.cap, limits.calls, characters, limits.interval, service === "groq" ? 8e3 : 0);
     reserved = true;
     const deadline = AbortSignal.timeout(service === "nvidia" ? 6e4 : 2e4);
@@ -138745,7 +138779,7 @@ var SarvamSttProvider = class {
   mode;
   constructor(opts = {}) {
     this.apiKey = (opts.apiKey ?? process.env.SARVAM_API_KEY ?? "").trim();
-    this.baseUrl = (opts.baseUrl ?? process.env.SARVAM_BASE_URL ?? "https://api.sarvam.ai").replace(/\/$/, "");
+    this.baseUrl = (opts.baseUrl ?? process.env.SARVAM_BASE_URL ?? "https://api.sarvam.ai").replace(/\/+$/, "");
     this.model = opts.model ?? process.env.SARVAM_STT_MODEL ?? "saaras:v4";
     this.mode = opts.mode ?? process.env.SARVAM_STT_MODE ?? "codemix";
   }
@@ -138789,7 +138823,7 @@ var SarvamTtsProvider = class {
   speaker;
   constructor(opts = {}) {
     this.apiKey = (opts.apiKey ?? process.env.SARVAM_API_KEY ?? "").trim();
-    this.baseUrl = (opts.baseUrl ?? process.env.SARVAM_BASE_URL ?? "https://api.sarvam.ai").replace(/\/$/, "");
+    this.baseUrl = (opts.baseUrl ?? process.env.SARVAM_BASE_URL ?? "https://api.sarvam.ai").replace(/\/+$/, "");
     this.model = opts.model ?? process.env.SARVAM_TTS_MODEL ?? "bulbul:v4-flash";
     this.speaker = opts.speaker ?? process.env.SARVAM_TTS_SPEAKER ?? "";
   }
@@ -138834,7 +138868,7 @@ var OpenAiCompatSttProvider = class {
   model;
   constructor(opts = {}) {
     this.apiKey = (opts.apiKey ?? process.env.OPENAI_API_KEY ?? "").trim();
-    this.baseUrl = (opts.baseUrl ?? process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1").replace(/\/$/, "");
+    this.baseUrl = (opts.baseUrl ?? process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1").replace(/\/+$/, "");
     this.model = opts.model ?? process.env.OPENAI_STT_MODEL ?? "whisper-1";
   }
   isAvailable() {
@@ -138873,7 +138907,7 @@ var OpenAiCompatTtsProvider = class {
   model;
   constructor(opts = {}) {
     this.apiKey = (opts.apiKey ?? process.env.OPENAI_API_KEY ?? "").trim();
-    this.baseUrl = (opts.baseUrl ?? process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1").replace(/\/$/, "");
+    this.baseUrl = (opts.baseUrl ?? process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1").replace(/\/+$/, "");
     this.model = opts.model ?? process.env.OPENAI_TTS_MODEL ?? "gpt-4o-mini-tts";
   }
   isAvailable() {
@@ -139329,7 +139363,7 @@ var OpenAiFormatLlmProposer = class {
     this.id = opts.id;
     this.modeLabel = opts.modeLabel;
     this.apiKey = opts.apiKey.trim();
-    this.baseUrl = opts.baseUrl.replace(/\/$/, "");
+    this.baseUrl = opts.baseUrl.replace(/\/+$/, "");
     this.model = opts.model;
     this.envKeyName = opts.envKeyName;
     this.sendSarvamHeader = !!opts.sendSarvamHeader;
@@ -139363,7 +139397,8 @@ var OpenAiFormatLlmProposer = class {
       throw new Error(`LLM (${this.id}) HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
     }
     const json2 = await res.json();
-    const rawText = json2.choices?.[0]?.message?.content ?? "";
+    const rawContent = json2.choices?.[0]?.message?.content ?? "";
+    const rawText = Array.isArray(rawContent) ? rawContent.map((part) => typeof part?.text === "string" ? part.text : "").join("") : typeof rawContent === "string" ? rawContent : "";
     const parsed = parseJsonModelReply(rawText, ctx.sessionId, detectLanguageHeuristic(ctx.scrubbedText, ctx.lang));
     return {
       ...parsed,
@@ -139500,6 +139535,14 @@ var OfflineDeterministicProposer = class {
    * single proposal unless at least two distinct segment intents are found.
    */
   async propose(ctx) {
+    {
+      const whole = ctx.scrubbedText;
+      const upcomingHit = /\b(?:coming up|upcoming|next (?:seven|7) days|due in the next (?:seven|7) days)\b/i.test(whole);
+      const longHorizon = /\b(?:next|in)\s+(?:thirty|30|fourteen|14|sixty|60|ninety|90)\b/i.test(whole);
+      if (upcomingHit && !longHorizon && /\b(?:emi|payment|due|maturity|bill)\b/i.test(whole)) {
+        return this.proposeSingle(ctx);
+      }
+    }
     const segments = ctx.scrubbedText.split(/\s*(?:[,;]|\baur\b|\band\b|\bplus\b)\s*/i).map((seg) => seg.trim()).filter((seg) => seg.length >= 3);
     if (segments.length >= 2) {
       const segResults = [];
@@ -139789,6 +139832,12 @@ var OfflineDeterministicProposer = class {
     if ((ctx.lastReferent === "fd" || ctx.lastReferent === "fd_public") && !FIRST_PERSON_ACCOUNT.test(q) && /(ek saal|do saal|teen saal|panch saal|saal|वर्ष|one year|1 year|five year|5 years|three years|3 years|tenure|বছরে|বছর|વર્ષ|ਸਾਲ|வருட|வருஷ)/i.test(q) && !/maturity date|मेच्योरिटी|परिपक्वता|tareekh|तारीख|मுதிர்ச்சி|মেয়াদ|પરિપક્વ|ਪੱਕਣ/i.test(q)) {
       return emit("kb_answer", { chunk_id: "fd_rates", query: corrected }, 0.9, { kbQuery: corrected });
     }
+    if (/\b(?:coming up|upcoming|next (?:seven|7) days|due in the next (?:seven|7) days)\b/i.test(q) && !/\b(?:next|in)\s+(?:thirty|30|fourteen|14|sixty|60|ninety|90)\b/i.test(q) && /\b(?:emi|payment|due|maturity|bill)\b/i.test(q)) {
+      return emit("relationship_summary_read", {});
+    }
+    if (/\bcharge[sd]?\b/i.test(q) && /\b(?:deduct\w*|debited|kat\w*|cut|lag\w*)\b/i.test(q) && /\b(?:minimum balance|account|check|statement)\b/i.test(q)) {
+      return emit("txn_read", { account: "savings", count: 5, keyword: "CHARGE" });
+    }
     const explicitOtherAcct = hasLoanTopic || /\b(savings|credit\s*card|debit\s*card)\b|क्रेडिट|बचत/i.test(q);
     if (/\bfd\b|fixed\s*deposit|एफडी|सावधि|স্থায়ী আমানত/i.test(q) && /\b(my|mera|meri|mature|maturity|kab|usse|mil|kitna)\b|मेरी|मेरे|माझा|माझी|माझे|पिकेल|पिकण|पिकायला|कब|मिलेगा|कितना|मेच्योरिटी|परिपक्व|முதிர்ச்சி|முதிர்வு|முதிரும்|என்|எனது|ম্যাচিউরিটি|মেয়াদ|পাকবে|পাকার|শেষ হবে|પરિપક્વ|પાકશે|પાકત|પાકવાની|ਪੱਕਣ|ਪੱਕੇਗੀ|ਮੇਰਾ|ਮੇਰੀ|ਮੇਰੇ/i.test(q) && !/senior citizen|interest rate|kitna interest|rate\b|ब्याज|வட்டி|সুদ|વ્યાજ|ਵਿਆਜ/i.test(q) || ctx.lastReferent === "fd" && !explicitOtherAcct && /\b(usse|usme|it|receive|milega|amount|payout|kitna|get|total)\b|कितना|कितनी|प्राप्ति|मिलेगा|मिळेल|கிடைக்கு|மொத்த|পাব|মোট|મળશે|કુલ|ਮਿਲੇਗਾ|ਕੁੱਲ/i.test(q)) {
       return emit("fd_maturity_read", {});
@@ -139962,7 +140011,7 @@ function createLlmProposer(id) {
       return new OpenAiFormatLlmProposer({
         id: "sarvam",
         modeLabel: "CLOUD_SARVAM",
-        apiKey: process.env.LLM_API_KEY || process.env.SARVAM_API_KEY || "",
+        apiKey: process.env.SARVAM_API_KEY || process.env.LLM_API_KEY || "",
         baseUrl: process.env.LLM_BASE_URL || `${(process.env.SARVAM_BASE_URL || "https://api.sarvam.ai").replace(/\/$/, "")}/v1`,
         model: process.env.SARVAM_LLM_MODEL || process.env.LLM_MODEL || "sarvam-105b-conversations",
         envKeyName: "SARVAM_API_KEY / LLM_API_KEY",
@@ -140066,6 +140115,55 @@ var DelegatingBankAdapter = class {
 };
 function asFullBankAdapter(client) {
   return new DelegatingBankAdapter(client);
+}
+
+// packages/voice/src/ttsChunking.ts
+function splitSentences(text) {
+  const parts = text.split(/(?<=[.!?।])\s+/).map((part) => part.trim()).filter(Boolean);
+  if (parts.length > 0) return parts;
+  const trimmed = text.trim();
+  return trimmed ? [trimmed] : [];
+}
+async function synthesizeSentenceChunks(provider, text, opts, now = () => performance.now()) {
+  const sentences = splitSentences(text);
+  const started = now();
+  const chunks = [];
+  const timings = [];
+  for (let index = 0; index < sentences.length; index++) {
+    const sentence = sentences[index] ?? "";
+    const chunkStart = now();
+    const result = await provider.synthesize(sentence, opts);
+    const providerFirst = typeof result.firstByteMs === "number" && Number.isFinite(result.firstByteMs) ? result.firstByteMs : now() - chunkStart;
+    const firstByteMs = index === 0 ? providerFirst : chunkStart - started + providerFirst;
+    chunks.push(result);
+    timings.push({ index, chars: sentence.length, firstByteMs, latencyMs: result.latencyMs });
+  }
+  return {
+    chunks,
+    timings,
+    firstByteMs: timings[0]?.firstByteMs ?? 0,
+    sentenceCount: sentences.length
+  };
+}
+function concatWavBase64(chunks) {
+  if (chunks.length === 0) return null;
+  const bufs = chunks.map((c) => Buffer.from(c, "base64"));
+  const datas = [];
+  for (const buf of bufs) {
+    if (buf.length < 44 || buf.toString("ascii", 0, 4) !== "RIFF" || buf.toString("ascii", 8, 12) !== "WAVE") return null;
+    const dataTag = buf.indexOf("data");
+    if (dataTag !== 36) return null;
+    datas.push(buf.subarray(44));
+  }
+  const fmtId = bufs[0].subarray(0, 36);
+  for (const buf of bufs.slice(1)) {
+    if (!buf.subarray(0, 36).equals(fmtId)) return null;
+  }
+  const totalData = datas.reduce((n, d) => n + d.length, 0);
+  const header = Buffer.from(bufs[0].subarray(0, 44));
+  header.writeUInt32LE(36 + totalData, 4);
+  header.writeUInt32LE(totalData, 40);
+  return Buffer.concat([header, ...datas]).toString("base64");
 }
 
 // packages/voice/src/bankTiming.ts
@@ -141460,11 +141558,33 @@ var CallOrchestrator = class {
       }
       const callerLang = this.sessions.get(sessionId)?.callerLang;
       const speechLang = callerLang === "mr" ? "mr-IN" : lang === "hi" ? "hi-IN" : "en-IN";
-      const tts = await this.tts.synthesize(spokenText, {
+      const synthOpts = {
         lang: speechLang,
         ...rate !== void 0 ? { rate } : {}
-      });
-      return { tts: { ...tts, spokenText } };
+      };
+      try {
+        const tts = await this.tts.synthesize(spokenText, synthOpts);
+        return { tts: { ...tts, spokenText } };
+      } catch (wholeErr) {
+        const wavProvider = this.speechProviderId === "sarvam" || this.speechProviderId === "openai_compatible";
+        if (wavProvider && splitSentences(spokenText).length > 1) {
+          const chunked = await synthesizeSentenceChunks(this.tts, spokenText, synthOpts);
+          const merged = concatWavBase64(chunked.chunks.map((c) => c.audioBase64));
+          if (merged) {
+            return {
+              tts: {
+                audioBase64: merged,
+                mimeType: "audio/wav",
+                latencyMs: chunked.chunks.reduce((n, c) => n + c.latencyMs, 0),
+                firstByteMs: chunked.firstByteMs,
+                modeLabel: chunked.chunks[0]?.modeLabel ?? "CLOUD_SARVAM",
+                spokenText
+              }
+            };
+          }
+        }
+        throw wholeErr;
+      }
     } catch (err) {
       const ttsError = err instanceof ProviderMissingKeyError ? { code: err.code, envVar: err.envVar, message: err.message } : { code: "TTS_FAILED", message: err instanceof Error ? err.message : String(err) };
       this.audit.append(sessionId, "tts_synthesis_failed", {
