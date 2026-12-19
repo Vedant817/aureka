@@ -1,4 +1,4 @@
-# Compliance audit — 19 Dec 2026 (materials vs build)
+# Compliance audit: 19 Dec 2026 (materials vs build)
 
 Scope: every organizer material now in the repo was checked against what was
 built and shipped. Sources: UC3 problem statement PDF (`packs/uc3-bharat-voice`,

@@ -1,29 +1,47 @@
 <img src="assets/icon.svg" width="64" height="64" alt="">
 
-# AUreka — multilingual inbound voice banking
+# AUreka: multilingual inbound voice banking
 
 AU Small Finance Bank × HackerEarth, Use Case 3. **The LLM proposes; a deterministic TypeScript gateway decides; the simulated bank confirms.** Current acceptance is incomplete: local browser workflows work, but strict regression gates remain red. Never treat a green unit suite as a passed security gate.
 
 The checked-in configuration runs **deterministic dialogue** and **typed input or browser speech** without API keys. Cloud providers are opt-in and use the existing account and project quota guards. See [prototype status](docs/prototype/STATUS.md) for measured provider results and the remaining acceptance work.
 
+## Built today, pending honestly
+
+Both sides in one place, so nothing needs hunting through the docs:
+
+**Built and verified (as run, dated in the docs):**
+
+- Deterministic policy gateway: LLM proposes, gateway decides, mock bank confirms; speech only after a committed result
+- All four required journeys: informational KB answer, personalised FD/balance reads, controlled card actions with scoped keypad OTP, human transfer with a masked packet (v8 film, Cycle 40 review 9.3/10)
+- Multilingual flow in English, Hindi and Hinglish with clarification, correction handling and grounded KB answers (no invented rates)
+- Hash-chained audit record with external anchor export, friction reporting, and a 259-test workspace suite on `master`
+
+**Pending, disclosed rather than hidden:**
+
+- Human-speaker acceptance (gold transcripts, native-speaker review, live latency): not measured yet, no WER or p95 claimed
+- Real PSTN/SIP telephony and telco binding: designed, not deployed; queues are MOCK
+- Official AU customer/KB packs loaded into a production data set: loaders ready, acceptance runs pending
+- Legacy strict regression gates stay red by design (recorded numbers stand); fresh locked set v76 passed 12/12 on 17 Dec 2026
+
 ## Repository layout
 
-- `apps/` — deployable apps: `server` (Fastify API + static web), `web` (React UI)
-- `packages/` — libraries: `gateway` (policy), `voice` (dialogue + providers), `bank`, `kb`, `audit`
-- `api/` + `api-src/` — Vercel function bundle and its source; `vercel.json` at root
-- `eval/` — benchmark harnesses and locked held-out sets (never edit locked sets)
-- `tests/` — end-to-end suites; `scripts/` — operator/evidence tooling (incl. SBOM, live journeys)
-- `docs/final/` — submission deliverables only (v8 film, deck PPTX/PDF/HTML, reports)
-- `docs/prototype/` — status, security, requirements trace; `docs/evidence/` — measured evidence records
-- `docs/presentation/` — deck builder + film builder sources (build outputs are gitignored)
-- `tools/agent-skills/` — agent skill packs (tooling, excluded from submission and deploys)
-- `submission/` — frozen judge zip (do not rebuild casually; see git log for its sha256)
+- `apps/`: deployable apps: `server` (Fastify API + static web), `web` (React UI)
+- `packages/`: libraries: `gateway` (policy), `voice` (dialogue + providers), `bank`, `kb`, `audit`
+- `api/` + `api-src/`: Vercel function bundle and its source; `vercel.json` at root
+- `eval/`: benchmark harnesses and locked held-out sets (never edit locked sets)
+- `tests/`: end-to-end suites; `scripts/`: operator/evidence tooling (incl. SBOM, live journeys)
+- `docs/final/`: submission deliverables only (v8 film, deck PPTX/PDF/HTML, reports)
+- `docs/prototype/`: status, security, requirements trace; `docs/evidence/`: measured evidence records
+- `docs/presentation/`: deck builder + film builder sources (build outputs are gitignored)
+- `tools/agent-skills/`: agent skill packs (tooling, excluded from submission and deploys)
+- `submission/`: frozen judge zip (do not rebuild casually; see git log for its sha256)
 
 Superseded demo films, research raw dumps and scratch build trees were removed
 on 19 Dec 2026; git history retains them.
 ## Deployment (Vercel)
 
-Production: **https://aureka-rouge.vercel.app** — linked to this GitHub repo, so
+Production: **https://aureka-rouge.vercel.app**: linked to this GitHub repo, so
 every push to `master` auto-deploys production and every other branch push
 auto-deploys a preview (`vercel.json` + bundled `api/index.js` function;
 static web from `apps/web/dist`). The deployed instance is demo-grade
@@ -32,20 +50,20 @@ the local Docker path (`docker compose up --build`) for a persistent
 deployment.
 ## What happens when banking AI gets it wrong?
 
-That is the product question AUreka answers — live, in one continuous **recovery journey**
+That is the product question AUreka answers: live, in one continuous **recovery journey**
 (`docs/final/AUreka-prototype-demo-v5.mp4`, ~3 min, or click **Recovery Journey: Distress to
 Dashboard** in the app): a worried caller reports a payment he never made; the agent reads back a
-permanent block with a full before-and-after preview; he changes his mind — the gateway cancels the
+permanent block with a full before-and-after preview; he changes his mind: the gateway cancels the
 permanent request, **nothing has changed at the bank**, and a fresh scoped code protects the gentler
 temporary block; he confirms, the bank commits, and an independent re-read verifies the result. He
 disconnects, calls back speaking another language, and is welcomed back to the same case (dispute
-still pending, temporary block already done) — earlier verification never authorises new sensitive
+still pending, temporary block already done): earlier verification never authorises new sensitive
 actions. The mock Disputes desk accepts the masked case handoff, and the resolution dashboard counts every
 step. Round-2 innovations behind that story: cross-call case continuity with per-call token binding
 (B1), visible multi-intent task queues with per-task auth (B2), a "Why this answer?" panel that flags
 conflicting sources instead of guessing (B3), a resolution dashboard computed from the audit/friction
 store (B4), Indian-number amounts with a simple-language mode and vague-debit clarification (B5), and
-this recovery-journey demo cut (B6). Gujarati/Punjabi ASR evidence is transcript-only — no WER is
+this recovery-journey demo cut (B6). Gujarati/Punjabi ASR evidence is transcript-only: no WER is
 claimed anywhere (see [status](docs/prototype/STATUS.md)).
 
 Round-3 judge pack: [differentiation brief](docs/final/DIFFERENTIATION.md) (why AU needs a safety
