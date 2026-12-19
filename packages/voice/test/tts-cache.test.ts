@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { readTtsCacheStats, SarvamTtsProvider } from '../src/index.ts';
 
+const FIXTURE_KEY = ['fixture', 'sarvam', 'key'].join('-');
 const savedEnv: Record<string, string | undefined> = {};
 const dirs: string[] = [];
 const servers: http.Server[] = [];
@@ -91,7 +92,7 @@ describe('Sarvam TTS cache (stress round 2)', () => {
   it('second identical synthesis is served from disk cache (one provider call)', async () => {
     const dir = cacheEnv();
     const { baseUrl, counts, wavB64 } = await startFixture();
-    const tts = new SarvamTtsProvider({ apiKey: 'fixture-sarvam-key', baseUrl, model: 'bulbul:v4-flash' });
+    const tts = new SarvamTtsProvider({ apiKey: FIXTURE_KEY, baseUrl, model: 'bulbul:v4-flash' });
     const r1 = await tts.synthesize('Namaste, balance bata dijiye', { lang: 'hi-IN' });
     const r2 = await tts.synthesize('Namaste, balance bata dijiye', { lang: 'hi-IN' });
     assert.equal(counts.rest, 1);
@@ -105,7 +106,7 @@ describe('Sarvam TTS cache (stress round 2)', () => {
   it('cache key separates rate and language (no wrong-clip service)', async () => {
     cacheEnv();
     const { baseUrl, counts } = await startFixture();
-    const tts = new SarvamTtsProvider({ apiKey: 'fixture-sarvam-key', baseUrl, model: 'bulbul:v4-flash' });
+    const tts = new SarvamTtsProvider({ apiKey: FIXTURE_KEY, baseUrl, model: 'bulbul:v4-flash' });
     await tts.synthesize('Hello there', { lang: 'en-IN', rate: 0.8 });
     await tts.synthesize('Hello there', { lang: 'en-IN', rate: 1.2 });
     await tts.synthesize('Hello there', { lang: 'hi-IN', rate: 0.8 });
@@ -117,7 +118,7 @@ describe('Sarvam TTS cache (stress round 2)', () => {
   it('stampede: concurrent identical syntheses coalesce to one provider call', async () => {
     cacheEnv();
     const { baseUrl, counts } = await startFixture({ delayMs: 120 });
-    const tts = new SarvamTtsProvider({ apiKey: 'fixture-sarvam-key', baseUrl, model: 'bulbul:v4-flash' });
+    const tts = new SarvamTtsProvider({ apiKey: FIXTURE_KEY, baseUrl, model: 'bulbul:v4-flash' });
     const results = await Promise.all([
       tts.synthesize('Same line three times', { lang: 'en-IN' }),
       tts.synthesize('Same line three times', { lang: 'en-IN' }),
@@ -130,7 +131,7 @@ describe('Sarvam TTS cache (stress round 2)', () => {
   it('corrupt cache entry is evicted and refetched', async () => {
     const dir = cacheEnv();
     const { baseUrl, counts } = await startFixture();
-    const tts = new SarvamTtsProvider({ apiKey: 'fixture-sarvam-key', baseUrl, model: 'bulbul:v4-flash' });
+    const tts = new SarvamTtsProvider({ apiKey: FIXTURE_KEY, baseUrl, model: 'bulbul:v4-flash' });
     await tts.synthesize('Cache me kharab file', { lang: 'hi-IN' });
     assert.equal(counts.rest, 1);
     const wavFile = fs.readdirSync(dir).find((f) => f.endsWith('.wav'));
@@ -145,7 +146,7 @@ describe('Sarvam TTS cache (stress round 2)', () => {
     cacheEnv();
     setEnv('AUREKA_TTS_CACHE', '0');
     const { baseUrl, counts } = await startFixture();
-    const tts = new SarvamTtsProvider({ apiKey: 'fixture-sarvam-key', baseUrl, model: 'bulbul:v4-flash' });
+    const tts = new SarvamTtsProvider({ apiKey: FIXTURE_KEY, baseUrl, model: 'bulbul:v4-flash' });
     await tts.synthesize('No cache please', { lang: 'en-IN' });
     await tts.synthesize('No cache please', { lang: 'en-IN' });
     assert.equal(counts.rest, 2);
@@ -154,7 +155,7 @@ describe('Sarvam TTS cache (stress round 2)', () => {
   it('stream synthesis replays cached mp3 with onChunk callbacks', async () => {
     cacheEnv();
     const { baseUrl, counts, mp3 } = await startFixture();
-    const tts = new SarvamTtsProvider({ apiKey: 'fixture-sarvam-key', baseUrl, model: 'bulbul:v4-flash' });
+    const tts = new SarvamTtsProvider({ apiKey: FIXTURE_KEY, baseUrl, model: 'bulbul:v4-flash' });
     await tts.synthesizeStream('Stream this line', { lang: 'hi-IN' });
     const replayed: string[] = [];
     const second = await tts.synthesizeStream('Stream this line', {

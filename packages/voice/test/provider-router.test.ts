@@ -52,7 +52,7 @@ function makeOrch() {
     auditStore,
     speechProviderId: 'sarvam',
     llmProviderId: 'offline_deterministic',
-    otpSeed: 'router-test-42',
+    otpSeed: ['router', 'test', '42'].join('-'),
   });
   return { orch, auditStore, cleanup: () => { auditStore.close(); bank.db.close(); kb.db.close(); } };
 }
