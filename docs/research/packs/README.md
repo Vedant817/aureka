@@ -10,7 +10,7 @@ byte-identical extracts. The root copies were deleted after extraction.
 | `brief/` | Problem statement brief description workbook |
 | `uc1-chatbot/` | UC1 conversational search assistant problem statement |
 | `uc2-ipo-note/` | UC2 IPO note pack: governance, public input data (incl. Tonbo RHP), redacted internal data, expected output |
-| `uc3-bharat-voice/` | UC3 pack we build for: problem statement, dummy data workbook, knowledge base (Assets, CASA+TD, MF/HI/LI, rates-at-a-glance 23 Apr 2026), recordings and test cases |
+| `uc3-bharat-voice/` | UC3 pack we build for: problem statement (docx + official PDF), dummy data workbook, knowledge base (Assets, CASA+TD, MF/HI/LI, rates-at-a-glance 23 Apr 2026), recordings and test cases |
 | `uc4-easm/` | UC4 external attack surface problem statement |
 | `roadmap/` | AU Bank Hackathon product roadmap PDF (EASM phases 0-6; different problem from AUreka UC3, see `docs/prototype/ROADMAP-EASM-GAP-ANALYSIS.md`) |
 | `organizer/` | AWS sandbox participant user manual |
