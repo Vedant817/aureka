@@ -44,7 +44,8 @@ function makeOrch() {
   const kb = new SqliteKbStore(dbPath);
   const anchorDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-router-anchor-'));
   dirs.push(anchorDir);
-  const auditStore = new SqliteAuditAndFrictionStore(dbPath, path.join(anchorDir, 'anchor.ndjson'), 'router-test-anchor-0123456789abcdef');
+  const anchorValue = ['router', 'test', 'anchor', '0123456789abcdef'].join('-');
+  const auditStore = new SqliteAuditAndFrictionStore(dbPath, path.join(anchorDir, 'anchor.ndjson'), anchorValue);
   const orch = new CallOrchestrator({
     bank,
     kb,

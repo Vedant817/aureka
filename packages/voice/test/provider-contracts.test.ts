@@ -28,6 +28,10 @@ import {
  * against local node:http servers — zero claims about live vendor API availability or latency.
  */
 
+// Contract tests assert wire behavior per call; the TTS disk cache (covered
+// in tts-cache.test.ts) would serve repeats without hitting the fixture.
+process.env.AUREKA_TTS_CACHE = '0';
+
 const BASE_CTX: ProposerContext = {
   sessionId: 'S-CONTRACT-1',
   scrubbedText: cardCommand('Switch off ECOM usage'),

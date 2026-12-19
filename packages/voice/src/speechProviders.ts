@@ -2,6 +2,7 @@ import { performance } from 'node:perf_hooks';
 import { ElevenLabsTtsProvider } from './elevenLabs.ts';
 import { ElevenLabsScribeProvider } from './elevenScribe.ts';
 import { quotaFetch, quotaFetchStream } from './quotaClient.ts';
+import { readTtsCache, recordTtsCacheEvent, ttsCacheEnabled, ttsCacheKey, writeTtsCache } from './ttsCache.ts';
 import {
   ProviderMissingKeyError,
   type SpeechProviderId,
@@ -87,6 +88,7 @@ export class SarvamTtsProvider implements TtsProvider {
   private speaker: string;
 
   private dictId: string;
+  private inflight = new Map<string, Promise<TtsResult>>();
 
   constructor(opts: { apiKey?: string; baseUrl?: string; model?: string; speaker?: string; dictId?: string } = {}) {
     this.apiKey = (opts.apiKey ?? process.env.SARVAM_API_KEY ?? '').trim();
@@ -116,6 +118,33 @@ export class SarvamTtsProvider implements TtsProvider {
     const dictId = this.dictId;
     if (dictId) body.dict_id = dictId;
 
+    const cacheKey = ttsCacheEnabled()
+      ? ttsCacheKey({
+          provider: 'sarvam', origin: new URL(this.baseUrl).origin, model: this.model,
+          speaker: spk, lang: opts.lang, pace: body.pace ?? null, dictId: dictId || '',
+          sampleRate: body.speech_sample_rate, codec: 'wav-rest', text,
+        })
+      : null;
+    if (cacheKey) {
+      const cached = readTtsCache(cacheKey, 'wav');
+      if (cached) {
+        recordTtsCacheEvent('hit', text.length);
+        return {
+          audioBase64: cached.toString('base64'),
+          mimeType: 'audio/wav',
+          latencyMs: 0,
+          ...(opts.rate !== undefined ? { rate: body.pace as number } : {}),
+          modeLabel: this.modeLabel,
+        };
+      }
+      const pending = this.inflight.get(cacheKey);
+      if (pending) {
+        const shared = await pending;
+        recordTtsCacheEvent('hit', text.length);
+        return shared;
+      }
+    }
+    const fetchOnce = (async (): Promise<TtsResult> => {
     const t0 = performance.now();
     const res = await quotaFetch(this.id, `${this.baseUrl}/text-to-speech`, {
       method: 'POST',
@@ -128,13 +157,26 @@ export class SarvamTtsProvider implements TtsProvider {
     }
     const json = (await res.json()) as { audios?: string[] };
     if (!json.audios?.[0]) throw new Error('Sarvam TTS returned no audio payload');
-    return {
+    const result: TtsResult = {
       audioBase64: json.audios[0],
       mimeType: 'audio/wav',
       latencyMs,
       ...(opts.rate !== undefined ? { rate: body.pace as number } : {}),
       modeLabel: this.modeLabel,
     };
+    if (cacheKey) {
+      recordTtsCacheEvent('miss', text.length);
+      writeTtsCache(cacheKey, 'wav', Buffer.from(json.audios[0], 'base64'));
+    }
+    return result;
+    })();
+    if (!cacheKey) return fetchOnce;
+    this.inflight.set(cacheKey, fetchOnce);
+    try {
+      return await fetchOnce;
+    } finally {
+      this.inflight.delete(cacheKey);
+    }
   }
 
   /**
@@ -161,6 +203,34 @@ export class SarvamTtsProvider implements TtsProvider {
     const dictId = opts.dictId || this.dictId;
     if (dictId) body.dict_id = dictId;
 
+    const streamExt = codec === 'wav' ? 'wav' : 'mp3';
+    const streamKey = ttsCacheEnabled()
+      ? ttsCacheKey({
+          provider: 'sarvam', origin: new URL(this.baseUrl).origin, model: this.model,
+          speaker: spk, lang: opts.lang, pace: body.pace ?? null, dictId: dictId || '',
+          sampleRate: body.speech_sample_rate, codec: `stream-${codec}`, text,
+        })
+      : null;
+    if (streamKey) {
+      const cached = readTtsCache(streamKey, streamExt);
+      if (cached) {
+        recordTtsCacheEvent('hit', text.length);
+        const t0c = performance.now();
+        const chunksBase64: string[] = [];
+        for (let off = 0; off < cached.length; off += 16384) {
+          const part = cached.subarray(off, off + 16384).toString('base64');
+          chunksBase64.push(part);
+          opts.onChunk?.(part);
+        }
+        return {
+          chunksBase64,
+          mimeType: codec === 'wav' ? 'audio/wav' : 'audio/mpeg',
+          firstByteMs: performance.now() - t0c,
+          latencyMs: performance.now() - t0c,
+        };
+      }
+    }
+
     const t0 = performance.now();
     const res = await quotaFetchStream(this.id, `${this.baseUrl}/text-to-speech/stream`, {
       method: 'POST',
@@ -183,6 +253,10 @@ export class SarvamTtsProvider implements TtsProvider {
         chunksBase64.push(chunkB64);
         opts.onChunk?.(chunkB64);
       }
+    }
+    if (streamKey) {
+      recordTtsCacheEvent('miss', text.length);
+      writeTtsCache(streamKey, streamExt, Buffer.concat(chunksBase64.map((c) => Buffer.from(c, 'base64'))));
     }
     return {
       chunksBase64,

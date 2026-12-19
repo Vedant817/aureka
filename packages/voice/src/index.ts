@@ -18,3 +18,4 @@ export * from './ttsChunking.ts';
 export * from './agentAssist.ts';
 export * from './sarvamStreaming.ts';
 export * from './providerRouter.ts';
+export * from './ttsCache.ts';

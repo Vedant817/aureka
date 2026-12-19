@@ -6,6 +6,7 @@ import { scrub } from '@aureka/gateway';
 import { ProviderMissingKeyError, type TtsProvider, type TtsResult } from './interfaces.ts';
 import { fixtureTransport, PROJECT_ROOT, quotaFetch, UsageBlockedError } from './quotaClient.ts';
 import { requireElevenFreeAccount } from './elevenAccount.ts';
+import { recordTtsCacheEvent } from './ttsCache.ts';
 
 /** TTS only. No Agents workflow or ASR is given authority over the policy gateway. */
 export class ElevenLabsTtsProvider implements TtsProvider {
@@ -47,7 +48,7 @@ export class ElevenLabsTtsProvider implements TtsProvider {
     const t0 = performance.now();
     let audio: Buffer;
     let firstByteMs: number | undefined, byteSource: 'HTTP_BODY' | 'DISK_CACHE';
-    if (fs.existsSync(file)) { audio = fs.readFileSync(file); firstByteMs = performance.now() - t0; byteSource = 'DISK_CACHE'; }
+    if (fs.existsSync(file)) { audio = fs.readFileSync(file); firstByteMs = performance.now() - t0; byteSource = 'DISK_CACHE'; recordTtsCacheEvent('hit', safe.length); }
     else {
       if (!fixtureTransport(this.base)) {
         await requireElevenFreeAccount(this.key, safe.length);
@@ -76,6 +77,7 @@ export class ElevenLabsTtsProvider implements TtsProvider {
       const header = response.headers.get('x-aureka-first-byte-ms');
       if (header !== null && Number.isFinite(Number(header))) firstByteMs = requestOffsetMs + Number(header);
       byteSource = 'HTTP_BODY';
+      recordTtsCacheEvent('miss', safe.length);
       audio = Buffer.from(await response.arrayBuffer());
       if (!audio.length) throw new Error('ElevenLabs returned empty audio');
       fs.mkdirSync(this.cache, { recursive: true });
