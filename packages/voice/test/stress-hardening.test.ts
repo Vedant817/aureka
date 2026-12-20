@@ -8,7 +8,7 @@ import { SqliteMockBank } from '@aureka/bank';
 import { MAX_LLM_CONTEXT_LINES, MAX_TRANSCRIPT_LINES, trimSessionArrays } from '@aureka/gateway';
 import { SqliteKbStore } from '@aureka/kb';
 import http from 'node:http';
-import { CallOrchestrator, SarvamRealtimeSttProvider, SarvamTtsProvider } from '../src/index.ts';
+import { CallOrchestrator, SarvamRealtimeSttProvider, SarvamTtsProvider, SqliteSessionStore, serializeSessionBundle, deserializeSessionBundle } from '../src/index.ts';
 
 const FIXTURE_KEY = ['fixture', 'sarvam', 'key'].join('-');
 const dirs: string[] = [];
@@ -21,6 +21,26 @@ function tempDb(name: string): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-stress-'));
   dirs.push(dir);
   return path.join(dir, name);
+}
+
+function makeOrchWith(store?: SqliteSessionStore, sharedBankPath?: string, sharedKbPath?: string) {
+  const dbPath = tempDb('aureka.db');
+  const bank = new SqliteMockBank(sharedBankPath ?? dbPath);
+  const kb = new SqliteKbStore(sharedKbPath ?? dbPath);
+  const anchorDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-stress-anchor-'));
+  dirs.push(anchorDir);
+  const anchorValue = ['stress', 'test', 'anchor', '0123456789abcdef'].join('-');
+  const auditStore = new SqliteAuditAndFrictionStore(dbPath, path.join(anchorDir, 'anchor.ndjson'), anchorValue);
+  const orch = new CallOrchestrator({
+    bank,
+    kb,
+    auditStore,
+    speechProviderId: 'browser_local',
+    llmProviderId: 'offline_deterministic',
+    otpSeed: ['stress', 'test', '42'].join('-'),
+    sharedSessionStore: store,
+  });
+  return { orch, auditStore, bank, kb, cleanup: () => { auditStore.close(); bank.db.close(); kb.db.close(); } };
 }
 
 function makeOrch() {
@@ -297,6 +317,80 @@ describe('adversarial caller inputs (21 Dec 2026 hardening)', () => {
       await assert.rejects(() => orch.handleTextTurn(ids[0], 'hello again', { synthesizeTts: false }));
     } finally {
       cleanup();
+    }
+  });
+});
+
+describe('shared session store: cross-instance continuation (21 Dec 2026 scale-out)', () => {
+  it('lease: second acquirer is refused until release or expiry', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-lease-'));
+    dirs.push(dir);
+    const store = new SqliteSessionStore(path.join(dir, 'sessions.db'));
+    try {
+      assert.equal(store.tryAcquire('S-lease', 'owner-a', 60000), true);
+      assert.equal(store.tryAcquire('S-lease', 'owner-b', 60000), false);
+      store.release('S-lease', 'owner-a');
+      assert.equal(store.tryAcquire('S-lease', 'owner-b', 60000), true);
+      store.release('S-lease', 'owner-b');
+    } finally {
+      store.close();
+    }
+  });
+
+  it('serialize round-trip revives Sets/Maps and a live chain promise', async () => {
+    const storeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-shared-'));
+    dirs.push(storeDir);
+    const store = new SqliteSessionStore(path.join(storeDir, 'sessions.db'));
+    const a = makeOrchWith(store);
+    try {
+      const { snapshot } = await a.orch.startCall({ callerLine: '+919000000001', lang: 'en', synthesizeGreeting: false });
+      await a.orch.handleTextTurn(snapshot.sessionId, 'Please check the balance in savings today', { synthesizeTts: false });
+      const internalsA = (a.orch as unknown as { sessions: Map<string, unknown> }).sessions.get(snapshot.sessionId) as Parameters<typeof serializeSessionBundle>[0];
+      const json = serializeSessionBundle(internalsA, { phoneInbox: [], otpRecs: [], otpFails: 0, otpCounter: 0, handoffTransfers: [] });
+      const restored = deserializeSessionBundle(json);
+      assert.ok(restored.state.gwSession.signals instanceof Set);
+      assert.ok(restored.state.gwSession.verifiedReadScopes instanceof Map);
+      assert.ok(restored.state.gwSession.chain instanceof Promise);
+      assert.equal(restored.state.gwSession.id, snapshot.sessionId);
+      assert.equal(restored.state.listenArmed, internalsA.listenArmed);
+    } finally {
+      a.cleanup();
+      store.close();
+    }
+  });
+
+  it('session staged on instance A completes keypad balance on instance B (shared store + shared bank)', async () => {
+    const sharedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-shared-'));
+    dirs.push(sharedDir);
+    const bankPath = path.join(sharedDir, 'bank.db');
+    const kbPath = path.join(sharedDir, 'kb.db');
+    const storePath = path.join(sharedDir, 'sessions.db');
+    const storeA = new SqliteSessionStore(storePath);
+    const storeB = new SqliteSessionStore(storePath);
+    const instA = makeOrchWith(storeA, bankPath, kbPath);
+    const instB = makeOrchWith(storeB, bankPath, kbPath);
+    try {
+      const { snapshot } = await instA.orch.startCall({ callerLine: '+919000000001', lang: 'en', synthesizeGreeting: false });
+      const sid = snapshot.sessionId;
+      const staged = await instA.orch.handleTextTurn(sid, 'Please check the balance in savings today', { synthesizeTts: false });
+      assert.equal(staged.pendingStage, 'otp');
+      const code = instA.orch.phone.latest('+919000000001');
+      assert.ok(code, 'simulated OTP issued on instance A');
+
+      // Instance B has never seen this session locally.
+      const snapB = instB.orch.getSnapshot(sid);
+      assert.equal(snapB.pendingStage, 'otp');
+      const done = await instB.orch.handleKeypad(sid, code, { synthesizeTts: false });
+      assert.match(done.botSpeak, /48,250/);
+      assert.equal(done.outcomes?.[0]?.bankConfirmed, true);
+      // And instance A now observes the completed state on next load.
+      const continued = await instA.orch.handleTextTurn(sid, 'What are the FD benefits?', { synthesizeTts: false });
+      assert.ok(continued.botSpeak.length > 0);
+    } finally {
+      instA.cleanup();
+      instB.cleanup();
+      storeA.close();
+      storeB.close();
     }
   });
 });

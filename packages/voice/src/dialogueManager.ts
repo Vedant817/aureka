@@ -48,6 +48,12 @@ import {
 import { createLlmProposer, detectLanguageHeuristic, OfflineDeterministicProposer } from './llmProposers.ts';
 import { createSpeechProviders } from './speechProviders.ts';
 import { resolveSpeechRoles, SpeechProviderRouter } from './providerRouter.ts';
+import {
+  deserializeSessionBundle,
+  serializeSessionBundle,
+  type SessionBundleExtras,
+  type SessionLeaseStore,
+} from './sharedSessionStore.ts';
 import { BankStageTimer } from './bankTiming.ts';
 import { UsageBlockedError } from './quotaClient.ts';
 import { detectCallerLanguage, isPureLanguageSwitch, languageSwitchGreeting, type CallerLang } from './languageSwitch.ts';
@@ -189,7 +195,7 @@ interface TaskItem {
   proposal: NonNullable<ProposerResult['proposal']>;
 }
 
-interface DialogueSessionState {
+export interface DialogueSessionState {
   gwSession: Session;
   simpleLanguage: boolean;
   callerLang: CallerLang;
@@ -358,6 +364,13 @@ export interface OrchestratorOpts {
   gatewayConfig?: Partial<GatewayConfig>;
   otpSeed?: string | null;
   now?: () => number;
+  /**
+   * Shared cross-process session store (21 Dec 2026): when set, dialogue
+   * sessions serialize to the store at turn boundaries under a lease lock,
+   * so any instance can continue any session (affinity-free routing).
+   */
+  sharedSessionStore?: import('./sharedSessionStore.ts').SessionLeaseStore;
+  instanceId?: string;
 }
 
 /**
@@ -428,6 +441,9 @@ export class CallOrchestrator {
   private router: SpeechProviderRouter;
   private llm: LlmProposer;
   private sessions = new Map<string, DialogueSessionState>();
+  private readonly sharedStore: SessionLeaseStore | undefined;
+  private readonly leaseOwnerBase: string;
+  private leaseSeq = 0;
   private sessionLocks = new Map<string, Promise<unknown>>();
   private activeSessionTurns = new Map<string, number>();
   private bankTimer = new BankStageTimer();
@@ -477,6 +493,62 @@ export class CallOrchestrator {
     this.stt = this.router.sttFor(roles.sttId);
     this.tts = this.router.ttsFor(roles.ttsId);
     this.llm = createLlmProposer(this.llmProviderId);
+    this.sharedStore = opts.sharedSessionStore;
+    this.leaseOwnerBase = `${opts.instanceId ?? process.env.AUREKA_INSTANCE_ID ?? 'pid'}-${process.pid}`;
+  }
+
+  // --- Shared-session helpers (21 Dec 2026): lease + load/save around turns.
+  private sessionExtrasFor(st: DialogueSessionState): SessionBundleExtras {
+    const sid = st.gwSession.id;
+    const otp = this.otp.serializeSession(sid);
+    return {
+      phoneInbox: this.phone.sliceForSession(sid).inbox,
+      otpRecs: otp.recs,
+      otpFails: otp.fails,
+      otpCounter: otp.counter,
+      handoffTransfers: this.handoff.transfers.filter((t) => {
+        const summary = t.summary as Record<string, unknown> | undefined;
+        return summary?.sessionId === sid || summary?.session === sid;
+      }),
+    };
+  }
+
+  private saveSessionToStore(st: DialogueSessionState): void {
+    if (!this.sharedStore) return;
+    // Bound blob size: strip per-turn audio (compaction already strips all
+    // but the latest turn; serialize none of it).
+    const lean: DialogueSessionState = {
+      ...st,
+      turnsHistory: st.turnsHistory.map((t) => (t.tts?.audioBase64 ? { ...t, tts: { ...t.tts, audioBase64: '' } } : t)),
+    };
+    this.sharedStore.save(st.gwSession.id, serializeSessionBundle(lean, this.sessionExtrasFor(st)));
+  }
+
+  private loadSessionFromStore(sessionId: string, force = false): boolean {
+    if (!this.sharedStore) return false;
+    if (!force && this.sessions.has(sessionId)) return true;
+    const json = this.sharedStore.load(sessionId);
+    if (!json) return false;
+    const bundle = deserializeSessionBundle(json);
+    this.phone.restoreSliceForSession(sessionId, bundle.extras.phoneInbox as never);
+    this.otp.restoreSession(sessionId, {
+      recs: bundle.extras.otpRecs as never,
+      fails: bundle.extras.otpFails,
+      counter: bundle.extras.otpCounter,
+    });
+    this.sessions.set(sessionId, bundle.state);
+    return true;
+  }
+
+  private async acquireLease(sessionId: string, owner: string): Promise<void> {
+    const store = this.sharedStore!;
+    const deadline = Date.now() + 15000;
+    while (!store.tryAcquire(sessionId, owner, 15000)) {
+      if (Date.now() > deadline) {
+        throw new Error(`Session ${sessionId} is locked by another instance (lease timeout)`);
+      }
+      await new Promise((r) => setTimeout(r, 25));
+    }
   }
 
   getProviderStatus(): ProviderStatusSnapshot {
@@ -629,6 +701,7 @@ export class CallOrchestrator {
       turnsHistory: [],
     };
     this.sessions.set(gwSession.id, state);
+    if (this.sharedStore) this.saveSessionToStore(state);
 
     const greeting =
       this.gw.killSwitch === 'human_only'
@@ -2006,6 +2079,32 @@ export class CallOrchestrator {
   }
 
   private async withSessionLock<T>(sessionId: string, fn: () => Promise<T>): Promise<T> {
+    if (!this.sharedStore) return this.withSessionLockLocal(sessionId, fn);
+    // Shared mode: in-process queue first, then cross-process lease +
+    // fresh state load, save at turn end, release. Any instance can thus
+    // continue any session; concurrent turns on one session serialize on
+    // the lease (heartbeat keeps long provider turns alive).
+    return this.withSessionLockLocal(sessionId, async () => {
+      const owner = `${this.leaseOwnerBase}:${++this.leaseSeq}`;
+      await this.acquireLease(sessionId, owner);
+      const heartbeat = setInterval(() => {
+        try { this.sharedStore!.heartbeat(sessionId, owner, 15000); } catch { /* lease may be gone */ }
+      }, 4000);
+      heartbeat.unref?.();
+      try {
+        this.loadSessionFromStore(sessionId, true);
+        const result = await fn();
+        const current = this.sessions.get(sessionId);
+        if (current) this.saveSessionToStore(current);
+        return result;
+      } finally {
+        clearInterval(heartbeat);
+        try { this.sharedStore!.release(sessionId, owner); } catch { /* best-effort */ }
+      }
+    });
+  }
+
+  private async withSessionLockLocal<T>(sessionId: string, fn: () => Promise<T>): Promise<T> {
     this.mustSession(sessionId);
     const active = (this.activeSessionTurns.get(sessionId) ?? 0) + 1;
     this.activeSessionTurns.set(sessionId, active);
@@ -2399,6 +2498,9 @@ export class CallOrchestrator {
     for (const [id, st] of this.sessions.entries()) {
       this.expireIfIdle(id, st);
     }
+    if (this.sharedStore) {
+      try { this.sharedStore.deleteExpired(nowMs - SESSION_IDLE_TTL_MS); } catch { /* best-effort */ }
+    }
   }
 
   private expireIfIdle(id: string, st: DialogueSessionState): boolean {
@@ -2416,6 +2518,9 @@ export class CallOrchestrator {
     this.syncInteraction(st);
     this.sessions.delete(id);
     this.sessionLocks.delete(id);
+    if (this.sharedStore) {
+      try { this.sharedStore.delete(id); } catch { /* best-effort */ }
+    }
   }
 
   private buildTurnResult(
@@ -2508,7 +2613,11 @@ export class CallOrchestrator {
   }
 
   private mustSession(sessionId: string): DialogueSessionState {
-    const st = this.sessions.get(sessionId);
+    let st = this.sessions.get(sessionId);
+    if (!st && this.sharedStore) {
+      this.loadSessionFromStore(sessionId);
+      st = this.sessions.get(sessionId);
+    }
     if (!st || this.expireIfIdle(sessionId, st)) throw new Error(`Unknown call session: ${sessionId}`);
     return st;
   }

@@ -13,6 +13,7 @@ import type { KillSwitchMode, Lang } from '@aureka/gateway';
 import {
   CallOrchestrator,
   ProviderMissingKeyError,
+  SqliteSessionStore,
   UsageLedger,
   asFullBankAdapter,
   serviceLimits,
@@ -56,6 +57,11 @@ export interface BuildAppOpts {
   corsOrigins?: string[] | false;
   devMode?: boolean;
   logger?: boolean | Record<string, unknown>;
+  /** Split-path stores (21 Dec 2026 shared-state scale-out): override the bank/kb DB files independently of the audit dbPath. */
+  bankDbPath?: string;
+  kbDbPath?: string;
+  /** Shared cross-process session store path (env AUREKA_SHARED_SESSION_STORE): enables affinity-free routing. */
+  sharedSessionStorePath?: string;
 }
 
 export type RoleProviderState = 'LIVE' | 'OFFLINE_DEV' | 'MISSING_KEY';
@@ -617,8 +623,10 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     );
   }
 
-  const bank = new SqliteMockBank(dbPath);
-  const kb = new SqliteKbStore(dbPath);
+  const bankDbPath = opts.bankDbPath ?? process.env.AUREKA_BANK_DB_PATH ?? dbPath;
+  const kbDbPath = opts.kbDbPath ?? process.env.AUREKA_KB_DB_PATH ?? dbPath;
+  const bank = new SqliteMockBank(bankDbPath);
+  const kb = new SqliteKbStore(kbDbPath);
   const auditStore = new SqliteAuditAndFrictionStore(
     dbPath,
     anchorPath,
@@ -640,6 +648,8 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
   // behaviour change (idempotency replay and status reconcile preserved).
   const bankAdapter = asFullBankAdapter(bank);
 
+  const sharedSessionStorePath = opts.sharedSessionStorePath ?? process.env.AUREKA_SHARED_SESSION_STORE;
+  const sharedSessionStore = sharedSessionStorePath ? new SqliteSessionStore(sharedSessionStorePath) : undefined;
   const orch = new CallOrchestrator({
     bank,
     bankAdapter,
@@ -648,6 +658,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     speechProviderId: opts.speechProviderId,
     llmProviderId: opts.llmProviderId,
     otpSeed,
+    sharedSessionStore,
   });
 
   const redactPaths = [
@@ -1518,6 +1529,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     getHealth,
     async close() {
       await app.close();
+      sharedSessionStore?.close();
       auditStore.close();
       try {
         bank.db.close();

@@ -47,7 +47,7 @@ export function pickInstanceIndex(instances, url, rrCounter, affinity) {
   return idx;
 }
 
-export function startStickyLb(instances, { host = '127.0.0.1', port = 0 } = {}) {
+export function startStickyLb(instances, { host = '127.0.0.1', port = 0, learnAffinity = true } = {}) {
   const targets = instances.map((u) => new URL(u));
   const rr = { value: 0 };
   const stats = targets.map(() => ({ requests: 0, upgrades: 0 }));
@@ -55,7 +55,7 @@ export function startStickyLb(instances, { host = '127.0.0.1', port = 0 } = {}) 
   // so the LB records sessionId -> instance from start responses and
   // routes every later per-call request (incl. WS upgrades) to the owner.
   const affinity = new Map();
-  const learnAffinity = (sessionId, idx) => {
+  const learn = (sessionId, idx) => {
     if (affinity.size > 100000) {
       const oldest = affinity.keys().next().value;
       if (oldest !== undefined) affinity.delete(oldest);
@@ -63,10 +63,12 @@ export function startStickyLb(instances, { host = '127.0.0.1', port = 0 } = {}) 
     affinity.set(sessionId, idx);
   };
   const server = http.createServer((req, res) => {
-    const idx = pickInstanceIndex(targets, req.url ?? '/', rr, affinity);
+    // learnAffinity=false (shared-session mode): pure round-robin, any
+    // instance may serve any session via the shared session store.
+    const idx = learnAffinity ? pickInstanceIndex(targets, req.url ?? '/', rr, affinity) : (rr.value++ % targets.length);
     stats[idx].requests++;
     const target = targets[idx];
-    const isStart = req.method === 'POST' && (req.url ?? '').startsWith('/api/call/start');
+    const isStart = learnAffinity && req.method === 'POST' && (req.url ?? '').startsWith('/api/call/start');
     const proxyReq = http.request(
       {
         host: target.hostname,
@@ -84,7 +86,7 @@ export function startStickyLb(instances, { host = '127.0.0.1', port = 0 } = {}) 
             try {
               const parsed = JSON.parse(body.toString('utf8'));
               const sid = parsed?.snapshot?.sessionId;
-              if (typeof sid === 'string') learnAffinity(sid, idx);
+              if (typeof sid === 'string') learn(sid, idx);
             } catch { /* non-JSON start response: affinity falls back to hash */ }
             const headers = { ...proxyRes.headers };
             delete headers['transfer-encoding'];
@@ -109,7 +111,7 @@ export function startStickyLb(instances, { host = '127.0.0.1', port = 0 } = {}) 
     req.pipe(proxyReq);
   });
   server.on('upgrade', (req, socket, head) => {
-    const idx = pickInstanceIndex(targets, req.url ?? '/', rr, affinity);
+    const idx = learnAffinity ? pickInstanceIndex(targets, req.url ?? '/', rr, affinity) : (rr.value++ % targets.length);
     stats[idx].upgrades++;
     const target = targets[idx];
     const upstream = net.connect(Number(target.port), target.hostname, () => {
@@ -141,6 +143,6 @@ export function startStickyLb(instances, { host = '127.0.0.1', port = 0 } = {}) 
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const instances = (process.env.AUREKA_INSTANCES ?? 'http://127.0.0.1:3001').split(',').map((s) => s.trim()).filter(Boolean);
-  const lb = await startStickyLb(instances, { port: Number(process.env.LB_PORT ?? 3100) });
+  const lb = await startStickyLb(instances, { port: Number(process.env.LB_PORT ?? 3100), learnAffinity: process.env.AUREKA_LB_MODE !== 'roundrobin' });
   console.log(`sticky-lb ${lb.url} -> ${instances.join(', ')}`);
 }

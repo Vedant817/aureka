@@ -154,6 +154,36 @@ fixed by this test: djb2 affinity hashing skewed sequential session ids
 (58 vs 368 requests, 58 failed sessions), and `/api/call/start` parsed
 as a session id pinned all traffic to one instance.
 
+## Shared-state scale-out (21 Dec 2026, affinity-free proven)
+
+`AUREKA_SHARED_SESSION_STORE=<path>` (or `sharedSessionStorePath` opt)
+puts dialogue sessions in a shared SQLite store
+(`packages/voice/src/sharedSessionStore.ts`): full
+DialogueSessionState + Gateway Session (Sets/Maps revived, promise chain
+reset) plus per-session Phone/OTP slices serialize at turn boundaries
+under a lease lock (owner + heartbeat expiry; crashed holders expire and
+another instance takes over). Split DB paths
+(`AUREKA_BANK_DB_PATH`/`AUREKA_KB_DB_PATH` or opts) let bank+KB be shared
+files while audit stays per-instance sharded. With the store enabled,
+routing needs NO affinity: the LB runs pure round-robin
+(`AUREKA_LB_MODE=roundrobin` / `learnAffinity: false`).
+
+Measured (`load-multi-instance.mjs --shared`, same workload):
+142 req/s aggregate (serialization + lease + shared-DB contention costs
+~45% vs sticky's 252 req/s, still above the ~127 single-instance
+ceiling), 300/300 split, 480/480 turns, 0 errors, p50 250 ms, session
+state served by BOTH instances (200/200), both audit chains verify.
+Cross-instance continuation is also unit-proven: OTP staged on instance
+A completes keypad balance readout on instance B.
+
+Remaining shared-state caveats: mock-handoff ticket counters are
+per-instance (mock only); bank directory cache is per-instance TTL 5s
+(reads via getCustomerById stay fresh); Phone inbox codes persist in the
+shared session file by design of the simulated phone (mock trust domain;
+OTP records remain digest-only). Postgres remains the production
+upgrade path for the same interfaces (SessionLeaseStore is
+backend-agnostic).
+
 ## Attempt log (kept, per perf discipline)
 
 | Idea | Baseline -> Result | Verdict |

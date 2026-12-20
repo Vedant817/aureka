@@ -19,6 +19,7 @@ import { startStickyLb } from './sticky-lb.mjs';
 const SESSIONS = Number(process.argv[2] ?? 120);
 const TURNS = Number(process.argv[3] ?? 4);
 const CONCURRENCY = Number(process.argv[4] ?? 40);
+const SHARED = process.argv.includes('--shared');
 
 async function freePort() {
   return new Promise((resolve) => {
@@ -58,6 +59,11 @@ try {
         HOST: '127.0.0.1',
         AUREKA_DB_PATH: path.join(instDir, 'aureka.db'),
         AUREKA_ANCHOR_PATH: path.join(instDir, 'anchor.ndjson'),
+        ...(SHARED ? {
+          AUREKA_SHARED_SESSION_STORE: path.join(workDir, 'shared-sessions.db'),
+          AUREKA_BANK_DB_PATH: path.join(workDir, 'shared-bank.db'),
+          AUREKA_KB_DB_PATH: path.join(workDir, 'shared-kb.db'),
+        } : {}),
         AUREKA_INSTANCE_ID: `inst-${i}`,
         SPEECH_PROVIDER: 'browser_local',
         LLM_PROVIDER: 'offline_deterministic',
@@ -74,7 +80,7 @@ try {
     await waitReady(url).catch((err) => { throw new Error(`${err.message}; server log tail: ${logTail}`); });
   }
 
-  const lb = await startStickyLb(instances);
+  const lb = await startStickyLb(instances, { learnAffinity: !SHARED });
   const latencies = [];
   let errors = 0;
   let completedTurns = 0;
@@ -139,6 +145,7 @@ try {
       chainOk.push(body.ok === true);
     }
     console.log(JSON.stringify({
+      mode: SHARED ? 'shared-state (round-robin, affinity-free)' : 'sticky-session',
       instances: 2,
       sessions: SESSIONS,
       turnsPerSession: TURNS,

@@ -17,9 +17,28 @@ export class Phone {
   inbox: SimulatedSms[] = [];
   history: string[] = [];
 
+  /** Bounded retention (21 Dec 2026 scale fix): oldest simulated SMS evicted past cap. */
+  static readonly MAX_INBOX = 5000;
+
   send(session: string, mobile: string, code: string, purpose: string, label: string, at: number): void {
     this.inbox.push({ session, mobile, code, purpose, label, at });
     this.history.push(code);
+    if (this.inbox.length > Phone.MAX_INBOX) {
+      const excess = this.inbox.length - Phone.MAX_INBOX;
+      this.inbox.splice(0, excess);
+      this.history = this.inbox.map((m) => m.code);
+    }
+  }
+
+  /** Per-session slice for shared-session serialization (21 Dec 2026). */
+  sliceForSession(session: string): { inbox: SimulatedSms[] } {
+    return { inbox: this.forSession(session) };
+  }
+
+  /** Replace this session's inbox slice with a restored one; history rebuilt from inbox order. */
+  restoreSliceForSession(session: string, inbox: SimulatedSms[]): void {
+    this.inbox = [...this.inbox.filter((m) => m.session !== session), ...inbox];
+    this.history = this.inbox.map((m) => m.code);
   }
 
   forSession(session: string): SimulatedSms[] {
@@ -129,6 +148,22 @@ export class OtpService {
 
   locked(session: string): boolean {
     return (this.fails.get(session) ?? 0) >= this.maxFails;
+  }
+
+  /** Per-session slice for shared-session serialization (21 Dec 2026): records are digest-only (never plaintext codes). */
+  serializeSession(session: string): { recs: OtpRec[]; fails: number; counter: number } {
+    return {
+      recs: this.recs.filter((r) => r.session === session).map((r) => ({ ...r })),
+      fails: this.fails.get(session) ?? 0,
+      counter: this.counter,
+    };
+  }
+
+  restoreSession(session: string, data: { recs: OtpRec[]; fails: number; counter: number }): void {
+    this.recs = [...this.recs.filter((r) => r.session !== session), ...data.recs.map((r) => ({ ...r }))];
+    if (data.fails > 0) this.fails.set(session, data.fails);
+    else this.fails.delete(session);
+    this.counter = Math.max(this.counter, data.counter);
   }
 
   verify(session: string, purpose: string, digits: string): OtpResult {
