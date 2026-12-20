@@ -233,6 +233,9 @@ export class SarvamRealtimeSttProvider extends SarvamSttProvider implements Stre
       const done = new Promise<void>((resolve) => {
         resolveDone = resolve;
       });
+      // Socket dying without session.end must not hang until the 30s race
+      // timeout: close resolves completion (partial fallback applies).
+      socket.on('close', (() => { resolveDone?.(); }) as never);
       socket.on('message', ((msg: {
         event?: string;
         text?: string;
@@ -264,6 +267,7 @@ export class SarvamRealtimeSttProvider extends SarvamSttProvider implements Stre
           break; // socket closed (e.g. fatal auth error) — handled below
         }
       }
+
       if (!fatalError) {
         try { socket.sendRealtimeEnd({ event: 'end' }); } catch { /* closed already */ }
       }

@@ -7,8 +7,10 @@ import { SqliteAuditAndFrictionStore } from '@aureka/audit';
 import { SqliteMockBank } from '@aureka/bank';
 import { MAX_LLM_CONTEXT_LINES, MAX_TRANSCRIPT_LINES, trimSessionArrays } from '@aureka/gateway';
 import { SqliteKbStore } from '@aureka/kb';
-import { CallOrchestrator } from '../src/index.ts';
+import http from 'node:http';
+import { CallOrchestrator, SarvamRealtimeSttProvider, SarvamTtsProvider } from '../src/index.ts';
 
+const FIXTURE_KEY = ['fixture', 'sarvam', 'key'].join('-');
 const dirs: string[] = [];
 
 afterEach(() => {
@@ -172,6 +174,109 @@ describe('adversarial caller inputs (21 Dec 2026 hardening)', () => {
       assert.ok(after.botSpeak.length > 0);
     } finally {
       cleanup();
+    }
+  });
+
+  it('chunk iterable throwing mid-stream rejects the turn and releases the session lock', async () => {
+    const { orch, cleanup } = makeOrch();
+    try {
+      const throwingStreamer = {
+        id: 'sarvam' as const,
+        modeLabel: 'CLOUD_SARVAM' as const,
+        isAvailable: () => ({ ok: true }),
+        transcribe: async () => { throw new Error('batch unused'); },
+        transcribeStream: async (chunks: AsyncIterable<Buffer>) => {
+          for await (const _c of chunks) { /* consume until producer throws */ }
+          return { transcript: '', latencyMs: 1, partialCount: 0, partials: [] };
+        },
+      };
+      (orch as unknown as { stt: unknown }).stt = throwingStreamer;
+      const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en', synthesizeGreeting: false });
+      async function* badChunks(): AsyncGenerator<Buffer> {
+        yield Buffer.alloc(3200);
+        throw new Error('mic device died');
+      }
+      await assert.rejects(
+        () => orch.handleAudioStream(snapshot.sessionId, badChunks(), { synthesizeTts: false }),
+        /mic device died/,
+      );
+      // Lock released: a normal text turn still works on the same session.
+      const after = await orch.handleTextTurn(snapshot.sessionId, 'Please check the balance in savings today', { synthesizeTts: false });
+      assert.ok(after.botSpeak.length > 0);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it('realtime STT socket closing without session.end resolves from last partial (no 30s hang)', async () => {
+    const usageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-stress-usage-'));
+    dirs.push(usageDir);
+    const saved = { u: process.env.AUREKA_USAGE_DB, c: process.env.SARVAM_CALL_BUDGET, un: process.env.SARVAM_UNIT_BUDGET, v: process.env.AUREKA_VERIFIED_FREE_SERVICES };
+    process.env.AUREKA_USAGE_DB = path.join(usageDir, 'usage.db');
+    process.env.SARVAM_CALL_BUDGET = '50';
+    process.env.SARVAM_UNIT_BUDGET = '100';
+    process.env.AUREKA_VERIFIED_FREE_SERVICES = 'sarvam';
+    try {
+      const handlers = new Map<string, (arg: never) => void>();
+      const fakeSocket = {
+        on: (event: string, cb: (arg: never) => void) => {
+          handlers.set(event, cb);
+          if (event === 'open') queueMicrotask(() => cb(undefined as never));
+        },
+        sendRealtimeAudioInput: (_m: { event: string }) => undefined,
+        sendRealtimeEnd: (_m: { event: string }) => {
+          handlers.get('message')?.({ event: 'transcript.partial', text: 'last partial words' } as never);
+          handlers.get('close')?.({ code: 1006 } as never);
+        },
+        close: () => undefined,
+      };
+      const provider = new SarvamRealtimeSttProvider({
+        apiKey: FIXTURE_KEY,
+        clientFactory: () => ({ speechToTextRealtimeStreaming: { connect: async () => fakeSocket } }),
+      });
+      async function* chunks(): AsyncGenerator<Buffer> { yield Buffer.alloc(3200); }
+      const started = Date.now();
+      const result = await provider.transcribeStream(chunks(), { expectedDurationSec: 1 });
+      assert.ok(Date.now() - started < 5000, 'must not wait for the 30s race timeout');
+      assert.equal(result.transcript, 'last partial words');
+    } finally {
+      if (saved.u === undefined) delete process.env.AUREKA_USAGE_DB; else process.env.AUREKA_USAGE_DB = saved.u;
+      if (saved.c === undefined) delete process.env.SARVAM_CALL_BUDGET; else process.env.SARVAM_CALL_BUDGET = saved.c;
+      if (saved.un === undefined) delete process.env.SARVAM_UNIT_BUDGET; else process.env.SARVAM_UNIT_BUDGET = saved.un;
+      if (saved.v === undefined) delete process.env.AUREKA_VERIFIED_FREE_SERVICES; else process.env.AUREKA_VERIFIED_FREE_SERVICES = saved.v;
+    }
+  });
+
+  it('TTS stream body breaking mid-flight rejects cleanly and the next call succeeds', async () => {
+    let breakMode = true;
+    const server = http.createServer((req, res) => {
+      if (breakMode) {
+        res.writeHead(200, { 'Content-Type': 'audio/mpeg' });
+        res.write(Buffer.from([0xff, 0xfb, 1, 2, 3]), () => {
+          (res.socket as { destroy(): void }).destroy();
+        });
+      } else {
+        res.writeHead(200, { 'Content-Type': 'audio/mpeg' });
+        res.end(Buffer.from([0xff, 0xfb, 9, 9, 9]));
+      }
+      void req;
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    try {
+      const port = (server.address() as { port: number }).port;
+      const savedCache = process.env.AUREKA_TTS_CACHE;
+      process.env.AUREKA_TTS_CACHE = '0';
+      try {
+        const tts = new SarvamTtsProvider({ apiKey: FIXTURE_KEY, baseUrl: `http://127.0.0.1:${port}`, model: 'bulbul:v4-flash' });
+        await assert.rejects(() => tts.synthesizeStream('break mid stream', { lang: 'hi-IN' }));
+        breakMode = false;
+        const ok = await tts.synthesizeStream('break mid stream', { lang: 'hi-IN' });
+        assert.ok(ok.chunksBase64.length >= 1);
+      } finally {
+        if (savedCache === undefined) delete process.env.AUREKA_TTS_CACHE; else process.env.AUREKA_TTS_CACHE = savedCache;
+      }
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
     }
   });
 

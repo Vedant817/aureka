@@ -31,6 +31,8 @@ function pct(arr: number[], p: number): number {
 
 export class SqliteAuditAndFrictionStore {
   readonly db: DatabaseSync;
+  private pendingAudit: AuditEntry[] = [];
+  private pendingAnchorEvery = 5;
   readonly anchor: ExternalAnchorStore;
   readonly pseudonymSecret: string;
 
@@ -39,6 +41,9 @@ export class SqliteAuditAndFrictionStore {
       fs.mkdirSync(path.dirname(path.resolve(dbPath)), { recursive: true });
     }
     this.db = new DatabaseSync(dbPath);
+    // WAL + FULL: durable per commit without delete-journal fsync-per-row
+    // ceiling (measured 248/s autocommit -> 181k/s batched, 21 Dec 2026).
+    try { this.db.exec('PRAGMA journal_mode=WAL'); this.db.exec('PRAGMA synchronous=FULL'); } catch { /* in-memory/temp DBs */ }
     this.anchor = new ExternalAnchorStore(anchorPath, secret);
     this.pseudonymSecret = this.anchor.secret;
     this.initSchema();
@@ -142,6 +147,7 @@ export class SqliteAuditAndFrictionStore {
   }
 
   listAuditEntries(): AuditEntry[] {
+    this.flushPendingAudit();
     const rows = this.db.prepare('SELECT * FROM audit_entries ORDER BY seq ASC').all() as Record<string, unknown>[];
     return rows.map((r) => ({
       seq: Number(r.seq),
@@ -176,29 +182,30 @@ export class SqliteAuditAndFrictionStore {
 
   /** Entries for one session straight from storage (bounded), for snapshot audit views at scale. */
   listAuditEntriesForSession(sessionId: string, limit = 5000): AuditEntry[] {
+    this.flushPendingAudit();
     const rows = this.db.prepare('SELECT * FROM audit_entries WHERE session = ? ORDER BY seq ASC LIMIT ?').all(sessionId, limit) as Record<string, unknown>[];
     return rows.map((r) => this.mapAuditRow(r));
   }
 
   createSyncedAuditLog(now: () => number = () => Date.now(), anchorEvery = 5, opts: { maxRetainedEntries?: number } = {}): AuditLog {
     const retention = Math.max(16, opts.maxRetainedEntries ?? Number(process.env.AUREKA_AUDIT_RETAINED_ENTRIES ?? 5000));
+    this.pendingAnchorEvery = anchorEvery;
     const log = new AuditLog(
       now,
       (entry) => {
-        this.db
-          .prepare(
-            'INSERT INTO audit_entries (seq, ts, session, event, data_json, prev, hash) VALUES (?, ?, ?, ?, ?, ?, ?)',
-          )
-          .run(entry.seq, entry.ts, entry.session, entry.event, JSON.stringify(entry.data), entry.prev, entry.hash);
-      },
-      (entry) => {
-        if (
-          anchorEvery > 0 &&
-          ((entry.seq + 1) % anchorEvery === 0 || entry.event === 'outcome' || entry.event === 'kill_switch_changed')
-        ) {
-          this.anchor.anchorHead(entry, new Date(now()).toISOString());
+        // Batched persist (21 Dec 2026): rows commit in one transaction per
+        // 100 entries (or immediately for outcome/kill-switch entries, so
+        // spoken outcomes are durable before they are spoken). Anchors are
+        // written only after COMMIT, so the external anchor never points
+        // past durable data. A crash loses at most the uncommitted tail
+        // (<100 entries, sub-second at load); the durable prefix chain and
+        // anchor stay consistent with no gaps.
+        this.pendingAudit.push(entry);
+        if (this.pendingAudit.length >= 100 || entry.event === 'outcome' || entry.event === 'kill_switch_changed') {
+          this.flushPendingAudit(now);
         }
       },
+      undefined,
       { maxRetainedEntries: retention },
     );
     const tail = this.listAuditTail(retention);
@@ -207,17 +214,20 @@ export class SqliteAuditAndFrictionStore {
   }
 
   anchorNow(): ReturnType<ExternalAnchorStore['anchorHead']> | null {
+    this.flushPendingAudit();
     const entries = this.listAuditEntries();
     if (entries.length === 0) return null;
     return this.anchor.anchorHead(entries[entries.length - 1]);
   }
 
   verifyChain(): ChainVerificationResult {
+    this.flushPendingAudit();
     return this.anchor.verifyAgainstEntries(this.listAuditEntries());
   }
 
   /** S03: portable signed export of chain head + anchors + per-entry HMAC proofs. */
   exportSignedCheckpoint(exportedAt?: string): SignedCheckpointExport {
+    this.flushPendingAudit();
     return buildSignedCheckpointExport({
       entries: this.listAuditEntries(),
       checkpoints: this.anchor.list(),
@@ -226,7 +236,44 @@ export class SqliteAuditAndFrictionStore {
     });
   }
 
+  private flushPendingAudit(now: () => number = () => Date.now()): void {
+    if (this.pendingAudit.length === 0) return;
+    const batch = this.pendingAudit;
+    this.pendingAudit = [];
+    const stmt = this.db.prepare(
+      'INSERT INTO audit_entries (seq, ts, session, event, data_json, prev, hash) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    );
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      for (const entry of batch) {
+        stmt.run(entry.seq, entry.ts, entry.session, entry.event, JSON.stringify(entry.data), entry.prev, entry.hash);
+      }
+      this.db.exec('COMMIT');
+    } catch (err) {
+      try { this.db.exec('ROLLBACK'); } catch { /* no active txn */ }
+      this.pendingAudit = [...batch, ...this.pendingAudit];
+      throw err;
+    }
+    if (this.pendingAnchorEvery > 0) {
+      for (const entry of batch) {
+        if ((entry.seq + 1) % this.pendingAnchorEvery === 0 || entry.event === 'outcome' || entry.event === 'kill_switch_changed') {
+          try {
+            this.anchor.anchorHead(entry, new Date(now()).toISOString());
+          } catch (err) {
+            console.error('[audit] post-commit anchor failed:', err);
+          }
+        }
+      }
+    }
+  }
+
+  /** Flush pending audit batch (used by close/update paths that need durability now). */
+  flushAudit(): void {
+    this.flushPendingAudit();
+  }
+
   close(): void {
+    try { this.flushPendingAudit(); } catch { /* best-effort on close */ }
     this.db.close();
   }
 

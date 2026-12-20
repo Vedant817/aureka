@@ -58,6 +58,7 @@ export class UsageLedger {
   constructor(file = path.resolve(PROJECT_ROOT, process.env.AUREKA_USAGE_DB ?? 'data/provider-usage.db')) {
     if (file !== ':memory:') fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
     this.db = new DatabaseSync(file);
+    try { this.db.exec('PRAGMA journal_mode=WAL'); this.db.exec('PRAGMA synchronous=FULL'); } catch { /* in-memory DB */ }
     this.db.exec('PRAGMA busy_timeout=3000; CREATE TABLE IF NOT EXISTS usage_state(service TEXT PRIMARY KEY, calls INTEGER NOT NULL, units REAL NOT NULL, active INTEGER NOT NULL, blocked INTEGER NOT NULL, retry_after INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS usage_events(at TEXT,service TEXT,event TEXT,units REAL,characters INTEGER);');
     const columns = this.db.prepare('PRAGMA table_info(usage_state)').all();
     if (!columns.some((c) => c.name === 'owner')) this.db.exec('ALTER TABLE usage_state ADD COLUMN owner INTEGER NOT NULL DEFAULT 0');

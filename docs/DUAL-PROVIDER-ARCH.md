@@ -111,6 +111,14 @@ bounded by the free-tier no-overage proof on every synthesis.
 | R2 regression | Contract test expected wire rejection on repeat call; cache served it | Contract file pins `AUREKA_TTS_CACHE=0` (wire tests vs cache tests separated) |
 | R3 | Budget exhaustion shape (quota throw -> secondary), context bound (100 lines), cache prune bound (15 writes, max 10) | All bounded; most-recent context line survives oversized inputs |
 | R4 | Live ElevenLabs twice-same-line | +1 call/+39 units total; 1755 ms -> 14 ms; identical audio |
+| R5 | Scale audit (21 Dec 2026): audit append ceiling, HTTP load, CPU profile | Audit append 244/s -> 14,089/s (WAL+FULL, batched commits, post-commit anchors, cached anchor list). HTTP load 60 sess x 4 turns @20 conc: 27 req/s p50 687 ms -> 127 req/s p50 162 ms after directory-cache/prepared-statements (was: full customer directory rebuilt per turn, 45% CPU). Single-process sync-SQLite ceiling ~125 turns/s/core |
+| R6 | Mid-stream chaos: realtime socket closes without session.end; TTS body destroyed mid-chunk; chunk iterable throws; WS client vanishes mid-stream | No hangs (close resolves completion; partial fallback), locks always released, next turn succeeds. Fixed: socket-close handler registration point, mic reset ending active streams (prior round) |
+
+Known scale limit (documented, not hidden): dialogue sessions are
+process-local (in-memory maps with 30 min idle TTL). Horizontal scale-out
+needs sticky sessions or a shared session store; within one process the
+measured ceiling is ~127 HTTP turns/sec with all state bounded (audit
+tail window, session array caps, cache prune, metrics cap).
 
 ## Attempt log (kept, per perf discipline)
 

@@ -13,6 +13,7 @@ export class SqliteKbStore {
       fs.mkdirSync(path.dirname(path.resolve(dbPath)), { recursive: true });
     }
     this.db = new DatabaseSync(dbPath);
+    try { this.db.exec('PRAGMA journal_mode=WAL'); this.db.exec('PRAGMA synchronous=FULL'); } catch { /* in-memory DB */ }
     this.initSchema();
     const row = this.db.prepare('SELECT COUNT(*) as cnt FROM kb_chunks').get() as { cnt: number };
     if (row.cnt === 0) {

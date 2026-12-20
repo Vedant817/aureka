@@ -70,6 +70,8 @@ export class ExternalAnchorStore {
   readonly secret: string;
   readonly ephemeralSecret: boolean;
   private memoryCheckpoints: AnchorCheckpoint[] = [];
+  private cachedList: AnchorCheckpoint[] | null = null;
+  private cachedStamp = '';
 
   constructor(filePath: string | null, secret?: string) {
     this.filePath = filePath ? path.resolve(filePath) : null;
@@ -81,15 +83,28 @@ export class ExternalAnchorStore {
     this.ephemeralSecret = resolved.ephemeral;
   }
 
+  private fileStamp(): string {
+    try {
+      const st = fs.statSync(this.filePath!);
+      return `${st.mtimeMs}:${st.size}`;
+    } catch {
+      return '';
+    }
+  }
+
   list(): AnchorCheckpoint[] {
     if (!this.filePath) return [...this.memoryCheckpoints];
-    if (!fs.existsSync(this.filePath)) return [];
+    const stamp = this.fileStamp();
+    if (!stamp) return [];
+    if (this.cachedList && this.cachedStamp === stamp) return [...this.cachedList];
     const lines = fs
       .readFileSync(this.filePath, 'utf8')
       .split('\n')
       .map((l) => l.trim())
       .filter(Boolean);
-    return lines.map((l) => JSON.parse(l) as AnchorCheckpoint);
+    this.cachedList = lines.map((l) => JSON.parse(l) as AnchorCheckpoint);
+    this.cachedStamp = stamp;
+    return [...this.cachedList];
   }
 
   anchorHead(headEntry: AuditEntry, nowIso = new Date().toISOString()): AnchorCheckpoint {
@@ -118,6 +133,10 @@ export class ExternalAnchorStore {
 
     if (this.filePath) {
       fs.appendFileSync(this.filePath, JSON.stringify(checkpoint) + '\n', { encoding: 'utf8', flag: 'a' });
+      if (this.cachedList) {
+        this.cachedList.push(checkpoint);
+        this.cachedStamp = this.fileStamp();
+      }
     } else {
       this.memoryCheckpoints.push(checkpoint);
     }
@@ -129,6 +148,8 @@ export class ExternalAnchorStore {
   }
 
   resetForTests(): void {
+    this.cachedList = null;
+    this.cachedStamp = '';
     this.memoryCheckpoints = [];
     if (this.filePath && fs.existsSync(this.filePath)) {
       fs.unlinkSync(this.filePath);

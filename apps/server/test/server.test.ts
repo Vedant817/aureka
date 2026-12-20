@@ -988,6 +988,54 @@ describe('@aureka/server API & WebSocket integration', () => {
     assert.equal(payload?.asr?.transcript, 'Please check the balance in savings today');
   });
 
+  it('WebSocket abrupt client disconnect mid-stream releases the session (chaos, 21 Dec 2026)', async () => {
+    const ctx = await makeServer();
+    const fakeStreamer = {
+      id: 'sarvam' as const,
+      modeLabel: 'CLOUD_SARVAM' as const,
+      isAvailable: () => ({ ok: true }),
+      transcribe: async () => { throw new Error('batch path unused'); },
+      transcribeStream: async (chunks: AsyncIterable<Buffer>, opts?: { onPartial?: (t: string) => void }) => {
+        for await (const _chunk of chunks) {
+          opts?.onPartial?.('partial before disconnect');
+          break;
+        }
+        // Drain remaining chunks until the server ends the stream.
+        for await (const _chunk of chunks) { /* discard */ }
+        return {
+          transcript: 'Please check the balance in savings today',
+          langDetected: 'en-IN',
+          latencyMs: 5,
+          partialCount: 1,
+          partials: ['partial before disconnect'],
+        };
+      },
+    };
+    (ctx.orch as unknown as { stt: unknown }).stt = fakeStreamer;
+    const address = await ctx.app.listen({ port: 0, host: '127.0.0.1' });
+    const started = await ctx.orch.startCall({ callerLine: '+919000000001', lang: 'en', synthesizeGreeting: false });
+    const sid = started.snapshot.sessionId;
+    await new Promise<void>((resolve, reject) => {
+      const ws = new WebSocket(address.replace(/^http/, 'ws') + `/ws/call/${sid}?callToken=${encodeURIComponent(started.snapshot.callToken ?? '')}`);
+      const deadline = setTimeout(() => reject(new Error('ws connect timeout')), 8000);
+      ws.addEventListener('open', () => {
+        clearTimeout(deadline);
+        ws.send(JSON.stringify({ type: 'audio_stream_start', synthesizeTts: false }));
+        ws.send(JSON.stringify({ type: 'audio_chunk', audioBase64: Buffer.alloc(3200).toString('base64') }));
+        // Abrupt disconnect without audio_stream_end.
+        setTimeout(() => { (ws as unknown as { terminate?: () => void }).terminate?.() ?? ws.close(); resolve(); }, 300);
+      });
+      ws.addEventListener('error', () => { /* terminate() surfaces here on some builds */ });
+    });
+    await new Promise((r) => setTimeout(r, 700));
+    // Session lock must be released: a normal text turn completes promptly.
+    const turn = await Promise.race([
+      ctx.orch.handleTextTurn(sid, 'Please check the balance in savings today', { synthesizeTts: false }),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('session lock not released after disconnect')), 10000)),
+    ]);
+    assert.ok(turn.botSpeak.length > 0);
+  });
+
   it('HTTP hardening: oversized body 413, malformed JSON 400, missing call token 401 (21 Dec 2026)', async () => {
     const ctx = await makeServer();
     const { app } = ctx;
