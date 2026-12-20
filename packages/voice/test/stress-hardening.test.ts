@@ -446,3 +446,54 @@ describe('Postgres shared session store (env-gated: AUREKA_TEST_PG_URL)', { skip
     }
   });
 });
+
+describe('Postgres bank + KB (env-gated: AUREKA_TEST_PG_URL)', { skip: !process.env.AUREKA_TEST_PG_URL }, () => {
+  it('PgMockBank: seed, cross-instance block visibility via read, idempotent replay', async () => {
+    const { PgMockBank } = await import('@aureka/bank');
+    const url = process.env.AUREKA_TEST_PG_URL as string;
+    const bankA = new PgMockBank(url);
+    const bankB = new PgMockBank(url);
+    await bankA.init();
+    await bankB.init();
+    try {
+      const customers = bankA.listCustomers();
+      assert.ok(customers.length >= 100, `seeded customers: ${customers.length}`);
+      const first = customers[0];
+      const card = first.cards[0];
+      assert.ok(card, 'seed customer has a card');
+      const runTag = String(Date.now());
+      // Rerun-safe against a persistent dev PG: reset the card first.
+      await bankA.card({ idemKey: `pg-bank-test-pre-${runTag}`, op: 'unblock', cardId: card.id, customerId: first.id });
+      const blocked = await bankA.card({ idemKey: `pg-bank-test-block-${runTag}`, op: 'block_temp', cardId: card.id, customerId: first.id }) as { status: string };
+      assert.equal(blocked.status, 'COMMITTED');
+      const replay = await bankA.card({ idemKey: `pg-bank-test-block-${runTag}`, op: 'block_temp', cardId: card.id, customerId: first.id }) as { status: string };
+      assert.equal(replay.status, 'ALREADY_APPLIED');
+      // Instance B sees the block after an async read refresh.
+      const readRes = await bankB.read({ idemKey: 'pg-bank-test-read-1', op: 'read_balance', customerId: first.id, account: 'savings', accountLast4: first.savingsAccounts[0]?.last4 }) as { status: string };
+      assert.equal(readRes.status, 'COMMITTED');
+      assert.equal(bankB.getCard(card.id)?.status, 'TEMP_BLOCKED');
+      const unblocked = await bankB.card({ idemKey: `pg-bank-test-unblock-${runTag}`, op: 'unblock', cardId: card.id, customerId: first.id }) as { status: string };
+      assert.equal(unblocked.status, 'COMMITTED');
+      assert.equal(bankB.getCard(card.id)?.status, 'ACTIVE');
+    } finally {
+      await bankA.close();
+      await bankB.close();
+    }
+  });
+
+  it('PgKbStore: seeds, answers, and reloads chunks', async () => {
+    const { PgKbStore } = await import('@aureka/kb');
+    const kb = new PgKbStore(process.env.AUREKA_TEST_PG_URL as string);
+    await kb.init();
+    try {
+      const chunks = kb.listChunks();
+      assert.ok(chunks.length > 0, `seeded chunks: ${chunks.length}`);
+      const answer = kb.answer('Senior citizen FD interest rate', {});
+      assert.equal(answer.answered, true);
+      assert.ok(answer.speak.en.length > 0);
+      assert.ok(kb.getProvenance().sourceKind.length > 0);
+    } finally {
+      await kb.close();
+    }
+  });
+});

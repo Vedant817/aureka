@@ -21,6 +21,8 @@ const TURNS = Number(process.argv[3] ?? 4);
 const CONCURRENCY = Number(process.argv[4] ?? 40);
 const SHARED = process.argv.includes('--shared');
 const USE_PG = process.argv.includes('--pg');
+const USE_PG_BANK = process.argv.includes('--pgbank');
+const USE_PG_KB = process.argv.includes('--pgkb');
 const SHARED_AUDIT = process.argv.includes('--shared-audit');
 const INSTANCE_COUNT = Number(process.argv.slice(5).find((a) => /^\d+$/.test(a)) ?? 2);
 
@@ -68,6 +70,8 @@ try {
           AUREKA_KB_DB_PATH: path.join(workDir, 'shared-kb.db'),
         } : {}),
         ...(SHARED_AUDIT ? { AUREKA_DB_PATH: path.join(workDir, 'shared-audit.db') } : {}),
+        ...(USE_PG_BANK ? { AUREKA_BANK_DB_PATH: process.env.AUREKA_TEST_PG_URL ?? 'postgres://aureka:devpass@127.0.0.1:55432/aureka_test' } : {}),
+        ...(USE_PG_KB ? { AUREKA_KB_DB_PATH: process.env.AUREKA_TEST_PG_URL ?? 'postgres://aureka:devpass@127.0.0.1:55432/aureka_test' } : {}),
         AUREKA_INSTANCE_ID: `inst-${i}`,
         SPEECH_PROVIDER: 'browser_local',
         LLM_PROVIDER: 'offline_deterministic',
@@ -149,7 +153,7 @@ try {
       chainOk.push(body.ok === true);
     }
     console.log(JSON.stringify({
-      mode: SHARED ? `shared-state (round-robin, affinity-free${USE_PG ? ', postgres sessions' : ''}${SHARED_AUDIT ? ', shared audit' : ''})` : 'sticky-session',
+      mode: SHARED ? `shared-state (round-robin, affinity-free${USE_PG ? ', postgres sessions' : ''}${SHARED_AUDIT ? ', shared audit' : ''}${USE_PG_BANK ? ', postgres bank' : ''}${USE_PG_KB ? ', postgres kb' : ''})` : 'sticky-session',
       instances: INSTANCE_COUNT,
       sessions: SESSIONS,
       turnsPerSession: TURNS,

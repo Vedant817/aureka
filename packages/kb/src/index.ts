@@ -6,3 +6,4 @@ export * from './validator.ts';
 export * from './loader.ts';
 export * from './retriever.ts';
 export * from './store.ts';
+export * from './pgStore.ts';

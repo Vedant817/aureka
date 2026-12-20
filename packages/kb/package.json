@@ -12,7 +12,11 @@
   },
   "dependencies": {
     "jszip": "^3.10.2",
+    "pg": "^8.23.1",
     "saxes": "^5.0.1",
     "unpdf": "^2.2.3"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1"
   }
 }

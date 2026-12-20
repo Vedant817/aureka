@@ -211,6 +211,27 @@ zero affinity assumptions. Dev Postgres: `docker run -p 55432:5432
 postgres:16-alpine` with `POSTGRES_USER/PASSWORD/DB=aureka`; PG-gated
 tests run when `AUREKA_TEST_PG_URL` is set.
 
+## Postgres bank + KB, audit contention fix (21 Dec 2026)
+
+`PgMockBank` (packages/bank) and `PgKbStore` (packages/kb) implement the
+same adapter ports over Postgres: transactional writes (idempotency +
+row-locked card updates commit atomically; seed loads take an advisory
+lock so concurrent first-boots cannot corrupt the seed), synchronous
+getters served from an in-memory cache refreshed after own writes and on
+async reads. Selected by `postgres://` DSNs in
+`AUREKA_BANK_DB_PATH`/`AUREKA_KB_DB_PATH` (or opts); SQLite remains the
+default. Shared-audit contention was reduced by batching interaction
+upserts, case upserts, and latency spans into the same flush transaction
+as audit entries (one fsync per flush; flush-before-read/erasure
+preserved).
+
+Soak (`load-multi-instance.mjs 300 6 60 --shared --pg --pgbank --pgkb
+--shared-audit 3`): **201 req/s, p50 266 ms / p95 544 ms, 700/700/700
+split, 1800/1800 turns, 0 errors**, all instances serve all sessions,
+all audit verifications pass. Cross-instance bank visibility is
+unit-proven (block on A visible on B after read refresh; idempotent
+replay returns ALREADY_APPLIED; rerun-safe against persistent PG).
+
 ## Attempt log (kept, per perf discipline)
 
 | Idea | Baseline -> Result | Verdict |

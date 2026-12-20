@@ -32,7 +32,7 @@ function cloneCustomers(src: BankCustomer[]): BankCustomer[] {
  * In-memory deterministic mock core bank (SYNTHETIC / SIMULATED), used for zero-I/O unit,
  * property, and held-out security tests. Enforces idempotency keys and card terminal state.
  */
-function executeCustomerRead(cu: BankCustomer | undefined, ref: string, req: BankReadReq): unknown {
+export function executeCustomerRead(cu: BankCustomer | undefined, ref: string, req: BankReadReq): unknown {
   const base = { echo: { idemKey: req.idemKey, op: req.op, cardId: null }, ref, simulated: true };
   if (!cu) return { ...base, status: 'REJECTED', code: 'NO_SUCH_CUSTOMER' };
 

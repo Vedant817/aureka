@@ -32,6 +32,11 @@ function pct(arr: number[], p: number): number {
 export class SqliteAuditAndFrictionStore {
   readonly db: DatabaseSync;
   private pendingAudit: AuditEntry[] = [];
+  // Interaction/case/latency writes batch into the same flush transaction
+  // (21 Dec 2026 contention fix): one fsync per flush instead of per write.
+  private pendingInteractions = new Map<string, InteractionRecord>();
+  private pendingCases = new Map<string, CaseRecord>();
+  private pendingLatency: LatencySpanRecord[] = [];
   private pendingAnchorEvery = 5;
   readonly anchor: ExternalAnchorStore;
   readonly pseudonymSecret: string;
@@ -256,9 +261,15 @@ export class SqliteAuditAndFrictionStore {
   }
 
   private flushPendingAudit(now: () => number = () => Date.now()): void {
-    if (this.pendingAudit.length === 0) return;
+    if (this.pendingAudit.length === 0 && this.pendingInteractions.size === 0 && this.pendingCases.size === 0 && this.pendingLatency.length === 0) return;
     const batch = this.pendingAudit;
+    const pendingInteractions = [...this.pendingInteractions.values()];
+    const pendingCases = [...this.pendingCases.values()];
+    const pendingLatency = [...this.pendingLatency];
     this.pendingAudit = [];
+    this.pendingInteractions.clear();
+    this.pendingCases.clear();
+    this.pendingLatency = [];
     const stmt = this.db.prepare(
       'INSERT INTO audit_entries (seq, ts, session, event, data_json, prev, hash) VALUES (?, ?, ?, ?, ?, ?, ?)',
     );
@@ -281,10 +292,16 @@ export class SqliteAuditAndFrictionStore {
       for (const entry of batch) {
         stmt.run(entry.seq, entry.ts, entry.session, entry.event, JSON.stringify(entry.data), entry.prev, entry.hash);
       }
+      for (const rec of pendingInteractions) this.execUpsertInteraction(rec);
+      for (const rec of pendingCases) this.execUpsertCase(rec);
+      for (const span of pendingLatency) this.execLatencySpan(span);
       this.db.exec('COMMIT');
     } catch (err) {
       try { this.db.exec('ROLLBACK'); } catch { /* no active txn */ }
       this.pendingAudit = [...batch, ...this.pendingAudit];
+      for (const rec of pendingInteractions) if (!this.pendingInteractions.has(rec.sessionId)) this.pendingInteractions.set(rec.sessionId, rec);
+      for (const rec of pendingCases) if (!this.pendingCases.has(rec.customerPseudoId)) this.pendingCases.set(rec.customerPseudoId, rec);
+      this.pendingLatency = [...pendingLatency, ...this.pendingLatency];
       throw err;
     }
     if (this.pendingAnchorEvery > 0) {
@@ -311,6 +328,11 @@ export class SqliteAuditAndFrictionStore {
   }
 
   upsertInteraction(rec: InteractionRecord): void {
+    this.pendingInteractions.set(rec.sessionId, rec);
+    if (this.pendingInteractions.size >= 100) this.flushPendingAudit();
+  }
+
+  private execUpsertInteraction(rec: InteractionRecord): void {
     this.db
       .prepare(`
         INSERT INTO interactions (
@@ -368,6 +390,7 @@ export class SqliteAuditAndFrictionStore {
 
   /** B1 cross-call case continuity keyed by pseudonymised customer id. */
   getCase(customerPseudoId: string): CaseRecord | null {
+    this.flushPendingAudit();
     const r = this.db
       .prepare('SELECT * FROM cases WHERE customer_pseudo_id = ?')
       .get(customerPseudoId) as Record<string, unknown> | undefined;
@@ -385,6 +408,11 @@ export class SqliteAuditAndFrictionStore {
   }
 
   upsertCase(rec: CaseRecord): void {
+    this.pendingCases.set(rec.customerPseudoId, rec);
+    if (this.pendingCases.size >= 100) this.flushPendingAudit();
+  }
+
+  private execUpsertCase(rec: CaseRecord): void {
     this.db
       .prepare(`
         INSERT INTO cases (customer_pseudo_id, case_ref, problem, language, done_json, pending_json, handoff_json, updated_at)
@@ -411,6 +439,7 @@ export class SqliteAuditAndFrictionStore {
   }
 
   listInteractions(): InteractionRecord[] {
+    this.flushPendingAudit();
     const rows = this.db.prepare('SELECT * FROM interactions ORDER BY started_at DESC').all() as Record<string, unknown>[];
     return rows.map((r) => ({
       sessionId: String(r.session_id),
@@ -436,6 +465,11 @@ export class SqliteAuditAndFrictionStore {
   }
 
   recordLatencySpan(span: LatencySpanRecord): void {
+    this.pendingLatency.push(span);
+    if (this.pendingLatency.length >= 100) this.flushPendingAudit();
+  }
+
+  private execLatencySpan(span: LatencySpanRecord): void {
     this.db
       .prepare(`
         INSERT INTO latency_spans (
@@ -461,6 +495,7 @@ export class SqliteAuditAndFrictionStore {
   }
 
   listLatencySpans(limit = 200): LatencySpanRecord[] {
+    this.flushPendingAudit();
     const rows = this.db
       .prepare('SELECT * FROM latency_spans ORDER BY id DESC LIMIT ?')
       .all(limit) as Record<string, unknown>[];
@@ -486,6 +521,7 @@ export class SqliteAuditAndFrictionStore {
    * from analytics while leaving the cryptographic audit chain intact for statutory retention.
    */
   eraseCustomerData(customerId: string, nowIso = new Date().toISOString()): number {
+    this.flushPendingAudit();
     const pseudo = this.pseudonymizeCustomer(customerId);
     const res = this.db
       .prepare(`
@@ -504,6 +540,7 @@ export class SqliteAuditAndFrictionStore {
   }
 
   purgeExpired(nowIso = new Date().toISOString()): number {
+    this.flushPendingAudit();
     const res = this.db
       .prepare(`
         UPDATE interactions
@@ -522,6 +559,7 @@ export class SqliteAuditAndFrictionStore {
   }
 
   getFrictionSummary(): FrictionSummary {
+    this.flushPendingAudit();
     const totals = this.db
       .prepare(`
         SELECT

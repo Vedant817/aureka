@@ -11,7 +11,14 @@ import { SqliteMockBank, type BankCustomer } from '@aureka/bank';
 import { buildAgentAssist } from './agentAssist.ts';
 import { asFullBankAdapter, type FullBankAdapter } from './bankAdapter.ts';
 import { concatWavBase64, splitSentences, synthesizeSentenceChunks } from './ttsChunking.ts';
-import { SqliteKbStore, type KbDialogueContext, type KbWhy } from '@aureka/kb';
+import { type KbAnswerResult, type KbChunk, type KbDialogueContext, type KbProvenance, type KbWhy, SqliteKbStore } from '@aureka/kb';
+
+/** Structural KB surface the orchestrator needs (SQLite or Postgres store). */
+export interface KbStorePort {
+  listChunks(): KbChunk[];
+  answer(query: string, context?: KbDialogueContext): KbAnswerResult;
+  getProvenance(): KbProvenance;
+}
 import {
   DEFAULT_CONFIG,
   Gateway,
@@ -357,7 +364,7 @@ export interface OrchestratorOpts {
    * over `bank`. Supplying this without `bank` is the contract-split path.
    */
   bankAdapter?: FullBankAdapter;
-  kb: SqliteKbStore;
+  kb: KbStorePort;
   auditStore: SqliteAuditAndFrictionStore;
   speechProviderId?: SpeechProviderId;
   llmProviderId?: LlmProviderId;
@@ -425,7 +432,7 @@ export class CallOrchestrator {
   readonly bank: SqliteMockBank | undefined;
   /** The exact adapter instance the gateway was constructed with (I14). */
   readonly bankAdapter: FullBankAdapter;
-  readonly kb: SqliteKbStore;
+  readonly kb: KbStorePort;
   readonly auditStore: SqliteAuditAndFrictionStore;
   readonly phone: Phone;
   readonly otp: OtpService;

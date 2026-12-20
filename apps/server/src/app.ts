@@ -7,8 +7,8 @@ import fastifyStatic from '@fastify/static';
 import websocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import { SqliteAuditAndFrictionStore, type AuditEntry, type InteractionRecord } from '@aureka/audit';
-import { SqliteMockBank, UNKNOWN_LINE } from '@aureka/bank';
-import { SqliteKbStore } from '@aureka/kb';
+import { PgMockBank, SqliteMockBank, UNKNOWN_LINE } from '@aureka/bank';
+import { PgKbStore, SqliteKbStore } from '@aureka/kb';
 import type { KillSwitchMode, Lang } from '@aureka/gateway';
 import {
   CallOrchestrator,
@@ -366,10 +366,10 @@ export function formatStartupBanner(url: string, health: AurekaHealthPayload, de
 export interface AurekaAppContext {
   app: FastifyInstance;
   orch: CallOrchestrator;
-  bank: SqliteMockBank;
+  bank: SqliteMockBank | PgMockBank;
   /** I14: adapter the orchestrator/gateway actually calls for card/read/status. */
   bankAdapter: FullBankAdapter;
-  kb: SqliteKbStore;
+  kb: SqliteKbStore | PgKbStore;
   auditStore: SqliteAuditAndFrictionStore;
   dbPath: string;
   anchorPath: string | null;
@@ -626,8 +626,12 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
 
   const bankDbPath = opts.bankDbPath ?? process.env.AUREKA_BANK_DB_PATH ?? dbPath;
   const kbDbPath = opts.kbDbPath ?? process.env.AUREKA_KB_DB_PATH ?? dbPath;
-  const bank = new SqliteMockBank(bankDbPath);
-  const kb = new SqliteKbStore(kbDbPath);
+  const bankIsPg = bankDbPath.startsWith('postgres://') || bankDbPath.startsWith('postgresql://');
+  const kbIsPg = kbDbPath.startsWith('postgres://') || kbDbPath.startsWith('postgresql://');
+  const bank: SqliteMockBank | PgMockBank = bankIsPg ? new PgMockBank(bankDbPath) : new SqliteMockBank(bankDbPath);
+  if (bank instanceof PgMockBank) await bank.init();
+  const kb: SqliteKbStore | PgKbStore = kbIsPg ? new PgKbStore(kbDbPath) : new SqliteKbStore(kbDbPath);
+  if (kb instanceof PgKbStore) await kb.init();
   const auditStore = new SqliteAuditAndFrictionStore(
     dbPath,
     anchorPath,
@@ -636,8 +640,8 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
 
   // Prevent SQLITE_BUSY across concurrent connections or CLI swaps on the shared database
   try {
-    bank.db.exec('PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL;');
-    kb.db.exec('PRAGMA busy_timeout = 5000;');
+    if (bank instanceof SqliteMockBank) bank.db.exec('PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL;');
+    if (kb instanceof SqliteKbStore) kb.db.exec('PRAGMA busy_timeout = 5000;');
     auditStore.db.exec('PRAGMA busy_timeout = 5000;');
   } catch {
     // Ignore on :memory:
@@ -657,7 +661,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     : undefined;
   if (sharedSessionStore instanceof PgSessionStore) await sharedSessionStore.init();
   const orch = new CallOrchestrator({
-    bank,
+    ...(bankIsPg ? {} : { bank: bank as SqliteMockBank }),
     bankAdapter,
     kb,
     auditStore,
@@ -1542,8 +1546,10 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
       await sharedSessionStore?.close();
       auditStore.close();
       try {
-        bank.db.close();
-        kb.db.close();
+        if (bank instanceof PgMockBank) await bank.close();
+        else bank.db.close();
+        if (kb instanceof PgKbStore) await kb.close();
+        else kb.db.close();
       } catch {
         // Ignore already-closed handles
       }
