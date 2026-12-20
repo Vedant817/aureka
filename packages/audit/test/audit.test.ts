@@ -325,3 +325,49 @@ test('file-backed anchor reuses persisted dev secret across restarts and rejects
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('bounded retention: in-memory window stays capped, seq continues, window verify passes, tamper detected', () => {
+  const log = new AuditLog(() => Date.UTC(2026, 11, 21), () => undefined, undefined, { maxRetainedEntries: 100, maxSessionMetrics: 10 });
+  for (let i = 0; i < 250; i++) log.append(`S-${i % 25}`, 'caller_turn', { i });
+  assert.ok(log.entries.length <= 100, `retained ${log.entries.length}`);
+  assert.equal(log.totalEntries(), 250);
+  assert.equal(log.head()?.seq, 249);
+  assert.equal(log.verify().ok, true);
+  // sessionMetrics bounded: oldest sessions evicted (metrics reset to zeros)
+  assert.equal(log.getSessionMetrics('S-0').writes, 0);
+  assert.ok(log.getSessionMetrics('S-24').writes >= 1);
+  // tamper inside retained window is detected
+  const tampered = [...log.entries];
+  tampered[10] = { ...tampered[10], data: { evil: true } };
+  assert.equal(AuditLog.verify(tampered).ok, false);
+});
+
+test('synced store restore: reopening loads only a tail window and seq continues without gaps', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-audit-'));
+  try {
+    const dbPath = path.join(tmpDir, 'audit.db');
+    const anchorPath = path.join(tmpDir, 'anchor.ndjson');
+    const secret = 'test-anchor-hmac-secret-12345';
+    const store1 = new SqliteAuditAndFrictionStore(dbPath, anchorPath, secret);
+    const log1 = store1.createSyncedAuditLog(() => Date.UTC(2026, 11, 21), 0, { maxRetainedEntries: 50 });
+    for (let i = 0; i < 120; i++) log1.append('S-1', 'caller_turn', { i });
+    assert.equal(log1.totalEntries(), 120);
+    store1.close();
+
+    const store2 = new SqliteAuditAndFrictionStore(dbPath, anchorPath, secret);
+    try {
+      const log2 = store2.createSyncedAuditLog(() => Date.UTC(2026, 11, 21), 0, { maxRetainedEntries: 50 });
+      assert.ok(log2.entries.length <= 50, `restored window ${log2.entries.length}`);
+      assert.equal(log2.totalEntries(), 120);
+      const next = log2.append('S-1', 'outcome', { kind: 'answered' });
+      assert.equal(next.seq, 120);
+      assert.equal(store2.verifyChain().ok, true);
+      const sessionEntries = store2.listAuditEntriesForSession('S-1');
+      assert.equal(sessionEntries.length, 121);
+    } finally {
+      store2.close();
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

@@ -28,6 +28,7 @@ import {
   type Outcome,
   type Session,
   type Signal,
+  trimSessionArrays,
 } from '@aureka/gateway';
 import {
   ProviderMissingKeyError,
@@ -383,9 +384,26 @@ export function boundLlmHistory(lines: string[], opts: { maxLines?: number; maxC
     tailIdx.unshift(i);
     chars += line.length;
   }
-  const out = [...head];
+  const rawLines = [...head];
   for (const i of tailIdx) {
-    if (i >= headCount) out.push(lines[i]);
+    if (i >= headCount) rawLines.push(lines[i]);
+  }
+  // Final char-cap enforcement: truncate (never drop the most recent line
+  // silently) any line that would blow the payload budget.
+  const out: string[] = [];
+  let used = 0;
+  for (const line of rawLines) {
+    const remaining = maxChars - used;
+    if (line.length <= remaining) {
+      out.push(line);
+      used += line.length;
+    } else if (remaining >= 100) {
+      out.push(line.slice(0, remaining - 3) + '...');
+      used = maxChars;
+      break;
+    } else {
+      break;
+    }
   }
   return out;
 }
@@ -631,6 +649,7 @@ export class CallOrchestrator {
 
     if (this.gw.killSwitch !== 'human_only') {
       gwSession.transcript.push(`bot: ${greeting}`);
+      trimSessionArrays(gwSession);
     }
 
     let tts: TtsResult | undefined;
@@ -1100,6 +1119,7 @@ export class CallOrchestrator {
             ? (st.lang === 'hi' ? 'Aap debit card ki baat kar rahe hain ya credit card ki?' : 'Is this about your debit card or credit card?')
             : (st.lang === 'hi' ? 'Kripya batayein: kaunsa card ya khata, aur kya madad chahiye?' : 'Please specify the card or account and the help you need.');
           s.transcript.push(`bot: ${prompt}`);
+          trimSessionArrays(s);
           this.audit.append(s.id, 'clarification_requested', {
             reason,
             clarificationCount: st.clarificationCount,
@@ -1361,6 +1381,7 @@ export class CallOrchestrator {
             ? 'English selected. How may I help you today with your AU Bank account or card?'
             : 'Hindi chuna gaya hai. Main aapke AU Bank account ya card mein aaj kya madad kar sakta hoon?';
         s.transcript.push(`bot: ${msg}`);
+        trimSessionArrays(s);
         const outcome: Outcome = {
           kind: 'notice',
           decision: 'ALLOW',
@@ -1732,6 +1753,7 @@ export class CallOrchestrator {
       st.pendingClarification = { clarifyReason: reason, originalUtterance: scrubbedUtterance };
       const speakText = kbRes.speak[st.lang];
       s.transcript.push(`bot: ${speakText}`);
+      trimSessionArrays(s);
       this.audit.append(s.id, 'kb_clarification', {
         product: kbRes.updatedContext.product ?? null,
         clarificationCount: st.clarificationCount,
@@ -2359,7 +2381,14 @@ export class CallOrchestrator {
     }
   }
 
+  private lastPruneMs = 0;
+
   private pruneExpiredSessions(): void {
+    // Throttled (21 Dec 2026): full sweep is O(active sessions); per-access
+    // expiry in mustSession still enforces TTL immediately.
+    const nowMs = this.nowFn();
+    if (nowMs - this.lastPruneMs < 30000) return;
+    this.lastPruneMs = nowMs;
     // Cycle 24: retention purge now has a runtime caller (every call start /
     // prune sweep), so expired interactions AND cases are actually deleted.
     try {
@@ -2414,7 +2443,7 @@ export class CallOrchestrator {
             : st.pendingClarification
               ? 'clarification'
               : 'none';
-    const sessionEntries = this.audit.entries.filter((e) => e.session === s.id);
+    const sessionEntries = this.auditStore.listAuditEntriesForSession(s.id);
     return {
       sessionId: s.id,
       turn: s.turn,

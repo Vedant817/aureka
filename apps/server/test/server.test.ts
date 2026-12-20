@@ -987,4 +987,41 @@ describe('@aureka/server API & WebSocket integration', () => {
     assert.equal(payload?.pendingStage, 'otp');
     assert.equal(payload?.asr?.transcript, 'Please check the balance in savings today');
   });
+
+  it('HTTP hardening: oversized body 413, malformed JSON 400, missing call token 401 (21 Dec 2026)', async () => {
+    const ctx = await makeServer();
+    const { app } = ctx;
+    const oversized = await app.inject({
+      method: 'POST',
+      url: '/api/call/start',
+      headers: { 'content-type': 'application/json' },
+      payload: JSON.stringify({ callerLine: '+919000000001', junk: 'x'.repeat(11 * 1024 * 1024) }),
+    });
+    assert.equal(oversized.statusCode, 413, oversized.body.slice(0, 200));
+
+    const malformed = await app.inject({
+      method: 'POST',
+      url: '/api/call/start',
+      headers: { 'content-type': 'application/json' },
+      payload: '{not json',
+    });
+    assert.equal(malformed.statusCode, 400, malformed.body.slice(0, 200));
+
+    const started = await ctx.orch.startCall({ callerLine: '+919000000001', lang: 'en', synthesizeGreeting: false });
+    const sid = started.snapshot.sessionId;
+    const noToken = await app.inject({
+      method: 'POST',
+      url: `/api/call/${sid}/tts-stream`,
+      headers: { 'content-type': 'application/json' },
+      payload: { text: 'anything' },
+    });
+    assert.equal(noToken.statusCode, 401, noToken.body.slice(0, 200));
+    const wrongToken = await app.inject({
+      method: 'POST',
+      url: `/api/call/${sid}/tts-stream`,
+      headers: { 'content-type': 'application/json', 'x-call-token': ['wrong', 'token', 'value', '0123456789abcdef'].join('-') },
+      payload: { text: 'anything' },
+    });
+    assert.equal(wrongToken.statusCode, 401, wrongToken.body.slice(0, 200));
+  });
 });

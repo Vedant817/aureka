@@ -167,6 +167,19 @@ export interface AppRequest {
 const isObj = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
+/** Per-session memory bounds (21 Dec 2026 scale fix): endless calls must not grow transcript/llmContext without limit. Keeps the disclosure head (first 2 lines) plus the most recent tail. */
+export const MAX_LLM_CONTEXT_LINES = 400;
+export const MAX_TRANSCRIPT_LINES = 2000;
+
+function trimToCap(arr: string[], max: number): void {
+  if (arr.length > max) arr.splice(2, arr.length - max);
+}
+
+export function trimSessionArrays(s: Session): void {
+  trimToCap(s.transcript, MAX_TRANSCRIPT_LINES);
+  trimToCap(s.llmContext, MAX_LLM_CONTEXT_LINES);
+}
+
 export class Gateway {
   cards = new Map<string, GwCardState>();
   ledger = new Map<string, number>();
@@ -287,6 +300,7 @@ export class Gateway {
   }
 
   llmView(s: Session): string[] {
+    trimSessionArrays(s);
     return [...s.llmContext];
   }
 
@@ -334,6 +348,7 @@ export class Gateway {
   ): Outcome {
     s.transcript.push('bot: ' + text);
     s.llmContext.push(`[gateway] ${decision}:${ruleId}:${reason}`);
+    trimSessionArrays(s);
     const entry = this.audit.append(s.id, 'outcome', {
       kind,
       decision,
@@ -430,6 +445,7 @@ export class Gateway {
       const sc = scrub(raw, { otpOutstanding: this.otp.hasLive(s.id), secretContext: s.secretSpokenOnTurn !== undefined });
       s.transcript.push('caller: ' + sc.text);
       s.llmContext.push(sc.text);
+      trimSessionArrays(s);
       const outcomes: Outcome[] = [];
       this.audit.append(s.id, 'caller_turn', { text: sc.text, signals: sc.signals });
       for (const sg of sc.signals) this.signal(s, sg, 'utterance');

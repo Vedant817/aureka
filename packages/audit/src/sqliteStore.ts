@@ -154,7 +154,34 @@ export class SqliteAuditAndFrictionStore {
     }));
   }
 
-  createSyncedAuditLog(now: () => number = () => Date.now(), anchorEvery = 5): AuditLog {
+  private mapAuditRow(r: Record<string, unknown>): AuditEntry {
+    return {
+      seq: Number(r.seq),
+      ts: String(r.ts),
+      session: String(r.session),
+      event: String(r.event),
+      data: JSON.parse(String(r.data_json)) as Record<string, unknown>,
+      prev: String(r.prev),
+      hash: String(r.hash),
+    };
+  }
+
+  /** Most recent N entries (ascending) + total count — hot-path restore without loading full history. */
+  listAuditTail(limit: number): { entries: AuditEntry[]; total: number } {
+    const total = Number((this.db.prepare('SELECT COUNT(*) AS n FROM audit_entries').get() as { n: number }).n);
+    const rows = this.db.prepare('SELECT * FROM audit_entries ORDER BY seq DESC LIMIT ?').all(limit) as Record<string, unknown>[];
+    const entries = rows.map((r) => this.mapAuditRow(r)).reverse();
+    return { entries, total };
+  }
+
+  /** Entries for one session straight from storage (bounded), for snapshot audit views at scale. */
+  listAuditEntriesForSession(sessionId: string, limit = 5000): AuditEntry[] {
+    const rows = this.db.prepare('SELECT * FROM audit_entries WHERE session = ? ORDER BY seq ASC LIMIT ?').all(sessionId, limit) as Record<string, unknown>[];
+    return rows.map((r) => this.mapAuditRow(r));
+  }
+
+  createSyncedAuditLog(now: () => number = () => Date.now(), anchorEvery = 5, opts: { maxRetainedEntries?: number } = {}): AuditLog {
+    const retention = Math.max(16, opts.maxRetainedEntries ?? Number(process.env.AUREKA_AUDIT_RETAINED_ENTRIES ?? 5000));
     const log = new AuditLog(
       now,
       (entry) => {
@@ -172,8 +199,10 @@ export class SqliteAuditAndFrictionStore {
           this.anchor.anchorHead(entry, new Date(now()).toISOString());
         }
       },
+      { maxRetainedEntries: retention },
     );
-    log.entries = this.listAuditEntries();
+    const tail = this.listAuditTail(retention);
+    log.restoreTail(tail.entries, tail.total);
     return log;
   }
 

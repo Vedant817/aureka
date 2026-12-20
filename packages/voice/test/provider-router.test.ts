@@ -243,9 +243,11 @@ describe('llm context budgeting (stress round 3)', () => {
     assert.deepEqual(boundLlmHistory(lines), lines);
   });
 
-  it('most recent line survives even when it alone exceeds the char cap', () => {
+  it('most recent line survives (truncated) even when it alone exceeds the char cap', () => {
     const lines = ['bot: head', `caller: ${'y'.repeat(5000)}`];
     const bounded = boundLlmHistory(lines, { maxLines: 12, maxChars: 400 });
-    assert.equal(bounded[bounded.length - 1], lines[1]);
+    const last = bounded[bounded.length - 1];
+    assert.ok(last.startsWith('caller: yyy'), 'recent line present but truncated');
+    assert.ok(bounded.reduce((n, l) => n + l.length, 0) <= 400, 'total within cap');
   });
 });

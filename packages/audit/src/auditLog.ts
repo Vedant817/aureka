@@ -40,15 +40,39 @@ export class AuditLog {
   private now: () => number;
   private onPersist?: (entry: AuditEntry) => void;
   private onAfterAppend?: (entry: AuditEntry) => void;
+  /** Entries evicted/restored-before the retained tail; seq = seqBase + index. */
+  private seqBase = 0;
+  private tailHash: string = GENESIS_HASH;
+  private readonly maxRetainedEntries: number;
+  private readonly maxSessionMetrics: number;
 
   constructor(
     now: () => number = () => Date.now(),
     onPersist?: (entry: AuditEntry) => void,
     onAfterAppend?: (entry: AuditEntry) => void,
+    opts: { maxRetainedEntries?: number; maxSessionMetrics?: number } = {},
   ) {
     this.now = now;
     this.onPersist = onPersist;
     this.onAfterAppend = onAfterAppend;
+    this.maxRetainedEntries = Math.max(16, opts.maxRetainedEntries ?? 5000);
+    this.maxSessionMetrics = Math.max(16, opts.maxSessionMetrics ?? 10000);
+  }
+
+  /**
+   * Restore from durable storage keeping only a tail window in memory
+   * (21 Dec 2026 scale fix): full history lives in the DB; the chain head
+   * and seq counter are re-established from the tail + total count.
+   */
+  restoreTail(entries: AuditEntry[], totalCount: number): void {
+    this.entries = [...entries];
+    this.seqBase = Math.max(0, totalCount - entries.length);
+    this.tailHash = entries.length ? entries[entries.length - 1].hash : GENESIS_HASH;
+  }
+
+  /** Total entries ever appended (retained window + evicted/restored base). */
+  totalEntries(): number {
+    return this.seqBase + this.entries.length;
   }
 
   getSessionMetrics(sessionId: string): { persistMs: number; anchorMs: number; writes: number } {
@@ -57,9 +81,9 @@ export class AuditLog {
   }
 
   append(session: string, event: string, data: Record<string, unknown> = {}): AuditEntry {
-    const prev = this.entries.length ? this.entries[this.entries.length - 1].hash : GENESIS_HASH;
+    const prev = this.entries.length ? this.entries[this.entries.length - 1].hash : this.tailHash;
     const base: Omit<AuditEntry, 'hash'> = {
-      seq: this.entries.length,
+      seq: this.seqBase + this.entries.length,
       ts: new Date(Math.floor(this.now() / 1000) * 1000).toISOString(),
       session,
       event,
@@ -71,6 +95,10 @@ export class AuditLog {
     if (!metrics) {
       metrics = { persistMs: 0, anchorMs: 0, writes: 0 };
       this.sessionMetrics.set(session, metrics);
+      while (this.sessionMetrics.size > this.maxSessionMetrics) {
+        const oldest = this.sessionMetrics.keys().next().value as string;
+        this.sessionMetrics.delete(oldest);
+      }
     }
     // Persist BEFORE updating in-memory entries so DB and memory stay aligned on persistence failure.
     if (this.onPersist) {
@@ -83,6 +111,12 @@ export class AuditLog {
       metrics.writes += 1;
     }
     this.entries.push(entry);
+    this.tailHash = entry.hash;
+    if (this.entries.length > this.maxRetainedEntries) {
+      const excess = this.entries.length - this.maxRetainedEntries;
+      this.entries.splice(0, excess);
+      this.seqBase += excess;
+    }
     // Run post-append hook (e.g. external anchor) safely without rolling back the persisted entry.
     if (this.onAfterAppend) {
       const tA0 = performance.now();
@@ -109,7 +143,12 @@ export class AuditLog {
   }
 
   static verify(entries: AuditEntry[]): { ok: boolean; brokenAt?: number } {
-    let prev = GENESIS_HASH;
+    if (entries.length === 0) return { ok: true };
+    // Window-aware (bounded retention): seq must increment by 1 from the
+    // first retained entry and prev must chain; a window starting at seq 0
+    // must anchor at GENESIS_HASH.
+    let prev = entries[0].seq === 0 ? GENESIS_HASH : entries[0].prev;
+    const firstSeq = entries[0].seq;
     for (let i = 0; i < entries.length; i++) {
       const e = entries[i];
       const expected = hashEntry({
@@ -120,7 +159,7 @@ export class AuditLog {
         data: e.data,
         prev: e.prev,
       });
-      if (e.seq !== i || e.prev !== prev || e.hash !== expected) {
+      if (e.seq !== firstSeq + i || e.prev !== prev || e.hash !== expected) {
         return { ok: false, brokenAt: i };
       }
       prev = e.hash;
