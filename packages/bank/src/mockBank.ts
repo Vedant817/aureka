@@ -366,6 +366,7 @@ export class SqliteMockBank implements BankClient {
     }
     this.db = new DatabaseSync(dbPath);
     try { this.db.exec('PRAGMA journal_mode=WAL'); this.db.exec('PRAGMA synchronous=FULL'); } catch { /* in-memory DB */ }
+    try { this.db.exec('PRAGMA busy_timeout=5000'); } catch { /* in-memory DB */ }
     this.initSchema();
     const existing = this.db.prepare('SELECT COUNT(*) as cnt FROM bank_customers').get() as { cnt: number };
     if (existing.cnt === 0) {

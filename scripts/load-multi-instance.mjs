@@ -1,0 +1,164 @@
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { startStickyLb } from './sticky-lb.mjs';
+
+/**
+ * Multi-instance load proof (21 Dec 2026): spawns two real AUreka server
+ * processes (per-instance DB/anchor files, shared-nothing sessions),
+ * fronts them with the sticky-session LB, drives concurrent sessions
+ * through the LB, then verifies:
+ *  - aggregate throughput vs the single-instance baseline (~127 req/s),
+ *  - both instances served traffic,
+ *  - a session is owned by exactly one instance (other returns 404),
+ *  - per-instance audit chains verify.
+ * Run: node --no-warnings scripts/load-multi-instance.mjs [sessions] [turns] [concurrency]
+ */
+const SESSIONS = Number(process.argv[2] ?? 120);
+const TURNS = Number(process.argv[3] ?? 4);
+const CONCURRENCY = Number(process.argv[4] ?? 40);
+
+async function freePort() {
+  return new Promise((resolve) => {
+    const srv = net.createServer();
+    srv.listen(0, '127.0.0.1', () => {
+      const { port } = srv.address();
+      srv.close(() => resolve(port));
+    });
+  });
+}
+
+async function waitReady(url, timeoutMs = 60000) {
+  const t0 = Date.now();
+  for (;;) {
+    try {
+      const res = await fetch(`${url}/ready`);
+      if (res.ok) return;
+    } catch { /* not up yet */ }
+    if (Date.now() - t0 > timeoutMs) throw new Error(`instance ${url} not ready in ${timeoutMs}ms`);
+    await new Promise((r) => setTimeout(r, 400));
+  }
+}
+
+const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-multi-'));
+const children = [];
+const instances = [];
+try {
+  for (let i = 0; i < 2; i++) {
+    const port = await freePort();
+    const instDir = path.join(workDir, `inst${i}`);
+    fs.mkdirSync(instDir, { recursive: true });
+    const child = spawn(process.execPath, ['--no-warnings', 'apps/server/src/server.ts', '--dev'], {
+      cwd: process.cwd(),
+      env: {
+        ...process.env,
+        PORT: String(port),
+        HOST: '127.0.0.1',
+        AUREKA_DB_PATH: path.join(instDir, 'aureka.db'),
+        AUREKA_ANCHOR_PATH: path.join(instDir, 'anchor.ndjson'),
+        AUREKA_INSTANCE_ID: `inst-${i}`,
+        SPEECH_PROVIDER: 'browser_local',
+        LLM_PROVIDER: 'offline_deterministic',
+        AUREKA_DEV_MODE: 'true',
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let logTail = '';
+    child.stdout.on('data', (c) => { logTail = (logTail + c.toString()).slice(-2000); });
+    child.stderr.on('data', (c) => { logTail = (logTail + c.toString()).slice(-2000); });
+    children.push(child);
+    const url = `http://127.0.0.1:${port}`;
+    instances.push(url);
+    await waitReady(url).catch((err) => { throw new Error(`${err.message}; server log tail: ${logTail}`); });
+  }
+
+  const lb = await startStickyLb(instances);
+  const latencies = [];
+  let errors = 0;
+  let completedTurns = 0;
+  let firstSession = null;
+  let firstToken = null;
+  try {
+    async function timed(fn) {
+      const t0 = performance.now();
+      try { return await fn(); } finally { latencies.push(performance.now() - t0); }
+    }
+    async function runSession() {
+      try {
+        const started = await timed(async () => {
+          const res = await fetch(`${lb.url}/api/call/start`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ callerLine: '+919000000001', lang: 'en', synthesizeGreeting: false }),
+          });
+          if (!res.ok) throw new Error(`start ${res.status}`);
+          return res.json();
+        });
+        const sid = started.snapshot.sessionId;
+        const tok = started.snapshot.callToken;
+        if (!firstSession) { firstSession = sid; firstToken = tok; }
+        for (let t = 0; t < TURNS; t++) {
+          const turn = await timed(async () => {
+            const res = await fetch(`${lb.url}/api/call/${sid}/utterance`, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json', 'x-call-token': tok },
+              body: JSON.stringify({ text: 'Please check the balance in savings today', synthesizeTts: false }),
+            });
+            if (!res.ok) throw new Error(`turn ${res.status}`);
+            return res.json();
+          });
+          if (turn.botSpeak) completedTurns++;
+        }
+      } catch {
+        errors++;
+      }
+    }
+    let next = 0;
+    const t0 = performance.now();
+    await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
+      while (next < SESSIONS) { next++; await runSession(); }
+    }));
+    const totalMs = performance.now() - t0;
+    latencies.sort((a, b) => a - b);
+    const pct = (p) => latencies.length ? Math.round(latencies[Math.min(latencies.length - 1, Math.floor((p / 100) * latencies.length))] * 10) / 10 : null;
+    const totalRequests = SESSIONS * (1 + TURNS);
+
+    // Ownership: exactly one instance serves the session state.
+    const ownership = [];
+    for (const inst of instances) {
+      const res = await fetch(`${inst}/api/call/${firstSession}/state`, { headers: { 'x-call-token': firstToken } });
+      ownership.push(res.status);
+    }
+    // Per-instance audit chain verification.
+    const chainOk = [];
+    for (const inst of instances) {
+      const res = await fetch(`${inst}/api/audit/verify`);
+      const body = await res.json().catch(() => ({}));
+      chainOk.push(body.ok === true);
+    }
+    console.log(JSON.stringify({
+      instances: 2,
+      sessions: SESSIONS,
+      turnsPerSession: TURNS,
+      concurrency: CONCURRENCY,
+      requests: totalRequests,
+      completedTurns,
+      errors,
+      totalMs: Math.round(totalMs),
+      requestsPerSec: Math.round((totalRequests / totalMs) * 1000),
+      latencyMs: { p50: pct(50), p95: pct(95), p99: pct(99) },
+      lbStats: lb.stats,
+      ownershipStatuses: ownership,
+      auditChainOkPerInstance: chainOk,
+    }, null, 2));
+  } finally {
+    await lb.close();
+  }
+} finally {
+  for (const child of children) child.kill('SIGTERM');
+  await new Promise((r) => setTimeout(r, 500));
+  for (const child of children) child.kill('SIGKILL');
+  fs.rmSync(workDir, { recursive: true, force: true });
+}

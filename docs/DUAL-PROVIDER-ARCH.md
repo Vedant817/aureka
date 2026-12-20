@@ -120,6 +120,40 @@ needs sticky sessions or a shared session store; within one process the
 measured ceiling is ~127 HTTP turns/sec with all state bounded (audit
 tail window, session array caps, cache prune, metrics cap).
 
+## Horizontal scaling: sticky multi-instance (21 Dec 2026, proven)
+
+`scripts/sticky-lb.mjs` is a session-affinity reverse proxy (HTTP + WS
+upgrade): session-less routes round-robin; the LB learns
+sessionId -> instance from `/api/call/start` responses and routes every
+later per-call request (incl. WS) to the owner. Ownership is enforced by
+the server itself: call tokens derive from the owning session, so the
+wrong instance fails cleanly (404/401), never silently serves.
+
+Topology requirements (all enforced/surfaced, none assumed):
+- Each instance gets its OWN audit DB + anchor file
+  (`AUREKA_DB_PATH`/`AUREKA_ANCHOR_PATH`). Sharing one audit DB across
+  processes would collide in-memory seq allocation (loud PK failure on
+  flush, never silent corruption) — sharded per-instance chains verify
+  independently and merge offline by session id.
+- `AUREKA_INSTANCE_ID` appears in `/api/health` and startup surfaces for
+  operational routing/debug.
+- SQLite stores set `busy_timeout=5000` so cross-process file contention
+  (shared files, if ever used) waits instead of erroring.
+- Bank state is per-instance under this topology (seeded identical;
+  writes such as card blocks diverge across instances). Sticky routing
+  keeps a call consistent; a customer starting a new call on another
+  instance sees that instance's bank copy. A shared bank service
+  (Postgres) is the next step if cross-instance bank consistency matters.
+
+Measured (21 Dec 2026, `scripts/load-multi-instance.mjs`, 2 real server
+processes + LB, 120 sessions x 4 turns @ concurrency 40):
+252 req/s aggregate (vs ~127 single-instance), 300/300 request split,
+480/480 turns, 0 errors, p50 163 ms, session owned by exactly one
+instance (200 vs 404), both audit chains verify. Two bugs were found and
+fixed by this test: djb2 affinity hashing skewed sequential session ids
+(58 vs 368 requests, 58 failed sessions), and `/api/call/start` parsed
+as a session id pinned all traffic to one instance.
+
 ## Attempt log (kept, per perf discipline)
 
 | Idea | Baseline -> Result | Verdict |

@@ -324,6 +324,7 @@ export function buildProviderSummary(status: ProviderStatusSnapshot, localProbe?
 }
 
 export interface AurekaHealthPayload {
+  instanceId: string;
   elevenLabsBudget: { cap: number; reservedCredits: number; remaining: number; classification: string };
   ok: true;
   dbPath: string;
@@ -767,6 +768,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     usage.close();
     const cap = serviceLimits('elevenlabs').cap;
     return {
+      instanceId: process.env.AUREKA_INSTANCE_ID ?? `pid-${process.pid}`,
       ok: true,
       elevenLabsBudget: { cap, reservedCredits: Number(row?.units ?? 0), remaining: Math.max(0, cap - Number(row?.units ?? 0)), classification: 'LOCAL_CONSERVATIVE_RESERVATION' },
       dbPath,

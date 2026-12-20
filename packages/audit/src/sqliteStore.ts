@@ -44,6 +44,7 @@ export class SqliteAuditAndFrictionStore {
     // WAL + FULL: durable per commit without delete-journal fsync-per-row
     // ceiling (measured 248/s autocommit -> 181k/s batched, 21 Dec 2026).
     try { this.db.exec('PRAGMA journal_mode=WAL'); this.db.exec('PRAGMA synchronous=FULL'); } catch { /* in-memory/temp DBs */ }
+    try { this.db.exec('PRAGMA busy_timeout=5000'); } catch { /* in-memory DB */ }
     this.anchor = new ExternalAnchorStore(anchorPath, secret);
     this.pseudonymSecret = this.anchor.secret;
     this.initSchema();
@@ -220,9 +221,27 @@ export class SqliteAuditAndFrictionStore {
     return this.anchor.anchorHead(entries[entries.length - 1]);
   }
 
+  private chainVerifyCache: { count: number; headHash: string; at: number; result: ChainVerificationResult } | null = null;
+
   verifyChain(): ChainVerificationResult {
     this.flushPendingAudit();
-    return this.anchor.verifyAgainstEntries(this.listAuditEntries());
+    // Health probes call this constantly; full-chain re-verification per
+    // probe is O(n) self-DoS at scale. Cache by (count, headHash) with a
+    // 5s TTL — any append changes the key and forces re-verification.
+    const countRow = this.db.prepare('SELECT COUNT(*) AS n FROM audit_entries').get() as { n: number };
+    const count = Number(countRow.n);
+    const headRow = count > 0
+      ? this.db.prepare('SELECT hash FROM audit_entries ORDER BY seq DESC LIMIT 1').get() as { hash: string }
+      : null;
+    const headHash = headRow?.hash ?? '';
+    const now = Date.now();
+    const cached = this.chainVerifyCache;
+    if (cached && cached.count === count && cached.headHash === headHash && now - cached.at < 5000) {
+      return cached.result;
+    }
+    const result = this.anchor.verifyAgainstEntries(this.listAuditEntries());
+    this.chainVerifyCache = { count, headHash, at: now, result };
+    return result;
   }
 
   /** S03: portable signed export of chain head + anchors + per-entry HMAC proofs. */
