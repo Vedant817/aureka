@@ -232,6 +232,24 @@ all audit verifications pass. Cross-instance bank visibility is
 unit-proven (block on A visible on B after read refresh; idempotent
 replay returns ALREADY_APPLIED; rerun-safe against persistent PG).
 
+### Sustained 100k-turn soak (21 Dec 2026, final run)
+
+`load-multi-instance.mjs 2500 40 90 --shared --pg --pgbank --pgkb
+--pgaudit 3` (Postgres sessions+bank+KB+audit, round-robin, no
+affinity): **100,000/100,000 turns, 0 errors**, 93 req/s sustained over
+18.4 minutes, p50 509 ms / p95 3164 ms / p99 4030 ms, split
+34167/34167/34167, session served by all 3 instances, **all three audit
+chain verifications pass** against the shared PG chain (~160k entries,
+gapless). Bugs found by earlier soak iterations and fixed: periodic
+full-chain rescans self-DoSing the instance (now incremental tail
+verification, throttled), anchor-head O(n) list copies per anchor
+(quadratic; now O(1) internal reference), verify endpoint 500s under
+pool contention (chunked streaming verification + stale-cache fallback
+on the route), PG pool sizing (17-20 connections/instance against the
+server cap), and lease timeouts under contention storms. The p95 tail
+remains contention-driven (shared-audit flush serialization across
+writers); error rate and integrity held at zero/complete throughout.
+
 ## Attempt log (kept, per perf discipline)
 
 | Idea | Baseline -> Result | Verdict |

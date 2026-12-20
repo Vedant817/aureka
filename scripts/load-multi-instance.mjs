@@ -23,6 +23,7 @@ const SHARED = process.argv.includes('--shared');
 const USE_PG = process.argv.includes('--pg');
 const USE_PG_BANK = process.argv.includes('--pgbank');
 const USE_PG_KB = process.argv.includes('--pgkb');
+const USE_PG_AUDIT = process.argv.includes('--pgaudit');
 const SHARED_AUDIT = process.argv.includes('--shared-audit');
 const INSTANCE_COUNT = Number(process.argv.slice(5).find((a) => /^\d+$/.test(a)) ?? 2);
 
@@ -72,6 +73,7 @@ try {
         ...(SHARED_AUDIT ? { AUREKA_DB_PATH: path.join(workDir, 'shared-audit.db') } : {}),
         ...(USE_PG_BANK ? { AUREKA_BANK_DB_PATH: process.env.AUREKA_TEST_PG_URL ?? 'postgres://aureka:devpass@127.0.0.1:55432/aureka_test' } : {}),
         ...(USE_PG_KB ? { AUREKA_KB_DB_PATH: process.env.AUREKA_TEST_PG_URL ?? 'postgres://aureka:devpass@127.0.0.1:55432/aureka_test' } : {}),
+        ...(USE_PG_AUDIT ? { AUREKA_AUDIT_DB_PATH: process.env.AUREKA_TEST_PG_URL ?? 'postgres://aureka:devpass@127.0.0.1:55432/aureka_test' } : {}),
         AUREKA_INSTANCE_ID: `inst-${i}`,
         SPEECH_PROVIDER: 'browser_local',
         LLM_PROVIDER: 'offline_deterministic',
@@ -123,7 +125,10 @@ try {
             if (!res.ok) throw new Error(`turn ${res.status}`);
             return res.json();
           });
-          if (turn.botSpeak) completedTurns++;
+          if (turn.botSpeak) {
+            completedTurns++;
+            if (completedTurns % 10000 === 0) console.error(`[load] ${completedTurns} turns done, errors=${errors}`);
+          }
         }
       } catch {
         errors++;
@@ -139,7 +144,17 @@ try {
     const pct = (p) => latencies.length ? Math.round(latencies[Math.min(latencies.length - 1, Math.floor((p / 100) * latencies.length))] * 10) / 10 : null;
     const totalRequests = SESSIONS * (1 + TURNS);
 
-    // Ownership: exactly one instance serves the session state.
+    // Ownership: fresh probe session (load-era sessions may idle-expire
+    // during long soaks). Sticky: exactly one 200. Shared: all 200.
+    {
+      const probe = await (await fetch(`${lb.url}/api/call/start`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ callerLine: '+919000000001', lang: 'en', synthesizeGreeting: false }),
+      })).json();
+      firstSession = probe.snapshot.sessionId;
+      firstToken = probe.snapshot.callToken;
+    }
     const ownership = [];
     for (const inst of instances) {
       const res = await fetch(`${inst}/api/call/${firstSession}/state`, { headers: { 'x-call-token': firstToken } });
@@ -150,10 +165,10 @@ try {
     for (const inst of instances) {
       const res = await fetch(`${inst}/api/audit/verify`);
       const body = await res.json().catch(() => ({}));
-      chainOk.push(body.ok === true);
+      chainOk.push(body.ok === true ? true : `FAILED status=${res.status} error=${String(body.error ?? body.message ?? '').slice(0, 160)}`);
     }
     console.log(JSON.stringify({
-      mode: SHARED ? `shared-state (round-robin, affinity-free${USE_PG ? ', postgres sessions' : ''}${SHARED_AUDIT ? ', shared audit' : ''}${USE_PG_BANK ? ', postgres bank' : ''}${USE_PG_KB ? ', postgres kb' : ''})` : 'sticky-session',
+      mode: SHARED ? `shared-state (round-robin, affinity-free${USE_PG ? ', postgres sessions' : ''}${SHARED_AUDIT ? ', shared audit' : ''}${USE_PG_BANK ? ', postgres bank' : ''}${USE_PG_KB ? ', postgres kb' : ''}${USE_PG_AUDIT ? ', postgres audit' : ''})` : 'sticky-session',
       instances: INSTANCE_COUNT,
       sessions: SESSIONS,
       turnsPerSession: TURNS,
@@ -175,5 +190,6 @@ try {
   for (const child of children) child.kill('SIGTERM');
   await new Promise((r) => setTimeout(r, 500));
   for (const child of children) child.kill('SIGKILL');
-  fs.rmSync(workDir, { recursive: true, force: true });
+  if (process.env.KEEP_WORKDIR) console.error(`[load] workdir kept: ${workDir}`);
+  else fs.rmSync(workDir, { recursive: true, force: true });
 }

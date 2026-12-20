@@ -17,7 +17,7 @@ export class PgKbStore {
   private ready = false;
 
   constructor(connectionString: string) {
-    this.pool = new pg.Pool({ connectionString, max: 10 });
+    this.pool = new pg.Pool({ connectionString, max: 2, connectionTimeoutMillis: 30000 });
     this.pool.on('error', (err: unknown) => {
       console.error('[pg-kb] pool error (kept serving):', err instanceof Error ? err.message : String(err));
     });

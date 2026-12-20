@@ -6,7 +6,7 @@ import cors from '@fastify/cors';
 import fastifyStatic from '@fastify/static';
 import websocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
-import { SqliteAuditAndFrictionStore, type AuditEntry, type InteractionRecord } from '@aureka/audit';
+import { PgAuditStore, SqliteAuditAndFrictionStore, type AuditEntry, type InteractionRecord } from '@aureka/audit';
 import { PgMockBank, SqliteMockBank, UNKNOWN_LINE } from '@aureka/bank';
 import { PgKbStore, SqliteKbStore } from '@aureka/kb';
 import type { KillSwitchMode, Lang } from '@aureka/gateway';
@@ -63,6 +63,8 @@ export interface BuildAppOpts {
   kbDbPath?: string;
   /** Shared cross-process session store path (env AUREKA_SHARED_SESSION_STORE): enables affinity-free routing. */
   sharedSessionStorePath?: string;
+  /** Audit DB path/DSN (env AUREKA_AUDIT_DB_PATH); postgres:// selects PgAuditStore. */
+  auditDbPath?: string;
 }
 
 export type RoleProviderState = 'LIVE' | 'OFFLINE_DEV' | 'MISSING_KEY';
@@ -370,7 +372,7 @@ export interface AurekaAppContext {
   /** I14: adapter the orchestrator/gateway actually calls for card/read/status. */
   bankAdapter: FullBankAdapter;
   kb: SqliteKbStore | PgKbStore;
-  auditStore: SqliteAuditAndFrictionStore;
+  auditStore: SqliteAuditAndFrictionStore | PgAuditStore;
   dbPath: string;
   anchorPath: string | null;
   /** Primary (full-role) operator token, kept for existing callers/tests. Never render this. */
@@ -632,17 +634,18 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
   if (bank instanceof PgMockBank) await bank.init();
   const kb: SqliteKbStore | PgKbStore = kbIsPg ? new PgKbStore(kbDbPath) : new SqliteKbStore(kbDbPath);
   if (kb instanceof PgKbStore) await kb.init();
-  const auditStore = new SqliteAuditAndFrictionStore(
-    dbPath,
-    anchorPath,
-    anchorSecret,
-  );
+  const auditDbPath = opts.auditDbPath ?? process.env.AUREKA_AUDIT_DB_PATH ?? dbPath;
+  const auditIsPg = auditDbPath.startsWith('postgres://') || auditDbPath.startsWith('postgresql://');
+  const auditStore: SqliteAuditAndFrictionStore | PgAuditStore = auditIsPg
+    ? new PgAuditStore(auditDbPath, anchorPath, anchorSecret)
+    : new SqliteAuditAndFrictionStore(auditDbPath, anchorPath, anchorSecret);
+  if (auditStore instanceof PgAuditStore) await auditStore.init();
 
   // Prevent SQLITE_BUSY across concurrent connections or CLI swaps on the shared database
   try {
     if (bank instanceof SqliteMockBank) bank.db.exec('PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL;');
     if (kb instanceof SqliteKbStore) kb.db.exec('PRAGMA busy_timeout = 5000;');
-    auditStore.db.exec('PRAGMA busy_timeout = 5000;');
+    if (auditStore instanceof SqliteAuditAndFrictionStore) auditStore.db.exec('PRAGMA busy_timeout = 5000;');
   } catch {
     // Ignore on :memory:
   }
@@ -1153,11 +1156,24 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     },
   );
 
-  app.get('/api/audit/verify', async () => ({
-    dbPath,
-    anchorPath,
-    ...auditStore.verifyChain(),
-  }));
+  app.get('/api/audit/verify', async () => {
+    let verify: ReturnType<typeof auditStore.verifyChain>;
+    let stale = false;
+    try {
+      verify = auditStore instanceof PgAuditStore ? await auditStore.verifyChainAsync() : auditStore.verifyChain();
+    } catch {
+      // Full scan can lose pool contention right after heavy load; serve the
+      // last incrementally-verified result instead of a bare 500.
+      verify = auditStore.verifyChain();
+      stale = true;
+    }
+    return {
+      dbPath,
+      anchorPath,
+      ...verify,
+      ...(stale ? { stale: true } : {}),
+    };
+  });
 
   app.get<{ Querystring: { limit?: string } }>('/api/audit/entries', async (req) => {
     const limit = Math.min(500, Math.max(1, Number(req.query?.limit ?? 100) || 100));
@@ -1544,7 +1560,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     async close() {
       await app.close();
       await sharedSessionStore?.close();
-      auditStore.close();
+      await auditStore.close();
       try {
         if (bank instanceof PgMockBank) await bank.close();
         else bank.db.close();

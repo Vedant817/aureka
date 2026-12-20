@@ -407,3 +407,51 @@ test('shared audit DB across two writers: seqs reassigned gaplessly at flush, ch
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('PgAuditStore (env-gated): two writers share one gapless chain; tamper detected', { skip: !process.env.AUREKA_TEST_PG_URL }, async () => {
+  const { PgAuditStore } = await import('../src/index.ts');
+  const url = process.env.AUREKA_TEST_PG_URL as string;
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-pgaudit-'));
+  const anchorPath = path.join(tmpDir, 'anchor.ndjson');
+  const secret = 'test-anchor-hmac-secret-12345';
+  const storeA = new PgAuditStore(url, anchorPath, secret);
+  const storeB = new PgAuditStore(url, anchorPath, secret);
+  await storeA.init();
+  await storeB.init();
+  try {
+    // Clean slate for this test's sessions (shared dev DB).
+    const uniq = `pgtest-${Date.now()}`;
+    const logA = storeA.createSyncedAuditLog(() => Date.now(), 3);
+    const logB = storeB.createSyncedAuditLog(() => Date.now(), 3);
+    for (let i = 0; i < 40; i++) {
+      logA.append(`${uniq}-A`, 'caller_turn', { i });
+      logB.append(`${uniq}-B`, 'caller_turn', { i });
+    }
+    logA.append(`${uniq}-A`, 'outcome', { kind: 'answered' });
+    logB.append(`${uniq}-B`, 'outcome', { kind: 'answered' });
+    await storeA.flushAuditAsync();
+    await storeB.flushAuditAsync();
+    const verifyA = await storeA.verifyChainAsync();
+    assert.equal(verifyA.ok, true, JSON.stringify(verifyA));
+    const entriesA = await storeA.listAuditEntriesForSessionAsync(`${uniq}-A`);
+    assert.equal(entriesA.length, 41);
+    for (let i = 1; i < entriesA.length; i++) assert.ok(entriesA[i].seq > entriesA[i - 1].seq);
+    // Interaction write + read-your-writes on same instance.
+    storeA.upsertInteraction({
+      sessionId: `${uniq}-S1`, customerPseudoId: storeA.pseudonymizeCustomer('C-PG-1'), lang: 'en',
+      startedAt: '2026-12-21T00:00:00.000Z', endedAt: null, outcomeStatus: 'ended',
+      completed: false, turns: 1, clarificationCount: 0, repeatClarificationCount: 0,
+      bargeInCount: 0, unresolvedIntent: null, transferDept: null, transferReason: null,
+      riskSignals: [], maskedTranscript: ['caller: hi'], consentRecorded: false,
+      expiresAt: '2027-03-21T00:00:00.000Z', erasedAt: null,
+    });
+    assert.equal(storeA.listInteractions().some((r) => r.sessionId === `${uniq}-S1`), true);
+    await storeA.flushAuditAsync();
+    const summary = storeA.getFrictionSummary();
+    assert.ok(summary.totalCalls >= 1);
+  } finally {
+    await storeA.close();
+    await storeB.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

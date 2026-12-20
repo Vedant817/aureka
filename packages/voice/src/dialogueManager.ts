@@ -6,6 +6,7 @@ import {
   type CaseRecord,
   type InteractionRecord,
   type LatencySpanRecord,
+  type PgAuditStore,
 } from '@aureka/audit';
 import { SqliteMockBank, type BankCustomer } from '@aureka/bank';
 import { buildAgentAssist } from './agentAssist.ts';
@@ -365,7 +366,7 @@ export interface OrchestratorOpts {
    */
   bankAdapter?: FullBankAdapter;
   kb: KbStorePort;
-  auditStore: SqliteAuditAndFrictionStore;
+  auditStore: SqliteAuditAndFrictionStore | PgAuditStore;
   speechProviderId?: SpeechProviderId;
   llmProviderId?: LlmProviderId;
   gatewayConfig?: Partial<GatewayConfig>;
@@ -433,7 +434,7 @@ export class CallOrchestrator {
   /** The exact adapter instance the gateway was constructed with (I14). */
   readonly bankAdapter: FullBankAdapter;
   readonly kb: KbStorePort;
-  readonly auditStore: SqliteAuditAndFrictionStore;
+  readonly auditStore: SqliteAuditAndFrictionStore | PgAuditStore;
   readonly phone: Phone;
   readonly otp: OtpService;
   readonly handoff: MockHandoff;

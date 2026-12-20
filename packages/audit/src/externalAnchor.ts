@@ -4,13 +4,13 @@ import path from 'node:path';
 import { AuditLog, GENESIS_HASH } from './auditLog.ts';
 import type { AnchorCheckpoint, AuditEntry, ChainVerificationResult } from './types.ts';
 
-function computeAnchorHash(body: Omit<AnchorCheckpoint, 'anchorHash' | 'signature'>): string {
+export function computeAnchorHash(body: Omit<AnchorCheckpoint, 'anchorHash' | 'signature'>): string {
   return createHash('sha256')
     .update([body.prevAnchorHash, body.seq, body.anchoredAt, body.entrySeq, body.headHash, body.checkpointId].join('|'))
     .digest('hex');
 }
 
-function signAnchorHash(anchorHash: string, secret: string): string {
+export function signAnchorHash(anchorHash: string, secret: string): string {
   return createHmac('sha256', secret).update(anchorHash).digest('hex');
 }
 
@@ -107,8 +107,15 @@ export class ExternalAnchorStore {
     return [...this.cachedList];
   }
 
+  /** Internal direct reference (no copy): anchorHead must be O(1) amortized — list() copies were O(anchors) per anchor, quadratic at scale (found in 100k-turn soak). */
+  private listRef(): AnchorCheckpoint[] {
+    if (!this.filePath) return this.memoryCheckpoints;
+    this.list();
+    return this.cachedList ?? [];
+  }
+
   anchorHead(headEntry: AuditEntry, nowIso = new Date().toISOString()): AnchorCheckpoint {
-    const existing = this.list();
+    const existing = this.listRef();
     const last = existing[existing.length - 1];
     if (last && last.entrySeq === headEntry.seq && last.headHash === headEntry.hash) {
       return last;

@@ -178,7 +178,7 @@ export class PgSessionStore implements SessionLeaseStore {
   private readyPromise: Promise<void> | null = null;
 
   constructor(connectionString: string) {
-    this.pool = new pg.Pool({ connectionString, max: 10 });
+    this.pool = new pg.Pool({ connectionString, max: 5, connectionTimeoutMillis: 30000 });
     this.pool.on('error', (err: unknown) => {
       console.error('[pg-session-store] pool error (kept serving):', err instanceof Error ? err.message : String(err));
     });
