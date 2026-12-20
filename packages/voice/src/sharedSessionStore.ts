@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import pg from 'pg';
 import { DatabaseSync } from 'node:sqlite';
 import type { Session } from '@aureka/gateway';
 import type { DialogueSessionState } from './dialogueManager.ts';
@@ -25,13 +26,14 @@ import type { DialogueSessionState } from './dialogueManager.ts';
  * OTP records themselves remain digest-only and are serialized as such.
  */
 export interface SessionLeaseStore {
-  load(sessionId: string): string | null;
-  save(sessionId: string, json: string): void;
-  delete(sessionId: string): void;
-  tryAcquire(sessionId: string, owner: string, ttlMs: number): boolean;
-  heartbeat(sessionId: string, owner: string, ttlMs: number): void;
-  release(sessionId: string, owner: string): void;
-  deleteExpired(beforeMs: number): void;
+  load(sessionId: string): Promise<string | null>;
+  save(sessionId: string, json: string): Promise<void>;
+  delete(sessionId: string): Promise<void>;
+  tryAcquire(sessionId: string, owner: string, ttlMs: number): Promise<boolean>;
+  heartbeat(sessionId: string, owner: string, ttlMs: number): Promise<void>;
+  release(sessionId: string, owner: string): Promise<void>;
+  deleteExpired(beforeMs: number): Promise<void>;
+  close(): Promise<void> | void;
 }
 
 export class SqliteSessionStore implements SessionLeaseStore {
@@ -56,23 +58,23 @@ export class SqliteSessionStore implements SessionLeaseStore {
     `);
   }
 
-  load(sessionId: string): string | null {
+  async load(sessionId: string): Promise<string | null> {
     const row = this.db.prepare('SELECT state_json FROM shared_sessions WHERE id = ?').get(sessionId) as { state_json: string } | undefined;
     return row && row.state_json ? row.state_json : null;
   }
 
-  save(sessionId: string, json: string): void {
+  async save(sessionId: string, json: string): Promise<void> {
     this.db.prepare(`
       INSERT INTO shared_sessions (id, state_json, updated_ms) VALUES (?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET state_json = excluded.state_json, updated_ms = excluded.updated_ms
     `).run(sessionId, json, Date.now());
   }
 
-  delete(sessionId: string): void {
+  async delete(sessionId: string): Promise<void> {
     this.db.prepare('DELETE FROM shared_sessions WHERE id = ?').run(sessionId);
   }
 
-  tryAcquire(sessionId: string, owner: string, ttlMs: number): boolean {
+  async tryAcquire(sessionId: string, owner: string, ttlMs: number): Promise<boolean> {
     const now = Date.now();
     this.db.exec('BEGIN IMMEDIATE');
     try {
@@ -97,17 +99,17 @@ export class SqliteSessionStore implements SessionLeaseStore {
     }
   }
 
-  heartbeat(sessionId: string, owner: string, ttlMs: number): void {
+  async heartbeat(sessionId: string, owner: string, ttlMs: number): Promise<void> {
     this.db.prepare('UPDATE shared_sessions SET lock_expires_ms = ? WHERE id = ? AND owner = ?')
       .run(Date.now() + ttlMs, sessionId, owner);
   }
 
-  release(sessionId: string, owner: string): void {
+  async release(sessionId: string, owner: string): Promise<void> {
     this.db.prepare('UPDATE shared_sessions SET owner = NULL, lock_expires_ms = 0 WHERE id = ? AND owner = ?')
       .run(sessionId, owner);
   }
 
-  deleteExpired(beforeMs: number): void {
+  async deleteExpired(beforeMs: number): Promise<void> {
     this.db.prepare('DELETE FROM shared_sessions WHERE lock_expires_ms < ? AND updated_ms < ?')
       .run(beforeMs, beforeMs);
   }
@@ -164,3 +166,90 @@ export function deserializeSessionBundle(json: string): SessionBundle {
   const state = { ...rest, gwSession: reviveGatewaySession(gwSession as Record<string, unknown>) } as unknown as DialogueSessionState;
   return { state, extras: parsed.extras };
 }
+
+/**
+ * Postgres-backed session lease store (21 Dec 2026): same semantics as the
+ * SQLite store, with the lease claim as a single atomic
+ * INSERT ... ON CONFLICT ... WHERE statement (no transaction juggling).
+ * Selected when the shared-session DSN starts with postgres://.
+ */
+export class PgSessionStore implements SessionLeaseStore {
+  private pool: import('pg').Pool;
+  private readyPromise: Promise<void> | null = null;
+
+  constructor(connectionString: string) {
+    this.pool = new pg.Pool({ connectionString, max: 10 });
+    this.pool.on('error', (err: unknown) => {
+      console.error('[pg-session-store] pool error (kept serving):', err instanceof Error ? err.message : String(err));
+    });
+  }
+
+  async init(): Promise<void> {
+    this.readyPromise ??= (async () => {
+      await this.pool.query(`
+        CREATE TABLE IF NOT EXISTS shared_sessions (
+          id TEXT PRIMARY KEY,
+          state_json TEXT NOT NULL DEFAULT '',
+          owner TEXT,
+          lock_expires_ms BIGINT NOT NULL DEFAULT 0,
+          updated_ms BIGINT NOT NULL DEFAULT 0
+        );
+      `);
+    })();
+    return this.readyPromise;
+  }
+
+  async load(sessionId: string): Promise<string | null> {
+    await this.init();
+    const res = await this.pool.query('SELECT state_json FROM shared_sessions WHERE id = $1', [sessionId]);
+    const value = (res.rows[0] as { state_json?: string } | undefined)?.state_json;
+    return value ? value : null;
+  }
+
+  async save(sessionId: string, json: string): Promise<void> {
+    await this.init();
+    await this.pool.query(
+      'INSERT INTO shared_sessions (id, state_json, updated_ms) VALUES ($1, $2, $3) ON CONFLICT (id) DO UPDATE SET state_json = EXCLUDED.state_json, updated_ms = EXCLUDED.updated_ms',
+      [sessionId, json, Date.now()],
+    );
+  }
+
+  async delete(sessionId: string): Promise<void> {
+    await this.init();
+    await this.pool.query('DELETE FROM shared_sessions WHERE id = $1', [sessionId]);
+  }
+
+  async tryAcquire(sessionId: string, owner: string, ttlMs: number): Promise<boolean> {
+    await this.init();
+    const now = Date.now();
+    const res = await this.pool.query(
+      `INSERT INTO shared_sessions (id, state_json, owner, lock_expires_ms, updated_ms)
+       VALUES ($1, '', $2, $3, $4)
+       ON CONFLICT (id) DO UPDATE SET owner = EXCLUDED.owner, lock_expires_ms = EXCLUDED.lock_expires_ms, updated_ms = EXCLUDED.updated_ms
+       WHERE shared_sessions.owner IS NULL OR shared_sessions.lock_expires_ms <= $4 OR shared_sessions.owner = EXCLUDED.owner
+       RETURNING id`,
+      [sessionId, owner, now + ttlMs, now],
+    );
+    return res.rowCount === 1;
+  }
+
+  async heartbeat(sessionId: string, owner: string, ttlMs: number): Promise<void> {
+    await this.init();
+    await this.pool.query('UPDATE shared_sessions SET lock_expires_ms = $1 WHERE id = $2 AND owner = $3', [Date.now() + ttlMs, sessionId, owner]);
+  }
+
+  async release(sessionId: string, owner: string): Promise<void> {
+    await this.init();
+    await this.pool.query('UPDATE shared_sessions SET owner = NULL, lock_expires_ms = 0 WHERE id = $1 AND owner = $2', [sessionId, owner]);
+  }
+
+  async deleteExpired(beforeMs: number): Promise<void> {
+    await this.init();
+    await this.pool.query('DELETE FROM shared_sessions WHERE lock_expires_ms < $1 AND updated_ms < $1', [beforeMs]);
+  }
+
+  async close(): Promise<void> {
+    await this.pool.end();
+  }
+}
+

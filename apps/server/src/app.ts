@@ -13,6 +13,7 @@ import type { KillSwitchMode, Lang } from '@aureka/gateway';
 import {
   CallOrchestrator,
   ProviderMissingKeyError,
+  PgSessionStore,
   SqliteSessionStore,
   UsageLedger,
   asFullBankAdapter,
@@ -649,7 +650,12 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
   const bankAdapter = asFullBankAdapter(bank);
 
   const sharedSessionStorePath = opts.sharedSessionStorePath ?? process.env.AUREKA_SHARED_SESSION_STORE;
-  const sharedSessionStore = sharedSessionStorePath ? new SqliteSessionStore(sharedSessionStorePath) : undefined;
+  const sharedSessionStore = sharedSessionStorePath
+    ? (sharedSessionStorePath.startsWith('postgres://') || sharedSessionStorePath.startsWith('postgresql://')
+      ? new PgSessionStore(sharedSessionStorePath)
+      : new SqliteSessionStore(sharedSessionStorePath))
+    : undefined;
+  if (sharedSessionStore instanceof PgSessionStore) await sharedSessionStore.init();
   const orch = new CallOrchestrator({
     bank,
     bankAdapter,
@@ -888,7 +894,10 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
       return false;
     }
   };
-  const requireCallToken = (req: FastifyRequest, reply: FastifyReply, id: string): boolean => {
+  const requireCallToken = async (req: FastifyRequest, reply: FastifyReply, id: string): Promise<boolean> => {
+    // Shared-store mode: preload the session from the shared store first so
+    // cold instances validate tokens/session existence correctly.
+    await orch.ensureSessionLoaded(id);
     // Unknown/ended sessions pass through so handlers keep their existing
     // 404 / idempotent-no-op semantics; known sessions fail closed.
     try {
@@ -933,7 +942,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
 
   app.post<{ Params: { id: string }; Body: { enabled: boolean } }>('/api/call/:id/simple-language', async (req, reply) => {
     try {
-      if (!requireCallToken(req, reply, req.params.id)) return;
+      if (!(await requireCallToken(req, reply, req.params.id))) return;
       if (typeof req.body?.enabled !== 'boolean') {
         return reply.code(400).send({ error: 'enabled must be a boolean' });
       }
@@ -946,7 +955,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
 
   app.post<{ Params: { id: string }; Body: { lang: Lang } }>('/api/call/:id/language', async (req, reply) => {
     try {
-      if (!requireCallToken(req, reply, req.params.id)) return;
+      if (!(await requireCallToken(req, reply, req.params.id))) return;
       const lang = req.body?.lang;
       if (lang !== 'en' && lang !== 'hi') {
         return reply.code(400).send({ error: 'lang must be en or hi' });
@@ -962,7 +971,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     Body: { text: string; vadMs?: number; synthesizeTts?: boolean; injectWrongProposal?: boolean };
   }>('/api/call/:id/utterance', async (req, reply) => {
     try {
-      if (!requireCallToken(req, reply, req.params.id)) return;
+      if (!(await requireCallToken(req, reply, req.params.id))) return;
       const { text, vadMs, synthesizeTts, injectWrongProposal } = req.body ?? {};
       if (typeof text !== 'string' || !text.trim()) {
         return reply.code(400).send({ error: 'text must be a non-empty string' });
@@ -986,7 +995,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     Body: { audioBase64: string; vadMs?: number; synthesizeTts?: boolean };
   }>('/api/call/:id/audio', async (req, reply) => {
     try {
-      if (!requireCallToken(req, reply, req.params.id)) return;
+      if (!(await requireCallToken(req, reply, req.params.id))) return;
       const { audioBase64, vadMs, synthesizeTts } = req.body ?? {};
       if (typeof audioBase64 !== 'string' || !audioBase64) {
         return reply.code(400).send({ error: 'audioBase64 is required' });
@@ -1003,7 +1012,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     Body: { digits: string; synthesizeTts?: boolean };
   }>('/api/call/:id/keypad', async (req, reply) => {
     try {
-      if (!requireCallToken(req, reply, req.params.id)) return;
+      if (!(await requireCallToken(req, reply, req.params.id))) return;
       const digits = req.body?.digits;
       if (typeof digits !== 'string' || !digits.replace(/\D/g, '')) {
         return reply.code(400).send({ error: 'digits must contain keypad numerals' });
@@ -1022,7 +1031,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     Body: { synthesizeTts?: boolean };
   }>('/api/call/:id/keypad/latest-sms', async (req, reply) => {
     try {
-      if (!requireCallToken(req, reply, req.params.id)) return;
+      if (!(await requireCallToken(req, reply, req.params.id))) return;
       return await orch.handleLatestSmsKeypad(req.params.id, { synthesizeTts: req.body?.synthesizeTts });
     } catch (err) {
       return sendKnownError(reply, err);
@@ -1033,7 +1042,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
   // so the scrubber path runs without exposing digits to the browser.
   app.post<{ Params: { id: string }; Body: { synthesizeTts?: boolean } }>('/api/call/:id/speak-latest-otp-probe', async (req, reply) => {
     try {
-      if (!requireCallToken(req, reply, req.params.id)) return;
+      if (!(await requireCallToken(req, reply, req.params.id))) return;
       return await orch.handleSpokenLatestSmsProbe(req.params.id, { synthesizeTts: req.body?.synthesizeTts });
     } catch (err) {
       return sendKnownError(reply, err);
@@ -1042,7 +1051,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
 
   app.post<{ Params: { id: string }; Body: { text: string } }>('/api/call/:id/tts', async (req, reply) => {
     try {
-      if (!requireCallToken(req, reply, req.params.id)) return;
+      if (!(await requireCallToken(req, reply, req.params.id))) return;
       const text = req.body?.text;
       if (typeof text !== 'string' || !text.trim()) {
         return reply.code(400).send({ error: 'text must be a non-empty string' });
@@ -1062,7 +1071,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
   // approved-text guards as /tts; falls back client-side to whole-clip.
   app.post<{ Params: { id: string }; Body: { text: string } }>('/api/call/:id/tts-stream', async (req, reply) => {
     try {
-      if (!requireCallToken(req, reply, req.params.id)) return;
+      if (!(await requireCallToken(req, reply, req.params.id))) return;
       const text = req.body?.text;
       if (typeof text !== 'string' || !text.trim()) {
         return reply.code(400).send({ error: 'text must be a non-empty string' });
@@ -1096,7 +1105,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
 
   app.post<{ Params: { id: string }; Body: { stopLatencyMs?: number; heardRatio?: number; heardSource?: string } }>('/api/call/:id/barge-in', async (req, reply) => {
     try {
-      if (!requireCallToken(req, reply, req.params.id)) return;
+      if (!(await requireCallToken(req, reply, req.params.id))) return;
       const stopLatencyMs = typeof req.body?.stopLatencyMs === 'number' ? req.body.stopLatencyMs : undefined;
       const heardRatio = typeof req.body?.heardRatio === 'number' ? req.body.heardRatio : undefined;
       const heardSource = typeof req.body?.heardSource === 'string' ? req.body.heardSource : undefined;
@@ -1110,7 +1119,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     try {
       // B1/Cycle 23: state reads are bound to the call's own session token
       // (issued at call start to the starter only). The token is never echoed.
-      if (!requireCallToken(req, reply, req.params.id)) return;
+      if (!(await requireCallToken(req, reply, req.params.id))) return;
       return stripCallToken(orch.getSnapshot(req.params.id));
     } catch (err) {
       return sendKnownError(reply, err);
@@ -1119,7 +1128,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
 
   app.delete<{ Params: { id: string } }>('/api/call/:id', async (req, reply) => {
     try {
-      if (!requireCallToken(req, reply, req.params.id)) return;
+      if (!(await requireCallToken(req, reply, req.params.id))) return;
       await orch.endCall(req.params.id);
       return { ok: true };
     } catch (err) {
@@ -1322,10 +1331,11 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     return { ok: true, customerId: req.params.customerId, erasedRows };
   });
 
-  app.get<{ Params: { id: string } }>('/ws/call/:id', { websocket: true }, (socket, req) => {
+  app.get<{ Params: { id: string } }>('/ws/call/:id', { websocket: true }, async (socket, req) => {
     const sessionId = req.params.id;
     // Cycle 23: the call WebSocket is bound to the call's own token too —
     // a bare session id must never accept turns or return snapshots.
+    await orch.ensureSessionLoaded(sessionId);
     const wsToken = (req.query as { callToken?: unknown } | undefined)?.callToken;
     if (!callTokenValid(sessionId, wsToken)) {
       socket.close(4401, 'CALL_TOKEN_REQUIRED');
@@ -1529,7 +1539,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     getHealth,
     async close() {
       await app.close();
-      sharedSessionStore?.close();
+      await sharedSessionStore?.close();
       auditStore.close();
       try {
         bank.db.close();

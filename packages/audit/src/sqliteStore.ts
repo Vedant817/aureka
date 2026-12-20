@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { AuditLog } from './auditLog.ts';
+import { AuditLog, hashEntry } from './auditLog.ts';
 import {
   buildSignedCheckpointExport,
   type SignedCheckpointExport,
@@ -264,6 +264,20 @@ export class SqliteAuditAndFrictionStore {
     );
     this.db.exec('BEGIN IMMEDIATE');
     try {
+      // Cross-process seq safety (21 Dec 2026): another instance sharing
+      // this DB may have appended since our in-memory seq was assigned.
+      // Reassign seqs chained from the durable head inside this write
+      // transaction and recompute hashes (mutating our in-memory entry
+      // objects so log.entries stays consistent with the DB).
+      const head = this.db.prepare('SELECT seq, hash FROM audit_entries ORDER BY seq DESC LIMIT 1').get() as { seq: number; hash: string } | undefined;
+      let headSeq = head ? Number(head.seq) : -1;
+      let headHash = head ? String(head.hash) : '0'.repeat(64);
+      for (const entry of batch) {
+        entry.seq = ++headSeq;
+        entry.prev = headHash;
+        entry.hash = hashEntry({ seq: entry.seq, ts: entry.ts, session: entry.session, event: entry.event, data: entry.data, prev: entry.prev });
+        headHash = entry.hash;
+      }
       for (const entry of batch) {
         stmt.run(entry.seq, entry.ts, entry.session, entry.event, JSON.stringify(entry.data), entry.prev, entry.hash);
       }

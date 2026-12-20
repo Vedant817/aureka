@@ -513,7 +513,7 @@ export class CallOrchestrator {
     };
   }
 
-  private saveSessionToStore(st: DialogueSessionState): void {
+  private async saveSessionToStore(st: DialogueSessionState): Promise<void> {
     if (!this.sharedStore) return;
     // Bound blob size: strip per-turn audio (compaction already strips all
     // but the latest turn; serialize none of it).
@@ -521,13 +521,13 @@ export class CallOrchestrator {
       ...st,
       turnsHistory: st.turnsHistory.map((t) => (t.tts?.audioBase64 ? { ...t, tts: { ...t.tts, audioBase64: '' } } : t)),
     };
-    this.sharedStore.save(st.gwSession.id, serializeSessionBundle(lean, this.sessionExtrasFor(st)));
+    await this.sharedStore.save(st.gwSession.id, serializeSessionBundle(lean, this.sessionExtrasFor(st)));
   }
 
-  private loadSessionFromStore(sessionId: string, force = false): boolean {
+  private async loadSessionFromStore(sessionId: string, force = false): Promise<boolean> {
     if (!this.sharedStore) return false;
     if (!force && this.sessions.has(sessionId)) return true;
-    const json = this.sharedStore.load(sessionId);
+    const json = await this.sharedStore.load(sessionId);
     if (!json) return false;
     const bundle = deserializeSessionBundle(json);
     this.phone.restoreSliceForSession(sessionId, bundle.extras.phoneInbox as never);
@@ -543,7 +543,7 @@ export class CallOrchestrator {
   private async acquireLease(sessionId: string, owner: string): Promise<void> {
     const store = this.sharedStore!;
     const deadline = Date.now() + 15000;
-    while (!store.tryAcquire(sessionId, owner, 15000)) {
+    while (!(await store.tryAcquire(sessionId, owner, 15000))) {
       if (Date.now() > deadline) {
         throw new Error(`Session ${sessionId} is locked by another instance (lease timeout)`);
       }
@@ -701,7 +701,7 @@ export class CallOrchestrator {
       turnsHistory: [],
     };
     this.sessions.set(gwSession.id, state);
-    if (this.sharedStore) this.saveSessionToStore(state);
+    if (this.sharedStore) await this.saveSessionToStore(state);
 
     const greeting =
       this.gw.killSwitch === 'human_only'
@@ -2084,24 +2084,22 @@ export class CallOrchestrator {
     // fresh state load, save at turn end, release. Any instance can thus
     // continue any session; concurrent turns on one session serialize on
     // the lease (heartbeat keeps long provider turns alive).
-    return this.withSessionLockLocal(sessionId, async () => {
-      const owner = `${this.leaseOwnerBase}:${++this.leaseSeq}`;
-      await this.acquireLease(sessionId, owner);
-      const heartbeat = setInterval(() => {
-        try { this.sharedStore!.heartbeat(sessionId, owner, 15000); } catch { /* lease may be gone */ }
-      }, 4000);
-      heartbeat.unref?.();
-      try {
-        this.loadSessionFromStore(sessionId, true);
-        const result = await fn();
-        const current = this.sessions.get(sessionId);
-        if (current) this.saveSessionToStore(current);
-        return result;
-      } finally {
-        clearInterval(heartbeat);
-        try { this.sharedStore!.release(sessionId, owner); } catch { /* best-effort */ }
-      }
-    });
+    const owner = `${this.leaseOwnerBase}:${++this.leaseSeq}`;
+    await this.acquireLease(sessionId, owner);
+    const heartbeat = setInterval(() => {
+      void this.sharedStore!.heartbeat(sessionId, owner, 15000).catch(() => undefined);
+    }, 4000);
+    heartbeat.unref?.();
+    try {
+      await this.loadSessionFromStore(sessionId, true);
+      const result = await this.withSessionLockLocal(sessionId, fn);
+      const current = this.sessions.get(sessionId);
+      if (current) await this.saveSessionToStore(current);
+      return result;
+    } finally {
+      clearInterval(heartbeat);
+      try { await this.sharedStore!.release(sessionId, owner); } catch { /* best-effort */ }
+    }
   }
 
   private async withSessionLockLocal<T>(sessionId: string, fn: () => Promise<T>): Promise<T> {
@@ -2499,7 +2497,7 @@ export class CallOrchestrator {
       this.expireIfIdle(id, st);
     }
     if (this.sharedStore) {
-      try { this.sharedStore.deleteExpired(nowMs - SESSION_IDLE_TTL_MS); } catch { /* best-effort */ }
+      void this.sharedStore.deleteExpired(nowMs - SESSION_IDLE_TTL_MS).catch(() => undefined);
     }
   }
 
@@ -2519,7 +2517,7 @@ export class CallOrchestrator {
     this.sessions.delete(id);
     this.sessionLocks.delete(id);
     if (this.sharedStore) {
-      try { this.sharedStore.delete(id); } catch { /* best-effort */ }
+      void this.sharedStore.delete(id).catch(() => undefined);
     }
   }
 
@@ -2613,13 +2611,15 @@ export class CallOrchestrator {
   }
 
   private mustSession(sessionId: string): DialogueSessionState {
-    let st = this.sessions.get(sessionId);
-    if (!st && this.sharedStore) {
-      this.loadSessionFromStore(sessionId);
-      st = this.sessions.get(sessionId);
-    }
+    const st = this.sessions.get(sessionId);
     if (!st || this.expireIfIdle(sessionId, st)) throw new Error(`Unknown call session: ${sessionId}`);
     return st;
+  }
+
+  /** Shared-mode preload (21 Dec 2026): routes/WS handlers await this before sync snapshot/token checks on a cold instance. */
+  async ensureSessionLoaded(sessionId: string): Promise<void> {
+    if (!this.sharedStore || this.sessions.has(sessionId)) return;
+    await this.loadSessionFromStore(sessionId);
   }
 
   private requireCurrentTurn(st: DialogueSessionState, revision: number): void {

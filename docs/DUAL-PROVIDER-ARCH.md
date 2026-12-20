@@ -180,9 +180,36 @@ Remaining shared-state caveats: mock-handoff ticket counters are
 per-instance (mock only); bank directory cache is per-instance TTL 5s
 (reads via getCustomerById stay fresh); Phone inbox codes persist in the
 shared session file by design of the simulated phone (mock trust domain;
-OTP records remain digest-only). Postgres remains the production
-upgrade path for the same interfaces (SessionLeaseStore is
-backend-agnostic).
+OTP records remain digest-only).
+
+## Postgres-backed sessions + shared audit (21 Dec 2026, proven)
+
+`PgSessionStore` implements the same `SessionLeaseStore` interface over
+Postgres (dockerized `postgres:16-alpine` for dev/tests): lease claims
+are single atomic `INSERT ... ON CONFLICT ... WHERE` statements. The
+interface is async; the SQLite store adapts behind it. Dialogue-manager
+turn paths await lease/load/save under the same lease protocol; routes
+and the WS upgrade `ensureSessionLoaded` before sync token/snapshot
+checks so cold instances validate correctly.
+
+Shared audit across processes is now safe on the SQLite WAL file too:
+flush-time seq allocation happens inside the `BEGIN IMMEDIATE`
+transaction — seqs are reassigned chained from the durable head and
+hashes recomputed, so concurrent writers cannot collide (verified by a
+two-writer unit test and the 3-process load below). Anchors remain
+per-instance files referencing the shared chain.
+
+Measured (`load-multi-instance.mjs 180 4 60 --shared --pg --shared-audit 3`,
+3 real server processes + round-robin LB + Postgres sessions + shared
+audit/bank/KB files): 130 req/s aggregate, 300/300/300 split, 720/720
+turns, 0 errors, p50 382 ms / p95 1000 ms (shared-audit write contention
+at 3 writers), session served by all 3 instances (200/200/200), all
+per-instance audit verifications pass against the shared chain.
+Throughput is below sticky mode (252 req/s at 2 instances) — the cost of
+serialization, lease round-trips, and shared-DB contention; the win is
+zero affinity assumptions. Dev Postgres: `docker run -p 55432:5432
+postgres:16-alpine` with `POSTGRES_USER/PASSWORD/DB=aureka`; PG-gated
+tests run when `AUREKA_TEST_PG_URL` is set.
 
 ## Attempt log (kept, per perf discipline)
 

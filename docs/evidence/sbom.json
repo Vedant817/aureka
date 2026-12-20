@@ -2,9 +2,9 @@
   "generatedFrom": "package-lock.json",
   "lockfileVersion": 3,
   "counts": {
-    "total": 282,
-    "prod": 161,
-    "dev": 121
+    "total": 296,
+    "prod": 174,
+    "dev": 122
   },
   "packages": [
     {
@@ -724,6 +724,13 @@
     {
       "name": "@types/node",
       "version": "22.20.7",
+      "dev": true,
+      "license": "MIT",
+      "resolved": true
+    },
+    {
+      "name": "@types/pg",
+      "version": "8.23.1",
       "dev": true,
       "license": "MIT",
       "resolved": true
@@ -1541,6 +1548,62 @@
       "resolved": true
     },
     {
+      "name": "pg",
+      "version": "8.23.1",
+      "dev": false,
+      "license": "MIT",
+      "resolved": true
+    },
+    {
+      "name": "pg-cloudflare",
+      "version": "1.4.1",
+      "dev": false,
+      "license": "MIT",
+      "resolved": true
+    },
+    {
+      "name": "pg-connection-string",
+      "version": "2.14.1",
+      "dev": false,
+      "license": "MIT",
+      "resolved": true
+    },
+    {
+      "name": "pg-int8",
+      "version": "1.0.1",
+      "dev": false,
+      "license": "ISC",
+      "resolved": true
+    },
+    {
+      "name": "pg-pool",
+      "version": "3.14.0",
+      "dev": false,
+      "license": "MIT",
+      "resolved": true
+    },
+    {
+      "name": "pg-protocol",
+      "version": "1.16.1",
+      "dev": false,
+      "license": "MIT",
+      "resolved": true
+    },
+    {
+      "name": "pg-types",
+      "version": "2.2.0",
+      "dev": false,
+      "license": "MIT",
+      "resolved": true
+    },
+    {
+      "name": "pgpass",
+      "version": "1.0.5",
+      "dev": false,
+      "license": "MIT",
+      "resolved": true
+    },
+    {
       "name": "picocolors",
       "version": "1.1.1",
       "dev": true,
@@ -1586,6 +1649,34 @@
       "name": "postcss",
       "version": "8.5.34",
       "dev": true,
+      "license": "MIT",
+      "resolved": true
+    },
+    {
+      "name": "postgres-array",
+      "version": "2.0.0",
+      "dev": false,
+      "license": "MIT",
+      "resolved": true
+    },
+    {
+      "name": "postgres-bytea",
+      "version": "1.0.1",
+      "dev": false,
+      "license": "MIT",
+      "resolved": true
+    },
+    {
+      "name": "postgres-date",
+      "version": "1.0.7",
+      "dev": false,
+      "license": "MIT",
+      "resolved": true
+    },
+    {
+      "name": "postgres-interval",
+      "version": "1.2.0",
+      "dev": false,
       "license": "MIT",
       "resolved": true
     },
@@ -1956,6 +2047,13 @@
     {
       "name": "xmlchars",
       "version": "2.2.0",
+      "dev": false,
+      "license": "MIT",
+      "resolved": true
+    },
+    {
+      "name": "xtend",
+      "version": "4.0.2",
       "dev": false,
       "license": "MIT",
       "resolved": true

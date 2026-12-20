@@ -23,7 +23,7 @@ function tempDb(name: string): string {
   return path.join(dir, name);
 }
 
-function makeOrchWith(store?: SqliteSessionStore, sharedBankPath?: string, sharedKbPath?: string) {
+function makeOrchWith(store?: import('../src/index.ts').SessionLeaseStore, sharedBankPath?: string, sharedKbPath?: string) {
   const dbPath = tempDb('aureka.db');
   const bank = new SqliteMockBank(sharedBankPath ?? dbPath);
   const kb = new SqliteKbStore(sharedKbPath ?? dbPath);
@@ -327,11 +327,11 @@ describe('shared session store: cross-instance continuation (21 Dec 2026 scale-o
     dirs.push(dir);
     const store = new SqliteSessionStore(path.join(dir, 'sessions.db'));
     try {
-      assert.equal(store.tryAcquire('S-lease', 'owner-a', 60000), true);
-      assert.equal(store.tryAcquire('S-lease', 'owner-b', 60000), false);
-      store.release('S-lease', 'owner-a');
-      assert.equal(store.tryAcquire('S-lease', 'owner-b', 60000), true);
-      store.release('S-lease', 'owner-b');
+      assert.equal(await store.tryAcquire('S-lease', 'owner-a', 60000), true);
+      assert.equal(await store.tryAcquire('S-lease', 'owner-b', 60000), false);
+      await store.release('S-lease', 'owner-a');
+      assert.equal(await store.tryAcquire('S-lease', 'owner-b', 60000), true);
+      await store.release('S-lease', 'owner-b');
     } finally {
       store.close();
     }
@@ -377,7 +377,8 @@ describe('shared session store: cross-instance continuation (21 Dec 2026 scale-o
       const code = instA.orch.phone.latest('+919000000001');
       assert.ok(code, 'simulated OTP issued on instance A');
 
-      // Instance B has never seen this session locally.
+      // Instance B has never seen this session locally: preload (as routes do).
+      await instB.orch.ensureSessionLoaded(sid);
       const snapB = instB.orch.getSnapshot(sid);
       assert.equal(snapB.pendingStage, 'otp');
       const done = await instB.orch.handleKeypad(sid, code, { synthesizeTts: false });
@@ -391,6 +392,57 @@ describe('shared session store: cross-instance continuation (21 Dec 2026 scale-o
       instB.cleanup();
       storeA.close();
       storeB.close();
+    }
+  });
+});
+
+describe('Postgres shared session store (env-gated: AUREKA_TEST_PG_URL)', { skip: !process.env.AUREKA_TEST_PG_URL }, () => {
+  it('lease + load/save semantics over pg', async () => {
+    const { PgSessionStore } = await import('../src/index.ts');
+    const store = new PgSessionStore(process.env.AUREKA_TEST_PG_URL as string);
+    try {
+      await store.init();
+      assert.equal(await store.tryAcquire('S-pg-lease', 'owner-a', 60000), true);
+      assert.equal(await store.tryAcquire('S-pg-lease', 'owner-b', 60000), false);
+      await store.save('S-pg-lease', JSON.stringify({ probe: 1 }));
+      assert.deepEqual(JSON.parse((await store.load('S-pg-lease')) ?? '{}'), { probe: 1 });
+      await store.release('S-pg-lease', 'owner-a');
+      assert.equal(await store.tryAcquire('S-pg-lease', 'owner-b', 60000), true);
+      await store.delete('S-pg-lease');
+    } finally {
+      await store.close();
+    }
+  });
+
+  it('cross-instance continuation over pg-backed store', async () => {
+    const { PgSessionStore } = await import('../src/index.ts');
+    const url = process.env.AUREKA_TEST_PG_URL as string;
+    const sharedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-pgshared-'));
+    dirs.push(sharedDir);
+    const bankPath = path.join(sharedDir, 'bank.db');
+    const kbPath = path.join(sharedDir, 'kb.db');
+    const storeA = new PgSessionStore(url);
+    const storeB = new PgSessionStore(url);
+    await storeA.init();
+    await storeB.init();
+    const instA = makeOrchWith(storeA, bankPath, kbPath);
+    const instB = makeOrchWith(storeB, bankPath, kbPath);
+    try {
+      const { snapshot } = await instA.orch.startCall({ callerLine: '+919000000001', lang: 'en', synthesizeGreeting: false });
+      const sid = snapshot.sessionId;
+      const staged = await instA.orch.handleTextTurn(sid, 'Please check the balance in savings today', { synthesizeTts: false });
+      assert.equal(staged.pendingStage, 'otp');
+      const code = instA.orch.phone.latest('+919000000001');
+      assert.ok(code);
+      const done = await instB.orch.handleKeypad(sid, code, { synthesizeTts: false });
+      assert.match(done.botSpeak, /48,250/);
+      assert.equal(done.outcomes?.[0]?.bankConfirmed, true);
+      await storeA.delete(sid);
+    } finally {
+      instA.cleanup();
+      instB.cleanup();
+      await storeA.close();
+      await storeB.close();
     }
   });
 });

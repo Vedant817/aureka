@@ -20,6 +20,9 @@ const SESSIONS = Number(process.argv[2] ?? 120);
 const TURNS = Number(process.argv[3] ?? 4);
 const CONCURRENCY = Number(process.argv[4] ?? 40);
 const SHARED = process.argv.includes('--shared');
+const USE_PG = process.argv.includes('--pg');
+const SHARED_AUDIT = process.argv.includes('--shared-audit');
+const INSTANCE_COUNT = Number(process.argv.slice(5).find((a) => /^\d+$/.test(a)) ?? 2);
 
 async function freePort() {
   return new Promise((resolve) => {
@@ -47,7 +50,7 @@ const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-multi-'));
 const children = [];
 const instances = [];
 try {
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < INSTANCE_COUNT; i++) {
     const port = await freePort();
     const instDir = path.join(workDir, `inst${i}`);
     fs.mkdirSync(instDir, { recursive: true });
@@ -60,10 +63,11 @@ try {
         AUREKA_DB_PATH: path.join(instDir, 'aureka.db'),
         AUREKA_ANCHOR_PATH: path.join(instDir, 'anchor.ndjson'),
         ...(SHARED ? {
-          AUREKA_SHARED_SESSION_STORE: path.join(workDir, 'shared-sessions.db'),
+          AUREKA_SHARED_SESSION_STORE: USE_PG ? (process.env.AUREKA_TEST_PG_URL ?? 'postgres://aureka:devpass@127.0.0.1:55432/aureka_test') : path.join(workDir, 'shared-sessions.db'),
           AUREKA_BANK_DB_PATH: path.join(workDir, 'shared-bank.db'),
           AUREKA_KB_DB_PATH: path.join(workDir, 'shared-kb.db'),
         } : {}),
+        ...(SHARED_AUDIT ? { AUREKA_DB_PATH: path.join(workDir, 'shared-audit.db') } : {}),
         AUREKA_INSTANCE_ID: `inst-${i}`,
         SPEECH_PROVIDER: 'browser_local',
         LLM_PROVIDER: 'offline_deterministic',
@@ -145,8 +149,8 @@ try {
       chainOk.push(body.ok === true);
     }
     console.log(JSON.stringify({
-      mode: SHARED ? 'shared-state (round-robin, affinity-free)' : 'sticky-session',
-      instances: 2,
+      mode: SHARED ? `shared-state (round-robin, affinity-free${USE_PG ? ', postgres sessions' : ''}${SHARED_AUDIT ? ', shared audit' : ''})` : 'sticky-session',
+      instances: INSTANCE_COUNT,
       sessions: SESSIONS,
       turnsPerSession: TURNS,
       concurrency: CONCURRENCY,

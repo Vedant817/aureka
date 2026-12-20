@@ -371,3 +371,39 @@ test('synced store restore: reopening loads only a tail window and seq continues
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('shared audit DB across two writers: seqs reassigned gaplessly at flush, chain verifies (21 Dec 2026)', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-audit-'));
+  try {
+    const dbPath = path.join(tmpDir, 'shared-audit.db');
+    const anchorPath = path.join(tmpDir, 'anchor.ndjson');
+    const secret = 'test-anchor-hmac-secret-12345';
+    const storeA = new SqliteAuditAndFrictionStore(dbPath, anchorPath, secret);
+    const storeB = new SqliteAuditAndFrictionStore(dbPath, anchorPath, secret);
+    try {
+      const logA = storeA.createSyncedAuditLog(() => Date.UTC(2026, 11, 21), 0);
+      const logB = storeB.createSyncedAuditLog(() => Date.UTC(2026, 11, 21), 0);
+      for (let i = 0; i < 30; i++) {
+        logA.append('S-A', 'caller_turn', { i });
+        logB.append('S-B', 'caller_turn', { i });
+      }
+      // Outcome events force flush on each writer in turn.
+      logA.append('S-A', 'outcome', { kind: 'answered' });
+      logB.append('S-B', 'outcome', { kind: 'answered' });
+      logA.append('S-A', 'caller_turn', { i: 999 });
+      logB.append('S-B', 'caller_turn', { i: 999 });
+      storeA.flushAudit();
+      storeB.flushAudit();
+      const entries = storeA.listAuditEntries();
+      assert.equal(entries.length, 64);
+      for (let i = 0; i < entries.length; i++) assert.equal(entries[i].seq, i);
+      assert.equal(storeA.verifyChain().ok, true);
+      assert.equal(storeB.verifyChain().ok, true);
+    } finally {
+      storeA.close();
+      storeB.close();
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
