@@ -926,3 +926,108 @@ h2 {
     scroll-behavior: auto !important;
   }
 }
+
+/* Presenter fit (22 Dec 2026): on desktop widths the whole app lives in
+   the viewport height — compact header/strips, panes scroll internally
+   instead of the page. Small screens keep normal page scrolling. */
+@media (min-width: 1051px) {
+  .app-shell {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .topbar {
+    padding: 10px 20px 8px;
+  }
+  h1 {
+    font-size: 1.55rem;
+  }
+  .control-strip {
+    padding: 8px 20px;
+  }
+  .scenario-bar {
+    padding: 8px 20px;
+  }
+  .scenario-bar button,
+  .tab-nav button {
+    min-height: 34px;
+  }
+  .tab-nav {
+    padding: 8px 20px 0;
+  }
+  .main-content {
+    padding: 10px 20px 12px;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    width: 100%;
+  }
+  .main-content > div {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .main-content > .call-workspace {
+    overflow: visible;
+    height: 100%;
+  }
+  .call-workspace > .panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 10px 16px;
+  }
+  .panel-body {
+    padding: 14px 16px;
+    gap: 12px;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .transcript-box {
+    min-height: 0;
+    max-height: none;
+    flex: 1;
+  }
+  /* Privacy notice as a slim strip instead of a tall card (22 Dec 2026). */
+  section[aria-label='Privacy notice and consent'] {
+    margin: 6px 20px 0 !important;
+    padding: 8px 14px !important;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 18px;
+  }
+  section[aria-label='Privacy notice and consent'] > p {
+    flex: 1 1 100%;
+  }
+  section[aria-label='Privacy notice and consent'] label.small {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    margin: 2px 0 0 !important;
+  }
+  section[aria-label='Privacy notice and consent'] > div {
+    margin-top: 4px !important;
+    align-items: center;
+  }
+  .pill {
+    padding: 3px 9px;
+    font-size: 0.74rem;
+  }
+  .control-strip select,
+  .control-strip input,
+  .scenario-bar button {
+    min-height: 34px;
+  }
+  fieldset[aria-label='Accessibility settings'] {
+    padding: 6px 12px !important;
+    margin: 0 0 8px !important;
+  }
+}
