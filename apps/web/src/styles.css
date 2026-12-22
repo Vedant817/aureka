@@ -1,28 +1,30 @@
 :root {
-  --bg: #f7f4f8;
-  --surface: #fff;
-  --surface-2: #fbf8fc;
-  --surface-3: #f0eaf3;
-  --border: #e4d7ea;
-  --text: #1a1020;
-  --muted: #5c4d66;
-  --brand: #6d276d;
-  --brand-deep: #4e1b52;
-  --brand-soft: #f6eef6;
-  --orange: #ec691f;
-  --orange-deep: #c24e12;
-  --green: #166044;
-  --green-soft: #e9f5ef;
+  /* AUreka identity (22 Dec 2026 redesign): deep maroon + warm paper +
+     saffron restraint, serif ledger display type. */
+  --bg: #faf6f0;
+  --surface: #fffdf9;
+  --surface-2: #f7f1e8;
+  --surface-3: #efe6da;
+  --border: #e5d9cb;
+  --text: #221419;
+  --muted: #6f5f5a;
+  --brand: #7b1e2e;
+  --brand-deep: #571322;
+  --brand-soft: #f9ecec;
+  --orange: #e87722;
+  --orange-deep: #bc5a14;
+  --green: #1c6b4a;
+  --green-soft: #e9f3ec;
   --red: #a32237;
-  --red-soft: #fff0f2;
-  --amber: #894100;
-  --blue: #215a85;
-  --blue-soft: #eaf3fa;
-  --purple: #6d276d;
-  --purple-soft: #f6eef6;
-  --ink: #1a1020;
-  --radius: 22px;
-  --font-display: "Outfit", "Segoe UI", Aptos, system-ui, sans-serif;
+  --red-soft: #fbeeef;
+  --amber: #8a5a13;
+  --blue: #2a5d84;
+  --blue-soft: #ebf2f8;
+  --purple: #7b1e2e;
+  --purple-soft: #f9ecec;
+  --ink: #221419;
+  --radius: 12px;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
   --font-body: "Source Sans 3", "Segoe UI", Aptos, system-ui, sans-serif;
   color-scheme: light;
 }
@@ -1092,5 +1094,33 @@ h2 {
   .topbar .pill {
     font-size: 0.68rem;
     padding: 3px 8px;
+  }
+  /* Ledger-flat gateway sections: hairline rows instead of boxes-in-boxes. */
+  .gateway-workspace .card-box {
+    border: none;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+    padding: 14px 2px;
+    background: transparent;
+  }
+  /* Scenario rail: quiet numbered steps, maroon on hover/focus. */
+  .scenario-bar button {
+    border-radius: 8px;
+    background: var(--surface);
+  }
+  .scenario-bar button:hover {
+    border-color: var(--brand);
+    color: var(--brand);
+  }
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid var(--orange);
+    outline-offset: 2px;
+  }
+  h1 {
+    letter-spacing: -0.015em;
   }
 }
