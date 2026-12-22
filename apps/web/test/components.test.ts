@@ -393,7 +393,8 @@ describe('recording mode (demo/video capture)', { concurrency: false }, () => {
       assert.doesNotMatch(recHtml, /OFFLINE_DEV/);
       assert.equal(containsCodeHint(stripTags(recHtml)), false);
       // Honest simulation labelling survives recording mode.
-      assert.match(recHtml, /AU 0101 · Demo app/);
+      assert.match(recHtml, /SYNTHETIC_SEED \(SIMULATED\)/);
+      assert.doesNotMatch(recHtml, /Branch Queue/);
     } finally {
       if (prevWindow === undefined) delete g.window;
       else g.window = prevWindow;

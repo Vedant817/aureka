@@ -1198,43 +1198,7 @@ summary {
   font-size: 0.66rem;
 }
 
-/* ------------------------------------------------------------ app sheet */
-.app-sheet {
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 8px 11px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface-2);
-}
-
-.app-sheet-kicker {
-  margin: 0;
-  color: var(--amber);
-  font-size: 0.58rem;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-}
-
-.app-sheet h3 {
-  font-size: 0.76rem;
-}
-
-.app-sheet p {
-  font-size: 0.69rem;
-}
-
-.app-sheet .queue-row {
-  margin-top: 5px;
-  padding-top: 5px;
-  border-top: 1px solid var(--border);
-  font-size: 0.72rem;
-}
-
-.queue-row,
+/* -------------------------------------------------------- bank cards */
 .bank-card-row {
   border-top: 1px solid var(--border);
   padding-top: 8px;
@@ -1242,7 +1206,6 @@ summary {
   font-size: 0.8rem;
 }
 
-.queue-row .pill,
 .bank-card-row .badge-row {
   margin-top: 5px;
 }
@@ -1564,7 +1527,6 @@ th {
 
   /* While the OTP keypad is open it owns the phone body: hide the
      non-essential footer cards so the keypad is never below the fold. */
-  .phone-body.keypad-open .app-sheet,
   .phone-body.keypad-open .a11y-bar,
   .phone-body.keypad-open .safety-hint,
   .phone-body.keypad-open .extra-card {

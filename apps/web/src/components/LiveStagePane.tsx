@@ -591,27 +591,6 @@ export function LiveStagePane({
               </p>
             </div>
           </details>
-
-          <div className="card-box app-sheet">
-            <p className="app-sheet-kicker">AU 0101 · Demo app</p>
-            <h3>Branch Queue</h3>
-            <p className="small muted">
-              Reversals finish in the app or at a branch.
-            </p>
-            {!snapshot?.appRequests.length ? (
-              <p className="small">No pending app approvals.</p>
-            ) : (
-              snapshot.appRequests.map((request, index) => (
-                <div className="queue-row" key={index}>
-                  <strong>{request.op.toUpperCase()}</strong> {request.cardId}{" "}
-                  {request.channel?.toUpperCase()}
-                  <span className="pill warn">
-                    Approve in AU 0101 App (Mock)
-                  </span>
-                </div>
-              ))
-            )}
-          </div>
         </div>
       </section>
       <section

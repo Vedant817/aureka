@@ -231,7 +231,10 @@ export function App() {
         if (!isCurrent()) return "superseded";
         return (error as { code?: string } | null)?.code === "SESSION_NOT_FOUND" ? "missing" : "unavailable";
       } finally {
-        if (isCurrent()) void refreshHealth().catch(() => undefined);
+        // Await health sequentially so it never overlaps the next call turn
+        // on single-container / serverless hosts (avoids scaling onto a
+        // fresh container that lacks the in-memory session).
+        if (isCurrent()) await refreshHealth().catch(() => undefined);
       }
     },
     [applySnapshot, refreshHealth],
@@ -249,6 +252,8 @@ export function App() {
     const wsToken = readCallToken(safeSessionStorage()) ?? "";
     const ws = new WebSocket(`${proto}//${location.host}/ws/call/${sid}?callToken=${encodeURIComponent(wsToken)}`);
     wsRef.current = ws;
+    let opened = false;
+    ws.onopen = () => { opened = true; };
     ws.onmessage = (ev) => {
       try {
         const msg = JSON.parse(String(ev.data)) as { type?: string; text?: string; payload?: TurnResult; error?: string };
@@ -267,7 +272,9 @@ export function App() {
       }
     };
     ws.onclose = () => {
-      if (gen === callGenRef.current && wsRef.current === ws && sid === sessionIdRef.current) {
+      // Only warn when an established stream drops; serverless hosts without
+      // WebSockets fail the handshake immediately and use HTTP turns instead.
+      if (opened && gen === callGenRef.current && wsRef.current === ws && sid === sessionIdRef.current) {
         setNoticeBanner('Call connection closed. Refresh call state after reconnecting; no request is automatically replayed.');
       }
     };
@@ -467,7 +474,13 @@ export function App() {
       setBusy(true);
       try {
         const previous = sessionIdRef.current;
-        if (previous) await api.endCall(previous);
+        if (previous) {
+          try {
+            await api.endCall(previous);
+          } catch (err) {
+            if ((err as { code?: string } | null)?.code !== "SESSION_NOT_FOUND") throw err;
+          }
+        }
         if (gen !== callGenRef.current) return null;
         sessionIdRef.current = null;
         clearStoredSessionId(safeSessionStorage());
@@ -491,10 +504,12 @@ export function App() {
         if (started.snapshot.callToken) storeCallToken(safeSessionStorage(), started.snapshot.callToken);
         applySnapshot(started.snapshot);
 
+        // Refresh provider health sequentially after greeting synthesis so a
+        // cold-start ElevenLabs proof updates runtimeState / Enable Mic
+        // without overlapping the first utterance on serverless hosts.
+        await refreshHealth().catch(() => undefined);
+        if (gen !== callGenRef.current) return null;
         connectStream(started.snapshot.sessionId, gen);
-        // Refresh provider health after greeting synthesis so a cold-start
-        // ElevenLabs proof updates runtimeState / Enable Mic immediately.
-        void refreshHealth().catch(() => undefined);
 
         if (!started.ttsError && playback === playbackSequence.current)
           void playerRef.current?.play(started.greeting, l, started.tts);
@@ -517,7 +532,7 @@ export function App() {
         }
       }
     },
-    [selectedLine, lang, condition, providers?.speech.id, connectStream, applySnapshot, recoverCall],
+    [selectedLine, lang, condition, providers?.speech.id, connectStream, applySnapshot, recoverCall, refreshHealth],
   );
 
   const endCall = async () => {
@@ -539,7 +554,13 @@ export function App() {
     setBusy(true);
     setErrorBanner(null);
     try {
-      if (sid) await api.endCall(sid);
+      if (sid) {
+        try {
+          await api.endCall(sid);
+        } catch (err) {
+          if ((err as { code?: string } | null)?.code !== "SESSION_NOT_FOUND") throw err;
+        }
+      }
       if (gen !== callGenRef.current) return;
       sessionIdRef.current = null;
       clearStoredSessionId(safeSessionStorage());
