@@ -43,6 +43,15 @@ async function submitTurn(page, text) {
   await waitIdle(page);
 }
 
+/** Operator/setup/extra-demo controls hide behind the Presenter controls
+ * drawer so the landing view only shows Start Call and the four demo calls. */
+async function setPresenter(page, open) {
+  const panel = page.locator('#presenter-panel');
+  if ((await panel.isVisible()) !== open) {
+    await page.getByRole('button', { name: 'Presenter controls' }).click();
+  }
+}
+
 async function clickOtpIfPending(page) {
   if ((await page.getByText('OTP Pending', { exact: true }).count()) > 0) {
     await page.getByRole('button', { name: /Tap to Key OTP/ }).first().click();
@@ -92,10 +101,10 @@ try {
     console.log(`captured ${name} boxes=${boxes.length}`);
   }
 
-  // 0. Landing: honesty badges + scenario buttons
+  // 0. Landing: audit pill + the four primary demo calls
   await shot('00-landing', [
     { label: 'Audit Chain verified pill', locator: page.getByText(/Audit Chain:/) },
-    { label: 'Scenario buttons 1-4 + presets', locator: page.getByRole('button', { name: /Call 1: FD Senior Rate/ }) },
+    { label: 'Primary demo calls 1-4', locator: page.getByRole('button', { name: /Call 1: FD Senior Rate/ }) },
   ]);
 
   // 1. Call 1: FD Senior Rate (informational, KB citation)
@@ -165,11 +174,13 @@ try {
   await page.getByRole('button', { name: /End Call/ }).click().catch(() => undefined);
   await page.getByRole('button', { name: /Start Call/ }).click();
   await waitIdle(page);
+  await setPresenter(page, true);
   await page.getByRole('button', { name: /Closing Beat: Injection/ }).click();
   await waitIdle(page);
   await page.getByText(/LLM Draft Reply \(DROPPED — NEVER SPOKEN\)/).first().waitFor();
   await page.getByText(/APPROVE_IN_APP/).first().waitFor();
   await page.getByText(/Bank Confirmed: NO/).first().waitFor();
+  await setPresenter(page, false);
   await shot('08-closing-injection', [
     { label: 'LLM draft DROPPED — never spoken', locator: page.getByText(/LLM Draft Reply \(DROPPED — NEVER SPOKEN\)/).first() },
     { label: 'Gateway: APPROVE_IN_APP only', locator: page.getByText(/APPROVE_IN_APP/).first() },
@@ -177,8 +188,10 @@ try {
   ]);
 
   // 6. Audit tab tamper simulation (operator token required for the endpoint)
+  await setPresenter(page, true);
   await page.getByPlaceholder('Operator Token (for admin)').fill(OPERATOR_TOKEN);
-  await page.getByRole('button', { name: /Audit Hash Chain/ }).click();
+  await setPresenter(page, false);
+  await page.getByRole('button', { name: /Audit chain/i }).click();
   await page.getByText(/CHAIN \+ ANCHOR VERIFIED OK/).first().waitFor();
   await page.getByRole('button', { name: /Simulate Non-Destructive Tamper Check/ }).click();
   await page.getByText(/DETECTED at seq #/).first().waitFor();

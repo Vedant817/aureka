@@ -15,8 +15,10 @@ Film backup: https://youtu.be/cI9y59bzTSo
 > Four journeys in fifteen minutes: information, personalised read,
 > controlled action, and human transfer."
 
-Point at: header badges (SIMULATED/MOCK honesty), provider pills — state
-the actual mode honestly (OFFLINE_DEV = deterministic local pipeline).
+Point at: the four numbered demo calls and the Audit Chain: VERIFIED pill —
+state the actual mode honestly (in-call pills label the synthetic caller and
+mock bank; OFFLINE_DEV in the gateway pane means the deterministic local
+pipeline). Operator/setup/extras live behind **Presenter controls** (top right).
 
 ### 1:30–4:00 — Journey 1: informational [SHOT 01]
 Click **Call 1: FD Senior Rate**. Say:

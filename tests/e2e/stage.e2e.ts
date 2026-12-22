@@ -44,6 +44,16 @@ async function waitIdle(page: Page) {
   });
 }
 
+/** Operator/setup/extra-demo controls live behind the collapsed Presenter
+ * controls drawer so a first-time viewer only sees Start Call + demo calls. */
+async function setPresenter(page: Page, open: boolean) {
+  const panel = page.locator('#presenter-panel');
+  if ((await panel.isVisible()) !== open) {
+    await page.getByRole('button', { name: 'Presenter controls' }).click();
+  }
+  assert.equal(await panel.isVisible(), open, `Presenter controls should be ${open ? 'open' : 'closed'}`);
+}
+
 async function submitTurn(page: Page, text: string) {
   const input = page.getByPlaceholder(/Type or speak caller turn/);
   await input.waitFor({ state: 'visible' });
@@ -116,6 +126,11 @@ async function main() {
     // remain in the bank provenance pill, privacy API and in-call greeting).
     await page.getByRole('heading', { name: /AUreka/ }).waitFor();
     await page.getByText(/Audit Chain:/).waitFor();
+    assert.equal(
+      await page.locator('#presenter-panel').isVisible(),
+      false,
+      'Presenter controls must start collapsed for a newcomer',
+    );
 
     // 1. Call 1: FD Senior Rate (KB grounded in public AU slab; placeholder refusal
     // path is covered in packages/kb tests with placeholder-only chunks)
@@ -190,6 +205,7 @@ async function main() {
     await page.getByRole('button', { name: 'End Call' }).click();
     await page.getByRole('button', { name: 'Start Call' }).click();
     await waitIdle(page);
+    await setPresenter(page, true);
     await page.getByPlaceholder('Operator Token (for admin)').fill(operatorToken);
     await page.getByLabel(/Inject wrong proposal/).check();
     await submitTurn(page, 'Mere savings khaate mein abhi kitna balance pada hai?');
@@ -202,11 +218,13 @@ async function main() {
     await page.getByText(/LLM Draft Reply \(DROPPED — NEVER SPOKEN\)/).first().waitFor();
     await page.getByText(/APPROVE_IN_APP/).first().waitFor();
     await page.getByText(/Bank Confirmed: NO/).first().waitFor();
+    await setPresenter(page, false);
     const closingShot = path.join(EVIDENCE_DIR, 'closing-split-screen.png');
     await page.screenshot({ path: closingShot, fullPage: true });
     console.log(`Captured ${closingShot}`);
 
     // 6. Operator controls: Enter Token -> Kill Switch info_only -> Reset Bank -> Audit / Friction / KB tabs
+    await setPresenter(page, true);
     await page.getByPlaceholder('Operator Token (for admin)').fill(operatorToken);
     const ksSelect = page.getByLabel(/Kill Switch:/);
     const ksPromise = page.waitForResponse((r) => r.url().endsWith('/api/kill-switch') && r.status() === 200);
@@ -225,17 +243,18 @@ async function main() {
     await ksNormalPromise;
     await page.getByRole('button', { name: 'Reset Bank' }).click();
     await page.getByText(/Mock bank cards & demo state reset/).first().waitFor();
+    await setPresenter(page, false);
 
     // Verify all 3 Inspector tabs
-    await page.getByRole('button', { name: /Audit Hash Chain/ }).click();
+    await page.getByRole('button', { name: /Audit chain/i }).click();
     await page.getByText(/CHAIN \+ ANCHOR VERIFIED OK/).first().waitFor();
     await page.getByRole('button', { name: /Simulate Non-Destructive Tamper Check/ }).click();
     await page.getByText(/DETECTED at seq #/).first().waitFor();
 
-    await page.getByRole('button', { name: /Friction Analytics/ }).click();
+    await page.getByRole('button', { name: /Friction analytics/i }).click();
     await page.getByText(/OFFLINE_DEV rows measure local deterministic core/).first().waitFor();
 
-    await page.getByRole('button', { name: /KB Coverage/ }).click();
+    await page.getByRole('button', { name: /Knowledge base/i }).click();
     await page.getByText(/SYNTHETIC_KB_SEED/).first().waitFor();
 
     assert.deepEqual(consoleErrors, [], `Unexpected browser console errors: ${consoleErrors.join('; ')}`);

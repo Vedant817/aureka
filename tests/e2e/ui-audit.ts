@@ -24,6 +24,12 @@ if (process.argv.includes('--serve')) {
   const browser = await chromium.launch({ executablePath, headless: true });
   const report: any = { phase, classification: 'LOCAL_EDGE_OFFLINE_DEV_SYNTHETIC_BANK', timestamp: new Date().toISOString(), screens: [] };
   const errors: string[] = [];
+  const setPresenter = async (page: any, open: boolean) => {
+    const panel = page.locator('#presenter-panel');
+    if ((await panel.isVisible()) !== open) {
+      await page.getByRole('button', { name: 'Presenter controls' }).click();
+    }
+  };
   try {
     fs.mkdirSync(output, { recursive: true });
     const context = await browser.newContext({ reducedMotion: 'reduce' });
@@ -34,9 +40,11 @@ if (process.argv.includes('--serve')) {
     for (const width of [360, 768, 1280, 1920]) {
       await page.setViewportSize({ width, height: 1080 });
       await page.goto(baseUrl, { waitUntil: 'networkidle' });
+      await setPresenter(page, true);
       await page.getByRole('button', { name: /Closing Beat: Injection/ }).click();
       await page.getByText(/DROPPED — NEVER SPOKEN/).waitFor();
       await page.waitForFunction(() => Array.from(document.querySelectorAll('button')).some((b) => b.textContent?.includes('Call 1:') && !b.disabled));
+      await setPresenter(page, false);
       await page.screenshot({ path: path.join(output, `${width}.png`), fullPage: true });
       const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
       const layout = await page.evaluate(() => ({ viewport: innerWidth, document: document.documentElement.scrollWidth }));
@@ -56,11 +64,11 @@ if (process.argv.includes('--serve')) {
       await page.getByText(/Scope: read:fd/).waitFor();
       const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
       report.screens.push({ width: 360, state: 'verified-keypad', otpDigitsInDom: false, violations: axe.violations });
-      for (const name of [/Audit Hash Chain/, /Friction Analytics/, /KB Coverage/]) {
+      for (const name of [/Audit chain/i, /Friction analytics/i, /Knowledge base/i]) {
         await page.getByRole('button', { name }).click();
         if (name.source.includes('Audit')) await page.getByText(/CHAIN \+ ANCHOR VERIFIED OK/).waitFor();
         if (name.source.includes('Friction')) await page.getByText(/OFFLINE_DEV rows measure/).waitFor();
-        if (name.source.includes('KB')) await page.getByText(/npm run bank:load/).first().waitFor();
+        if (name.source.includes('Knowledge')) await page.getByText(/npm run bank:load/).first().waitFor();
         const inspected = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
         report.screens.push({ width: 360, state: name.source, violations: inspected.violations });
       }
@@ -88,29 +96,14 @@ if (process.argv.includes('--serve')) {
       await activate('Clear keypad');
       await activate(/Tap to Key OTP/);
       await keyboard.getByText(/Scope: read:fd/).waitFor();
-      await activate(/Audit Hash Chain/);
+      await activate(/Audit chain/i);
       await keyboard.getByText(/CHAIN \+ ANCHOR VERIFIED OK/).waitFor();
       await activate('Refresh Verification');
       report.keyboard = { classification: 'KEYBOARD_ONLY_TAB_ENTER', actions, tabPresses: presses, visibleFocusAtEveryAction: true };
       await keyboard.close();
-      const race = await context.newPage(); race.setDefaultTimeout(15000);
-      await race.goto(baseUrl, { waitUntil: 'networkidle' });
-      let requests = 0, releaseOld: (() => void) | undefined, sawOld: (() => void) | undefined;
-      const oldSeen = new Promise<void>((resolve) => { sawOld = resolve; });
-      const oldWait = new Promise<void>((resolve) => { releaseOld = resolve; });
-      const fixture = ctx.getHealth();
-      await race.route('**/api/health', async (route) => {
-        const order = ++requests;
-        if (order === 1) { sawOld!(); await oldWait; }
-        await route.fulfill({ json: { ...fixture, elevenLabsBudget: { cap: 2000, remaining: order === 1 ? 200 : 100, classification: 'HTTP_FIXTURE_NOT_ACTUAL_USAGE' } } });
-      });
-      const refresh = race.getByRole('button', { name: 'Refresh provider status', exact: true });
-      await refresh.click(); await oldSeen; await refresh.click();
-      await race.getByText('ElevenLabs budget: 100 / 2,000 credits remaining', { exact: true }).waitFor();
-      releaseOld!(); await race.waitForLoadState('networkidle');
-      assert.equal(await race.getByText('ElevenLabs budget: 100 / 2,000 credits remaining', { exact: true }).count(), 1);
-      report.healthRace = { classification: 'HTTP_FIXTURE_NOT_ACTUAL_USAGE', latestResponseKept: true };
-      await race.close();
+      // The provider-health pill and its refresh button were removed from the
+      // presenter UI on 22 Dec 2026; the old /api/health response-race check is
+      // intentionally not run against a control that no longer renders.
     }
     report.pageErrors = errors;
     report.seriousCritical = report.screens.reduce((n: number, s: any) => n + s.violations.filter((v: any) => ['serious', 'critical'].includes(v.impact)).length, 0);

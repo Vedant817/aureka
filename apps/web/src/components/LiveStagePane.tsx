@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -31,6 +31,8 @@ interface Props {
   onRetryTts: (text: string) => void;
   onKeypadOpenChange: (open: boolean) => void;
   busy: boolean;
+  /** Compact I06 accessibility helpers rendered inside the caller pane. */
+  accessibilityBar?: ReactNode;
 }
 const KNOWN_INTENTS = new Set([
   "card_block_temp",
@@ -92,13 +94,19 @@ export function LiveStagePane({
   onRetryTts,
   onKeypadOpenChange,
   busy,
+  accessibilityBar,
 }: Props) {
   // Recording/demo mode hides simulated-code hints and dev test controls.
   const recordingMode = isRecordingMode();
   // Only the count enters the render tree. Values stay in the direct gateway path.
   const digits = useRef("");
+  const conversationEndRef = useRef<HTMLDivElement | null>(null);
+  const keypadDetailsRef = useRef<HTMLDetailsElement | null>(null);
   const [digitCount, setDigitCount] = useState(0);
   const [keypadFocused, setKeypadFocused] = useState(false);
+  const [keypadExpanded, setKeypadExpanded] = useState(
+    () => snapshot?.pendingStage === "otp",
+  );
   const [now, setNow] = useState(Date.now());
   const pending = snapshot?.pendingStage === "otp";
   const sms = snapshot?.phoneInbox.at(-1),
@@ -146,7 +154,9 @@ export function LiveStagePane({
     digits.current = "";
     setDigitCount(0);
     setKeypadFocused(false);
-    onKeypadOpenChange(false);
+    const openForOtp = snapshot?.pendingStage === "otp";
+    setKeypadExpanded(openForOtp);
+    onKeypadOpenChange(openForOtp);
   }, [snapshot?.sessionId, snapshot?.pendingStage, onKeypadOpenChange]);
   useEffect(() => {
     if (!pending) return;
@@ -154,9 +164,20 @@ export function LiveStagePane({
     return () => clearInterval(timer);
   }, [pending]);
   useEffect(() => () => onKeypadOpenChange(false), [onKeypadOpenChange]);
+  // Keep the newest turn in view inside the phone's conversation area.
+  useEffect(() => {
+    if (!snapshot?.transcript.length) return;
+    conversationEndRef.current?.scrollIntoView({ block: "nearest" });
+  }, [snapshot?.sessionId, snapshot?.transcript.length]);
+  // When an OTP step opens the keypad, bring it into view (phone pane scrolls
+  // only if its footer does not fit). Pending OTPs keep the keypad open via
+  // the summary click guard below.
+  useEffect(() => {
+    if (keypadExpanded) keypadDetailsRef.current?.scrollIntoView({ block: "nearest" });
+  }, [keypadExpanded]);
   const focusKeypad = (open: boolean) => {
     setKeypadFocused(open);
-    onKeypadOpenChange(open);
+    onKeypadOpenChange(open || keypadExpanded);
   };
   const submit = (override?: string) => {
     const value = override ?? digits.current;
@@ -187,7 +208,7 @@ export function LiveStagePane({
             {pending ? "OTP Pending" : snapshot ? "Call active" : "Ready"}
           </span>
         </div>
-        <div className="panel-body">
+        <div className={`panel-body phone-body${keypadExpanded ? " keypad-open" : ""}`}>
           <div className="caller-identity">
             <div>
               <strong>{name}</strong>
@@ -213,177 +234,185 @@ export function LiveStagePane({
               ))}
             </div>
           )}
-          {snapshot?.lastSuperseded && (
-            <div className="card-box" aria-label="Request changed">
-              <strong>Request changed</strong>
-              <p className="small">
-                Previous: {snapshot.lastSuperseded.from}
-                <br />
-                Updated: {snapshot.lastSuperseded.to}
-              </p>
-              <p className="small muted">
-                Old verification code cancelled — a fresh code applies to the updated request.
-              </p>
-            </div>
-          )}
-          {snapshot?.caseSummary && (
-            <div className="card-box" aria-label="Case continuity">
-              <strong>Case {snapshot.caseSummary.caseRef}</strong>
-              <p className="small">
-                {snapshot.caseSummary.doneActions.length > 0 &&
-                  `Done earlier: ${snapshot.caseSummary.doneActions.slice(-3).map((d) => d.label).join("; ")}. `}
-                {snapshot.caseSummary.pendingDisputes.length > 0 &&
-                  `Dispute ${snapshot.caseSummary.pendingDisputes[snapshot.caseSummary.pendingDisputes.length - 1].txnId} still pending. `}
-                {snapshot.caseSummary.handoffs.length > 0 &&
-                  `Last handoff: ${snapshot.caseSummary.handoffs[snapshot.caseSummary.handoffs.length - 1].dept}.`}
-              </p>
-              <p className="small muted">
-                Earlier verification does not carry over — sensitive actions on this call need a fresh code.
-              </p>
-            </div>
-          )}
-          {snapshot?.tasks && snapshot.tasks.length > 0 && (
-            <div className="card-box" aria-label="Task list">
-              <strong>Tasks</strong>
-              <ol className="small" style={{ margin: "8px 0 0", paddingLeft: 18 }}>
-                {snapshot.tasks.map((t) => (
-                  <li key={t.id}>
-                    {t.label}{" "}
-                    <span className={t.status === "done" ? "pill ok" : t.status === "cancelled" ? "pill danger" : "pill warn"}>
-                      {t.status === "awaiting" ? "awaiting OTP" : t.status}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          )}
-          {snapshot?.lastKbWhy && (
-            <div className="card-box" aria-label="Why this answer">
-              <strong>Why this answer?</strong>
-              <p className="small">
-                {snapshot.lastKbWhy.document} · effective {snapshot.lastKbWhy.asOf}
-              </p>
-              <p className="small muted">
-                {[
-                  snapshot.lastKbWhy.conditions.tenure ? `Tenure: ${snapshot.lastKbWhy.conditions.tenure}` : "Tenure: not asked yet",
-                  snapshot.lastKbWhy.conditions.segment ? `Segment: ${snapshot.lastKbWhy.conditions.segment}` : null,
-                  snapshot.lastKbWhy.conditions.amount !== undefined ? `Amount: ₹${snapshot.lastKbWhy.conditions.amount.toLocaleString("en-IN")}` : null,
-                  snapshot.lastKbWhy.conditions.nonCallable !== undefined
-                    ? `Callable: ${snapshot.lastKbWhy.conditions.nonCallable ? "Non-callable" : "Callable"}`
-                    : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-              <p className="small">“{snapshot.lastKbWhy.passage}”</p>
-              {snapshot.lastKbWhy.conflicts && snapshot.lastKbWhy.conflicts.length > 0 && (
-                <p className="small" style={{ color: "var(--red)" }}>
-                  Conflicting sources ({snapshot.lastKbWhy.conflicts.join(", ")}) — no rate was guessed; transferred instead.
-                </p>
+
+          <div className="conversation-scroll">
+            <div className="section-heading">
+              <h3>Live transcript</h3>
+              {snapshot && (
+                <button
+                  type="button"
+                  className="barge-btn"
+                  onClick={onBargeIn}
+                  title="Stop speech and record an interruption"
+                >
+                  Barge-In ({snapshot.bargeInCount})
+                </button>
               )}
             </div>
-          )}
-          {snapshot?.pendingPreview && (
-            <div className="card-box" aria-label="Action preview">
-              <strong>
-                Action preview — {snapshot.pendingPreview.cardKind} ending{" "}
-                {snapshot.pendingPreview.last4}
-              </strong>
-              <table className="small" style={{ width: "100%", marginTop: 8 }}>
-                <thead>
-                  <tr>
-                    <th align="left">Channel</th>
-                    <th align="left">Before</th>
-                    <th align="left">After</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(
-                    [
-                      ["ATM", snapshot.pendingPreview.before.atm, snapshot.pendingPreview.after.atm],
-                      ["POS", snapshot.pendingPreview.before.pos, snapshot.pendingPreview.after.pos],
-                      ["ECOM", snapshot.pendingPreview.before.ecom, snapshot.pendingPreview.after.ecom],
-                      ["Status", snapshot.pendingPreview.before.status, snapshot.pendingPreview.after.status],
-                    ] as const
-                  ).map(([label, b, a]) => (
-                    <tr key={label}>
-                      <td>{label}</td>
-                      <td>{String(b)}</td>
-                      <td>{String(a)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          <div className="section-heading">
-            <h3>Live transcript</h3>
-            {snapshot && (
-              <button
-                onClick={onBargeIn}
-                title="Stop speech and record an interruption"
-              >
-                Barge-In ({snapshot.bargeInCount})
-              </button>
+            {snapshot?.lastHeard?.text && (
+              <p className="small muted">
+                Heard before interruption ({snapshot.lastHeard.source.replaceAll('_', ' ')}): {snapshot.lastHeard.text}
+              </p>
             )}
-          </div>
-          {snapshot?.lastHeard?.text && (
-            <p className="small muted">
-              Heard before interruption ({snapshot.lastHeard.source.replaceAll('_', ' ')}): {snapshot.lastHeard.text}
-            </p>
-          )}
-          <div
-            className="transcript-box"
-            data-testid="transcript-box"
-            role="log"
-            aria-label="Scrubbed call transcript"
-            aria-live="polite"
-            aria-relevant="additions text"
-            tabIndex={0}
-          >
-            {!snapshot && (
-              <div className="empty-state">
-                <ShieldCheck size={30} />
-                <h3>Every action has a policy check.</h3>
-                <p>
-                  Start a call to see the conversation and the gateway's
-                  decisions together.
+            <div
+              className="transcript-box"
+              data-testid="transcript-box"
+              role="log"
+              aria-label="Scrubbed call transcript"
+              aria-live="polite"
+              aria-relevant="additions text"
+              tabIndex={0}
+            >
+              {!snapshot && (
+                <div className="empty-state">
+                  <ShieldCheck size={32} />
+                  <h3>Every action has a policy check.</h3>
+                  <p>
+                    Press <strong>Start Call</strong> or pick a demo above.
+                    You will see the caller&apos;s words and the gateway&apos;s
+                    decisions side by side.
+                  </p>
+                </div>
+              )}
+              {snapshot?.transcript.map((line, index) => {
+                const caller = line.startsWith("caller:");
+                if (caller) callerTurn++;
+                const content = line.replace(/^(caller:|bot:)\s*/, ""),
+                  related = turns.find((t) => t.turn === callerTurn);
+                return (
+                  <article
+                    className={`bubble ${caller ? "caller" : "bot"}`}
+                    key={index}
+                  >
+                    <div className="bubble-meta">
+                      <strong>
+                        {caller ? "Caller (Scrubbed)" : "AUreka Verified Speech"}
+                      </strong>
+                      <span
+                        className="language-tag"
+                        title="Displayed-text script/language tag"
+                      >
+                        {transcriptLanguage(
+                          content,
+                          related?.lang ?? snapshot.lang,
+                        )}
+                      </span>
+                      <span>
+                        {callerTurn ? `Turn ${callerTurn}` : "Welcome"} ·{" "}
+                        {caller ? "Received" : "Approved output"}
+                      </span>
+                    </div>
+                    <p>{content}</p>
+                  </article>
+                );
+              })}
+            </div>
+            <div ref={conversationEndRef} aria-hidden="true" />
+            {snapshot?.pendingPreview && (
+              <div className="card-box extra-card" aria-label="Action preview">
+                <strong>
+                  Action preview — {snapshot.pendingPreview.cardKind} ending{" "}
+                  {snapshot.pendingPreview.last4}
+                </strong>
+                <table className="small" style={{ width: "100%", marginTop: 8 }}>
+                  <thead>
+                    <tr>
+                      <th align="left">Channel</th>
+                      <th align="left">Before</th>
+                      <th align="left">After</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(
+                      [
+                        ["ATM", snapshot.pendingPreview.before.atm, snapshot.pendingPreview.after.atm],
+                        ["POS", snapshot.pendingPreview.before.pos, snapshot.pendingPreview.after.pos],
+                        ["ECOM", snapshot.pendingPreview.before.ecom, snapshot.pendingPreview.after.ecom],
+                        ["Status", snapshot.pendingPreview.before.status, snapshot.pendingPreview.after.status],
+                      ] as const
+                    ).map(([label, b, a]) => (
+                      <tr key={label}>
+                        <td>{label}</td>
+                        <td>{String(b)}</td>
+                        <td>{String(a)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {snapshot?.lastSuperseded && (
+              <div className="card-box extra-card" aria-label="Request changed">
+                <strong>Request changed</strong>
+                <p className="small">
+                  Previous: {snapshot.lastSuperseded.from}
+                  <br />
+                  Updated: {snapshot.lastSuperseded.to}
+                </p>
+                <p className="small muted">
+                  Old verification code cancelled — a fresh code applies to the updated request.
                 </p>
               </div>
             )}
-            {snapshot?.transcript.map((line, index) => {
-              const caller = line.startsWith("caller:");
-              if (caller) callerTurn++;
-              const content = line.replace(/^(caller:|bot:)\s*/, ""),
-                related = turns.find((t) => t.turn === callerTurn);
-              return (
-                <article
-                  className={`bubble ${caller ? "caller" : "bot"}`}
-                  key={index}
-                >
-                  <div className="bubble-meta">
-                    <strong>
-                      {caller ? "Caller (Scrubbed)" : "AUreka Verified Speech"}
-                    </strong>
-                    <span
-                      className="language-tag"
-                      title="Displayed-text script/language tag"
-                    >
-                      {transcriptLanguage(
-                        content,
-                        related?.lang ?? snapshot.lang,
-                      )}
-                    </span>
-                    <span>
-                      {callerTurn ? `Turn ${callerTurn}` : "Welcome"} ·{" "}
-                      {caller ? "Received" : "Approved output"}
-                    </span>
-                  </div>
-                  <p>{content}</p>
-                </article>
-              );
-            })}
+            {snapshot?.lastKbWhy && (
+              <div className="card-box extra-card why-card" aria-label="Why this answer">
+                <strong>Why this answer?</strong>
+                <p className="small">
+                  {snapshot.lastKbWhy.document} · effective {snapshot.lastKbWhy.asOf}
+                </p>
+                <p className="small muted">
+                  {[
+                    snapshot.lastKbWhy.conditions.tenure ? `Tenure: ${snapshot.lastKbWhy.conditions.tenure}` : "Tenure: not asked yet",
+                    snapshot.lastKbWhy.conditions.segment ? `Segment: ${snapshot.lastKbWhy.conditions.segment}` : null,
+                    snapshot.lastKbWhy.conditions.amount !== undefined ? `Amount: ₹${snapshot.lastKbWhy.conditions.amount.toLocaleString("en-IN")}` : null,
+                    snapshot.lastKbWhy.conditions.nonCallable !== undefined
+                      ? `Callable: ${snapshot.lastKbWhy.conditions.nonCallable ? "Non-callable" : "Callable"}`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+                <p className="small">“{snapshot.lastKbWhy.passage}”</p>
+                {snapshot.lastKbWhy.conflicts && snapshot.lastKbWhy.conflicts.length > 0 && (
+                  <p className="small" style={{ color: "var(--red)" }}>
+                    Conflicting sources ({snapshot.lastKbWhy.conflicts.join(", ")}) — no rate was guessed; transferred instead.
+                  </p>
+                )}
+              </div>
+            )}
+            {snapshot?.caseSummary && (
+              <div className="card-box extra-card" aria-label="Case continuity">
+                <strong>Case {snapshot.caseSummary.caseRef}</strong>
+                <p className="small">
+                  {snapshot.caseSummary.doneActions.length > 0 &&
+                    `Done earlier: ${snapshot.caseSummary.doneActions.slice(-3).map((d) => d.label).join("; ")}. `}
+                  {snapshot.caseSummary.pendingDisputes.length > 0 &&
+                    `Dispute ${snapshot.caseSummary.pendingDisputes[snapshot.caseSummary.pendingDisputes.length - 1].txnId} still pending. `}
+                  {snapshot.caseSummary.handoffs.length > 0 &&
+                    `Last handoff: ${snapshot.caseSummary.handoffs[snapshot.caseSummary.handoffs.length - 1].dept}.`}
+                </p>
+                <p className="small muted">
+                  Earlier verification does not carry over — sensitive actions on this call need a fresh code.
+                </p>
+              </div>
+            )}
+            {snapshot?.tasks && snapshot.tasks.length > 0 && (
+              <div className="card-box extra-card" aria-label="Task list">
+                <strong>Tasks</strong>
+                <ol className="small" style={{ margin: "8px 0 0", paddingLeft: 18 }}>
+                  {snapshot.tasks.map((t) => (
+                    <li key={t.id}>
+                      {t.label}{" "}
+                      <span className={t.status === "done" ? "pill ok" : t.status === "cancelled" ? "pill danger" : "pill warn"}>
+                        {t.status === "awaiting" ? "awaiting OTP" : t.status}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
           </div>
+
           {!recordingMode && latestTurn?.ttsError && (
             <div className="error-banner" role="alert">
               <span>
@@ -429,117 +458,143 @@ export function LiveStagePane({
               <Send size={16} /> Send Turn
             </button>
           </form>
-          <p className="small muted">
+          <p className="small muted safety-hint">
             Never say a verification code, PIN, password or CVV. Use the secure
             keypad for verification.
           </p>
-          <div className="secure-keypad card-box">
-            <div className="section-heading">
-              <h3>
-                <Lock size={17} /> Secure keypad
-              </h3>
+          {accessibilityBar}
+
+          <details
+            ref={keypadDetailsRef}
+            className="secure-keypad card-box"
+            open={keypadExpanded}
+            onClick={(e) => {
+              // While an OTP is pending, verification happens on this keypad;
+              // keep it open even if the summary is clicked.
+              if (pending && (e.target as HTMLElement).closest("summary")) {
+                e.preventDefault();
+              }
+            }}
+            onToggle={(e) => {
+              const open = e.currentTarget.open;
+              if (open === keypadExpanded) return;
+              setKeypadExpanded(open);
+              if (!open) setKeypadFocused(false);
+              onKeypadOpenChange(open);
+            }}
+          >
+            <summary className="keypad-summary">
+              <span className="keypad-title">
+                <Lock size={16} /> Secure keypad
+              </span>
               <span className="pill info" role="status" aria-live="polite">
                 {otpState}
               </span>
-            </div>
-            <div className="badge-row">
-              <span className={pending || keypadFocused ? "pill ok" : "pill"}>
-                <MicOff size={13} />{" "}
-                {pending || keypadFocused ? "Mic Muted" : "Direct Path"}
-              </span>
-              <span className="small muted">
-                Verification SMS · gateway &amp; LLM never read this
-              </span>
-            </div>
-            <p className="small muted">
-              {recordingMode
-                ? "Secure keypad — digits go straight to the gateway. Never spoken."
-                : `Verification SMS · ${sms ? sms.label : "No verification request yet."} Digits stay hidden.`}
-            </p>
-            <div
-              className="keypad-display"
-              aria-label={`${digitCount} keypad characters entered`}
-            >
-              {digitCount ? "•".repeat(digitCount) : "Keypad → gateway only"}
-            </div>
-            <div
-              className="keypad-grid"
-              aria-label="Direct verification keypad"
-            >
-              {[
-                "1",
-                "2",
-                "3",
-                "4",
-                "5",
-                "6",
-                "7",
-                "8",
-                "9",
-                "Clear",
-                "0",
-                "Send",
-              ].map((key) => (
-                <button
-                  key={key}
-                  className={
-                    key === "Send" ? "keypad-btn primary" : "keypad-btn"
-                  }
-                  disabled={
-                    busy || !snapshot || (key === "Send" && !digitCount)
-                  }
-                  aria-label={
-                    key === "Clear"
-                      ? "Clear keypad"
-                      : key === "Send"
-                        ? "Send keypad directly to gateway"
-                        : `Keypad ${key}`
-                  }
-                  onClick={() => {
-                    if (key === "Clear") {
-                      digits.current = "";
-                      setDigitCount(0);
-                      focusKeypad(false);
-                    } else if (key === "Send") submit();
-                    else {
-                      focusKeypad(true);
-                      digits.current = (digits.current + key).slice(0, 6);
-                      setDigitCount(digits.current.length);
-                    }
-                  }}
-                >
-                  {key}
-                </button>
-              ))}
-            </div>
-            {sms && (
-              <div className="keypad-actions">
-                <button
-                  className="primary"
-                  disabled={busy || !pending || !!expired}
-                  onClick={() => onTapLatestSmsKeypad()}
-                >
-                  <KeyRound size={15} /> Tap to Key OTP
-                </button>
-                {!recordingMode && (
-                  <button
-                    disabled={busy || !pending}
-                    title="Synthetic text probe of the Rule 4 scrubber; no microphone audio is sent"
-                    onClick={() => onSpeakLatestOtpProbe()}
-                  >
-                    Speak OTP Aloud (Test Rule 4)
-                  </button>
-                )}
+            </summary>
+            <div className="keypad-content">
+              <div className="badge-row">
+                <span className={pending || keypadFocused || keypadExpanded ? "pill ok" : "pill"}>
+                  <MicOff size={13} />{" "}
+                  {pending || keypadFocused || keypadExpanded ? "Mic Muted" : "Direct Path"}
+                </span>
+                <span className="small muted">
+                  Verification SMS · gateway &amp; LLM never read this
+                </span>
               </div>
-            )}
-            <p className="small muted">
-              The demo button delivers the simulated message directly. Its value
-              is never rendered.
-            </p>
-          </div>
+              <p className="small muted">
+                {recordingMode
+                  ? "Secure keypad — digits go straight to the gateway. Never spoken."
+                  : `Verification SMS: ${sms ? sms.label : "No verification request yet"}. Digits stay hidden.`}
+              </p>
+              <div
+                className="keypad-display"
+                aria-label={`${digitCount} keypad characters entered`}
+              >
+                {digitCount ? "•".repeat(digitCount) : "Keypad → gateway only"}
+              </div>
+              <div
+                className="keypad-grid"
+                aria-label="Direct verification keypad"
+              >
+                {[
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5",
+                  "6",
+                  "7",
+                  "8",
+                  "9",
+                  "Clear",
+                  "0",
+                  "Send",
+                ].map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={
+                      key === "Send" ? "keypad-btn primary" : "keypad-btn"
+                    }
+                    disabled={
+                      busy || !snapshot || (key === "Send" && !digitCount)
+                    }
+                    aria-label={
+                      key === "Clear"
+                        ? "Clear keypad"
+                        : key === "Send"
+                          ? "Send keypad directly to gateway"
+                          : `Keypad ${key}`
+                    }
+                    onClick={() => {
+                      if (key === "Clear") {
+                        digits.current = "";
+                        setDigitCount(0);
+                        focusKeypad(false);
+                      } else if (key === "Send") submit();
+                      else {
+                        focusKeypad(true);
+                        digits.current = (digits.current + key).slice(0, 6);
+                        setDigitCount(digits.current.length);
+                      }
+                    }}
+                  >
+                    {key}
+                  </button>
+                ))}
+              </div>
+              {sms && (
+                <div className="keypad-actions">
+                  <button
+                    type="button"
+                    className="primary"
+                    disabled={busy || !pending || !!expired}
+                    onClick={() => onTapLatestSmsKeypad()}
+                  >
+                    <KeyRound size={15} /> Tap to Key OTP
+                  </button>
+                  {!recordingMode && (
+                    <button
+                      type="button"
+                      disabled={busy || !pending}
+                      title="Synthetic text probe of the Rule 4 scrubber; no microphone audio is sent"
+                      onClick={() => onSpeakLatestOtpProbe()}
+                    >
+                      Speak OTP Aloud (Test Rule 4)
+                    </button>
+                  )}
+                </div>
+              )}
+              <p className="small muted keypad-note">
+                The demo button delivers the simulated message directly. Its
+                value is never rendered.
+              </p>
+            </div>
+          </details>
+
           <div className="card-box app-sheet">
             <p className="app-sheet-kicker">AU 0101 · Demo app</p>
-            <h3>AU 0101 / Branch Queue</h3>
+            <h3>Branch Queue</h3>
             <p className="small muted">
               Reversals finish in the app or at a branch.
             </p>

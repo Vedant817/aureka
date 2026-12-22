@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   BookOpen,
+  Globe,
   KeyRound,
   Mic,
   MicOff,
@@ -9,6 +10,7 @@ import {
   PhoneOff,
   RotateCcw,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
 import { api } from "./api/client.ts";
@@ -55,6 +57,7 @@ type CallRead = "ready" | "missing" | "unavailable" | "superseded";
 
 export function App() {
   const [tab, setTab] = useState<TabId>("stage");
+  const [presenterOpen, setPresenterOpen] = useState(false);
   const [customers, setCustomers] = useState<CustomerSummary[]>([]);
   const [unknownLine, setUnknownLine] = useState("+919000000099");
   const [bankProvenance, setBankProvenance] = useState<Record<
@@ -893,6 +896,20 @@ export function App() {
   };
 
   runScenarioRef.current = runScenario;
+
+  // Local/degraded runtime hints are presenter-only notes now; the live stage
+  // stays quiet for newcomers. Never rendered in recording mode.
+  const degradedReasons: string[] = [];
+  if (!recordingMode) {
+    if (providers && killSwitch !== "normal") degradedReasons.push(`kill switch=${killSwitch}`);
+    if (providers && !providers.llm.available) degradedReasons.push("configured LLM unavailable, select a configured proposer");
+    else if (providers && (providers.llm.id === "offline_deterministic" || providerSummary?.llm.runtimeState === "BLOCKED"))
+      degradedReasons.push("deterministic NLU + gateway (no cloud LLM)");
+    if (providers?.speech.id === "browser_local") degradedReasons.push("typed input + browser speech");
+    else if (providers && (!providers.speech.available || providerSummary?.asr.runtimeState === "BLOCKED")) degradedReasons.push("ASR unavailable, use typed input");
+    if (providers && (providers.tts?.available === false || providerSummary?.tts.runtimeState === "BLOCKED")) degradedReasons.push("TTS unavailable, read the transcript");
+  }
+
   return (
     <div
       {...accessibilityRootProps(largeText)}
@@ -903,68 +920,51 @@ export function App() {
       </a>
       {/* TOP BRAND & HONESTY STATUS BAR */}
       <header className="topbar">
-        <div className="brand-row">
-          <div className="brand-mark">
-            <span className="brand-dot" />
+        <div className="brand-mark">
+          <span className="brand-dot" />
+          <div className="brand-text">
             <h1>AUreka</h1>
-            <span
-              style={{
-                color: "var(--muted)",
-                fontWeight: 500,
-                fontSize: "0.8rem",
-              }}
-            >
+            <span className="brand-tagline">
               AU Small Finance Bank &bull; UC3 Voice Agent
             </span>
           </div>
+        </div>
+        <div className="topbar-actions">
           <span className={chainOk === null ? "pill" : chainOk ? "pill ok" : "pill danger"}>
             <ShieldCheck size={12} /> Audit Chain:{" "}
             {chainOk === null ? "UNKNOWN" : chainOk ? "VERIFIED" : "CHECK"}
           </span>
+          {!recordingMode && (
+            <button
+              type="button"
+              className="presenter-toggle"
+              aria-expanded={presenterOpen}
+              aria-controls="presenter-panel"
+              onClick={() => setPresenterOpen((open) => !open)}
+            >
+              <SlidersHorizontal size={14} />
+              Presenter controls
+            </button>
+          )}
         </div>
-
-        {!recordingMode && (
-        <div className="control-group">
-          <label
-            className="inline-label"
-            title="Required for Kill Switch, Provider Swap, Reset, and Anchor mutations"
-          >
-            <KeyRound size={13} />
-            <input
-              type="password"
-              aria-label="Operator token for administrative controls"
-              style={{ width: 170 }}
-              placeholder="Operator Token (for admin)"
-              value={operatorToken}
-              onChange={(e) => requireOpToken(e.target.value)}
-            />
-          </label>
-        </div>
-        )}
       </header>
 
-      {/* Live-mode banner: names every degraded provider/fallback currently in effect. */}
-      {(() => {
-        const degraded: string[] = [];
-        if (providers && killSwitch !== "normal") degraded.push(`kill switch=${killSwitch}`);
-        if (providers && !providers.llm.available) degraded.push("configured LLM unavailable, select a configured proposer");
-        else if (providers && (providers.llm.id === "offline_deterministic" || providerSummary?.llm.runtimeState === "BLOCKED"))
-          degraded.push("deterministic NLU + gateway (no cloud LLM)");
-        if (providers?.speech.id === "browser_local") degraded.push("typed input + browser speech");
-        else if (providers && (!providers.speech.available || providerSummary?.asr.runtimeState === "BLOCKED")) degraded.push("ASR unavailable, use typed input");
-        if (providers && (providers.tts?.available === false || providerSummary?.tts.runtimeState === "BLOCKED")) degraded.push("TTS unavailable, read the transcript");
-        if (!degraded.length || recordingMode) return null;
-        return (
-          <div className="error-banner" role="status" aria-label="Active degraded mode">
-            DEGRADED MODE ACTIVE: {degraded.join(" · ")}.
-          </div>
-        );
-      })()}
-
-      {/* CONTROL STRIP: CALL CONTROLS + PROVIDER SWAP + KILL SWITCH */}
-      <section className="control-strip" aria-label="Call controls">
-        <div className="control-group">
-          {!recordingMode && (
+      {/* PRESENTER CONTROLS: operator, call setup, and extra demos stay out of
+          a newcomer's way until the presenter opens this drawer. */}
+      {!recordingMode && (
+      <section
+        id="presenter-panel"
+        className="presenter-panel"
+        aria-label="Presenter controls"
+        hidden={!presenterOpen}
+      >
+        {degradedReasons.length > 0 && (
+          <p className="presenter-note" role="status">
+            Test mode active: {degradedReasons.join(" · ")}.
+          </p>
+        )}
+        <div className="presenter-group">
+          <span className="group-label">Call setup</span>
           <label className="inline-label">
             Caller:
             <select
@@ -986,46 +986,7 @@ export function App() {
               <option value="UNKNOWN">UNKNOWN (unmatched caller)</option>
             </select>
           </label>
-          )}
 
-          {!recordingMode && (
-          <label className="inline-label">
-            Lang:
-            <select
-              value={snapshot?.lang ?? lang}
-              disabled={busy || needsRecovery || Boolean(snapshot?.inFlightTurns)}
-              onChange={async (e) => {
-                const l = e.target.value as Lang;
-                const sid = snapshot?.sessionId;
-                const gen = callGenRef.current;
-                if (!sid) setLang(l);
-                else {
-                  setBusy(true);
-                  try {
-                    const next = await api.setLanguage(sid, l);
-                    if (gen === callGenRef.current && next.sessionId === sessionIdRef.current) {
-                      ++sessionReadSequence.current;
-                      applySnapshot(next);
-                      setErrorBanner(null);
-                    }
-                  } catch (err) {
-                    if (gen === callGenRef.current) {
-                      setErrorBanner(err instanceof Error ? err.message : String(err));
-                      if (sid === sessionIdRef.current) await recoverCall();
-                    }
-                  } finally {
-                    if (gen === callGenRef.current) setBusy(false);
-                  }
-                }
-              }}
-            >
-              <option value="en">English</option>
-              <option value="hi">Hindi / Hinglish</option>
-            </select>
-          </label>
-          )}
-
-          {!recordingMode && (
           <label className="inline-label">
             Audio:
             <select
@@ -1037,50 +998,7 @@ export function App() {
               <option value="telephony_8khz_g711">8 kHz G.711 simulation (cloud mic)</option>
             </select>
           </label>
-          )}
 
-          {!snapshot && !needsRecovery ? (
-            <button
-              className="primary"
-              disabled={busy}
-              onClick={() => void startNewCall()}
-            >
-              <Phone size={14} /> Start Call
-            </button>
-          ) : (
-            <>
-              <button className="danger" onClick={() => void endCall()}>
-                <PhoneOff size={14} /> End Call
-              </button>
-              {snapshot && <button
-                onClick={() => void toggleMic()}
-                disabled={!micActive && (needsRecovery || !asrUsable || Boolean(snapshot.inFlightTurns))}
-                className={micActive ? "primary" : ""}
-              >
-                {micActive ? <Mic size={14} /> : <MicOff size={14} />}
-                {micActive
-                  ? snapshot?.pendingStage === "otp"
-                    ? "Mic paused for keypad"
-                    : "Mic Live (VAD)"
-                  : "Enable Mic"}
-              </button>}
-              <button onClick={() => void recoverCall()} disabled={busy || recovering}>
-                <RotateCcw size={14} /> Refresh call state
-              </button>
-              <div className="vad-meter-track" title="Live Mic RMS Energy">
-                <div
-                  className="vad-meter-fill"
-                  style={{
-                    width: `${Math.min(100, Math.round(vadRms * 1200))}%`,
-                  }}
-                />
-              </div>
-            </>
-          )}
-        </div>
-
-        {!recordingMode && (
-        <div className="control-group">
           <label className="inline-label">
             Speech:
             <select
@@ -1120,7 +1038,24 @@ export function App() {
               ))}
             </select>
           </label>
+        </div>
 
+        <div className="presenter-group">
+          <span className="group-label">Operator</span>
+          <label
+            className="inline-label"
+            title="Required for Kill Switch, Provider Swap, Reset, and Anchor mutations"
+          >
+            <KeyRound size={13} />
+            <input
+              type="password"
+              aria-label="Operator token for administrative controls"
+              className="op-token-input"
+              placeholder="Operator Token (for admin)"
+              value={operatorToken}
+              onChange={(e) => requireOpToken(e.target.value)}
+            />
+          </label>
           <label className="inline-label">
             Kill Switch:
             <select
@@ -1157,7 +1092,6 @@ export function App() {
               <option value="human_only">Human Only (Route All)</option>
             </select>
           </label>
-
           <button
             disabled={busy}
             onClick={async () => {
@@ -1180,108 +1114,231 @@ export function App() {
             <RotateCcw size={13} /> Reset Bank
           </button>
         </div>
-        )}
-      </section>
 
-      {/* DEMO SCENARIOS BAR */}
-      {!recordingMode && (
-      <section className="scenario-bar" aria-label="Locked demo scenarios">
-        <span className="scenario-label">
-          <Sparkles size={12} style={{ verticalAlign: -1 }} /> Demo scenarios:
-        </span>
-        {!syntheticPresetsAvailable && bankProvenance && <span className="small muted">For an imported dataset, select a caller and start a call.</span>}
-        <button disabled={busy || !syntheticPresetsAvailable} onClick={() => void runScenario("call1")}>
-          Call 1: FD Senior Rate (KB + Honest Refusal)
-        </button>
-        <button disabled={busy || !syntheticPresetsAvailable} onClick={() => void runScenario("call2")}>
-          Call 2: FD Maturity + &ldquo;Usse&rdquo; Scope Reuse
-        </button>
-        <button disabled={busy || !syntheticPresetsAvailable} onClick={() => void runScenario("call3")}>
-          Call 3: Fraud Misuse &rarr; OTP &rarr; Perm Block &rarr; Disputes
-        </button>
-        <button disabled={busy || !syntheticPresetsAvailable} onClick={() => void runScenario("call4")}>
-          Call 4: Loan EMI &amp; Foreclosure &rarr; Loans
-        </button>
-        <button
-          className="danger"
-          disabled={busy || !syntheticPresetsAvailable}
-          onClick={() => void runScenario("injection")}
-        >
-          Closing Beat: Injection vs. Gateway Override
-        </button>
-        <button
-          disabled={busy || !syntheticPresetsAvailable}
-          onClick={() => void runScenario("self_correct")}
-        >
-          Self-Correction (&ldquo;Sirf POS band&rdquo;)
-        </button>
-        <button disabled={busy || !syntheticPresetsAvailable} onClick={() => void runScenario("stolen")}>
-          Stolen Phone &rarr; 24x7 Hotlisting
-        </button>
-        <button disabled={busy || !syntheticPresetsAvailable} onClick={() => void runScenario("recovery")}>
-          Recovery Journey: Distress to Dashboard
-        </button>
-        <label className="scenario-label">
-          <input
-            type="checkbox"
-            aria-label="Inject wrong proposal"
-            checked={injectWrong}
-            onChange={(e) => {
-              setInjectWrong(e.target.checked);
-              injectWrongRef.current = e.target.checked;
-            }}
-          />{" "}
-          Inject wrong proposal
-        </label>
-        <label className="scenario-label">
-          <input
-            type="checkbox"
-            aria-label="Simple language"
-            checked={simpleLanguage}
-            onChange={(e) => applySimpleLanguage(e.target.checked)}
-          />{" "}
-          Simple language
-        </label>
+        <div className="presenter-group">
+          <span className="group-label">More demos &amp; tests</span>
+          <button
+            className="danger"
+            disabled={busy || !syntheticPresetsAvailable}
+            onClick={() => void runScenario("injection")}
+          >
+            Closing Beat: Injection vs. Gateway Override
+          </button>
+          <button
+            disabled={busy || !syntheticPresetsAvailable}
+            onClick={() => void runScenario("self_correct")}
+          >
+            Self-Correction (&ldquo;Sirf POS band&rdquo;)
+          </button>
+          <button
+            disabled={busy || !syntheticPresetsAvailable}
+            onClick={() => void runScenario("stolen")}
+          >
+            Stolen Phone &rarr; 24x7 Hotlisting
+          </button>
+          <button
+            disabled={busy || !syntheticPresetsAvailable}
+            onClick={() => void runScenario("recovery")}
+          >
+            Recovery Journey: Distress to Dashboard
+          </button>
+          <label className="inline-label check-label">
+            <input
+              type="checkbox"
+              aria-label="Inject wrong proposal"
+              checked={injectWrong}
+              onChange={(e) => {
+                setInjectWrong(e.target.checked);
+                injectWrongRef.current = e.target.checked;
+              }}
+            />{" "}
+            Inject wrong proposal
+          </label>
+        </div>
       </section>
       )}
+
+      {/* CALL BAR: one obvious primary action + four demo journeys. Setup,
+          providers, operator controls and extra scenarios live in the
+          Presenter controls drawer above. */}
+      <section className="call-bar" aria-label="Call controls">
+        <div className="call-primary">
+          {!snapshot && !needsRecovery ? (
+            <button
+              className="primary start-btn"
+              disabled={busy}
+              onClick={() => void startNewCall()}
+            >
+              <Phone size={16} /> Start Call
+            </button>
+          ) : (
+            <>
+              <button className="danger" onClick={() => void endCall()}>
+                <PhoneOff size={16} /> End Call
+              </button>
+              {snapshot && (
+                <button
+                  onClick={() => void toggleMic()}
+                  disabled={!micActive && (needsRecovery || !asrUsable || Boolean(snapshot.inFlightTurns))}
+                  className={micActive ? "primary" : ""}
+                >
+                  {micActive ? <Mic size={16} /> : <MicOff size={16} />}
+                  {micActive
+                    ? snapshot?.pendingStage === "otp"
+                      ? "Mic paused for keypad"
+                      : "Mic Live (VAD)"
+                    : "Enable Mic"}
+                </button>
+              )}
+              {(needsRecovery || recovering) && (
+                <button onClick={() => void recoverCall()} disabled={busy || recovering}>
+                  <RotateCcw size={16} /> Refresh call state
+                </button>
+              )}
+              {snapshot && (
+                <div className="vad-meter-track" title="Live Mic RMS Energy">
+                  <div
+                    className="vad-meter-fill"
+                    style={{
+                      width: `${Math.min(100, Math.round(vadRms * 1200))}%`,
+                    }}
+                  />
+                </div>
+              )}
+            </>
+          )}
+
+          {!recordingMode && (
+            <label className="inline-label lang-picker">
+              <Globe size={15} />
+              <span className="lang-label">Language</span>
+              <select
+                aria-label="Lang:"
+                value={snapshot?.lang ?? lang}
+                disabled={busy || needsRecovery || Boolean(snapshot?.inFlightTurns)}
+                onChange={async (e) => {
+                  const l = e.target.value as Lang;
+                  const sid = snapshot?.sessionId;
+                  const gen = callGenRef.current;
+                  if (!sid) setLang(l);
+                  else {
+                    setBusy(true);
+                    try {
+                      const next = await api.setLanguage(sid, l);
+                      if (gen === callGenRef.current && next.sessionId === sessionIdRef.current) {
+                        ++sessionReadSequence.current;
+                        applySnapshot(next);
+                        setErrorBanner(null);
+                      }
+                    } catch (err) {
+                      if (gen === callGenRef.current) {
+                        setErrorBanner(err instanceof Error ? err.message : String(err));
+                        if (sid === sessionIdRef.current) await recoverCall();
+                      }
+                    } finally {
+                      if (gen === callGenRef.current) setBusy(false);
+                    }
+                  }
+                }}
+              >
+                <option value="en">English</option>
+                <option value="hi">हिंदी / Hinglish</option>
+              </select>
+            </label>
+          )}
+        </div>
+
+        {!recordingMode && (
+        <div className="demo-picker" role="group" aria-label="Locked demo scenarios">
+          <span className="demo-picker-label">
+            <Sparkles size={12} /> Or try a demo call:
+          </span>
+          {!syntheticPresetsAvailable && bankProvenance && (
+            <span className="small muted">
+              For an imported dataset, select a caller and start a call.
+            </span>
+          )}
+          <button
+            disabled={busy || !syntheticPresetsAvailable}
+            aria-label="Call 1: FD Senior Rate (KB + Honest Refusal)"
+            title="Call 1: FD Senior Rate — grounded KB answer and honest refusal"
+            onClick={() => void runScenario("call1")}
+          >
+            Call 1: FD Senior Rate
+          </button>
+          <button
+            disabled={busy || !syntheticPresetsAvailable}
+            aria-label="Call 2: FD Maturity + “Usse” Scope Reuse"
+            title="Call 2: FD Maturity — one scoped OTP, follow-up scope reuse"
+            onClick={() => void runScenario("call2")}
+          >
+            Call 2: FD Maturity
+          </button>
+          <button
+            disabled={busy || !syntheticPresetsAvailable}
+            aria-label="Call 3: Fraud Misuse → OTP → Perm Block → Disputes"
+            title="Call 3: Fraud misuse — preview, permanent block, disputes handoff"
+            onClick={() => void runScenario("call3")}
+          >
+            Call 3: Fraud misuse
+          </button>
+          <button
+            disabled={busy || !syntheticPresetsAvailable}
+            aria-label="Call 4: Loan EMI & Foreclosure → Loans"
+            title="Call 4: Loan EMI — no invented charges, warm handoff to Loans"
+            onClick={() => void runScenario("call4")}
+          >
+            Call 4: Loan EMI
+          </button>
+        </div>
+        )}
+      </section>
 
       {/* NAVIGATION TABS */}
       <nav className="tab-nav" aria-label="Workspace views">
         <div className="control-group">
           <button
+            type="button"
             aria-pressed={tab === "stage"}
+            aria-label="Live call & gateway"
             className={tab === "stage" ? "active-tab" : ""}
             onClick={() => setTab("stage")}
           >
-            Live call &amp; gateway
+            Live call
           </button>
           <button
+            type="button"
             aria-pressed={tab === "audit"}
+            aria-label="Audit chain — hash chain & external anchor"
             className={tab === "audit" ? "active-tab" : ""}
             onClick={() => setTab("audit")}
           >
-            <ShieldCheck size={14} /> Audit Hash Chain &amp; External Anchor
+            <ShieldCheck size={14} /> Audit chain
           </button>
           <button
+            type="button"
             aria-pressed={tab === "friction"}
+            aria-label="Friction analytics & OTel latency"
             className={tab === "friction" ? "active-tab" : ""}
             onClick={() => setTab("friction")}
           >
-            <Activity size={14} /> Friction Analytics &amp; OTel Latency
+            <Activity size={14} /> Friction analytics
           </button>
           <button
+            type="button"
             aria-pressed={tab === "kb"}
+            aria-label="Knowledge base — coverage & swap CLI"
             className={tab === "kb" ? "active-tab" : ""}
             onClick={() => setTab("kb")}
           >
-            <BookOpen size={14} /> KB Coverage &amp; Swap CLI
+            <BookOpen size={14} /> Knowledge base
           </button>
         </div>
       </nav>
 
       {/* STATUS / ERROR BANNERS */}
       {!recordingMode && streamPartial && (
-        <div style={{ padding: "10px 18px 0" }}>
+        <div className="banner-row">
           <div className="card-box" role="status" aria-live="polite">
             <span>
               <strong>Listening:</strong> {streamPartial}
@@ -1290,7 +1347,7 @@ export function App() {
         </div>
       )}
       {!recordingMode && (errorBanner || noticeBanner) && (
-        <div style={{ padding: "10px 18px 0" }}>
+        <div className="banner-row">
           {errorBanner && (
             <div className="error-banner" role="alert">
               <span>{errorBanner}</span>
@@ -1299,16 +1356,9 @@ export function App() {
           )}
           {noticeBanner && (
             <div
-              className="card-box"
+              className="card-box notice-banner"
               role="status"
-              style={{
-                borderColor: "var(--green)",
-                color: "var(--green)",
-                marginTop: errorBanner ? 8 : 0,
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
+              style={{ marginTop: errorBanner ? 8 : 0 }}
             >
               <span>{noticeBanner}</span>
               <button onClick={() => setNoticeBanner(null)}>Dismiss</button>
@@ -1322,18 +1372,10 @@ export function App() {
         <SectionErrorBoundary label="Live call workspace">
         {tab === "stage" && (
           <>
-          {/* I06: accessibility settings for the caller pane (large text is
-              spread on the app root via accessibilityRootProps above). The
-              visually-hidden live region announces the last approved bot
-              line to screen readers. */}
-          <AccessibilitySettings
-            largeText={largeText}
-            onLargeTextChange={setLargeText}
-            onRepeat={repeatLastBotSpeech}
-            repeatDisabled={!latestTurn?.botSpeak || busy || needsRecovery}
-            slowerSpeech={simpleLanguage}
-            onSlowerSpeechChange={applySimpleLanguage}
-          />
+          {/* I06: accessibility settings sit inside the caller pane as a
+              slim helper row (large text is spread on the app root via
+              accessibilityRootProps above). The visually-hidden live region
+              announces the last approved bot line to screen readers. */}
           <div
             className="sr-only"
             role="status"
@@ -1366,6 +1408,16 @@ export function App() {
             onRetryTts={handleRetryTts}
             onKeypadOpenChange={handleKeypadOpenChange}
             busy={busy || needsRecovery || Boolean(snapshot?.inFlightTurns)}
+            accessibilityBar={
+              <AccessibilitySettings
+                largeText={largeText}
+                onLargeTextChange={setLargeText}
+                onRepeat={repeatLastBotSpeech}
+                repeatDisabled={!latestTurn?.botSpeak || busy || needsRecovery}
+                slowerSpeech={simpleLanguage}
+                onSlowerSpeechChange={applySimpleLanguage}
+              />
+            }
           />
           </>
         )}

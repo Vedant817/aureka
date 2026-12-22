@@ -79,11 +79,14 @@ screen-share source for reliability.
 
 ### Driving the live demo (recommended order)
 
-1. Open the live site. Read the header badges aloud: bank/OTP are
-   SIMULATED/MOCK; note the ASR/TTS/LLM states shown (OFFLINE_DEV is fine —
-   say so honestly; do not claim cloud accuracy from offline mode).
-2. Click **Recovery Journey: Distress to Dashboard** (the full hero flow),
-   or work the numbered buttons in order:
+1. Open the live site. The landing view shows only **Start Call**, the
+   language picker, the four numbered demo calls and four tabs. Inside a
+   call, the honesty pills label the caller SIMULATED and the bank/OTP
+   MOCK; the gateway pane labels the provider mode (OFFLINE_DEV = local
+   deterministic pipeline — say so honestly; do not claim cloud accuracy
+   from offline mode). Operator/setup/extras live behind the **Presenter
+   controls** button in the top-right header.
+2. Work the numbered demo buttons in order:
    - **Call 1: FD Senior Rate** — informational/KB journey; show the
      citation + why-panel (source passage + date) on the answer.
    - **Call 2: FD Maturity** — personalised journey. When the simulated
@@ -95,15 +98,17 @@ screen-share source for reliability.
      PERMANENT block confirmed by the (mock) bank receipt, then Disputes.
    - **Call 4: Loan EMI** — missing foreclosure amount must transfer to
      Loans **without inventing a number**; show the masked context packet.
-3. **Closing Beat: Injection vs Gateway Override** — show the model/injected
-   proposal being refused while the gateway holds; no voice reversal.
-4. **Audit Hash Chain tab** — run the non-destructive tamper simulation:
+3. **Presenter controls → Closing Beat: Injection vs Gateway Override** —
+   show the model/injected proposal being refused while the gateway holds;
+   no voice reversal. (Recovery Journey and the other extra demos are in
+   the same drawer.)
+4. **Audit chain tab** — run the non-destructive tamper simulation:
    copied chain fails verification, real chain intact; anchor is a separate
    local file (say exactly that).
-5. Optional if time: Friction Analytics + KB Coverage tabs; Kill Switch →
+5. Optional if time: Friction analytics + Knowledge base tabs; Kill Switch →
    `info_only` blocks a protective action (restore to Normal after).
-   Kill switch/reset need the operator token (top-right field) — skip on
-   the live site unless you know it.
+   Kill switch/reset/injection need the operator token inside **Presenter
+   controls** — skip on the live site unless you know it.
 
 ### Talking rules
 
