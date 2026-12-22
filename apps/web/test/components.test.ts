@@ -170,10 +170,10 @@ describe('@aureka/web component rendering', () => {
     );
 
     assert.match(syntheticHtml, /SYNTHETIC_SEED \(SIMULATED\)/);
-    assert.match(syntheticHtml, /SYNTHETIC_SEED • SQLite Persisted/);
+    assert.match(syntheticHtml, /SYNTHETIC_SEED/);
     assert.match(syntheticHtml, /OFFLINE_DEV \(SMOKE ENGINE\)/);
     assert.match(syntheticHtml, /LLM Draft Reply \(DROPPED — NEVER SPOKEN\)/);
-    assert.match(syntheticHtml, /Gateway &amp; LLM Never Read This/);
+    assert.match(syntheticHtml, /gateway &amp; LLM never read this/);
     assert.match(syntheticHtml, /APPROVE_IN_APP/);
     assert.match(syntheticHtml, /Warm Transfer Packet/);
 
@@ -196,7 +196,7 @@ describe('@aureka/web component rendering', () => {
       }),
     );
     assert.match(officialHtml, /OFFICIAL_UC3_EXCEL \(SIMULATED\)/);
-    assert.match(officialHtml, /OFFICIAL_UC3_EXCEL • SQLite Persisted/);
+    assert.match(officialHtml, /OFFICIAL_UC3_EXCEL/);
     assert.equal(officialHtml.includes('SYNTHETIC_SEED'), false);
   });
 
@@ -381,19 +381,19 @@ describe('recording mode (demo/video capture)', { concurrency: false }, () => {
       // Non-recording baseline: hint + Test Rule control present.
       delete g.window;
       const normalHtml = renderToStaticMarkup(React.createElement(LiveStagePane, props));
-      assert.match(normalHtml, /Simulated SMS delivery/);
+      assert.match(normalHtml, /Verification SMS/);
       assert.match(normalHtml, /Test Rule/);
 
       // Recording mode via ?record=1: hint + test controls gone, no code hint anywhere.
       g.window = { location: { search: '?record=1' } };
       const recHtml = renderToStaticMarkup(React.createElement(LiveStagePane, props));
-      assert.doesNotMatch(recHtml, /Simulated SMS delivery/);
+      assert.doesNotMatch(recHtml, /Digits stay hidden/);
       assert.doesNotMatch(recHtml, /Test Rule/);
       assert.doesNotMatch(recHtml, /654321/);
       assert.doesNotMatch(recHtml, /OFFLINE_DEV/);
       assert.equal(containsCodeHint(stripTags(recHtml)), false);
       // Honest simulation labelling survives recording mode.
-      assert.match(recHtml, /MOCK · not the real AU 0101 app/);
+      assert.match(recHtml, /AU 0101 · Demo app/);
     } finally {
       if (prevWindow === undefined) delete g.window;
       else g.window = prevWindow;

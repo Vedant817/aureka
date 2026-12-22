@@ -1030,4 +1030,67 @@ h2 {
     padding: 6px 12px !important;
     margin: 0 0 8px !important;
   }
+  /* Alignment polish (22 Dec 2026): one-row control strip + scenario bar,
+     calm banners, light app sheet — presentable at a glance. */
+  .control-strip {
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
+  .control-strip .inline-label {
+    flex: 1 1 240px;
+    min-width: 0;
+  }
+  .control-strip .inline-label select {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+  }
+  .scenario-bar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .scenario-bar button {
+    flex: 1 1 24%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .scenario-label {
+    font-weight: 650;
+    color: var(--brand);
+    white-space: nowrap;
+  }
+  .error-banner[aria-label='Active degraded mode'] {
+    background: #eef2fb;
+    border-color: #c9d4ea;
+    color: #33415c;
+    padding: 6px 12px;
+    font-size: 0.82rem;
+  }
+  .app-sheet {
+    background: #f7f3ee;
+    color: var(--ink);
+    border: 1px solid var(--border);
+  }
+  .app-sheet h3,
+  .app-sheet .small,
+  .app-sheet p {
+    color: var(--ink);
+  }
+  .app-sheet .app-sheet-kicker {
+    color: var(--amber);
+    font-size: 0.72rem;
+  }
+  .app-sheet .queue-row {
+    border-top-color: var(--border);
+  }
+  .phone-frame {
+    border-width: 5px;
+    border-radius: 26px;
+    box-shadow: 0 14px 34px rgba(26, 16, 32, 0.12);
+  }
+  .topbar .pill {
+    font-size: 0.68rem;
+    padding: 3px 8px;
+  }
 }

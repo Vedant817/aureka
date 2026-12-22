@@ -1278,12 +1278,7 @@ export function App() {
       {!recordingMode && (
       <section className="scenario-bar" aria-label="Locked demo scenarios">
         <span className="scenario-label">
-            Video surface is this browser. The phone frame is the caller. AU 0101 is simulated on this page. No separate app to install.
-        </span>
-        <span className="scenario-label">
-            Regression/dev demos ·
-          <Sparkles size={12} style={{ verticalAlign: -1 }} /> Locked Demo
-          Scenarios:
+          <Sparkles size={12} style={{ verticalAlign: -1 }} /> Demo scenarios:
         </span>
         {!syntheticPresetsAvailable && bankProvenance && <span className="small muted">For an imported dataset, select a caller and start a call.</span>}
         <button disabled={busy || !syntheticPresetsAvailable} onClick={() => void runScenario("call1")}>

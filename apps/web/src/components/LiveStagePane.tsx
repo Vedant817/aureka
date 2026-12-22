@@ -448,13 +448,13 @@ export function LiveStagePane({
                 {pending || keypadFocused ? "Mic Muted" : "Direct Path"}
               </span>
               <span className="small muted">
-                Simulated SMS inbox: Gateway &amp; LLM Never Read This
+                Verification SMS · gateway &amp; LLM never read this
               </span>
             </div>
             <p className="small muted">
               {recordingMode
                 ? "Secure keypad — digits go straight to the gateway. Never spoken."
-                : `Simulated SMS delivery · ${sms ? sms.label : "No verification request yet."} Digits stay hidden.`}
+                : `Verification SMS · ${sms ? sms.label : "No verification request yet."} Digits stay hidden.`}
             </p>
             <div
               className="keypad-display"
@@ -538,8 +538,8 @@ export function LiveStagePane({
             </p>
           </div>
           <div className="card-box app-sheet">
-            <p className="app-sheet-kicker">MOCK · not the real AU 0101 app</p>
-            <h3>AU 0101 Mock App / Branch Queue</h3>
+            <p className="app-sheet-kicker">AU 0101 · Demo app</p>
+            <h3>AU 0101 / Branch Queue</h3>
             <p className="small muted">
               Reversals finish in the app or at a branch.
             </p>
@@ -864,10 +864,10 @@ export function LiveStagePane({
           <div className="card-box">
             <div className="section-heading">
               <h3>
-                <CreditCard size={17} /> Simulated Bank Card State
+                <CreditCard size={17} /> Bank Card State
               </h3>
               <span className="pill warn">
-                {bankSourceKind} • SQLite Persisted
+                {bankSourceKind}
               </span>
             </div>
             <p className="small muted">
