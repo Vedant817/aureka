@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { performance } from 'node:perf_hooks';
@@ -53,11 +54,25 @@ export function fixtureTransport(url: string): boolean {
 }
 
 /** Atomic persistent reservations; no request text, key, URL or customer identifier is recorded. */
+/** Read-only-filesystem fallback (21 Dec 2026): serverless deploys (Vercel)
+ * mount the project read-only; fall back to os.tmpdir() so stores still open. */
+function writableDbPath(dbPath: string): string {
+  if (dbPath === ':memory:') return dbPath;
+  const resolved = path.resolve(dbPath);
+  try {
+    fs.mkdirSync(path.dirname(resolved), { recursive: true });
+    return resolved;
+  } catch {
+    const fb = path.join(os.tmpdir(), 'aureka', path.basename(resolved));
+    fs.mkdirSync(path.dirname(fb), { recursive: true });
+    return fb;
+  }
+}
+
 export class UsageLedger {
   private db: DatabaseSync;
   constructor(file = path.resolve(PROJECT_ROOT, process.env.AUREKA_USAGE_DB ?? 'data/provider-usage.db')) {
-    if (file !== ':memory:') fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
-    this.db = new DatabaseSync(file);
+    this.db = new DatabaseSync(writableDbPath(file));
     try { this.db.exec('PRAGMA journal_mode=WAL'); this.db.exec('PRAGMA synchronous=FULL'); } catch { /* in-memory DB */ }
     try { this.db.exec('PRAGMA busy_timeout=5000'); } catch { /* in-memory DB */ }
     this.db.exec('PRAGMA busy_timeout=3000; CREATE TABLE IF NOT EXISTS usage_state(service TEXT PRIMARY KEY, calls INTEGER NOT NULL, units REAL NOT NULL, active INTEGER NOT NULL, blocked INTEGER NOT NULL, retry_after INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS usage_events(at TEXT,service TEXT,event TEXT,units REAL,characters INTEGER);');

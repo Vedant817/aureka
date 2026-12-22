@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { AuditLog, GENESIS_HASH } from './auditLog.ts';
 import type { AnchorCheckpoint, AuditEntry, ChainVerificationResult } from './types.ts';
 
@@ -52,9 +53,13 @@ export function resolveAnchorSecret(
       if (stored.length >= 16) return { secret: stored, ephemeral: false };
     }
     const generated = randomBytes(32).toString('hex');
-    fs.mkdirSync(path.dirname(keyFile), { recursive: true });
-    fs.writeFileSync(keyFile, generated + '\n', { encoding: 'utf8', mode: 0o600 });
-    return { secret: generated, ephemeral: false };
+    try {
+      fs.mkdirSync(path.dirname(keyFile), { recursive: true });
+      fs.writeFileSync(keyFile, generated + '\n', { encoding: 'utf8', mode: 0o600 });
+      return { secret: generated, ephemeral: false };
+    } catch {
+      return { secret: generated, ephemeral: true };
+    }
   }
 
   return { secret: randomBytes(32).toString('hex'), ephemeral: true };
@@ -76,7 +81,12 @@ export class ExternalAnchorStore {
   constructor(filePath: string | null, secret?: string) {
     this.filePath = filePath ? path.resolve(filePath) : null;
     if (this.filePath) {
-      fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
+      try {
+        fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
+      } catch {
+        this.filePath = path.join(os.tmpdir(), 'aureka', path.basename(this.filePath));
+        try { fs.mkdirSync(path.dirname(this.filePath), { recursive: true }); } catch { /* anchor appends surface errors at call time */ }
+      }
     }
     const resolved = resolveAnchorSecret(secret, this.filePath);
     this.secret = resolved.secret;
