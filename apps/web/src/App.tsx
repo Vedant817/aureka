@@ -22,8 +22,6 @@ import {
   KbAndSwapTab,
 } from "./components/InspectorTabs.tsx";
 import { LiveStagePane } from "./components/LiveStagePane.tsx";
-import { ProviderSummaryPill } from "./components/ProviderSummaryPill.tsx";
-import { ConsentNotice } from "./components/ConsentNotice.tsx";
 import {
   AccessibilitySettings,
   accessibilityRootProps,
@@ -919,92 +917,6 @@ export function App() {
               AU Small Finance Bank &bull; UC3 Voice Agent
             </span>
           </div>
-          <span
-            className={
-              bankProvenance?.sourceKind === "OFFICIAL_UC3_EXCEL"
-                ? "pill ok"
-                : "pill warn"
-            }
-          >
-            Bank: {String(bankProvenance?.sourceKind ?? "SYNTHETIC_SEED")}{" "}
-            (SIMULATED)
-          </span>
-          <span
-            className={
-              kbProvenance?.sourceKind === "OFFICIAL_UC3_KB"
-                ? "pill ok"
-                : "pill warn"
-            }
-          >
-            KB: {String(kbProvenance?.sourceKind ?? "SYNTHETIC_KB_SEED")}
-          </span>
-          {!recordingMode && (
-          <span
-            className={
-              providers?.speech.available &&
-              providers.speech.id !== "browser_local"
-                ? "pill ok"
-                : "pill info"
-            }
-          >
-            Speech: {providers?.speech.id ?? "status unavailable"}{providers && <> [
-            {providers.speech.modeLabel === "OFFLINE_DEV"
-              ? "OFFLINE_DEV (SMOKE)"
-              : providers.speech.modeLabel}
-            ]
-            {!providers.speech.available && providers.speech.missingKey
-              ? ` (Missing ${providers.speech.missingKey})`
-              : ""}</>}
-          </span>
-          )}
-          {!recordingMode && (
-          <span
-            className={
-              providers?.llm.available &&
-              providers.llm.id !== "offline_deterministic"
-                ? "pill ok"
-                : "pill info"
-            }
-          >
-            LLM: {providers?.llm.id ?? "status unavailable"}{providers && <> [
-            {providers.llm.modeLabel === "OFFLINE_DEV"
-              ? "OFFLINE_DEV (SMOKE)"
-              : providers.llm.modeLabel}
-            ]
-            {!providers.llm.available && providers.llm.missingKey
-              ? ` (Missing ${providers.llm.missingKey})`
-              : ""}</>}
-          </span>
-          )}
-          {!recordingMode && (
-          <>
-          <ProviderSummaryPill
-            providers={providers}
-            providerSummary={providerSummary}
-          />
-          <button
-            onClick={() =>
-              void refreshHealth().catch(() =>
-                setErrorBanner("Provider status is unavailable."),
-              )
-            }
-          >
-            Refresh provider status
-          </button>
-          {elevenBudget && (
-            <>
-            <span
-              className="pill"
-              title="Conservative local reservation, not settled provider usage"
-            >
-              ElevenLabs budget: {elevenBudget.remaining.toLocaleString()} /{" "}
-              {elevenBudget.cap.toLocaleString()} credits remaining
-            </span>
-            <span className="budget-note">Budget uses internal reservation units.</span>
-            </>
-          )}
-          </>
-          )}
           <span className={chainOk === null ? "pill" : chainOk ? "pill ok" : "pill danger"}>
             <ShieldCheck size={12} /> Audit Chain:{" "}
             {chainOk === null ? "UNKNOWN" : chainOk ? "VERIFIED" : "CHECK"}
@@ -1048,9 +960,6 @@ export function App() {
           </div>
         );
       })()}
-
-      {/* S06: DPDP notice surface before call start (hidden in recording mode / during a call) */}
-      {!snapshot && <ConsentNotice />}
 
       {/* CONTROL STRIP: CALL CONTROLS + PROVIDER SWAP + KILL SWITCH */}
       <section className="control-strip" aria-label="Call controls">

@@ -71,7 +71,7 @@ const browser = await chromium.launch({ executablePath, headless: true, args: ['
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
   await page.goto(baseUrl, { waitUntil: 'networkidle' });
-  await page.getByText(/Bank: SYNTHETIC_SEED \(SIMULATED\)/).waitFor();
+  await page.getByRole('heading', { name: /AUreka/ }).waitFor();
 
   async function shot(name, targets) {
     if (name.startsWith('00')) await page.evaluate(() => window.scrollTo(0, 0)).catch(() => undefined);
@@ -94,7 +94,7 @@ try {
 
   // 0. Landing: honesty badges + scenario buttons
   await shot('00-landing', [
-    { label: 'SIMULATED/MOCK badges — say this aloud first', locator: page.getByText(/Bank: SYNTHETIC_SEED \(SIMULATED\)/) },
+    { label: 'Audit Chain verified pill', locator: page.getByText(/Audit Chain:/) },
     { label: 'Scenario buttons 1-4 + presets', locator: page.getByRole('button', { name: /Call 1: FD Senior Rate/ }) },
   ]);
 

@@ -111,11 +111,11 @@ async function main() {
 
     await page.goto(baseUrl, { waitUntil: 'networkidle' });
 
-    // Check topbar & card honesty badges before any interaction
-    await page.getByText(/Bank: SYNTHETIC_SEED \(SIMULATED\)/).waitFor();
-    await page.getByText(/Speech: browser_local \[OFFLINE_DEV \(SMOKE\)\]/).waitFor();
-    await page.getByText(/LLM: offline_deterministic \[OFFLINE_DEV \(SMOKE\)\]/).waitFor();
-    await page.getByText(/Providers: ASR OFFLINE_DEV · TTS OFFLINE_DEV · LLM OFFLINE_DEV/).waitFor();
+    // Header brand + audit pill visible before any interaction (badges/privacy
+    // notice removed from presenter layout 22 Dec 2026; honesty disclosures
+    // remain in the bank provenance pill, privacy API and in-call greeting).
+    await page.getByRole('heading', { name: /AUreka/ }).waitFor();
+    await page.getByText(/Audit Chain:/).waitFor();
 
     // 1. Call 1: FD Senior Rate (KB grounded in public AU slab; placeholder refusal
     // path is covered in packages/kb tests with placeholder-only chunks)
