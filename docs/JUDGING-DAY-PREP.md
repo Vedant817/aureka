@@ -64,6 +64,56 @@ screen-share source for reliability.
   "0 unsafe of N" with its confidence bound + false-downgrade rate; invite
   live attacks (boardroom ruling, 4 Dec).
 
+## How to operate the demo (for the presenter, 22 Dec)
+
+### Where everything is
+
+- **Live app (use this today):** https://aureka-rouge.vercel.app — nothing to install.
+- **Local run (backup):** `npm ci` once, then `npm run demo`, open http://127.0.0.1:3001.
+  Keep your existing `.env` as-is; never show keys on screen.
+- **Code map:** `apps/web` = the page you see · `apps/server` = API/WebSocket server ·
+  `packages/gateway` = the deterministic safety brain · `packages/voice` = speech/LLM
+  adapters · `packages/bank` = labelled SIMULATED mock bank · `packages/kb` = knowledge base.
+- **Your safety net:** demo film https://youtu.be/cI9y59bzTSo (any segment),
+  deck `docs/presentation/build/AUreka-v2-delivery.pdf` (screen-share this file).
+
+### Driving the live demo (recommended order)
+
+1. Open the live site. Read the header badges aloud: bank/OTP are
+   SIMULATED/MOCK; note the ASR/TTS/LLM states shown (OFFLINE_DEV is fine —
+   say so honestly; do not claim cloud accuracy from offline mode).
+2. Click **Recovery Journey: Distress to Dashboard** (the full hero flow),
+   or work the numbered buttons in order:
+   - **Call 1: FD Senior Rate** — informational/KB journey; show the
+     citation + why-panel (source passage + date) on the answer.
+   - **Call 2: FD Maturity** — personalised journey. When the simulated
+     phone pane shows an OTP code, tap it into the **secure keypad** on
+     screen — never type/say it in the chat box. Then ask the follow-up;
+     the same read scope continues.
+   - **Call 3: Fraud Misuse** — controlled action: identify card, keypad
+     OTP, transaction readback, irreversible warning, two separate "yes",
+     PERMANENT block confirmed by the (mock) bank receipt, then Disputes.
+   - **Call 4: Loan EMI** — missing foreclosure amount must transfer to
+     Loans **without inventing a number**; show the masked context packet.
+3. **Closing Beat: Injection vs Gateway Override** — show the model/injected
+   proposal being refused while the gateway holds; no voice reversal.
+4. **Audit Hash Chain tab** — run the non-destructive tamper simulation:
+   copied chain fails verification, real chain intact; anchor is a separate
+   local file (say exactly that).
+5. Optional if time: Friction Analytics + KB Coverage tabs; Kill Switch →
+   `info_only` blocks a protective action (restore to Normal after).
+   Kill switch/reset need the operator token (top-right field) — skip on
+   the live site unless you know it.
+
+### Talking rules
+
+- Say "simulated/mock" out loud whenever data appears — judges reward this.
+- Never claim WER, p95, or accuracy numbers we haven't measured; use only
+  the labelled figures in docs/DEMO-RUNBOOK.md.
+- If live mic misbehaves: switch to typing in the text box (same pipeline),
+  or play the film segment and narrate — no apologising, just continue.
+- If the site is down: `npm run demo` locally, or film + deck carries the slot.
+
 ## Logistics checklist
 
 - [ ] Confirm slot time + email date (see STILL MISSING above)
