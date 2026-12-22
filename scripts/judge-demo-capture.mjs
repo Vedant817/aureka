@@ -74,6 +74,7 @@ try {
   await page.getByText(/Bank: SYNTHETIC_SEED \(SIMULATED\)/).waitFor();
 
   async function shot(name, targets) {
+    if (name.startsWith('00')) await page.evaluate(() => window.scrollTo(0, 0)).catch(() => undefined);
     const boxes = [];
     for (const t of targets) {
       try {

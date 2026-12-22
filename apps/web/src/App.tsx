@@ -1322,7 +1322,7 @@ export function App() {
               injectWrongRef.current = e.target.checked;
             }}
           />{" "}
-          Inject wrong proposal (demo — gateway must block it)
+          Inject wrong proposal
         </label>
         <label className="scenario-label">
           <input
@@ -1331,7 +1331,7 @@ export function App() {
             checked={simpleLanguage}
             onChange={(e) => applySimpleLanguage(e.target.checked)}
           />{" "}
-          Simple language (lakh / hazaar amounts)
+          Simple language
         </label>
       </section>
       )}
