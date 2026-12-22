@@ -492,6 +492,9 @@ export function App() {
         applySnapshot(started.snapshot);
 
         connectStream(started.snapshot.sessionId, gen);
+        // Refresh provider health after greeting synthesis so a cold-start
+        // ElevenLabs proof updates runtimeState / Enable Mic immediately.
+        void refreshHealth().catch(() => undefined);
 
         if (!started.ttsError && playback === playbackSequence.current)
           void playerRef.current?.play(started.greeting, l, started.tts);

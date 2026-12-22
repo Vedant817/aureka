@@ -56,11 +56,26 @@ export function fixtureTransport(url: string): boolean {
 /** Atomic persistent reservations; no request text, key, URL or customer identifier is recorded. */
 /** Read-only-filesystem fallback (21 Dec 2026): serverless deploys (Vercel)
  * mount the project read-only; fall back to os.tmpdir() so stores still open. */
-function writableDbPath(dbPath: string): string {
+export function writableDirPath(dirPath: string): string {
+  const resolved = path.resolve(dirPath);
+  try {
+    fs.mkdirSync(resolved, { recursive: true });
+    fs.accessSync(resolved, fs.constants.W_OK);
+    return resolved;
+  } catch {
+    const fb = path.join(os.tmpdir(), 'aureka', path.basename(resolved));
+    fs.mkdirSync(fb, { recursive: true });
+    return fb;
+  }
+}
+
+export function writableDbPath(dbPath: string): string {
   if (dbPath === ':memory:') return dbPath;
   const resolved = path.resolve(dbPath);
   try {
-    fs.mkdirSync(path.dirname(resolved), { recursive: true });
+    const dir = path.dirname(resolved);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.accessSync(dir, fs.constants.W_OK);
     return resolved;
   } catch {
     const fb = path.join(os.tmpdir(), 'aureka', path.basename(resolved));

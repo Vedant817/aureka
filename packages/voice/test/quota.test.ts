@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { UsageLedger } from '../src/quotaClient.ts';
-import { quotaFetch, serviceLimits } from '../src/quotaClient.ts';
+import { elevenProofPath } from '../src/elevenAccount.ts';
+import { quotaFetch, serviceLimits, writableDbPath, writableDirPath } from '../src/quotaClient.ts';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -126,5 +127,27 @@ test('HTTP 429 trips once, persists BLOCKED_QUOTA across calls and records backo
     if (previous.db === undefined) delete process.env.AUREKA_USAGE_DB; else process.env.AUREKA_USAGE_DB = previous.db;
     if (previous.verified === undefined) delete process.env.AUREKA_VERIFIED_FREE_SERVICES; else process.env.AUREKA_VERIFIED_FREE_SERVICES = previous.verified;
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('writableDbPath, writableDirPath and elevenProofPath fall back to tmpdir on EROFS', () => {
+  const originalMkdir = fs.mkdirSync;
+  const targetFile = path.resolve(os.tmpdir(), 'ro-root-sentinel', 'elevenlabs-account.json');
+  const targetDir = path.resolve(os.tmpdir(), 'ro-root-sentinel', 'tts-cache');
+  const tmpFallback = path.join(os.tmpdir(), 'aureka');
+  fs.mkdirSync = ((p: fs.PathLike, opts?: fs.MakeDirectoryOptions) => {
+    if (String(p).includes('ro-root-sentinel')) {
+      const err = new Error('EROFS: read-only file system') as NodeJS.ErrnoException;
+      err.code = 'EROFS';
+      throw err;
+    }
+    return originalMkdir(p, opts);
+  }) as typeof fs.mkdirSync;
+  try {
+    assert.equal(writableDbPath(targetFile), path.join(tmpFallback, 'elevenlabs-account.json'));
+    assert.equal(writableDirPath(targetDir), path.join(tmpFallback, 'tts-cache'));
+    assert.equal(path.basename(elevenProofPath()), 'elevenlabs-account.json');
+  } finally {
+    fs.mkdirSync = originalMkdir;
   }
 });

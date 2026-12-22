@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { PROJECT_ROOT } from './quotaClient.ts';
+import { PROJECT_ROOT, writableDirPath } from './quotaClient.ts';
 
 /**
  * Shared disk cache for cloud TTS audio (Sarvam + ElevenLabs), in the same
@@ -32,7 +32,7 @@ export function ttsCacheEnabled(): boolean {
 }
 
 export function ttsCacheDir(): string {
-  return process.env.AUREKA_TTS_CACHE_DIR ?? path.resolve(PROJECT_ROOT, 'data/tts-cache');
+  return writableDirPath(process.env.AUREKA_TTS_CACHE_DIR ?? path.resolve(PROJECT_ROOT, 'data/tts-cache'));
 }
 
 function statsPath(): string {

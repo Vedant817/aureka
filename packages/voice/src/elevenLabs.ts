@@ -4,7 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { scrub } from '@aureka/gateway';
 import { ProviderMissingKeyError, type TtsProvider, type TtsResult } from './interfaces.ts';
-import { fixtureTransport, PROJECT_ROOT, quotaFetch, UsageBlockedError } from './quotaClient.ts';
+import { fixtureTransport, PROJECT_ROOT, quotaFetch, UsageBlockedError, writableDirPath } from './quotaClient.ts';
 import { requireElevenFreeAccount } from './elevenAccount.ts';
 import { recordTtsCacheEvent } from './ttsCache.ts';
 
@@ -22,7 +22,7 @@ export class ElevenLabsTtsProvider implements TtsProvider {
     this.voice = opts.voiceId ?? (process.env.ELEVENLABS_VOICE_ID || 'JBFqnCBsd6RMkjVDRZzb'); // Current skill's free premade George voice.
     this.model = opts.model ?? process.env.ELEVENLABS_MODEL_ID ?? 'eleven_flash_v2_5';
     this.base = (opts.baseUrl ?? 'https://api.elevenlabs.io').replace(/\/$/, '');
-    this.cache = opts.cacheDir ?? path.resolve(PROJECT_ROOT, 'data/tts-cache');
+    this.cache = opts.cacheDir ? writableDirPath(opts.cacheDir) : writableDirPath(path.resolve(PROJECT_ROOT, 'data/tts-cache'));
     this.modeLabel = fixtureTransport(this.base) ? 'FIXTURE' as const : 'CLOUD_ELEVENLABS' as const;
   }
   isAvailable() {
@@ -80,12 +80,16 @@ export class ElevenLabsTtsProvider implements TtsProvider {
       recordTtsCacheEvent('miss', safe.length);
       audio = Buffer.from(await response.arrayBuffer());
       if (!audio.length) throw new Error('ElevenLabs returned empty audio');
-      fs.mkdirSync(this.cache, { recursive: true });
-      const temporary = file + '.' + randomUUID() + '.tmp';
       try {
-        fs.writeFileSync(temporary, audio, { mode: 0o600, flag: 'wx' });
-        fs.renameSync(temporary, file);
-      } finally { fs.rmSync(temporary, { force: true }); }
+        fs.mkdirSync(this.cache, { recursive: true });
+        const temporary = file + '.' + randomUUID() + '.tmp';
+        try {
+          fs.writeFileSync(temporary, audio, { mode: 0o600, flag: 'wx' });
+          fs.renameSync(temporary, file);
+        } finally { fs.rmSync(temporary, { force: true }); }
+      } catch {
+        // Cache writes are best-effort; already-synthesized audio still reaches the caller.
+      }
     }
     return { audioBase64: audio.toString('base64'), mimeType: 'audio/mpeg', latencyMs: performance.now() - t0, firstByteMs, byteSource, modeLabel: this.modeLabel, ...(rate !== undefined ? { rate } : {}) };
   }

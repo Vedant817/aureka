@@ -17,6 +17,7 @@ import {
   SqliteSessionStore,
   UsageLedger,
   asFullBankAdapter,
+  elevenProofPath,
   serviceLimits,
   checkLocalModel,
   requireGroqFreeAccount,
@@ -299,7 +300,7 @@ export function buildProviderSummary(status: ProviderStatusSnapshot, localProbe?
       if (used?.blocked) { role.blockedReason = 'QUOTA'; continue; }
       if (used && (Number(used.calls) >= limits.calls || Number(used.units) >= limits.cap)) { role.blockedReason = 'BUDGET'; continue; }
       if (role.id === 'elevenlabs') {
-        const proofPath = path.resolve(MODULE_DIR, '../../../data/elevenlabs-account.json');
+        const proofPath = elevenProofPath();
         const proof = fs.existsSync(proofPath) ? JSON.parse(fs.readFileSync(proofPath, 'utf8')) : null;
         const age = Date.now() - Date.parse(proof?.recordedAt);
         const bound = createHash('sha256').update(process.env.ELEVENLABS_API_KEY ?? '').digest('hex');
