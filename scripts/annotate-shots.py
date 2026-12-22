@@ -30,6 +30,7 @@ for shot in manifest:
     img = Image.open(RAW / shot['file']).convert('RGB')
     draw = ImageDraw.Draw(img, 'RGBA')
     w, h = img.size
+    placed_chips = []
     for idx, box in enumerate(shot['boxes'], start=1):
         x, y, bw, bh = box['x'], box['y'], box['w'], box['h']
         x2, y2 = x + bw, y + bh
@@ -43,6 +44,14 @@ for shot in manifest:
         cy = max(6, y - chip_h - 14)
         if cy < 8:
             cy = min(y2 + 12, h - chip_h - 6)
+        # avoid chip-on-chip collisions: nudge down until clear of placed chips
+        for _ in range(12):
+            clash = any(not (cx + chip_w < px or px + pw < cx or cy + chip_h < py or py + ph < cy)
+                        for (px, py, pw, ph) in placed_chips)
+            if not clash:
+                break
+            cy = min(cy + chip_h + 6, h - chip_h - 6)
+        placed_chips.append((cx, cy, chip_w, chip_h))
         draw.rounded_rectangle([cx, cy, cx + chip_w, cy + chip_h], radius=8, fill=(220, 38, 38))
         draw.text((cx + 10, cy + 5), label, fill=(255, 255, 255), font=font)
         # leader arrow from chip bottom-center to box top-center
