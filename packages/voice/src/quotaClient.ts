@@ -141,6 +141,14 @@ export class UsageLedger {
   close() { this.db.close(); }
 }
 
+/** Owner override (22 Dec 2026): when AUREKA_NO_BUDGET is truthy, call/unit
+ * budgets are lifted to ledger-safe maxima. Host pinning, the verified-free
+ * list, pacing/rate limits, concurrency, the circuit breaker and 429/402
+ * handling still apply, and usage is still recorded in the ledger. */
+export function budgetEnforcementDisabled(): boolean {
+  return ['1', 'true', 'yes', 'on'].includes(String(process.env.AUREKA_NO_BUDGET ?? '').trim().toLowerCase());
+}
+
 export function serviceLimits(service: string) {
   const policies: Record<string, { calls: number; hardCalls: number; units: number; hardUnits: number; interval: number; host?: string }> = {
     // Local inference has no billing risk; hard call cap raised 300->600 (12 Dec) so the
@@ -166,6 +174,9 @@ export function serviceLimits(service: string) {
   };
   const policy = policies[service];
   if (!policy) throw new UsageBlockedError('BLOCKED_BILLING', service);
+  if (budgetEnforcementDisabled()) {
+    return { ...policy, cap: Number.MAX_SAFE_INTEGER, calls: Number.MAX_SAFE_INTEGER, budgetDisabled: true };
+  }
   const prefix = service.toUpperCase();
   const cap = Number(process.env[service === 'elevenlabs' ? 'ELEVENLABS_CREDIT_BUDGET' : `${prefix}_UNIT_BUDGET`] ?? policy.units);
   const calls = Number(process.env[`${prefix}_CALL_BUDGET`] ?? policy.calls);

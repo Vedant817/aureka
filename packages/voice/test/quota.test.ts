@@ -50,6 +50,33 @@ test('Service ceilings reject paid-only adapters and invalid budgets; rate guard
   try { ledger.reserve('rate', 1, 3, 3); ledger.finish('rate'); assert.throws(() => ledger.reserve('rate', 1, 3, 3, 0, 1000), /BLOCKED_RATE/); } finally { ledger.close(); }
 });
 
+test('AUREKA_NO_BUDGET lifts call/unit caps while keeping pacing and ledger recording', () => {
+  const prevNoBudget = process.env.AUREKA_NO_BUDGET;
+  const prevCredit = process.env.ELEVENLABS_CREDIT_BUDGET;
+  try {
+    delete process.env.ELEVENLABS_CREDIT_BUDGET;
+    process.env.AUREKA_NO_BUDGET = 'true';
+    const limits = serviceLimits('elevenlabs');
+    assert.equal(limits.cap, Number.MAX_SAFE_INTEGER);
+    assert.equal(limits.calls, Number.MAX_SAFE_INTEGER);
+    assert.equal(limits.interval, 1000);
+    const ledger = new UsageLedger(':memory:');
+    try {
+      for (let i = 0; i < 12; i++) {
+        ledger.reserve('elevenlabs', 100, limits.cap, limits.calls);
+        ledger.finish('elevenlabs');
+      }
+      assert.equal(ledger.summary()[0].calls, 12);
+    } finally { ledger.close(); }
+    process.env.AUREKA_NO_BUDGET = 'false';
+    delete process.env.ELEVENLABS_CREDIT_BUDGET;
+    assert.equal(serviceLimits('elevenlabs').cap, 2000);
+  } finally {
+    if (prevNoBudget === undefined) delete process.env.AUREKA_NO_BUDGET; else process.env.AUREKA_NO_BUDGET = prevNoBudget;
+    if (prevCredit === undefined) delete process.env.ELEVENLABS_CREDIT_BUDGET; else process.env.ELEVENLABS_CREDIT_BUDGET = prevCredit;
+  }
+});
+
 test('A completed response retains its concurrency reservation until body completion (FIXTURE)', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-body-'));
   const old = { db: process.env.AUREKA_USAGE_DB, verified: process.env.AUREKA_VERIFIED_FREE_SERVICES, fetch: globalThis.fetch };
