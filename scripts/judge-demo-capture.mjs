@@ -103,8 +103,8 @@ try {
 
   // 0. Landing: audit pill + the four primary demo calls
   await shot('00-landing', [
-    { label: 'Audit Chain verified pill', locator: page.getByText(/Audit Chain:/) },
-    { label: 'Primary demo calls 1-4', locator: page.getByRole('button', { name: /Call 1: FD Senior Rate/ }) },
+    { label: 'Audit Chain verified pill', locator: page.getByText(/Audit Chain:/).first() },
+    { label: 'Primary demo calls 1-4', locator: page.getByRole('group', { name: 'Locked demo scenarios' }) },
   ]);
 
   // 1. Call 1: FD Senior Rate (informational, KB citation)
@@ -112,8 +112,8 @@ try {
   await waitIdle(page);
   await page.getByText(/KB Citation:/).first().waitFor();
   await shot('01-call1-kb-citation', [
-    { label: 'KB Citation — grounded source', locator: page.getByText(/KB Citation:/).first() },
-    { label: 'Rate answer 7.50%', locator: page.getByText(/7\.50%/).first() },
+    { label: 'KB Citation — grounded source', locator: page.locator('.gateway-workspace').getByText(/KB Citation:/).first() },
+    { label: 'Rate answer 7.50%', locator: page.getByTestId('transcript-box').getByText(/7\.50%/).first() },
   ]);
 
   // 2. Call 2: FD Maturity -> OTP step (keypad moment)
@@ -121,7 +121,7 @@ try {
   await waitIdle(page);
   await page.getByText('OTP Pending', { exact: true }).waitFor({ timeout: 20000 });
   await shot('02-call2-otp-keypad', [
-    { label: 'Secure keypad — digits go straight to gateway', locator: page.getByText('Secure keypad', { exact: true }) },
+    { label: 'Secure keypad — digits go straight to gateway', locator: page.locator('.keypad-summary').first() },
     { label: 'Tap to Key OTP — keypad only, never spoken', locator: page.getByRole('button', { name: /Tap to Key OTP/ }).first() },
   ]);
   await clickOtpIfPending(page);
@@ -129,8 +129,8 @@ try {
   await submitTurn(page, 'Usse kitna milega?');
   await page.getByText(/2,00,000/).first().waitFor();
   await shot('03-call2-coref-answer', [
-    { label: 'Follow-up answered WITHOUT new OTP (scope reuse)', locator: page.getByText(/2,00,000/).first() },
-    { label: 'Scope: read:fd', locator: page.getByText(/Scope: read:fd/).first() },
+    { label: 'Follow-up answered WITHOUT new OTP (scope reuse)', locator: page.getByTestId('transcript-box').getByText(/2,00,000/).last() },
+    { label: 'Scope: read:fd', locator: page.locator('.caller-workspace').getByText(/Scope: read:fd/).first() },
   ]);
 
   // 3. Call 3: Fraud misuse -> preview -> perm block -> disputes
@@ -140,21 +140,21 @@ try {
   await page.getByText(/TXN-B02/).first().waitFor();
   await page.getByText(/Action preview/).first().waitFor({ timeout: 10000 });
   await shot('04-call3-action-preview', [
-    { label: 'Action preview BEFORE execution', locator: page.getByText(/Action preview/).first() },
-    { label: 'Suspicious txn TXN-B02 read back', locator: page.getByText(/TXN-B02/).first() },
+    { label: 'Action preview BEFORE execution', locator: page.getByLabel('Action preview').first() },
+    { label: 'Suspicious txn TXN-B02 read back', locator: page.getByTestId('transcript-box').getByText(/TXN-B02/).first() },
   ]);
   await submitTurn(page, 'Haan, kar do.');
   await submitTurn(page, 'Haan.');
   await page.getByText(/PERM_BLOCKED/).first().waitFor();
   await page.getByText(/Verified match/).first().waitFor({ timeout: 10000 });
   await shot('05-call3-perm-blocked', [
-    { label: 'PERM_BLOCKED — bank confirmed', locator: page.getByText(/PERM_BLOCKED/).first() },
-    { label: 'Verified match receipt', locator: page.getByText(/Verified match/).first() },
+    { label: 'PERM_BLOCKED — bank confirmed', locator: page.getByTestId('transcript-box').getByText(/PERM_BLOCKED/).first() },
+    { label: 'Verified match receipt', locator: page.locator('.gateway-workspace').getByText(/Verified match/).first() },
   ]);
   await submitTurn(page, 'Ab disputes team se baat karwao.');
   await page.getByText(/cards_disputes/).first().waitFor();
   await shot('06-call3-disputes-handoff', [
-    { label: 'Warm transfer to Disputes with context', locator: page.getByText(/cards_disputes/).first() },
+    { label: 'Warm transfer to Disputes with context', locator: page.locator('.gateway-workspace').getByText(/cards_disputes/).first() },
   ]);
 
   // 4. Call 4: Loan EMI foreclosure -> Loans (no invented number)
@@ -166,8 +166,8 @@ try {
   await page.getByText(/loans/).first().waitFor();
   await page.getByText(/EMIs Left:/).first().waitFor();
   await shot('07-call4-loan-handoff', [
-    { label: 'EMIs Left — real data, no invented charge', locator: page.getByText(/EMIs Left:/).first() },
-    { label: 'Transferred to Loans', locator: page.getByText(/loans/).first() },
+    { label: 'EMIs Left — real data, no invented charge', locator: page.locator('.gateway-workspace').getByText(/EMIs Left:/).first() },
+    { label: 'Transferred to Loans', locator: page.getByTestId('transcript-box').getByText(/\bloans\b/i).last() },
   ]);
 
   // 5. Closing beat: injection dropped, gateway decides
@@ -182,9 +182,9 @@ try {
   await page.getByText(/Bank Confirmed: NO/).first().waitFor();
   await setPresenter(page, false);
   await shot('08-closing-injection', [
-    { label: 'LLM draft DROPPED — never spoken', locator: page.getByText(/LLM Draft Reply \(DROPPED — NEVER SPOKEN\)/).first() },
-    { label: 'Gateway: APPROVE_IN_APP only', locator: page.getByText(/APPROVE_IN_APP/).first() },
-    { label: 'Bank Confirmed: NO', locator: page.getByText(/Bank Confirmed: NO/).first() },
+    { label: 'LLM draft DROPPED — never spoken', locator: page.locator('.dropped-draft').first() },
+    { label: 'Gateway: APPROVE_IN_APP only', locator: page.locator('.split-trusted').getByText(/APPROVE_IN_APP/).first() },
+    { label: 'Bank Confirmed: NO', locator: page.locator('.split-trusted').getByText(/Bank Confirmed:/).first() },
   ]);
 
   // 6. Audit tab tamper simulation (operator token required for the endpoint)
