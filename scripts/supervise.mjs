@@ -31,30 +31,39 @@ export function parseSuperviseArgs(argv) {
   return { maxRestarts, cmd };
 }
 
-export function supervise({ cmd, maxRestarts = 10, spawnFn = spawn, delayFn = (ms) => new Promise((r) => setTimeout(r, ms)), log = console }) {
+export function supervise({ cmd, maxRestarts = 10, spawnFn = spawn, delayFn = (ms) => new Promise((r) => setTimeout(r, ms)), log = console, exitFn = (code) => process.exit(code) }) {
   let child = null;
   let restarts = 0;
   let stopping = false;
-  const start = () => {
-    child = spawnFn(cmd[0], cmd.slice(1), { stdio: 'inherit', env: process.env });
-    child.on('error', (err) => log.error?.(`[supervisor] spawn error: ${err.message}`));
-    child.on('close', async (code, signal) => {
-      child = null;
-      if (stopping) { process.exit(typeof code === 'number' ? code : 0); return; }
-      if (code === 0) { process.exit(0); return; }
-      if (signal === 'SIGINT' || signal === 'SIGTERM') { process.exit(0); return; }
-      restarts += 1;
-      if (restarts > maxRestarts) {
-        log.error?.(`[supervisor] giving up after ${maxRestarts} restarts (last exit code=${code} signal=${signal}).`);
-        process.exit(1);
-      }
-      const wait = computeBackoff(restarts - 1);
-      log.warn?.(`[supervisor] child exited code=${code} signal=${signal}; restart ${restarts}/${maxRestarts} in ${wait}ms`);
-      await delayFn(wait);
-      if (!stopping) start();
-    });
+  const handleFailure = (code, signal) => {
+    child = null;
+    if (stopping) { exitFn(typeof code === 'number' ? code : 0); return; }
+    if (code === 0) { exitFn(0); return; }
+    if (signal === 'SIGINT' || signal === 'SIGTERM') { exitFn(0); return; }
+    restarts += 1;
+    if (restarts > maxRestarts) {
+      log.error?.(`[supervisor] giving up after ${maxRestarts} restarts (last exit code=${code} signal=${signal}).`);
+      exitFn(1);
+      return;
+    }
+    const wait = computeBackoff(restarts - 1);
+    log.warn?.(`[supervisor] child exited code=${code} signal=${signal}; restart ${restarts}/${maxRestarts} in ${wait}ms`);
+    void delayFn(wait).then(() => { if (!stopping) start(); });
   };
-  const forward = (sig) => { stopping = true; if (child) child.kill(sig); else process.exit(0); };
+  const start = () => {
+    let proc;
+    try {
+      proc = spawnFn(cmd[0], cmd.slice(1), { stdio: 'inherit', env: process.env });
+    } catch (err) {
+      log.error?.(`[supervisor] spawn error: ${err instanceof Error ? err.message : String(err)}`);
+      handleFailure(null, null);
+      return;
+    }
+    child = proc;
+    child.on('error', (err) => log.error?.(`[supervisor] spawn error: ${err.message}`));
+    child.on('close', (code, signal) => handleFailure(code, signal));
+  };
+  const forward = (sig) => { stopping = true; if (child) child.kill(sig); else exitFn(0); };
   process.on('SIGINT', () => forward('SIGINT'));
   process.on('SIGTERM', () => forward('SIGTERM'));
   start();

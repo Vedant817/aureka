@@ -90,7 +90,7 @@ tools for speech in and speech out, AUreka MCP tools for guarded action.
 
 ## Verification status (updated 20 Dec 2026)
 
-Built and verified stage by stage on `sarvam-application`:
+Built and verified stage by stage (now consolidated on `main`):
 
 - MCP server: end-to-end JSON-RPC test (init, list, OTP-staged read, wrong
   code refused, correct code executes, KB answer, audit verify) in tooling.

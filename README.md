@@ -40,12 +40,12 @@ Both sides in one place, so nothing needs hunting through the docs:
 Superseded demo films, research raw dumps and scratch build trees were removed
 on 19 Dec 2026; git history retains them.
 
-## Sarvam mode (application-track branch: opt-in, off by default)
+## Sarvam mode (opt-in, off by default)
 
-On the `sarvam-application` branch only, speech and LLM routing can be switched
+Speech and LLM routing can be switched
 to Sarvam AI (STT `saaras:v4` codemix, TTS `bulbul:v4-flash`, LLM
 `sarvam-105b-conversations`) with `SPEECH_PROVIDER=sarvam` /
-`LLM_PROVIDER=sarvam` and a local `SARVAM_API_KEY`. Defaults on every branch
+`LLM_PROVIDER=sarvam` and a local `SARVAM_API_KEY`. Defaults on `main`
 remain offline-deterministic with no keys, and the bank/customers/OTP/handoffs
 stay **SIMULATED/MOCK** in Sarvam mode too. Walkthrough + env table:
 [SARVAM-RUNBOOK.md](docs/SARVAM-RUNBOOK.md). Evidence:

@@ -1,8 +1,8 @@
-# Sarvam mode runbook (application track, branch `sarvam-application`)
+# Sarvam mode runbook (application track, `main`)
 
 Sarvam is an **opt-in** provider set in this repo. The checked-in defaults are
 unchanged: deterministic offline dialogue + typed/browser speech with no keys.
-This branch adds/verified the Sarvam path only behind explicit env selection.
+This repo adds/verified the Sarvam path only behind explicit env selection.
 The bank, customers, OTP SMS and handoff queues remain **SIMULATED/MOCK** in
 every mode, Sarvam included.
 

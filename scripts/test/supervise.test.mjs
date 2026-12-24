@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { computeBackoff, parseSuperviseArgs } from '../supervise.mjs';
+import { computeBackoff, parseSuperviseArgs, supervise } from '../supervise.mjs';
 import { CircuitBreaker } from '@aureka/voice';
 
 test('supervisor backoff grows exponentially with equal jitter and caps', () => {
@@ -37,6 +37,33 @@ test('A missing child executable is retried and exits unsuccessfully', () => {
   assert.match(result.stderr, /spawn error/);
   assert.match(result.stderr, /restart 1\/1/);
   assert.match(result.stderr, /giving up after 1 restarts/);
+});
+
+test('synchronous spawn errors (e.g. POSIX ENOTDIR) are retried and exit with code 1', async () => {
+  const errors = [];
+  const warns = [];
+  let attempts = 0;
+  const exitCode = await new Promise((resolve) => {
+    supervise({
+      cmd: ['missing-bin'],
+      maxRestarts: 2,
+      spawnFn: () => {
+        attempts += 1;
+        const err = new Error('spawn ENOTDIR');
+        err.code = 'ENOTDIR';
+        throw err;
+      },
+      delayFn: async () => {},
+      log: { error: (m) => errors.push(m), warn: (m) => warns.push(m) },
+      exitFn: resolve,
+    });
+  });
+  assert.equal(exitCode, 1);
+  assert.equal(attempts, 3);
+  assert.equal(errors.filter((m) => /spawn error: spawn ENOTDIR/.test(m)).length, 3);
+  assert.match(warns[0], /restart 1\/2/);
+  assert.match(warns[1], /restart 2\/2/);
+  assert.match(errors.at(-1), /giving up after 2 restarts/);
 });
 
 test('circuit breaker opens after consecutive failures, half-opens after cooldown, closes on success', () => {
