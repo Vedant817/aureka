@@ -197,7 +197,11 @@ function classifyProviderState(available: boolean, modeLabel: string): RoleProvi
   return modeLabel === 'OFFLINE_DEV' ? 'OFFLINE_DEV' : 'LIVE';
 }
 
-export function buildProviderSummary(status: ProviderStatusSnapshot, localProbe?: { ok: boolean; reason?: string }): ProviderSummary {
+export function buildProviderSummary(
+  status: ProviderStatusSnapshot,
+  localProbe?: { ok: boolean; reason?: string },
+  preloadedUsage?: ReturnType<UsageLedger['summary']>,
+): ProviderSummary {
   const speechState = classifyProviderState(status.speech.available, status.speech.modeLabel);
   const llmState = classifyProviderState(status.llm.available, status.llm.modeLabel);
 
@@ -225,9 +229,15 @@ export function buildProviderSummary(status: ProviderStatusSnapshot, localProbe?
   };
 
   const roles = [asr, tts, llm];
-  const ledger = new UsageLedger();
-  const usage = ledger.summary();
-  ledger.close();
+  let usage = preloadedUsage;
+  if (!usage) {
+    const ledger = new UsageLedger();
+    try {
+      usage = ledger.summary();
+    } finally {
+      ledger.close();
+    }
+  }
   for (const role of roles) {
     if (role.state === 'OFFLINE_DEV') { role.runtimeState = 'OFFLINE_DEV'; continue; }
     if (role.modeLabel === 'FIXTURE') { role.runtimeState = 'FIXTURE'; continue; }

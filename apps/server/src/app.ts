@@ -1,10 +1,13 @@
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import cors from '@fastify/cors';
 import fastifyStatic from '@fastify/static';
 import websocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
+import { BoundedRateLimiter } from './rateLimiter.ts';
 import { PgAuditStore, SqliteAuditAndFrictionStore } from '@aureka/audit';
 import { PgMockBank, SqliteMockBank } from '@aureka/bank';
 import { PgKbStore, SqliteKbStore } from '@aureka/kb';
@@ -195,6 +198,38 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
   const app = Fastify({
     logger: loggerConfig as never,
     bodyLimit: 64 * 1024,
+    keepAliveTimeout: 65_000,
+    requestTimeout: 30_000,
+  });
+
+  const rateLimitPerMin = Math.max(20, Number(process.env.AUREKA_RATE_LIMIT_PER_MIN || 300) || 300);
+  const rateLimiter = new BoundedRateLimiter({ limit: rateLimitPerMin, windowMs: 60_000, maxKeys: 10_000 });
+  const VALID_REQ_ID = /^[A-Za-z0-9._-]{8,64}$/;
+  const reqMetrics = { total: 0, rateLimited: 0, compressed: 0 };
+
+  app.addHook('onRequest', async (req, reply) => {
+    reqMetrics.total += 1;
+    const incomingId = req.headers['x-request-id'];
+    const reqId = typeof incomingId === 'string' && VALID_REQ_ID.test(incomingId) ? incomingId : randomUUID();
+    reply.header('X-Request-Id', reqId);
+
+    // Rate-limit API calls while leaving liveness/readiness probes unthrottled
+    const urlPath = req.url.split('?', 1)[0] ?? req.url;
+    if (urlPath.startsWith('/api/') && urlPath !== '/api/health' && urlPath !== '/api/ready') {
+      const ip = req.ip || 'unknown';
+      const decision = rateLimiter.check(ip);
+      reply.header('X-RateLimit-Limit', String(decision.limit));
+      reply.header('X-RateLimit-Remaining', String(decision.remaining));
+      if (!decision.allowed) {
+        reqMetrics.rateLimited += 1;
+        reply.header('Retry-After', String(decision.retryAfterSec));
+        return reply.code(429).send({
+          error: 'RATE_LIMITED',
+          message: `Too many requests. Try again in ${decision.retryAfterSec}s.`,
+          retryAfterSec: decision.retryAfterSec,
+        });
+      }
+    }
   });
 
   const staticRoot =
@@ -261,25 +296,50 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     }
   };
   app.addHook('onSend', async (req, reply, payload: unknown) => {
+    const urlPath = req.url.split('?', 1)[0] ?? req.url;
     if (!reply.raw.headersSent) {
       reply.header('X-Content-Type-Options', 'nosniff');
       reply.header('X-Frame-Options', 'DENY');
       reply.header('Referrer-Policy', 'no-referrer');
-      if (req.url === '/api' || req.url.startsWith('/api/')) {
+      if (urlPath === '/api/kb/chunks') {
+        reply.header('Cache-Control', 'public, max-age=60');
+      } else if (req.url === '/api' || req.url.startsWith('/api/')) {
         reply.header('Cache-Control', 'no-store');
       }
     }
-    if (typeof payload === 'string' && payload.includes('phoneInbox')) {
+    let outPayload = payload;
+    if (typeof outPayload === 'string' && outPayload.includes('phoneInbox')) {
       try {
-        const parsed = JSON.parse(payload) as unknown;
+        const parsed = JSON.parse(outPayload) as unknown;
         redactPhoneInboxCodes(parsed);
-        return JSON.stringify(parsed);
+        outPayload = JSON.stringify(parsed);
       } catch {
-        return payload;
+        // leave unparseable payload untouched
+      }
+    } else if (outPayload && typeof outPayload === 'object') {
+      redactPhoneInboxCodes(outPayload);
+    }
+    // Lightweight gzip compression for larger JSON/text payloads when client accepts gzip
+    const acceptEnc = String(req.headers['accept-encoding'] ?? '');
+    const isStreamRoute = urlPath.endsWith('/tts-stream');
+    if (
+      !isStreamRoute &&
+      !reply.raw.headersSent &&
+      !reply.getHeader('content-encoding') &&
+      acceptEnc.includes('gzip') &&
+      typeof outPayload === 'string' &&
+      outPayload.length >= 1024
+    ) {
+      const ct = String(reply.getHeader('content-type') ?? '');
+      if (ct.includes('json') || ct.includes('text/') || ct.includes('javascript') || ct.includes('svg')) {
+        reply.header('Content-Encoding', 'gzip');
+        reply.header('Vary', 'Accept-Encoding');
+        reply.removeHeader('content-length');
+        reqMetrics.compressed += 1;
+        return gzipSync(Buffer.from(outPayload, 'utf8'));
       }
     }
-    if (payload && typeof payload === 'object') redactPhoneInboxCodes(payload);
-    return payload;
+    return outPayload;
   });
 
   let localProbe = orch.getProviderStatus().llm.id === 'ollama' ? await checkLocalModel() : undefined;
@@ -287,8 +347,13 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     const chain = auditStore.verifyChain();
     const providers = orch.getProviderStatus();
     const usage = new UsageLedger();
-    const row = usage.summary().find((entry) => entry.service === 'elevenlabs');
-    usage.close();
+    let usageRows: ReturnType<UsageLedger['summary']> = [];
+    try {
+      usageRows = usage.summary();
+    } finally {
+      usage.close();
+    }
+    const row = usageRows.find((entry) => entry.service === 'elevenlabs');
     const cap = serviceLimits('elevenlabs').cap;
     return {
       instanceId: process.env.AUREKA_INSTANCE_ID ?? `pid-${process.pid}`,
@@ -304,7 +369,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
       bankProvenance: bank.getProvenance(),
       kbProvenance: kb.getProvenance(),
       providers,
-      providerSummary: buildProviderSummary(providers, localProbe),
+      providerSummary: buildProviderSummary(providers, localProbe, usageRows),
     };
   };
 
@@ -326,6 +391,23 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
   };
   app.get('/ready', readiness);
   app.get('/api/ready', readiness);
+
+  app.get('/api/metrics', async () => {
+    const mem = process.memoryUsage();
+    const kbStats = kb instanceof SqliteKbStore ? kb.getIndexStats() : { chunkCount: kb.listChunks().length, termCount: -1, ftsEnabled: false };
+    return {
+      uptimeSec: Math.round(process.uptime()),
+      requests: reqMetrics,
+      rateLimiter: rateLimiter.stats(),
+      kbIndex: kbStats,
+      memoryMb: {
+        rss: Math.round((mem.rss / 1048576) * 10) / 10,
+        heapUsed: Math.round((mem.heapUsed / 1048576) * 10) / 10,
+        heapTotal: Math.round((mem.heapTotal / 1048576) * 10) / 10,
+      },
+      killSwitch: orch.gw.killSwitch,
+    };
+  });
 
   const callTokenValid = (id: string, provided: unknown): boolean => {
     try {

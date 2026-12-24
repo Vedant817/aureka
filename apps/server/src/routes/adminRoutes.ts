@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { PgAuditStore, type SqliteAuditAndFrictionStore } from '@aureka/audit';
 import { UNKNOWN_LINE, type PgMockBank, type SqliteMockBank } from '@aureka/bank';
@@ -91,10 +92,23 @@ export function registerAdminRoutes(deps: AdminRoutesDeps): void {
     return { ok: true, provenance: bank.getProvenance() };
   });
 
-  app.get('/api/kb/chunks', async () => ({
-    provenance: kb.getProvenance(),
-    chunks: kb.listChunks(),
-  }));
+  let kbPayloadCache: { key: string; json: string; gzip: Buffer } | null = null;
+  app.get('/api/kb/chunks', async (req, reply) => {
+    const provenance = kb.getProvenance();
+    const chunks = kb.listChunks();
+    const key = `${provenance.loadedAt}|${provenance.chunkCount}|${chunks.length}`;
+    if (!kbPayloadCache || kbPayloadCache.key !== key) {
+      const json = JSON.stringify({ provenance, chunks });
+      kbPayloadCache = { key, json, gzip: gzipSync(Buffer.from(json, 'utf8')) };
+    }
+    reply.header('Content-Type', 'application/json; charset=utf-8');
+    reply.header('Vary', 'Accept-Encoding');
+    if (String(req.headers['accept-encoding'] ?? '').includes('gzip')) {
+      reply.header('Content-Encoding', 'gzip');
+      return reply.send(kbPayloadCache.gzip);
+    }
+    return reply.send(kbPayloadCache.json);
+  });
 
   app.post<{ Body: { mode: KillSwitchMode; actor?: string } }>(
     '/api/kill-switch',
