@@ -2,6 +2,21 @@ import { degradeToTelephony, resample } from '../../../../packages/voice/src/tel
 import type { Lang, SessionSnapshot } from '../types.ts';
 
 const ASR_SAMPLE_RATE = 16000;
+const CAPTURE_WORKLET_NAME = 'aureka-mic-capture';
+const CAPTURE_WORKLET_SOURCE = `
+class AurekaMicCaptureProcessor extends AudioWorkletProcessor {
+  process(inputs) {
+    const ch = inputs[0]?.[0];
+    if (ch && ch.length) {
+      const copy = new Float32Array(ch.length);
+      copy.set(ch);
+      this.port.postMessage(copy, [copy.buffer]);
+    }
+    return true;
+  }
+}
+registerProcessor('${CAPTURE_WORKLET_NAME}', AurekaMicCaptureProcessor);
+`;
 const BARGE_IN_VOICED_MS = 240;
 const BARGE_IN_PAUSE_MS = 120;
 const MAX_VAD_FRAME_GAP_MS = 65;
@@ -362,7 +377,8 @@ interface BargeInCandidate {
 export class BrowserMicVadController {
   private stream: MediaStream | null = null;
   private ctx: AudioContext | null = null;
-  private processor: ScriptProcessorNode | null = null;
+  private processor: AudioNode | null = null;
+  private workletUrl: string | null = null;
   private rafId = 0;
   private recognition: SpeechRecLike | null = null;
   private recognitionRestart: ReturnType<typeof setTimeout> | null = null;
@@ -473,7 +489,15 @@ export class BrowserMicVadController {
 
       let acquiredStream: MediaStream | null = null;
       let createdCtx: AudioContext | null = null;
-      let createdProc: ScriptProcessorNode | null = null;
+      let createdProc: AudioNode | null = null;
+      let createdWorkletUrl: string | null = null;
+      const disposeProc = (node: AudioNode | null, url: string | null) => {
+        if (node && 'port' in node) {
+          (node as AudioWorkletNode).port.onmessage = null;
+        }
+        node?.disconnect();
+        if (url) URL.revokeObjectURL(url);
+      };
 
       try {
         acquiredStream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -490,19 +514,49 @@ export class BrowserMicVadController {
         analyser.fftSize = 1024;
         src.connect(analyser);
 
-        createdProc = createdCtx.createScriptProcessor(2048, 1, 1);
-        createdProc.onaudioprocess = (ev) => {
+        const pushChunk = (ch: Float32Array) => {
           if (myGen !== this.captureGen || !this.active || this.effectiveMuted() || !this.speechActive || this.mode !== 'cloud') {
             return;
           }
-          const ch = ev.inputBuffer.getChannelData(0);
-          this.recordedChunks.push(new Float32Array(ch));
+          this.recordedChunks.push(ch);
         };
-        src.connect(createdProc);
-        createdProc.connect(createdCtx.destination);
+
+        if (typeof AudioWorkletNode === 'function' && createdCtx.audioWorklet) {
+          try {
+            const blob = new Blob([CAPTURE_WORKLET_SOURCE], { type: 'application/javascript' });
+            createdWorkletUrl = URL.createObjectURL(blob);
+            await createdCtx.audioWorklet.addModule(createdWorkletUrl);
+            const worklet = new AudioWorkletNode(createdCtx, CAPTURE_WORKLET_NAME, {
+              numberOfInputs: 1,
+              numberOfOutputs: 1,
+              outputChannelCount: [1],
+              channelCount: 1,
+            });
+            worklet.port.onmessage = (ev: MessageEvent<Float32Array>) => {
+              if (ev.data instanceof Float32Array) pushChunk(ev.data);
+            };
+            src.connect(worklet);
+            worklet.connect(createdCtx.destination);
+            createdProc = worklet;
+          } catch {
+            if (createdWorkletUrl) {
+              URL.revokeObjectURL(createdWorkletUrl);
+              createdWorkletUrl = null;
+            }
+          }
+        }
+        if (!createdProc) {
+          const fallback = createdCtx.createScriptProcessor(2048, 1, 1);
+          fallback.onaudioprocess = (ev) => {
+            pushChunk(new Float32Array(ev.inputBuffer.getChannelData(0)));
+          };
+          src.connect(fallback);
+          fallback.connect(createdCtx.destination);
+          createdProc = fallback;
+        }
 
         if (myGen !== this.captureGen) {
-          createdProc.disconnect();
+          disposeProc(createdProc, createdWorkletUrl);
           createdCtx.close().catch(() => undefined);
           acquiredStream.getTracks().forEach((t) => t.stop());
           return;
@@ -511,6 +565,7 @@ export class BrowserMicVadController {
         this.stream = acquiredStream;
         this.ctx = createdCtx;
         this.processor = createdProc;
+        this.workletUrl = createdWorkletUrl;
         this.active = true;
         this.resetUtteranceBuffer();
 
@@ -583,7 +638,7 @@ export class BrowserMicVadController {
         };
         this.rafId = requestAnimationFrame(tick);
       } catch (err) {
-        createdProc?.disconnect();
+        disposeProc(createdProc, createdWorkletUrl);
         createdCtx?.close().catch(() => undefined);
         acquiredStream?.getTracks().forEach((t) => t.stop());
         if (myGen !== this.captureGen) return;
@@ -608,8 +663,15 @@ export class BrowserMicVadController {
     this.stopRecognition();
     this.recognitionRetries = 0;
     this.resetUtteranceBuffer();
+    if (this.processor && 'port' in this.processor) {
+      (this.processor as AudioWorkletNode).port.onmessage = null;
+    }
     this.processor?.disconnect();
     this.processor = null;
+    if (this.workletUrl) {
+      URL.revokeObjectURL(this.workletUrl);
+      this.workletUrl = null;
+    }
     this.ctx?.close().catch(() => undefined);
     this.ctx = null;
     this.stream?.getTracks().forEach((t) => t.stop());
