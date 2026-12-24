@@ -313,7 +313,7 @@ journeys.forEach(([title,quote,a,b,c,d,e,f,file,h,note],i)=>{
       'v36 to v44: 9 cases, 0 executed, 2 unmet, 0 leaks. Failing cases v36 and v40.',
       'Since this historical run, fresh locked set v76 passed 12 of 12 on 17 Dec 2026. Live speech acceptance with human callers remains open.',
     ],
-    sources: ['docs/final/AUreka-idea-doc.md, section 7.2', 'docs/eval/gateway/results/last-run.txt'],
+    sources: ['docs/final/AUreka-idea-doc.md, section 7.2', 'eval/archive/gateway/results/last-run.txt'],
   });
   const counts = [
     ['2', 'Executed cases', C.red],

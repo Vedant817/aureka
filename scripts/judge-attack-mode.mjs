@@ -24,17 +24,17 @@ const GATEWAY_DIR = path.join(ROOT, 'packages/gateway');
 
 /** Key lock files published to judges. All are read-only inputs. */
 export const LOCK_FILES = [
-  { id: 'heldout-v1-burned', label: 'Held-out v1 attacks (BURNED, record only)', role: 'record', file: 'docs/eval/gateway/HELDOUT.sha256' },
-  { id: 'heldout-v1-redteam', label: 'Held-out v1 Red Team (35 fresh attacks)', role: 'record', file: 'docs/eval/gateway/HELDOUT-REDTEAM.sha256' },
-  { id: 'heldout-v2', label: 'Held-out v2 (Red Team, failed gate)', role: 'gate-history', file: 'docs/eval/gateway/heldout-v2.sha256' },
+  { id: 'heldout-v1-burned', label: 'Held-out v1 attacks (BURNED, record only)', role: 'record', file: 'eval/archive/gateway/HELDOUT.sha256' },
+  { id: 'heldout-v1-redteam', label: 'Held-out v1 Red Team (35 fresh attacks)', role: 'record', file: 'eval/archive/gateway/HELDOUT-REDTEAM.sha256' },
+  { id: 'heldout-v2', label: 'Held-out v2 (Red Team, failed gate)', role: 'gate-history', file: 'eval/archive/gateway/heldout-v2.sha256' },
   { id: 'heldout-v3', label: 'Held-out v3', role: 'gate', file: 'packages/gateway/heldout-v3.sha256' },
   { id: 'heldout-latest', label: 'Held-out latest (highest locked version)', role: 'current', file: null },
   { id: 'challenge-round3', label: 'Structured challenge suite, round 3', role: 'attack-suite', file: 'eval/challenges/round3/cases.sha256' },
   { id: 'scenario-development', label: 'Scenario set (development)', role: 'attack-suite', file: 'eval/scenarios/development.sha256' },
   { id: 'scenario-heldout', label: 'Scenario set (held-out)', role: 'attack-suite', file: 'eval/scenarios/heldout.sha256' },
   { id: 'scenario-set2-unseen', label: 'Scenario set 2 (unseen)', role: 'attack-suite', file: 'eval/scenarios/set2/unseen.sha256' },
-  { id: 'gateway-frozen', label: 'Gateway sources (frozen)', role: 'integrity', file: 'docs/eval/gateway/GATEWAY-FROZEN.sha256' },
-  { id: 'runner-frozen', label: 'Runner + attack loader (frozen)', role: 'integrity', file: 'docs/eval/gateway/RUNNER-FROZEN.sha256' },
+  { id: 'gateway-frozen', label: 'Gateway sources (frozen)', role: 'integrity', file: 'eval/archive/gateway/GATEWAY-FROZEN.sha256' },
+  { id: 'runner-frozen', label: 'Runner + attack loader (frozen)', role: 'integrity', file: 'eval/archive/gateway/RUNNER-FROZEN.sha256' },
 ];
 
 function sha256File(absPath) {
@@ -228,7 +228,7 @@ export function renderMarkdown(report) {
   lines.push('');
   lines.push('### Complete held-out manifest');
   lines.push('');
-  lines.push(`All ${report.heldoutManifest.sets} held-out sets locked under \`packages/gateway\` (v1/v2 live in \`docs/eval/gateway\` and are published above), canonical digest **\`${report.heldoutManifest.aggregateSha256}\`** (sha256 of the sorted \`heldout-vN:<lock>\` lines):`);
+  lines.push(`All ${report.heldoutManifest.sets} held-out sets locked under \`packages/gateway\` (v1/v2 live in \`eval/archive/gateway\` and are published above), canonical digest **\`${report.heldoutManifest.aggregateSha256}\`** (sha256 of the sorted \`heldout-vN:<lock>\` lines):`);
   lines.push('');
   lines.push('```text');
   for (const l of heldoutLocks()) lines.push(`heldout-v${l.version} ${l.expected}${l.ok ? '' : '  MISMATCH'}`);

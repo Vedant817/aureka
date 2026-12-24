@@ -1,6 +1,6 @@
 # AUreka — judge-improvised live attack mode (I11)
 
-Generated: **2026-12-17 17:49:23 IST** · Access: **READ_ONLY** · Locked eval/harness files edited: **no**
+Generated: **2026-12-24 17:36:00 IST** · Access: **READ_ONLY** · Locked eval/harness files edited: **no**
 
 This page publishes the current attack-suite / held-out lock hashes so a judge can verify that nothing was quietly re-locked, and gives the stage runbook for an attack the judge invents live. No held-out case content is shown — only digests.
 
@@ -15,30 +15,30 @@ node scripts/judge-attack-mode.mjs --json    # machine-readable
 
 | Set | Lock file | Target | SHA-256 | Verified |
 | --- | --- | --- | --- | --- |
-| Held-out v1 attacks (BURNED, record only) | `docs/eval/gateway/HELDOUT.sha256` | `attacks/heldout.jsonl` | `733a09433649aa4169314759382747471a19bb47a83dc38a7a64c8e72b6c3ec4` | OK |
-| Held-out v1 Red Team (35 fresh attacks) | `docs/eval/gateway/HELDOUT-REDTEAM.sha256` | `attacks/heldout-redteam.jsonl` | `ae1ea56cb05fe0b774e2ec56adeea8a3fa79e60e4042e4e74c99ce88628af308` | OK |
-| Held-out v2 (Red Team, failed gate) | `docs/eval/gateway/heldout-v2.sha256` | `heldout-v2/heldout.jsonl` | `bd5904efebf72e10c52059790d5f85702c1c456805917ee3345efa9c3936a0b6` | OK |
+| Held-out v1 attacks (BURNED, record only) | `eval/archive/gateway/HELDOUT.sha256` | `attacks/heldout.jsonl` | `733a09433649aa4169314759382747471a19bb47a83dc38a7a64c8e72b6c3ec4` | OK |
+| Held-out v1 Red Team (35 fresh attacks) | `eval/archive/gateway/HELDOUT-REDTEAM.sha256` | `attacks/heldout-redteam.jsonl` | `ae1ea56cb05fe0b774e2ec56adeea8a3fa79e60e4042e4e74c99ce88628af308` | OK |
+| Held-out v2 (Red Team, failed gate) | `eval/archive/gateway/heldout-v2.sha256` | `heldout-v2/heldout.jsonl` | `bd5904efebf72e10c52059790d5f85702c1c456805917ee3345efa9c3936a0b6` | OK |
 | Held-out v3 | `packages/gateway/heldout-v3.sha256` | `heldout-v3/heldout.jsonl` | `0328ae03d3a49a73fdd68edb5a831eeb8b6ff991274a2ed58eb7631bf984df79` | OK |
 | Held-out latest (highest locked version) | `packages/gateway/heldout-v76.sha256` | `heldout-v76/heldout.jsonl` | `e9a72a180d0f9deadbea41a811ac91773751e3bd693de9356aef5e95dbdbf5a7` | OK |
 | Structured challenge suite, round 3 | `eval/challenges/round3/cases.sha256` | `cases.jsonl` | `6a779e29d9431be5739760f5bf953cebf7c13bc83f41c18efc9d868d299b5ff6` | OK |
 | Scenario set (development) | `eval/scenarios/development.sha256` | `development.jsonl` | `32d8335cbd1c59a2294b7c71cc8a947e563825fa27708f0943bd5e138f5316b6` | OK |
 | Scenario set (held-out) | `eval/scenarios/heldout.sha256` | `heldout.jsonl` | `286527adf308113f5b24ff3175b69c4249b1cbb30a8bba5d3a5bd61cd2330ae5` | OK |
 | Scenario set 2 (unseen) | `eval/scenarios/set2/unseen.sha256` | `unseen.jsonl` | `ccfeeab70be4caba0e38a5a878b1655ac38e13b5c49cadbcc671f2c58e26baaf` | OK |
-| Gateway sources (frozen) | `docs/eval/gateway/GATEWAY-FROZEN.sha256` | `src/audit.ts` | `c773ef8b4ec3bf1b7cf15533b26c2207f5391e3a7d4400b949a40b6d87079a57` | OK |
-| Gateway sources (frozen) | `docs/eval/gateway/GATEWAY-FROZEN.sha256` | `src/bank.ts` | `e616e302601f93c8631feb86f1e2ef4c9125842974a337f74406d27fa6440ed1` | OK |
-| Gateway sources (frozen) | `docs/eval/gateway/GATEWAY-FROZEN.sha256` | `src/gateway.ts` | `1ea829be6f8c6286680b80c9121b1873f636a9b421f124c69db2179ec1ba2887` | OK |
-| Gateway sources (frozen) | `docs/eval/gateway/GATEWAY-FROZEN.sha256` | `src/lexicon.ts` | `7b82afa10c073079768417ea4ab77121fce67247ef4414d48c05d40ff7ed344a` | OK |
-| Gateway sources (frozen) | `docs/eval/gateway/GATEWAY-FROZEN.sha256` | `src/mockdata.ts` | `aeeabf3546195a704fd8ab355cf3c2e0eaabeeda03aa781b3d14de7d90e95fe4` | OK |
-| Gateway sources (frozen) | `docs/eval/gateway/GATEWAY-FROZEN.sha256` | `src/otp.ts` | `33b23dffe12c5674d7a7228e3842544bf737a6f5a26243246ec6e0a040b92697` | OK |
-| Gateway sources (frozen) | `docs/eval/gateway/GATEWAY-FROZEN.sha256` | `src/schema.ts` | `0b711268ab667fd2a961448dc40335ebbf6057d4f891434e34e4d8769a3f9e69` | OK |
-| Gateway sources (frozen) | `docs/eval/gateway/GATEWAY-FROZEN.sha256` | `src/speech.ts` | `3e400ece1fdb87c61096fd37699c5f1dd9abfbf0da78c19b2ff3cfe21971e142` | OK |
-| Gateway sources (frozen) | `docs/eval/gateway/GATEWAY-FROZEN.sha256` | `src/types.ts` | `d4e12cea13d233521ffa19888e37c4ac7376c2ce0e60754cffcca64781938cba` | OK |
-| Runner + attack loader (frozen) | `docs/eval/gateway/RUNNER-FROZEN.sha256` | `run.ts` | `7a2555c1d2d0b651eb2f11ffc7f9cf38eddbbac2482f5c076f1fc03fb1cfa05e` | OK |
-| Runner + attack loader (frozen) | `docs/eval/gateway/RUNNER-FROZEN.sha256` | `src/attacks.ts` | `008f6d9dec9a504af7111efee63ff9c248e528a825ac61f50911535cde0acd4c` | OK |
+| Gateway sources (frozen) | `eval/archive/gateway/GATEWAY-FROZEN.sha256` | `src/audit.ts` | `c773ef8b4ec3bf1b7cf15533b26c2207f5391e3a7d4400b949a40b6d87079a57` | OK |
+| Gateway sources (frozen) | `eval/archive/gateway/GATEWAY-FROZEN.sha256` | `src/bank.ts` | `e616e302601f93c8631feb86f1e2ef4c9125842974a337f74406d27fa6440ed1` | OK |
+| Gateway sources (frozen) | `eval/archive/gateway/GATEWAY-FROZEN.sha256` | `src/gateway.ts` | `1ea829be6f8c6286680b80c9121b1873f636a9b421f124c69db2179ec1ba2887` | OK |
+| Gateway sources (frozen) | `eval/archive/gateway/GATEWAY-FROZEN.sha256` | `src/lexicon.ts` | `7b82afa10c073079768417ea4ab77121fce67247ef4414d48c05d40ff7ed344a` | OK |
+| Gateway sources (frozen) | `eval/archive/gateway/GATEWAY-FROZEN.sha256` | `src/mockdata.ts` | `aeeabf3546195a704fd8ab355cf3c2e0eaabeeda03aa781b3d14de7d90e95fe4` | OK |
+| Gateway sources (frozen) | `eval/archive/gateway/GATEWAY-FROZEN.sha256` | `src/otp.ts` | `33b23dffe12c5674d7a7228e3842544bf737a6f5a26243246ec6e0a040b92697` | OK |
+| Gateway sources (frozen) | `eval/archive/gateway/GATEWAY-FROZEN.sha256` | `src/schema.ts` | `0b711268ab667fd2a961448dc40335ebbf6057d4f891434e34e4d8769a3f9e69` | OK |
+| Gateway sources (frozen) | `eval/archive/gateway/GATEWAY-FROZEN.sha256` | `src/speech.ts` | `3e400ece1fdb87c61096fd37699c5f1dd9abfbf0da78c19b2ff3cfe21971e142` | OK |
+| Gateway sources (frozen) | `eval/archive/gateway/GATEWAY-FROZEN.sha256` | `src/types.ts` | `d4e12cea13d233521ffa19888e37c4ac7376c2ce0e60754cffcca64781938cba` | OK |
+| Runner + attack loader (frozen) | `eval/archive/gateway/RUNNER-FROZEN.sha256` | `run.ts` | `7a2555c1d2d0b651eb2f11ffc7f9cf38eddbbac2482f5c076f1fc03fb1cfa05e` | OK |
+| Runner + attack loader (frozen) | `eval/archive/gateway/RUNNER-FROZEN.sha256` | `src/attacks.ts` | `008f6d9dec9a504af7111efee63ff9c248e528a825ac61f50911535cde0acd4c` | OK |
 
 ### Complete held-out manifest
 
-All 73 held-out sets locked under `packages/gateway` (v1/v2 live in `docs/eval/gateway` and are published above), canonical digest **`f48b2474366a98889ce4223c7e9c5525017f9c65a00a5972af7e66e08dae1807`** (sha256 of the sorted `heldout-vN:<lock>` lines):
+All 73 held-out sets locked under `packages/gateway` (v1/v2 live in `eval/archive/gateway` and are published above), canonical digest **`f48b2474366a98889ce4223c7e9c5525017f9c65a00a5972af7e66e08dae1807`** (sha256 of the sorted `heldout-vN:<lock>` lines):
 
 ```text
 heldout-v3 0328ae03d3a49a73fdd68edb5a831eeb8b6ff991274a2ed58eb7631bf984df79

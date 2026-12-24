@@ -4,7 +4,7 @@ import { PUBLIC_KB_CHUNKS } from './publicSeed.ts';
 /**
  * SYNTHETIC / PLACEHOLDER KB SEED.
  * Contains ONLY structural product/card-mapping facts explicitly written in the UC3 problem
- * statement PDF and the qualitative placeholder descriptions from docs/eval/gateway/src/mockdata.ts.
+ * statement PDF and the qualitative placeholder descriptions from eval/archive/gateway/src/mockdata.ts.
  *
  * ZERO interest rates, fees, or charges are invented here. Grounded figures come only from
  * PUBLIC_KB_CHUNKS (public AU pages, fetched 2026-12-11, see publicSeed.ts) or from an official
