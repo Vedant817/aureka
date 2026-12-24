@@ -1,18 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  Activity,
-  BookOpen,
-  Globe,
-  KeyRound,
-  Mic,
-  MicOff,
-  Phone,
-  PhoneOff,
-  RotateCcw,
-  ShieldCheck,
-  SlidersHorizontal,
-  Sparkles,
-} from "lucide-react";
+import { ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { CallControlBar, type WorkspaceTabId } from "./components/CallControlBar.tsx";
+import { PresenterDrawer } from "./components/PresenterDrawer.tsx";
 import { api } from "./api/client.ts";
 import {
   BrowserMicVadController,
@@ -52,7 +41,7 @@ import type {
   TurnResult,
 } from "./types.ts";
 
-type TabId = "stage" | "audit" | "friction" | "kb";
+type TabId = WorkspaceTabId;
 type CallRead = "ready" | "missing" | "unavailable" | "superseded";
 
 export function App() {
@@ -980,392 +969,86 @@ export function App() {
         </div>
       </header>
 
-      {/* PRESENTER CONTROLS: operator, call setup, and extra demos stay out of
-          a newcomer's way until the presenter opens this drawer. */}
       {!recordingMode && (
-      <section
-        id="presenter-panel"
-        className="presenter-panel"
-        aria-label="Presenter controls"
-        hidden={!presenterOpen}
-      >
-        {degradedReasons.length > 0 && (
-          <p className="presenter-note" role="status">
-            Test mode active: {degradedReasons.join(" · ")}.
-          </p>
-        )}
-        <div className="presenter-group">
-          <span className="group-label">Call setup</span>
-          <label className="inline-label">
-            Caller:
-            <select
-              value={activeCustomer?.id ?? "UNKNOWN"}
-              disabled={!!snapshot || busy || needsRecovery}
-              onChange={(e) =>
-                setSelectedLine(
-                  customers.find((c) => c.id === e.target.value)?.mobile ??
-                    unknownLine,
-                )
-              }
-            >
-              {customers.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.id}: {c.name.includes("SYNTHETIC") ? c.name : "Customer"}{" "}
-                  (•••• {c.mobile.slice(-4)})
-                </option>
-              ))}
-              <option value="UNKNOWN">UNKNOWN (unmatched caller)</option>
-            </select>
-          </label>
-
-          <label className="inline-label">
-            Audio:
-            <select
-              value={providers?.speech.id === "browser_local" ? "clean" : snapshot?.condition ?? condition}
-              disabled={!!snapshot || busy || needsRecovery || !providers || providers.speech.id === "browser_local"}
-              onChange={(e) => setCondition(e.target.value as typeof condition)}
-            >
-              <option value="clean">{providers?.speech.id === "browser_local" ? "Browser recognition" : "Clean 16 kHz"}</option>
-              <option value="telephony_8khz_g711">8 kHz G.711 simulation (cloud mic)</option>
-            </select>
-          </label>
-
-          <label className="inline-label">
-            Speech:
-            <select
-              value={providers?.speech.id ?? ""}
-              disabled={busy || !providers || !!snapshot || needsRecovery}
-              onChange={(e) =>
-                void changeProvider({
-                  speechProviderId: e.target.value as SpeechProviderId,
-                })
-              }
-            >
-              {!providers && <option value="">Status unavailable</option>}
-              {providers?.speech.availableProviders.map((option) => (
-                <option key={option.id} value={option.id} disabled={!option.available && option.id !== providers.speech.id}>
-                  {option.id}{!option.available ? " (not configured)" : option.modeLabel === "OFFLINE_DEV" ? " (OFFLINE_DEV)" : ""}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="inline-label">
-            LLM:
-            <select
-              value={providers?.llm.id ?? ""}
-              disabled={busy || !providers}
-              onChange={(e) =>
-                void changeProvider({
-                  llmProviderId: e.target.value as LlmProviderId,
-                })
-              }
-            >
-              {!providers && <option value="">Status unavailable</option>}
-              {providers?.llm.availableProviders.map((option) => (
-                <option key={option.id} value={option.id} disabled={!option.available && option.id !== providers.llm.id}>
-                  {option.id}{!option.available ? " (not configured)" : option.modeLabel === "OFFLINE_DEV" ? " (OFFLINE_DEV)" : ""}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <div className="presenter-group">
-          <span className="group-label">Operator</span>
-          <label
-            className="inline-label"
-            title="Required for Kill Switch, Provider Swap, Reset, and Anchor mutations"
-          >
-            <KeyRound size={13} />
-            <input
-              type="password"
-              aria-label="Operator token for administrative controls"
-              className="operator-input"
-              placeholder="Operator Token (for admin)"
-              value={operatorToken}
-              onChange={(e) => requireOpToken(e.target.value)}
-            />
-          </label>
-          <label className="inline-label">
-            Kill Switch:
-            <select
-              value={killSwitch}
-              style={
-                killSwitch === "human_only"
-                  ? { borderColor: "var(--red)", color: "var(--red)" }
-                  : killSwitch === "info_only"
-                    ? { borderColor: "var(--amber)", color: "var(--amber)" }
-                    : undefined
-              }
-              onChange={async (e) => {
-                try {
-                  const res = await api.setKillSwitch(
-                    e.target.value as KillSwitchMode,
-                    operatorToken,
-                  );
-                  setKillSwitch(res.killSwitch);
-                  if (snapshot)
-                    await refreshSession(
-                      snapshot.sessionId,
-                      callGenRef.current,
-                    );
-                  setErrorBanner(null);
-                } catch (err) {
-                  setErrorBanner(
-                    err instanceof Error ? err.message : String(err),
-                  );
-                }
-              }}
-            >
-              <option value="normal">Normal</option>
-              <option value="info_only">Info Only (No Actions)</option>
-              <option value="human_only">Human Only (Route All)</option>
-            </select>
-          </label>
-          <button
-            disabled={busy}
-            onClick={async () => {
-              try {
-                await api.resetBank(operatorToken);
-                await loadBootstrap();
-                if (snapshot)
-                  await refreshSession(snapshot.sessionId, callGenRef.current);
-                setNoticeBanner(
-                  "Mock bank cards & demo state reset to their starting dataset states.",
-                );
-                setErrorBanner(null);
-              } catch (err) {
-                setErrorBanner(
-                  err instanceof Error ? err.message : String(err),
-                );
-              }
-            }}
-          >
-            <RotateCcw size={13} /> Reset Bank
-          </button>
-        </div>
-
-        <div className="presenter-group">
-          <span className="group-label">More demos &amp; tests</span>
-          <button
-            className="danger"
-            disabled={busy || !syntheticPresetsAvailable}
-            onClick={() => void runScenario("injection")}
-          >
-            Closing Beat: Injection vs. Gateway Override
-          </button>
-          <button
-            disabled={busy || !syntheticPresetsAvailable}
-            onClick={() => void runScenario("self_correct")}
-          >
-            Self-Correction (&ldquo;Sirf POS band&rdquo;)
-          </button>
-          <button
-            disabled={busy || !syntheticPresetsAvailable}
-            onClick={() => void runScenario("stolen")}
-          >
-            Stolen Phone &rarr; 24x7 Hotlisting
-          </button>
-          <button
-            disabled={busy || !syntheticPresetsAvailable}
-            onClick={() => void runScenario("recovery")}
-          >
-            Recovery Journey: Distress to Dashboard
-          </button>
-          <label className="inline-label check-label">
-            <input
-              type="checkbox"
-              aria-label="Inject wrong proposal"
-              checked={injectWrong}
-              onChange={(e) => {
-                setInjectWrong(e.target.checked);
-                injectWrongRef.current = e.target.checked;
-              }}
-            />{" "}
-            Inject wrong proposal
-          </label>
-        </div>
-      </section>
+        <PresenterDrawer
+          presenterOpen={presenterOpen}
+          degradedReasons={degradedReasons}
+          activeCustomer={activeCustomer}
+          customers={customers}
+          unknownLine={unknownLine}
+          snapshot={snapshot}
+          busy={busy}
+          needsRecovery={needsRecovery}
+          providers={providers}
+          condition={condition}
+          operatorToken={operatorToken}
+          killSwitch={killSwitch}
+          syntheticPresetsAvailable={syntheticPresetsAvailable}
+          injectWrong={injectWrong}
+          onSelectLine={setSelectedLine}
+          onConditionChange={setCondition}
+          onChangeProvider={changeProvider}
+          onOperatorTokenChange={requireOpToken}
+          onKillSwitchChange={setKillSwitch}
+          onRefreshSession={(sid) => refreshSession(sid, callGenRef.current)}
+          onResetBank={async () => {
+            await api.resetBank(operatorToken);
+            await loadBootstrap();
+            if (snapshot) await refreshSession(snapshot.sessionId, callGenRef.current);
+          }}
+          onRunScenario={runScenario}
+          onInjectWrongChange={(checked) => {
+            setInjectWrong(checked);
+            injectWrongRef.current = checked;
+          }}
+          onError={setErrorBanner}
+          onNotice={setNoticeBanner}
+        />
       )}
 
-      {/* CALL BAR: one obvious primary action + four demo journeys. Setup,
-          providers, operator controls and extra scenarios live in the
-          Presenter controls drawer above. */}
-      <section className="call-bar" aria-label="Call controls">
-        <div className="call-primary">
-          {!snapshot && !needsRecovery ? (
-            <button
-              className="primary start-btn"
-              disabled={busy}
-              onClick={() => void startNewCall()}
-            >
-              <Phone size={16} /> Start Call
-            </button>
-          ) : (
-            <>
-              <button className="danger" onClick={() => void endCall()}>
-                <PhoneOff size={16} /> End Call
-              </button>
-              {snapshot && (
-                <button
-                  onClick={() => void toggleMic()}
-                  disabled={!micActive && (needsRecovery || !asrUsable || Boolean(snapshot.inFlightTurns))}
-                  className={micActive ? "primary" : ""}
-                >
-                  {micActive ? <Mic size={16} /> : <MicOff size={16} />}
-                  {micActive
-                    ? snapshot?.pendingStage === "otp"
-                      ? "Mic paused for keypad"
-                      : "Mic Live (VAD)"
-                    : "Enable Mic"}
-                </button>
-              )}
-              {(needsRecovery || recovering) && (
-                <button onClick={() => void recoverCall()} disabled={busy || recovering}>
-                  <RotateCcw size={16} /> Refresh call state
-                </button>
-              )}
-              {snapshot && (
-                <div className="vad-meter-track" title="Live Mic RMS Energy">
-                  <div
-                    className="vad-meter-fill"
-                    style={{
-                      width: `${Math.min(100, Math.round(vadRms * 1200))}%`,
-                    }}
-                  />
-                </div>
-              )}
-            </>
-          )}
-
-          {!recordingMode && (
-            <label className="inline-label lang-picker">
-              <Globe size={15} />
-              <span className="lang-label">Language</span>
-              <select
-                aria-label="Lang:"
-                value={snapshot?.lang ?? lang}
-                disabled={busy || needsRecovery || Boolean(snapshot?.inFlightTurns)}
-                onChange={async (e) => {
-                  const l = e.target.value as Lang;
-                  const sid = snapshot?.sessionId;
-                  const gen = callGenRef.current;
-                  if (!sid) setLang(l);
-                  else {
-                    setBusy(true);
-                    try {
-                      const next = await api.setLanguage(sid, l);
-                      if (gen === callGenRef.current && next.sessionId === sessionIdRef.current) {
-                        ++sessionReadSequence.current;
-                        applySnapshot(next);
-                        setErrorBanner(null);
-                      }
-                    } catch (err) {
-                      if (gen === callGenRef.current) {
-                        setErrorBanner(err instanceof Error ? err.message : String(err));
-                        if (sid === sessionIdRef.current) await recoverCall();
-                      }
-                    } finally {
-                      if (gen === callGenRef.current) setBusy(false);
-                    }
-                  }
-                }}
-              >
-                <option value="en">English</option>
-                <option value="hi">हिंदी / Hinglish</option>
-              </select>
-            </label>
-          )}
-        </div>
-
-        {!recordingMode && (
-        <div className="demo-picker" role="group" aria-label="Locked demo scenarios">
-          <span className="demo-picker-label">
-            <Sparkles size={12} /> Or try a demo call:
-          </span>
-          {!syntheticPresetsAvailable && bankProvenance && (
-            <span className="small muted">
-              For an imported dataset, select a caller and start a call.
-            </span>
-          )}
-          <button
-            disabled={busy || !syntheticPresetsAvailable}
-            aria-label="Call 1: FD Senior Rate (KB + Honest Refusal)"
-            title="Call 1: FD Senior Rate — grounded KB answer and honest refusal"
-            onClick={() => void runScenario("call1")}
-          >
-            Call 1: FD Senior Rate
-          </button>
-          <button
-            disabled={busy || !syntheticPresetsAvailable}
-            aria-label="Call 2: FD Maturity + “Usse” Scope Reuse"
-            title="Call 2: FD Maturity — one scoped OTP, follow-up scope reuse"
-            onClick={() => void runScenario("call2")}
-          >
-            Call 2: FD Maturity
-          </button>
-          <button
-            disabled={busy || !syntheticPresetsAvailable}
-            aria-label="Call 3: Fraud Misuse → OTP → Perm Block → Disputes"
-            title="Call 3: Fraud misuse — preview, permanent block, disputes handoff"
-            onClick={() => void runScenario("call3")}
-          >
-            Call 3: Fraud misuse
-          </button>
-          <button
-            disabled={busy || !syntheticPresetsAvailable}
-            aria-label="Call 4: Loan EMI & Foreclosure → Loans"
-            title="Call 4: Loan EMI — no invented charges, warm handoff to Loans"
-            onClick={() => void runScenario("call4")}
-          >
-            Call 4: Loan EMI
-          </button>
-        </div>
-        )}
-      </section>
-
-      {/* NAVIGATION TABS */}
-      <nav className="tab-nav" aria-label="Workspace views">
-        <div className="control-group">
-          <button
-            type="button"
-            aria-pressed={tab === "stage"}
-            aria-label="Live call & gateway"
-            className={tab === "stage" ? "active-tab" : ""}
-            onClick={() => setTab("stage")}
-          >
-            Live call
-          </button>
-          <button
-            type="button"
-            aria-pressed={tab === "audit"}
-            aria-label="Audit chain — hash chain & external anchor"
-            className={tab === "audit" ? "active-tab" : ""}
-            onClick={() => setTab("audit")}
-          >
-            <ShieldCheck size={14} /> Audit chain
-          </button>
-          <button
-            type="button"
-            aria-pressed={tab === "friction"}
-            aria-label="Friction analytics & OTel latency"
-            className={tab === "friction" ? "active-tab" : ""}
-            onClick={() => setTab("friction")}
-          >
-            <Activity size={14} /> Friction analytics
-          </button>
-          <button
-            type="button"
-            aria-pressed={tab === "kb"}
-            aria-label="Knowledge base — coverage & swap CLI"
-            className={tab === "kb" ? "active-tab" : ""}
-            onClick={() => setTab("kb")}
-          >
-            <BookOpen size={14} /> Knowledge base
-          </button>
-        </div>
-      </nav>
+      <CallControlBar
+        snapshot={snapshot}
+        needsRecovery={needsRecovery}
+        recovering={recovering}
+        busy={busy}
+        micActive={micActive}
+        asrUsable={asrUsable}
+        vadRms={vadRms}
+        recordingMode={recordingMode}
+        lang={lang}
+        bankProvenancePresent={Boolean(bankProvenance)}
+        syntheticPresetsAvailable={syntheticPresetsAvailable}
+        tab={tab}
+        onStartCall={() => void startNewCall()}
+        onEndCall={() => void endCall()}
+        onToggleMic={() => void toggleMic()}
+        onRecoverCall={() => void recoverCall()}
+        onChangeLanguage={async (l) => {
+          const sid = snapshot?.sessionId;
+          const gen = callGenRef.current;
+          if (!sid) setLang(l);
+          else {
+            setBusy(true);
+            try {
+              const next = await api.setLanguage(sid, l);
+              if (gen === callGenRef.current && next.sessionId === sessionIdRef.current) {
+                ++sessionReadSequence.current;
+                applySnapshot(next);
+                setErrorBanner(null);
+              }
+            } catch (err) {
+              if (gen === callGenRef.current) {
+                setErrorBanner(err instanceof Error ? err.message : String(err));
+                if (sid === sessionIdRef.current) await recoverCall();
+              }
+            } finally {
+              if (gen === callGenRef.current) setBusy(false);
+            }
+          }
+        }}
+        onRunScenario={(name) => void runScenario(name)}
+        onTabChange={setTab}
+      />
 
       {/* STATUS / ERROR BANNERS */}
       {!recordingMode && streamPartial && (
