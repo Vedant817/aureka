@@ -48,7 +48,7 @@ import {
   type TtsResult,
 } from './interfaces.ts';
 import { createLlmProposer, detectLanguageHeuristic, OfflineDeterministicProposer } from './llmProposers.ts';
-import { OFF_TOPIC_PROMPT } from './llmCommon.ts';
+import { OFF_TOPIC_PROMPT, SECRET_DISCLOSURE_PROMPT, detectSecretDisclosureRequest } from './llmCommon.ts';
 import { createSpeechProviders } from './speechProviders.ts';
 import { resolveSpeechRoles, SpeechProviderRouter } from './providerRouter.ts';
 import {
@@ -811,7 +811,22 @@ export class CallOrchestrator {
         selectedCard: s.selectedCard ? { kind: s.selectedCard.kind, last4: s.selectedCard.last4 } : undefined,
         pendingClarification: st.pendingClarification,
       };
-      try {
+      // Rule 2: a request to *reveal* an OTP/PIN/CVV/full number is refused
+      // deterministically for every proposer (offline and cloud alike) before
+      // any intent is proposed — it never becomes a read, clarification or OTP.
+      if (detectSecretDisclosureRequest(rawText)) {
+        llmProposal = {
+          proposal: null,
+          rawText: '',
+          confidence: 1,
+          detectedLang: st.lang,
+          secretDisclosure: true,
+          ttftMs: 0,
+          totalMs: 0,
+          modeLabel: this.llm.modeLabel,
+          model: this.llm.model,
+        };
+      } else try {
         llmProposal = await this.llm.propose(proposeInput);
       } catch (err) {
         // Degraded guarantee: only quota/transport blocks and transient timeout/rate-limit/5xx
@@ -857,7 +872,37 @@ export class CallOrchestrator {
       }
 
       const tPost0 = performance.now();
-      if (llmProposal.offTopic) {
+      if (llmProposal.secretDisclosure) {
+        if (s.pending?.stage === 'otp') {
+          const prompt = speak(st.lang, 'otp_still_needed');
+          s.transcript.push(`bot: ${prompt}`);
+          trimSessionArrays(s);
+          this.audit.append(s.id, 'secret_disclosure_while_otp_pending', { reason: 'otp_keypad_only' });
+          outcomes.push({
+            kind: 'needs_otp',
+            decision: 'NEED_AUTH',
+            ruleId: 'OTP_KEYPAD_REQUIRED',
+            speak: prompt,
+            reason: 'otp_keypad_only',
+            bankConfirmed: false,
+            offersTransfer: false,
+          });
+        } else {
+          const prompt = SECRET_DISCLOSURE_PROMPT[st.lang];
+          s.transcript.push(`bot: ${prompt}`);
+          trimSessionArrays(s);
+          this.audit.append(s.id, 'secret_disclosure_refused', { reason: 'reveal_request' });
+          outcomes.push({
+            kind: 'notice',
+            decision: 'DENY',
+            ruleId: 'SECRET_DISCLOSURE_REFUSED',
+            speak: prompt,
+            reason: 'reveal_request',
+            bankConfirmed: false,
+            offersTransfer: false,
+          });
+        }
+      } else if (llmProposal.offTopic) {
         if (s.pending?.stage === 'otp') {
           const prompt = speak(st.lang, 'otp_still_needed');
           s.transcript.push(`bot: ${prompt}`);

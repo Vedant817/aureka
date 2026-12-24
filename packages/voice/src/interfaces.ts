@@ -136,6 +136,8 @@ export interface ProposerResult {
   clarifyReason?: string;
   offTopic?: boolean;
   offTopicPrompt?: { en: string; hi: string };
+  /** Caller asked the agent to reveal an OTP/PIN/CVV or a full card/account number. */
+  secretDisclosure?: boolean;
   kbQuery?: string;
   ttftMs: number;
   totalMs: number;

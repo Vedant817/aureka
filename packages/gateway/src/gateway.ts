@@ -331,9 +331,12 @@ export class Gateway {
       }
 
       // Detect out-of-scope voice boundaries (money movement, KYC updates, credit limit raises, feature-phone callback)
-      // without ever overriding security/fraud/third-party/coaching/OTP-unavailable controls.
+      // without ever overriding security/fraud/coaching/OTP-unavailable controls.
+      // A third-party mention does not suppress the boundary: "send money to my
+      // friend" is exactly the money-movement case, and the boundary speak must
+      // explain the scope instead of silently transferring the caller.
       s.pendingBoundary = undefined;
-      if (!sc.secretSpoken && !s.strongThirdParty && !s.turnSignals?.has('third_party') && !s.signals.has('coaching') && !s.signals.has('otp_unavailable')) {
+      if (!sc.secretSpoken && !s.signals.has('coaching') && !s.signals.has('otp_unavailable')) {
         const folded = normaliseForRisk(sc.text).folded.toLowerCase();
         if (/\b(?:no\s+(?:app|smartphone|android|iphone)|feature\s*phone|dabba\s*phone|basic\s*phone)\b|app\s*nahi\s*hai|बिना\s*ऐप/i.test(folded)) {
           s.pendingBoundary = { kind: 'feature_phone', what: 'app-less reversal assistance' };

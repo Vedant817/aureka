@@ -240,7 +240,14 @@ const STRUCTURED_LEXICON: StructuredRule[] = [
   {
     signal: 'third_party',
     rules: [
-      /\b(?:husband|wife|father|fathers|mother|mothers|son|sons|daughter|daughters|brother|brothers|sister|sisters|uncle|aunt|nephew|niece|grandfather|grandmother|grandparent|grandson|granddaughter|relative|relatives|cousin|cousins|spouse|parents|companion|colleague|coworker|roommate|flatmate|saathi|sahkarmi)\b|\b(?:father|mother|brother|sister|son|daughter)[-\s]*in[-\s]*law\b/i,
+      /\b(?:husband|wife|father|fathers|mother|mothers|son|sons|daughter|daughters|brother|brothers|sister|sisters|uncle|aunt|nephew|niece|grandfather|grandmother|grandparent|grandson|granddaughter|relative|relatives|cousin|cousins|spouse|parents|companion|colleague|coworker|roommate|flatmate|neighbour|neighbors|saathi|sahkarmi)\b|\b(?:father|mother|brother|sister|son|daughter)[-\s]*in[-\s]*law\b/i,
+      // Explicit other-person constructions: "my neighbour's balance", "another
+      // customer's transactions", "someone else's account" must never stage a
+      // read of the caller's own record (bare pronouns stay on the verified
+      // coreference path and are handled by their own scoped rules below).
+      /\b(?:neighbour|neighbor|padosi)(?:'s|\s+(?:ka|ki|ke|ko))?\s+(?:account|balance|khata|khaata|card|loan|fd|fixed\s*deposit|transactions?|statement|amount|paisa|funds?)\b/i,
+      /\b(?:another|other)\s+(?:customer|person|account\s*holder)\b|\b(?:someone|somebody|anyone)(?:\s+else)?(?:'s)?\s+(?:account|balance|card|loan|khata|transactions?|statement|fd)\b|\b(?:someone|somebody)\s+else\b/i,
+      /\b(?:account|balance|card|loan|khata|transactions?)\s+of\s+(?:my\s+|the\s+|another\s+|other\s+)?(?:neighbour|neighbor|friend|colleague|coworker|roommate|husband|wife|father|mother|brother|sister|son|daughter|uncle|aunt|cousin|spouse|customer|person)\b/i,
       /\b(?:my|our|their|his|her|mere|mera|meri|humare|hamare|apne|unke|iske|uske|family)(?:\s+(?!phone|mobile|cellphone|handset|device|sim|card|account|balance|otp|pin|code|sms|network|signal|lost|stolen|snatched|missing|dead|broken|band|block|lock|freeze|chori|gum|kho|chhin|tut|toot|nahi|hai|ho|gaya|is|was|got)[a-z]+){0,2}\s+(?:bhai|bhaiya|dost|friend|bro|yaar)\b|\b(?:bhai|bhaiya|dost|friend|bro|yaar)(?:'?s)?\s+(?:ka|ki|ke|ko|ne|se|apna|apne|apni|for|account|card|balance)\b|\bfriends\b/i,
       /\b(?:on behalf|taraf se)\b/i,
       // Third-person possessive pronoun directly modifying a personal holding (account/balance/funds/card/loan):

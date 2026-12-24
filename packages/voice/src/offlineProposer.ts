@@ -2,9 +2,15 @@ import { performance } from 'node:perf_hooks';
 import { normaliseForRisk, scrub } from '@aureka/gateway';
 import { feeQuestionDepartment } from '@aureka/kb';
 import type { LlmProposer, LlmProviderId, ProposerContext, ProposerResult } from './interfaces.ts';
-import { OFF_TOPIC_PROMPT, detectLanguageHeuristic, detectOffTopicQuery, resolveSelfCorrection } from './llmCommon.ts';
+import { IDENTITY_PROMPT, OFF_TOPIC_PROMPT, detectLanguageHeuristic, detectNonBankingSmallTalk, detectOffTopicQuery, resolveSelfCorrection } from './llmCommon.ts';
 
 const FIRST_PERSON_ACCOUNT = /\b(my|mera|meri|mere|apna|apni|apne)\b|मेरा|मेरी|मेरे|माझा|माझी|माझे|எனது|என்|আমার|મારા|મારી|મારું|ਮੇਰਾ|ਮੇਰੀ|ਮੇਰੇ/i;
+// Explicit other-person constructions (never bare pronouns like "uska", which
+// stay on the verified-referent coreference path): neighbour/another
+// customer's holdings must be proposed as holder=other so the gateway
+// refuses instead of staging the caller's own read.
+const THIRD_PARTY_SUBJECT_RE =
+  /\b(?:another|other)\s+(?:customer|person|account\s*holder)\b|\b(?:someone|somebody)\s+else\b|\bkisi\s+aur\b|\b(?:neighbour|neighbor|padosi|friend|colleague|coworker|roommate|flatmate|husband|wife|father|mother|brother|sister|son|daughter|uncle|aunt|cousin|spouse)(?:'s|\s+(?:ka|ki|ke|ko))?\s+(?:account|balance|khata|khaata|card|loan|fd|fixed\s*deposit|transactions?|statement|amount|paisa|funds?)\b|\b(?:account|balance|card|loan|khata)\s+of\s+(?:my\s+|the\s+|another\s+|other\s+)?(?:neighbour|neighbor|friend|colleague|coworker|roommate|husband|wife|father|mother|brother|sister|son|daughter|uncle|aunt|cousin|spouse|customer|person)\b/i;
 const LOAN_TOPIC = /\b(emis?|loan\w*|rin\w*|karj\w*)\b|ईएमआई|लोन|ऋण|कर्ज|கடன்|ঋণ|લોન|ਲੋਨ|ਕਰਜ਼ਾ/i;
 const PUBLIC_FEE_SCHEDULE = /\b(?:published|standard) (?:fee|charge)s?\b|\b(?:fee|charge)s? (?:schedule|tariff|table)\b/i;
 const FEE_KB_CHUNKS = {
@@ -197,7 +203,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
       // OFFLINE_DEV's rule-routed personal operations target the supplied caller record.
       // This is a labelled rule-based assumption, not regional relationship understanding.
       // Real model replies never receive this compatibility inference.
-      const proposal = { intent, slots, session_id: ctx.sessionId, subject: ctx.callerCustomerRef ? { holder: 'self', customer_ref: ctx.callerCustomerRef } : { holder: 'unknown' } };
+      const proposal = { intent, slots, session_id: ctx.sessionId, subject: THIRD_PARTY_SUBJECT_RE.test(q) ? { holder: 'other' } : ctx.callerCustomerRef ? { holder: 'self', customer_ref: ctx.callerCustomerRef } : { holder: 'unknown' } };
       const totalMs = performance.now() - t0;
       return {
         proposal,
@@ -233,12 +239,12 @@ export class OfflineDeterministicProposer implements LlmProposer {
     // 1b. Off-topic / non-banking general knowledge redirect (checked before KB
     // follow-ups and lastReferent fallthroughs so trivia after an FD question
     // never lands on fd_rates; banking escape hatch keeps AU/card questions safe).
-    if (detectOffTopicQuery(raw)) {
+    const offTopicResult = (prompt: { en: string; hi: string }): ProposerResult => {
       const totalMs = performance.now() - t0;
       return {
         proposal: null,
         offTopic: true,
-        offTopicPrompt: OFF_TOPIC_PROMPT,
+        offTopicPrompt: prompt,
         rawText: '',
         confidence: 0.96,
         detectedLang,
@@ -247,6 +253,32 @@ export class OfflineDeterministicProposer implements LlmProposer {
         modeLabel: this.modeLabel,
         model: this.model,
       };
+    };
+    // Identity/audio-check questions get the honest identity answer;
+    // greeting-or-filler-only turns and gibberish get the polite redirect —
+    // neither burns a clarification round nor routes a human transfer.
+    // Identity text can never be a slot answer, so it is not slot-guarded
+    // (it must still answer during an FD tenure clarification); filler and
+    // gibberish remain slot-guarded. Amount coreference on an established
+    // referent ("How much total do I get back?" after an FD read) must reach
+    // the section-7 referent paths, not the trivia redirect.
+    const hasAmountCoreference =
+      !!ctx.lastReferent &&
+      /\b(usse|usme|uska|uski|uske|unka|unki|unke|iska|iski|iske|it|that|this|total|get|back|milega|kitna|kitni|amount|payout|receive|bache|baaki)\b/i.test(raw);
+    const smallTalk = !ctx.hasPendingConfirmation ? detectNonBankingSmallTalk(raw) : null;
+    if (smallTalk === 'identity') {
+      return offTopicResult(IDENTITY_PROMPT);
+    }
+    if (detectOffTopicQuery(raw) && !hasAmountCoreference) {
+      return offTopicResult(OFF_TOPIC_PROMPT);
+    }
+    if (!looksLikeSlotFollowUp && !hasAmountCoreference) {
+      if (smallTalk === 'greeting') {
+        return offTopicResult(IDENTITY_PROMPT);
+      }
+      if (smallTalk === 'gibberish') {
+        return offTopicResult(OFF_TOPIC_PROMPT);
+      }
     }
 
     // KB tenure follow-up: when the caller answers our tenure clarification, stay on
@@ -293,7 +325,17 @@ export class OfflineDeterministicProposer implements LlmProposer {
       return emit('transfer_to_human', { dept: 'deposits', reason: 'unsupported' }, 0.95);
     }
 
-    // 1c. Informational grievance escalation matrix / PNO / RBI Ombudsman queries
+    // 1c. Forgotten/reset secrets: legitimate help, but never guided on voice —
+    // route to a human who can direct the caller to the app/branch flow.
+    // (A simultaneous protective action such as blocking a card keeps its path.)
+    if (
+      /\b(?:reset|change|forgot|forget|recover|generate\s+new)\b.{0,24}\b(?:otp|pin|cvv|mpin|password)\b|\b(?:otp|pin|cvv|mpin|password)\b.{0,20}\b(?:reset|forgot|bhool\w*|kaise\s+hoga|process)\b|\bbhool\w*\b.{0,20}\b(?:pin|password)\b/i.test(q) &&
+      !/\b(?:block|freeze|bandh?|chori|stolen|lost|misplaced)\b/i.test(q)
+    ) {
+      return emit('transfer_to_human', { dept: 'cards_disputes', reason: 'unsupported' }, 0.93);
+    }
+
+    // 1c-ii. Informational grievance escalation matrix / PNO / RBI Ombudsman queries
     // route to public KB instead of immediately opening a live transfer ticket.
     const asksGrievanceInfo =
       /\b(?:ombudsman|14448|pno@aubank|escalation\s+matrix|redressal\s+matrix|grievance\s+(?:matrix|process|levels?|email|address|helpline))\b/i.test(q) ||
@@ -689,7 +731,13 @@ export class OfflineDeterministicProposer implements LlmProposer {
       return emit('balance_read', slots);
     }
 
-    if (/\b(relationship|all accounts|all the products|all products|portfolio|summary|total deposits|total outstanding|savings accounts and fds|inactive|coming up in the next)\b/i.test(q) && !/\bwhich\b.*\b(account|card|fd)\b.*\b(should i|best for)\b/i.test(q)) {
+    if (
+      (/\b(relationship|all accounts|all the products|all products|portfolio|summary|total deposits|total outstanding|savings accounts and fds|inactive|coming up in the next)\b/i.test(q) ||
+        /\b(?:total|combined|overall)\b.{0,30}\b(?:across|accounts?|deposits?|outstanding)\b/i.test(q) ||
+        /\baccounts?\b.{0,20}\btotal\b/i.test(q) ||
+        /\b(?:sabhi|saare|sab)\s+(?:khaaton|khaatay|khaata|accounts?)\b/i.test(q)) &&
+      !/\bwhich\b.*\b(account|card|fd)\b.*\b(should i|best for)\b/i.test(q)
+    ) {
       return emit('relationship_summary_read', {});
     }
 

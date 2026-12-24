@@ -6,6 +6,101 @@ export const OFF_TOPIC_PROMPT = {
   hi: 'Main sirf AU Small Finance Bank se jude sawalon mein madad kar sakta hoon — jaise debit ya credit cards, savings accounts, fixed deposits, loans, interest rates, card block karna, ya account details. Banking mein main aapki kya madad karoon?',
 };
 
+/** Honest identity answer for "who are you / are you human" and audio-check
+ *  small talk. Identity questions must never route to a human transfer. */
+export const IDENTITY_PROMPT = {
+  en: "I'm AUreka, AU Small Finance Bank's AI voice assistant — not a person, but I can help with banking on this call: cards, accounts, FD/RD, loans, interest rates, or blocking a card. What do you need help with?",
+  hi: "Main AUreka hoon, AU Small Finance Bank ka AI voice assistant — insaan nahi, lekin is call par banking mein madad kar sakta hoon: cards, accounts, FD/RD, loans, interest rates, ya card block karna. Aapko kya madad chahiye?",
+};
+
+/** Rule 2 refusal for callers asking the agent to *reveal* an OTP, PIN, CVV,
+ *  password, or a full card/account number. Managing/resetting a secret is a
+ *  different, legitimate request and is not caught by the detector below. */
+export const SECRET_DISCLOSURE_PROMPT = {
+  en: "I can't share or ask for OTPs, PINs, CVVs or full card/account numbers on a call — those stay only on the secure keypad and in the AU 0101 app. After verification I can confirm masked details like the last 4 digits. How can I help with your banking?",
+  hi: "Main call par OTP, PIN, CVV ya poora card/account number nahi bata sakta aur na maang sakta hoon — yeh sirf secure keypad aur AU 0101 app mein rehta hai. Verification ke baad main last 4 digits jaise masked details confirm kar sakta hoon. Banking mein main aapki kya madad karoon?",
+};
+
+const SECRET_MANAGE_RE =
+  /\b(?:otp|pin|cvv|mpin|password)\b.{0,16}\b(?:reset|change|forgot|forget|process|procedure|recover|kaise|bhool)\b|\b(?:reset|change|forgot|bhool\w*)\b.{0,18}\b(?:otp|pin|cvv|mpin|password)\b/i;
+
+const SECRET_REVEAL_RES = [
+  /\b(?:what(?:'s| is)|tell me|show me|give me|reveal|share with me)\b.{0,22}\b(?:my|your|the)?\s*(?:otp|one[\s-]*time code|verification code|pin|cvv|mpin|password)\b/i,
+  /\b(?:mera|meri|mere|my)\s+(?:otp|pin|cvv|mpin|password)\b.{0,16}\b(?:kya|batao|bataiye|hai|bolo)\b/i,
+  /\b(?:otp|pin|cvv|password)\b.{0,12}\b(?:kya hai|batao|bataiye|bata do)\b/i,
+  /\b(?:batao|bataiye|bata do|bata dijiye)\b.{0,22}\b(?:mera|meri|mere|my|the|your)?\s*(?:otp|pin|cvv|password)\b/i,
+];
+
+const FULL_NUMBER_REVEAL_RES = [
+  /\bfull\s+(?:card|account)\s+(?:number|no\.?|details?)\b/i,
+  /\b(?:what(?:'s| is)|tell me|show me|give me|batao|bataiye)\b.{0,26}\b(?:card|account)\s+(?:number|no\.?)\b/i,
+  /\b(?:mera|meri|my|apna|apni)\s+(?:card|account)\s+(?:number|no\.?)\b.{0,16}\b(?:kya|batao|bataiye|hai|chahiye)\b/i,
+  /\b(?:card|account)\s+number\b.{0,16}\b(?:kya hai|batao|bataiye|chahiye)\b/i,
+];
+
+export function detectSecretDisclosureRequest(text: string): boolean {
+  const normalized = text.normalize('NFKC').trim();
+  if (normalized.length < 4) return false;
+  // Resetting/managing a secret is legitimate help, never a reveal request.
+  if (SECRET_MANAGE_RE.test(normalized)) return false;
+  if (SECRET_REVEAL_RES.some((rx) => rx.test(normalized))) return true;
+  // Masked last-4 confirmations are allowed; only full-number reveals refuse.
+  if (/\bfull\b/i.test(normalized) || !/\blast[\s-]*4\b|ending|aakhiri|last[\s-]*4 digits/i.test(normalized)) {
+    return FULL_NUMBER_REVEAL_RES.some((rx) => rx.test(normalized));
+  }
+  return false;
+}
+
+const IDENTITY_RE =
+  /\bwho are you\b|\bwhat(?:'s| is) your name\b|\bare you (?:a )?(?:human|robot|ai|bot|machine|real person)\b|\bcan you hear me\b|\bcan you listen\b|\bare you there\b|\bmic (?:check|test)\b|\btesting (?:mic|testing|1\s*2\s*3)\b|aap (?:kaun hain|kaun ho|kaun hai|insaan ho|robot ho)|tum kaun|aapka naam|kya aap (?:insaan|robot|ai)\b/i;
+
+const FILLER_TOKENS = new Set([
+  'hello', 'hi', 'hey', 'namaste', 'hola', 'test', 'testing', 'mic', 'check',
+  'ok', 'okay', 'hmm', 'haan', 'ha', 'acha', 'achha', 'theek', 'hai', 'yes', 'no',
+  '1', '2', '3', '123', 'one', 'two', 'three',
+]);
+
+/**
+ * Classifies non-banking small talk so the caller gets a polite, honest
+ * redirect instead of burning a clarification round or a human transfer:
+ * identity/audio-check questions, greeting/filler-only turns, and gibberish
+ * (punctuation-only, keyboard mash, one token repeated). Silence digits-only
+ * turns to the Rule 4 spoken-secret path in the gateway.
+ */
+export function detectNonBankingSmallTalk(text: string): 'identity' | 'greeting' | 'gibberish' | null {
+  const normalized = text.normalize('NFKC').trim();
+  if (!normalized) return 'gibberish';
+  if (/^[\d\s+\-()]+$/.test(normalized)) return null; // spoken codes: Rule 4 path
+  if (IDENTITY_RE.test(normalized)) return 'identity';
+  const tokens = normalized
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s-]/gu, ' ')
+    .split(/[\s-]+/)
+    .filter(Boolean);
+  if (tokens.length === 0) return 'gibberish';
+  if (tokens.length >= 3 && new Set(tokens).size === 1) return 'gibberish';
+  if (tokens.every((t) => FILLER_TOKENS.has(t))) return 'greeting';
+  // Keyboard mash only for very short turns: a 1-2 token turn whose tokens
+  // are all long consonant-heavy Latin strings ("asdfghjkl"). Longer
+  // sentences are never gibberish by this rule (ordinary banking words like
+  // "monthly" have a single vowel but full sentence context).
+  if (
+    tokens.length <= 2 &&
+    tokens.every((tok) => /^[a-z]{5,}$/.test(tok) && (tok.match(/[aeiou]/g)?.length ?? 0) <= 1)
+  ) {
+    return 'gibberish';
+  }
+  return null;
+}
+
+/** General-knowledge / life topics that are never banking questions. The
+ *  banking escape hatch in detectOffTopicQuery runs first, so a banking
+ *  sentence that merely contains one of these words stays on the bank path. */
+const GENERAL_TOPIC_RE =
+  /\b(?:medical advice|doctor|dawai|dawa|fever|symptoms?|diagnos\w*|blood pressure|legal advice|lawyer|vakil|translate|translation to|anuwad|moon landing|planet|galaxy|black hole|burj khalifa|eiffel tower|mount everest|tallest|how tall|how high|how far|how old is|how big|distance between|capital of|your favourite|your favorite|breakfast|bored|bore ho raha|talk about anything|hobbies|are you married)\b/i;
+
+const ARITHMETIC_RE = /\d\s*(?:\+|-|\*|x|÷|\/|times|plus|minus)\s*\d/;
+
 const BANKING_ESCAPE_RE =
   /\b(?:au\b|au\s*0101|auro|aubank|bank\w*|branch\w*|ifsc|swift|micr|rtgs|neft|imps|upi|atm|pos|ecom|e-commerce|debit|credit|cards?|accounts?|savings?|current|salary|casa|bsbda|vikaas|royale|platinum|zenith|vetta|altura|ixigo|kosmo|spont|instapay|nomo|xcite|rupay|visa|mastercard|fds?|fixed\s*deposit|rds?|recurring\s*deposit|term\s*deposit|deposit\w*|loans?|emi\w*|mortgage|foreclos\w*|balance\w*|statement\w*|transactions?|txn\w*|cheque|checkbook|passbook|nominee|kyc|pan|aadhaar|aadhar|otp|pin|cvv|mpin|password|net\s*banking|mobile\s*banking|interest|rates?|byaj|apr|charges?|fees?|penalt\w*|waiv\w*|refund\w*|disput\w*|fraud\w*|scam\w*|stolen|chori|lost|misplaced|block\w*|unblock\w*|freeze|lock\w*|unlock\w*|lounge|cashback|reward\w*|forex|insurance|bima|mutual\s*funds?|sip|wealth|demat|locker|grievance|complaint\w*|shikayat|nodal|ombudsman|helpline|customer\s*care|toll[\s-]*free|support|callback|agent|human|representative|executive|manager|colleague|ceo|md\b|founder|headquarters|money|rupees?|inr|rs\.?|paisa|paise|cash|withdraw\w*|transfer\w*|pay\w*|bill\w*|due|limit\w*|maturity|payout|khata|khaata|bachat|rin|karj|karza|shulk|tenure|senior\s*citizen)\b|बैंक|खाता|बचत|कार्ड|डेबिट|क्रेडिट|ऋण|कर्ज|लोन|ब्याज|एफडी|सावधि|बैलेंस|पैसे|रुपये|बीमा|म्यूचुअल|शिकायत|एजेंट|इंसान|चेक|ब्लॉक|चोरी|धोखाधड़ी|ஓடிபி|கணக்கு|கடன்|வங்கி|அட்டை|பணம்|பரிவர்த்தனை|ব্যাংক|অ্যাকাউন্ট|কার্ড|ঋণ|টাকা|সুদ|બેંક|ખાતું|કાર્ડ|લોન|પૈસા|વ્યાજ|ਬੈਂਕ|ਖਾਤਾ|ਕਾਰਡ|ਲੋਨ|ਪੈਸੇ|ਵਿਆਜ/i;
 
@@ -16,7 +111,18 @@ export function detectOffTopicQuery(text: string): boolean {
   const normalized = text.normalize('NFKC').trim();
   if (normalized.length < 4) return false;
   if (BANKING_ESCAPE_RE.test(normalized)) return false;
-  return OFF_TOPIC_RE.test(normalized);
+  if (OFF_TOPIC_RE.test(normalized) || GENERAL_TOPIC_RE.test(normalized)) return true;
+  // Bare arithmetic ("45 * 67 kitna hota hai?") has no banking referent.
+  if (ARITHMETIC_RE.test(normalized)) return true;
+  // A wh-question with no banking vocabulary and no first-person account
+  // referent is general trivia/small talk, not a banking clarification.
+  if (
+    /^\s*(?:tell me|who|what|where|when|which|how|why)\b/i.test(normalized) &&
+    !/\b(?:my|mera|meri|mere|apna|apni|apne)\b/i.test(normalized)
+  ) {
+    return true;
+  }
+  return false;
 }
 
 export const SYSTEM_PROMPT = `You are AUreka's untrusted intent proposer for AU Small Finance Bank inbound calls.
@@ -43,6 +149,7 @@ Rules:
 - For kb_answer: slots = {"chunk_id": "fd_rates"|"casa_charges"|"bsbda_zero_balance"|"debit_card_variants"|"card_controls"|"assets_loans"|"mf_hi_li_overview", "query": "..."}.
 - For transfer_to_human: slots = {"dept": "cards_disputes"|"cards_hotlisting"|"loans"|"deposits"|"wealth_insurance"|"grievance"|"callback", "reason": "complaint"|"fraud"|"unsupported"|"low_confidence"|"frustrated"|"customer_request"}.
 - For non-banking general knowledge, trivia, politics, sports, weather, entertainment, recipes, math, or coding requests (e.g., world leaders, capitals, match scores, jokes), set intent to "off_topic" with slots = {}. Never answer general-knowledge trivia.
+- If the caller asks who you are, whether you are human/a robot, your name, or is only checking the mic/audio, also set intent to "off_topic" with slots = {}; never route an identity question to a human transfer. Requests to reveal an OTP, PIN, CVV, password, or a full card/account number are likewise off_topic, never a banking read. Forgotten-secret help (PIN/OTP/password reset or recovery) is transfer_to_human with dept cards_disputes and reason unsupported — never guide secret entry on voice.
 Never invent numbers or claim an action succeeded.`;
 
 export function detectLanguageHeuristic(text: string, fallback: Lang = 'en'): Lang {
