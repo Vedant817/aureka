@@ -58,6 +58,9 @@ export class PgMockBank {
       CREATE TABLE IF NOT EXISTS bank_idempotency (
         idem_key TEXT PRIMARY KEY, response_json TEXT NOT NULL, created_at TEXT NOT NULL
       );
+      CREATE INDEX IF NOT EXISTS idx_bank_savings_customer ON bank_savings_accounts (customer_id);
+      CREATE INDEX IF NOT EXISTS idx_bank_cards_customer ON bank_cards (customer_id);
+      CREATE INDEX IF NOT EXISTS idx_bank_txns_customer ON bank_transactions (customer_id);
     `);
     const count = await this.pool.query('SELECT COUNT(*) AS cnt FROM bank_customers');
     if (Number(count.rows[0].cnt) === 0) {

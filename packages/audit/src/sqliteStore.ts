@@ -130,6 +130,12 @@ export class SqliteAuditAndFrictionStore {
         updated_at TEXT NOT NULL
       );
 
+      CREATE INDEX IF NOT EXISTS idx_audit_session ON audit_entries (session, seq);
+      CREATE INDEX IF NOT EXISTS idx_interactions_pseudo ON interactions (customer_pseudo_id);
+      CREATE INDEX IF NOT EXISTS idx_interactions_expires ON interactions (expires_at);
+      CREATE INDEX IF NOT EXISTS idx_cases_updated ON cases (updated_at);
+      CREATE INDEX IF NOT EXISTS idx_latency_session ON latency_spans (session_id);
+
       CREATE VIEW IF NOT EXISTS v_friction_by_language AS
       SELECT
         lang,

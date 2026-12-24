@@ -64,8 +64,10 @@ export function executeCustomerRead(cu: BankCustomer | undefined, ref: string, r
   }
 
   if (req.op === 'read_credit_card' || (req.op === 'read_balance' && req.account === 'credit_card')) {
-    const cc = cu.cards.find((k) => k.kind === 'credit');
-    if (!cc) return { ...base, status: 'REJECTED', code: 'ACCOUNT_NOT_AVAILABLE' };
+    const cc = req.cardLast4
+      ? cu.cards.find((k) => k.kind === 'credit' && k.last4 === req.cardLast4)
+      : cu.cards.find((k) => k.kind === 'credit');
+    if (!cc) return { ...base, status: 'REJECTED', code: req.cardLast4 ? 'NO_SUCH_CARD' : 'ACCOUNT_NOT_AVAILABLE' };
     const outstanding = cc.outstanding ?? 0;
     const limit = cc.limit ?? 0;
     return {
@@ -469,6 +471,9 @@ export class SqliteMockBank implements BankClient {
         response_json TEXT NOT NULL,
         created_at TEXT NOT NULL
       );
+      CREATE INDEX IF NOT EXISTS idx_bank_savings_customer ON bank_savings_accounts (customer_id);
+      CREATE INDEX IF NOT EXISTS idx_bank_cards_customer ON bank_cards (customer_id);
+      CREATE INDEX IF NOT EXISTS idx_bank_txns_customer ON bank_transactions (customer_id);
     `);
   }
 
@@ -499,7 +504,7 @@ export class SqliteMockBank implements BankClient {
       }
       this.db.exec('COMMIT');
     } catch (error) {
-      this.db.exec('ROLLBACK');
+      try { this.db.exec('ROLLBACK'); } catch { /* ignore if no active tx */ }
       throw error;
     }
   }
@@ -587,7 +592,7 @@ export class SqliteMockBank implements BankClient {
         .run('provenance', JSON.stringify(provenance));
       this.db.exec('COMMIT');
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      try { this.db.exec('ROLLBACK'); } catch { /* ignore if no active tx */ }
       throw err;
     }
   }
@@ -742,7 +747,7 @@ export class SqliteMockBank implements BankClient {
       this.db.exec('COMMIT');
       this.invalidateDirectory();
     } catch (error) {
-      this.db.exec('ROLLBACK');
+      try { this.db.exec('ROLLBACK'); } catch { /* ignore if no active tx */ }
       throw error;
     }
   }
@@ -841,7 +846,7 @@ export class SqliteMockBank implements BankClient {
       this.invalidateDirectory();
       return result;
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      try { this.db.exec('ROLLBACK'); } catch { /* ignore if no active tx */ }
       throw err;
     }
   }
@@ -849,6 +854,14 @@ export class SqliteMockBank implements BankClient {
   async read(req: BankReadReq): Promise<unknown> {
     const cu = this.getCustomerById(req.customerId);
     return executeCustomerRead(cu, this.ref(), req);
+  }
+
+  close(): void {
+    try {
+      this.db.close();
+    } catch {
+      // Ignore already-closed handle
+    }
   }
 
   async status(idemKey: string): Promise<unknown> {

@@ -702,7 +702,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
 
   const app = Fastify({
     logger: loggerConfig as never,
-    bodyLimit: 10 * 1024 * 1024,
+    bodyLimit: 64 * 1024,
   });
 
   const staticRoot =
@@ -723,7 +723,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
           : ['http://localhost:5173', 'http://127.0.0.1:5173'];
 
   await app.register(cors, { origin: corsOrigin });
-  await app.register(websocket);
+  await app.register(websocket, { options: { maxPayload: 2 * 1024 * 1024 } });
 
   // All currently operator-gated routes are mutations, so they require the
   // full `operator` role. A valid read-only token gets 403 (authenticated,
@@ -768,7 +768,15 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
       if (key !== 'phoneInbox') redactPhoneInboxCodes(rec[key], depth + 1);
     }
   };
-  app.addHook('onSend', async (_req, _reply, payload: unknown) => {
+  app.addHook('onSend', async (req, reply, payload: unknown) => {
+    if (!reply.raw.headersSent) {
+      reply.header('X-Content-Type-Options', 'nosniff');
+      reply.header('X-Frame-Options', 'DENY');
+      reply.header('Referrer-Policy', 'no-referrer');
+      if (req.url === '/api' || req.url.startsWith('/api/')) {
+        reply.header('Cache-Control', 'no-store');
+      }
+    }
     if (typeof payload === 'string' && payload.includes('phoneInbox')) {
       try {
         const parsed = JSON.parse(payload) as unknown;
@@ -999,7 +1007,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
   app.post<{
     Params: { id: string };
     Body: { audioBase64: string; vadMs?: number; synthesizeTts?: boolean };
-  }>('/api/call/:id/audio', async (req, reply) => {
+  }>('/api/call/:id/audio', { bodyLimit: 10 * 1024 * 1024 }, async (req, reply) => {
     try {
       if (!(await requireCallToken(req, reply, req.params.id))) return;
       const { audioBase64, vadMs, synthesizeTts } = req.body ?? {};
@@ -1238,14 +1246,17 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     };
   });
 
-  app.get('/api/friction', async () => ({
-    resolution: computeResolutionMetrics(auditStore.listInteractions(), auditStore.listAuditEntries()),
-    summary: auditStore.getFrictionSummary(),
-    interactions: auditStore.listInteractions().map(({ maskedTranscript: _transcript, ...row }) => ({
-      ...row, sessionId: publicCallRef(row.sessionId),
-    })),
-    latencySpans: auditStore.listLatencySpans(100).map((span) => ({ ...span, sessionId: publicCallRef(span.sessionId) })),
-  }));
+  app.get('/api/friction', async () => {
+    const interactions = auditStore.listInteractions();
+    return {
+      resolution: computeResolutionMetrics(interactions, auditStore.listAuditEntries()),
+      summary: auditStore.getFrictionSummary(),
+      interactions: interactions.map(({ maskedTranscript: _transcript, ...row }) => ({
+        ...row, sessionId: publicCallRef(row.sessionId),
+      })),
+      latencySpans: auditStore.listLatencySpans(100).map((span) => ({ ...span, sessionId: publicCallRef(span.sessionId) })),
+    };
+  });
 
   // S06: DPDP notice + purpose-limited consent recording (prototype).
   // Public pre-call surface: the caller records their own choice before a
@@ -1390,13 +1401,29 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
       wake: (() => void) | null;
       timer: ReturnType<typeof setTimeout> | null;
     }
+    const MAX_CHUNK_QUEUE = 100;
+    const safeSend = (data: string) => {
+      if (socket.readyState === 1) {
+        try {
+          socket.send(data);
+        } catch {
+          // Ignore send races on closing sockets
+        }
+      }
+    };
     let chunkStream: ChunkStreamState | null = null;
-    const pushChunk = (buf: Buffer) => {
-      if (!chunkStream) return;
+    const pushChunk = (buf: Buffer): boolean => {
+      if (!chunkStream) return false;
+      if (chunkStream.queue.length >= MAX_CHUNK_QUEUE) {
+        safeSend(wsJson({ type: 'error', code: 'STREAM_QUEUE_OVERFLOW', error: 'Audio chunk queue limit exceeded.' }));
+        endChunkStream();
+        return false;
+      }
       chunkStream.queue.push(buf);
       const wake = chunkStream.wake;
       chunkStream.wake = null;
       wake?.();
+      return true;
     };
     const endChunkStream = () => {
       if (!chunkStream) return;
@@ -1422,13 +1449,16 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     }
     const sendWsError = (err: unknown) => {
       if (err instanceof ProviderMissingKeyError) {
-        socket.send(wsJson({ type: 'error', code: err.code, provider: err.provider, envVar: err.envVar, error: err.message }));
+        safeSend(wsJson({ type: 'error', code: err.code, provider: err.provider, envVar: err.envVar, error: err.message }));
         return;
       }
       const message = err instanceof Error ? err.message : String(err);
       const code = message.startsWith('STREAMING_STT_UNSUPPORTED') ? 'STREAMING_STT_UNSUPPORTED' : undefined;
-      socket.send(wsJson({ type: 'error', ...(code ? { code } : {}), error: message }));
+      safeSend(wsJson({ type: 'error', ...(code ? { code } : {}), error: message }));
     };
+    socket.on('error', () => {
+      endChunkStream();
+    });
     socket.on('close', () => {
       endChunkStream();
     });
@@ -1450,7 +1480,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
         };
         if (msg.type === 'audio_stream_start') {
           if (chunkStream) {
-            socket.send(wsJson({ type: 'error', code: 'STREAM_ALREADY_ACTIVE', error: 'A streaming audio session is already active on this socket.' }));
+            safeSend(wsJson({ type: 'error', code: 'STREAM_ALREADY_ACTIVE', error: 'A streaming audio session is already active on this socket.' }));
             return;
           }
           const state: ChunkStreamState = { queue: [], done: false, wake: null, timer: null };
@@ -1459,18 +1489,18 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
           // client that vanishes mid-utterance.
           state.timer = setTimeout(() => endChunkStream(), 60000);
           state.timer.unref?.();
-          socket.send(wsJson({ type: 'audio_stream_started' }));
+          safeSend(wsJson({ type: 'audio_stream_started' }));
           void (async () => {
             try {
               const res = await orch.handleAudioStream(sessionId, chunkGenerator(state), {
                 synthesizeTts: msg.synthesizeTts,
                 expectedDurationSec: typeof msg.expectedDurationSec === 'number' && msg.expectedDurationSec > 0 ? msg.expectedDurationSec : undefined,
                 onPartial: (text) => {
-                  socket.send(wsJson({ type: 'asr_partial', text }));
+                  safeSend(wsJson({ type: 'asr_partial', text }));
                 },
               });
               const { phoneInbox: _omittedInbox, ...wsTurnPayload } = res;
-              socket.send(wsJson({ type: 'turn_result', payload: { ...wsTurnPayload, phoneInbox: [] } }));
+              safeSend(wsJson({ type: 'turn_result', payload: { ...wsTurnPayload, phoneInbox: [] } }));
             } catch (err) {
               sendWsError(err);
             } finally {
@@ -1482,7 +1512,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
         }
         if (msg.type === 'audio_chunk' && typeof msg.audioBase64 === 'string') {
           if (!chunkStream) {
-            socket.send(wsJson({ type: 'error', code: 'NO_ACTIVE_STREAM', error: 'Send audio_stream_start before audio_chunk.' }));
+            safeSend(wsJson({ type: 'error', code: 'NO_ACTIVE_STREAM', error: 'Send audio_stream_start before audio_chunk.' }));
             return;
           }
           pushChunk(Buffer.from(msg.audioBase64, 'base64'));
@@ -1499,35 +1529,35 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
           });
           // Never echo caller simulated SMS inbox codes over the call WebSocket stream
           const { phoneInbox: _omittedInbox, ...wsTurnPayload } = res;
-          socket.send(wsJson({ type: 'turn_result', payload: { ...wsTurnPayload, phoneInbox: [] } }));
+          safeSend(wsJson({ type: 'turn_result', payload: { ...wsTurnPayload, phoneInbox: [] } }));
         } else if (msg.type === 'audio' && typeof msg.audioBase64 === 'string') {
           const res = await orch.handleAudioTurn(sessionId, Buffer.from(msg.audioBase64, 'base64'), {
             vadMs: msg.vadMs,
             synthesizeTts: msg.synthesizeTts,
           });
           const { phoneInbox: _omittedInbox, ...wsTurnPayload } = res;
-          socket.send(wsJson({ type: 'turn_result', payload: { ...wsTurnPayload, phoneInbox: [] } }));
+          safeSend(wsJson({ type: 'turn_result', payload: { ...wsTurnPayload, phoneInbox: [] } }));
         } else if (msg.type === 'keypad' && typeof msg.digits === 'string') {
           const res = await orch.handleKeypad(sessionId, msg.digits, { synthesizeTts: msg.synthesizeTts });
           const { phoneInbox: _omittedInbox, ...wsTurnPayload } = res;
-          socket.send(wsJson({ type: 'turn_result', payload: { ...wsTurnPayload, phoneInbox: [] } }));
+          safeSend(wsJson({ type: 'turn_result', payload: { ...wsTurnPayload, phoneInbox: [] } }));
         } else if (msg.type === 'barge_in') {
           const snap = await orch.recordBargeIn(sessionId, msg.stopLatencyMs, {
             ratio: typeof msg.heardRatio === 'number' ? msg.heardRatio : undefined,
             source: typeof msg.heardSource === 'string' ? msg.heardSource : undefined,
           });
           const { phoneInbox: _omittedInbox, callToken: _omittedToken, ...safeSnapshot } = snap;
-          socket.send(wsJson({ type: 'barge_in_ack', payload: { ...safeSnapshot, phoneInbox: [] } }));
+          safeSend(wsJson({ type: 'barge_in_ack', payload: { ...safeSnapshot, phoneInbox: [] } }));
         } else if (msg.type === 'language' && (msg.lang === 'en' || msg.lang === 'hi')) {
           const snap = orch.setLanguage(sessionId, msg.lang);
           const { callToken: _omittedWsToken, ...publicSnap } = snap;
-          socket.send(wsJson({ type: 'snapshot', payload: { ...publicSnap, phoneInbox: snap.phoneInbox.map((m) => ({ ...m, code: '' })) } }));
+          safeSend(wsJson({ type: 'snapshot', payload: { ...publicSnap, phoneInbox: snap.phoneInbox.map((m) => ({ ...m, code: '' })) } }));
         } else {
-          socket.send(wsJson({ type: 'error', error: 'UNSUPPORTED_WS_MESSAGE' }));
+          safeSend(wsJson({ type: 'error', error: 'UNSUPPORTED_WS_MESSAGE' }));
         }
       } catch (err) {
         if (err instanceof ProviderMissingKeyError) {
-          socket.send(
+          safeSend(
             wsJson({
               type: 'error',
               code: err.code,
@@ -1537,7 +1567,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
             }),
           );
         } else {
-          socket.send(
+          safeSend(
             wsJson({
               type: 'error',
               error: err instanceof Error ? err.message : String(err),
@@ -1581,9 +1611,9 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
       await auditStore.close();
       try {
         if (bank instanceof PgMockBank) await bank.close();
-        else bank.db.close();
+        else bank.close();
         if (kb instanceof PgKbStore) await kb.close();
-        else kb.db.close();
+        else kb.close();
       } catch {
         // Ignore already-closed handles
       }

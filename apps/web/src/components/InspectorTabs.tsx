@@ -1,7 +1,7 @@
 import { Activity, BookOpen, CheckCircle2, FileWarning, Lock, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react';
 import { api } from '../api/client.ts';
 import type { CustomerSummary } from '../types.ts';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { demoSafeLabel, isRecordingMode } from '../recordingMode.ts';
 
 interface AuditProps {
@@ -19,14 +19,32 @@ export function AuditTab({ operatorToken, customers, activeSessionId, onError, o
   const [tamperRes, setTamperRes] = useState<Record<string, unknown> | null>(null);
   const [eraseCust, setEraseCust] = useState(customers[0]?.id ?? 'C001');
   const recordingMode = isRecordingMode();
+  const mountedRef = useRef(true);
+  const reqIdRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (customers.length > 0 && !customers.some((c) => c.id === eraseCust)) {
+      setEraseCust(customers[0].id);
+    }
+  }, [customers, eraseCust]);
 
   const refresh = async () => {
+    const reqId = ++reqIdRef.current;
     try {
       const [v, e] = await Promise.all([api.auditVerify(), api.auditEntries(60)]);
+      if (!mountedRef.current || reqId !== reqIdRef.current) return;
       setVerify(v);
       setEntries((e.entries as Record<string, unknown>[]) ?? []);
       setCheckpoints((e.checkpoints as Record<string, unknown>[]) ?? []);
     } catch (err) {
+      if (!mountedRef.current || reqId !== reqIdRef.current) return;
       onError(err instanceof Error ? err.message : String(err));
     }
   };
@@ -208,12 +226,24 @@ export function AuditTab({ operatorToken, customers, activeSessionId, onError, o
 
 export function FrictionTab({ onError }: { onError: (msg: string) => void }) {
   const [data, setData] = useState<{ summary: Record<string, unknown>; interactions: Record<string, unknown>[]; latencySpans: Record<string, unknown>[]; resolution?: Record<string, unknown> } | null>(null);
+  const mountedRef = useRef(true);
+  const reqIdRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const refresh = async () => {
+    const reqId = ++reqIdRef.current;
     try {
       const res = await api.friction();
+      if (!mountedRef.current || reqId !== reqIdRef.current) return;
       setData(res as { summary: Record<string, unknown>; interactions: Record<string, unknown>[]; latencySpans: Record<string, unknown>[]; resolution?: Record<string, unknown> });
     } catch (err) {
+      if (!mountedRef.current || reqId !== reqIdRef.current) return;
       onError(err instanceof Error ? err.message : String(err));
     }
   };
@@ -314,6 +344,7 @@ export function FrictionTab({ onError }: { onError: (msg: string) => void }) {
             <div className="split-grid">
               <div className="card-box">
                 <strong style={{ fontSize: '0.8rem', display: 'block', marginBottom: 6 }}>SQL View: `v_friction_by_language`</strong>
+                <div className="table-scroll">
                 <table>
                   <thead>
                     <tr>
@@ -336,6 +367,7 @@ export function FrictionTab({ onError }: { onError: (msg: string) => void }) {
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
 
               <div className="card-box">
@@ -346,6 +378,7 @@ export function FrictionTab({ onError }: { onError: (msg: string) => void }) {
                   See <code>npm run benchmark:eval</code> for SMOKE_TEST_ONLY vs INDEPENDENT_UNSEEN_SPLIT.
                 </div>
                 )}
+                <div className="table-scroll">
                 <table>
                   <thead>
                     <tr>
@@ -370,6 +403,7 @@ export function FrictionTab({ onError }: { onError: (msg: string) => void }) {
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
             </div>
           </>

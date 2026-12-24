@@ -409,3 +409,19 @@ test('bank card mutations enforce customer ownership and idemKey request fingerp
     assert.equal(replay.status, 'ALREADY_APPLIED');
   }
 });
+
+test('read_credit_card honors cardLast4 and rejects unknown last4 with NO_SUCH_CARD', async () => {
+  const base = JSON.parse(JSON.stringify(SYNTHETIC_CUSTOMERS[0])) as (typeof SYNTHETIC_CUSTOMERS)[number];
+  base.cards.push(
+    { id: 'cc-1', customerId: base.id, kind: 'credit', last4: '1111', variant: 'Gold', status: 'ACTIVE', ecom: true, pos: true, atm: false, outstanding: 1200, limit: 50000 },
+    { id: 'cc-2', customerId: base.id, kind: 'credit', last4: '2222', variant: 'Platinum', status: 'ACTIVE', ecom: true, pos: true, atm: false, outstanding: 8400, limit: 100000 },
+  );
+  const bank = new MemoryMockBank([base]);
+  const r2 = (await bank.read({ idemKey: 'CC-2', op: 'read_credit_card', account: 'credit_card', customerId: base.id, cardLast4: '2222' })) as { status: string; data: { last4: string; amount: number } };
+  assert.equal(r2.status, 'COMMITTED');
+  assert.equal(r2.data.last4, '2222');
+  assert.equal(r2.data.amount, 8400);
+  const missing = (await bank.read({ idemKey: 'CC-9', op: 'read_credit_card', account: 'credit_card', customerId: base.id, cardLast4: '9999' })) as { status: string; code: string };
+  assert.equal(missing.status, 'REJECTED');
+  assert.equal(missing.code, 'NO_SUCH_CARD');
+});

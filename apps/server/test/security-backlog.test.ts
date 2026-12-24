@@ -197,4 +197,21 @@ describe('S06 DPDP notice + consent recording', () => {
     // Rejections must not write consent audit entries.
     assert.equal(ctx.auditStore.listAuditEntries().some((e) => e.event === 'dpdp_consent_recorded'), false);
   });
+
+  it('sets security headers and enforces 64KB default JSON bodyLimit outside /audio', async () => {
+    const ctx = await makeServer({ operatorToken: FULL_OP });
+    const res = await ctx.app.inject({ method: 'GET', url: '/api/health' });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.headers['x-content-type-options'], 'nosniff');
+    assert.equal(res.headers['x-frame-options'], 'DENY');
+    assert.equal(res.headers['referrer-policy'], 'no-referrer');
+    assert.equal(res.headers['cache-control'], 'no-store');
+
+    const tooBig = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/call/start',
+      payload: { callerLine: 'x'.repeat(70 * 1024) },
+    });
+    assert.equal(tooBig.statusCode, 413);
+  });
 });

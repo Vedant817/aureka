@@ -840,7 +840,7 @@ export class CallOrchestrator {
         const st = this.sessions.get(sessionId);
         if (!st) return;
         await this.gw.onInterruption(st.gwSession);
-        this.finalizeCall(sessionId, st, 'caller_ended');
+        await this.finalizeCall(sessionId, st, 'caller_ended');
       });
     } catch (error) {
       if (this.sessions.has(sessionId)) throw error;
@@ -2524,7 +2524,7 @@ export class CallOrchestrator {
     return true;
   }
 
-  private finalizeCall(id: string, st: DialogueSessionState, reason: 'caller_ended' | 'idle_timeout'): void {
+  private finalizeCall(id: string, st: DialogueSessionState, reason: 'caller_ended' | 'idle_timeout'): Promise<void> {
     st.endedIso = new Date(this.nowFn()).toISOString();
     if (st.outcomeStatus === 'active') st.outcomeStatus = 'ended';
     this.audit.append(id, 'call_ended', { outcome: st.outcomeStatus, reason });
@@ -2532,8 +2532,9 @@ export class CallOrchestrator {
     this.sessions.delete(id);
     this.sessionLocks.delete(id);
     if (this.sharedStore) {
-      void this.sharedStore.delete(id).catch(() => undefined);
+      return this.sharedStore.delete(id).then(() => undefined, () => undefined);
     }
+    return Promise.resolve();
   }
 
   private buildTurnResult(

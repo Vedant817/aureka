@@ -93,6 +93,9 @@ export class PgAuditStore {
         tts_first_byte_ms DOUBLE PRECISION, e2e_ms DOUBLE PRECISION, created_at TEXT NOT NULL
       );
       CREATE INDEX IF NOT EXISTS idx_audit_session ON audit_entries (session, seq);
+      CREATE INDEX IF NOT EXISTS idx_interactions_pseudo ON interactions (customer_pseudo_id);
+      CREATE INDEX IF NOT EXISTS idx_interactions_expires ON interactions (expires_at);
+      CREATE INDEX IF NOT EXISTS idx_cases_updated ON cases (updated_at);
       CREATE INDEX IF NOT EXISTS idx_latency_session ON latency_spans (session_id);
     `);
     await this.reloadCaches();
@@ -253,10 +256,12 @@ export class PgAuditStore {
         entry.hash = hashEntry({ seq: entry.seq, ts: entry.ts, session: entry.session, event: entry.event, data: entry.data, prev: entry.prev });
         headHash = entry.hash;
       }
-      if (batch.length > 0) {
+      const INSERT_BATCH_SIZE = 1000;
+      for (let start = 0; start < batch.length; start += INSERT_BATCH_SIZE) {
+        const chunk = batch.slice(start, start + INSERT_BATCH_SIZE);
         const values: unknown[] = [];
         const tuples: string[] = [];
-        batch.forEach((e, i) => {
+        chunk.forEach((e, i) => {
           const b = i * 7;
           tuples.push(`($${b + 1},$${b + 2},$${b + 3},$${b + 4},$${b + 5},$${b + 6},$${b + 7})`);
           values.push(e.seq, e.ts, e.session, e.event, JSON.stringify(e.data), e.prev, e.hash);
@@ -781,6 +786,9 @@ export class PgAuditStore {
   async close(): Promise<void> {
     if (this.chainRefreshTimer) clearInterval(this.chainRefreshTimer);
     try { await this.flushPendingAudit(); } catch { /* best-effort on close */ }
+    if (this.chainRefreshInFlight) {
+      try { await this.chainRefreshInFlight; } catch { /* best-effort on close */ }
+    }
     await this.pool.end();
   }
 }

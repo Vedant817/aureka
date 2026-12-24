@@ -939,10 +939,12 @@ export function App() {
     if (providers && (providers.tts?.available === false || providerSummary?.tts.runtimeState === "BLOCKED")) degradedReasons.push("TTS unavailable, read the transcript");
   }
 
+  const a11yProps = accessibilityRootProps(largeText);
+
   return (
     <div
-      {...accessibilityRootProps(largeText)}
-      className={`app-shell ${accessibilityRootProps(largeText).className}`.trim()}
+      {...a11yProps}
+      className={`app-shell ${a11yProps.className}`.trim()}
     >
       <a className="skip-link" href="#main-workspace">
         Skip to call workspace

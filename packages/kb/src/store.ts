@@ -100,7 +100,7 @@ export class SqliteKbStore {
         .run('kb_provenance', JSON.stringify(provenance));
       this.db.exec('COMMIT');
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      try { this.db.exec('ROLLBACK'); } catch { /* ignore if no active tx */ }
       throw err;
     }
   }
@@ -132,6 +132,14 @@ export class SqliteKbStore {
 
   getChunkById(id: string): KbChunk | undefined {
     return this.listChunks().find((c) => c.id === id);
+  }
+
+  close(): void {
+    try {
+      this.db.close();
+    } catch {
+      // Ignore already-closed handle
+    }
   }
 
   answer(query: string, context: KbDialogueContext = {}): KbAnswerResult {
