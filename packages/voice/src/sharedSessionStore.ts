@@ -2,7 +2,7 @@ import pg from 'pg';
 import { DatabaseSync } from 'node:sqlite';
 import type { Session } from '@aureka/gateway';
 import type { DialogueSessionState } from './dialogueManager.ts';
-import { writableDbPath } from './quotaClient.ts';
+import { applySqlitePragmas, writableDbPath } from '@aureka/core';
 
 /**
  * Shared (cross-process) dialogue session store (21 Dec 2026).
@@ -40,9 +40,7 @@ export class SqliteSessionStore implements SessionLeaseStore {
 
   constructor(dbPath: string) {
     this.db = new DatabaseSync(writableDbPath(dbPath));
-    try { this.db.exec('PRAGMA journal_mode=WAL'); } catch { /* in-memory */ }
-    try { this.db.exec('PRAGMA synchronous=FULL'); } catch { /* in-memory */ }
-    try { this.db.exec('PRAGMA busy_timeout=5000'); } catch { /* in-memory */ }
+    applySqlitePragmas(this.db, { synchronous: 'FULL', busyTimeoutMs: 5000 });
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS shared_sessions (
         id TEXT PRIMARY KEY,

@@ -11,6 +11,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@aureka/core": "*",
     "jszip": "^3.10.2",
     "pg": "^8.23.1",
     "saxes": "^5.0.1",

@@ -1,8 +1,6 @@
 import { createHash } from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
-import os from 'node:os';
 import { DatabaseSync } from 'node:sqlite';
+import { applySqlitePragmas, writableDbPath } from '@aureka/core';
 import { SYNTHETIC_CUSTOMERS, SYNTHETIC_PROVENANCE } from './syntheticSeed.ts';
 import { generateSyntheticDataset } from './generator.ts';
 import { parseBankDateMs } from './loader.ts';
@@ -370,29 +368,13 @@ export class MemoryMockBank implements BankClient {
  * Persistent SQLite-backed Mock Core Bank (`SIMULATED`), supporting one-command reload from
  * the official UC3 Customer_Master Excel or the synthetic seed.
  */
-/** Read-only-filesystem fallback (21 Dec 2026): serverless deploys (Vercel)
- * mount the project read-only; fall back to os.tmpdir() so stores still open. */
-function writableDbPath(dbPath: string): string {
-  if (dbPath === ':memory:') return dbPath;
-  const resolved = path.resolve(dbPath);
-  try {
-    fs.mkdirSync(path.dirname(resolved), { recursive: true });
-    return resolved;
-  } catch {
-    const fb = path.join(os.tmpdir(), 'aureka', path.basename(resolved));
-    fs.mkdirSync(path.dirname(fb), { recursive: true });
-    return fb;
-  }
-}
-
 export class SqliteMockBank implements BankClient {
   readonly db: DatabaseSync;
   private n = 0;
 
   constructor(dbPath: string) {
     this.db = new DatabaseSync(writableDbPath(dbPath));
-    try { this.db.exec('PRAGMA journal_mode=WAL'); this.db.exec('PRAGMA synchronous=FULL'); } catch { /* in-memory DB */ }
-    try { this.db.exec('PRAGMA busy_timeout=5000'); } catch { /* in-memory DB */ }
+    applySqlitePragmas(this.db, { synchronous: 'FULL', busyTimeoutMs: 5000 });
     this.initSchema();
     const existing = this.db.prepare('SELECT COUNT(*) as cnt FROM bank_customers').get() as { cnt: number };
     if (existing.cnt === 0) {

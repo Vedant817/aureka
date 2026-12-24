@@ -19,7 +19,7 @@
     "start": "node --no-warnings apps/server/src/server.ts",
     "typecheck": "npm --workspaces --if-present run typecheck",
     "check:leakage": "node --no-warnings scripts/check-leakage.mjs",
-    "test": "npm --workspace @aureka/bank run test && npm --workspace @aureka/kb run test && npm --workspace @aureka/audit run test && npm --workspace @aureka/gateway run test && npm --workspace @aureka/voice run test && npm --workspace @aureka/server run test && npm --workspace @aureka/web run test",
+    "test": "npm --workspace @aureka/core run test && npm --workspace @aureka/bank run test && npm --workspace @aureka/kb run test && npm --workspace @aureka/audit run test && npm --workspace @aureka/gateway run test && npm --workspace @aureka/voice run test && npm --workspace @aureka/server run test && npm --workspace @aureka/web run test",
     "test:gateway": "node scripts/run-checks.mjs gateway",
     "test:e2e": "node --no-warnings tests/e2e/stage.e2e.ts",
     "test:ui-audit": "node --no-warnings tests/e2e/ui-audit.ts",

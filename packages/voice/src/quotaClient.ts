@@ -1,21 +1,11 @@
-import fs from 'node:fs';
 import path from 'node:path';
-import os from 'node:os';
 import { DatabaseSync } from 'node:sqlite';
-import { fileURLToPath } from 'node:url';
 import { performance } from 'node:perf_hooks';
+import { applySqlitePragmas, resolveProjectRoot, writableDbPath, writableDirPath } from '@aureka/core';
 
-function resolveProjectRoot(): string {
-  const override = process.env.AUREKA_PROJECT_ROOT?.trim();
-  if (override) return path.resolve(override);
-  const selfPath = fileURLToPath(import.meta.url);
-  if (selfPath.replace(/\\/g, '/').endsWith('/api/index.js')) {
-    return path.resolve(path.dirname(selfPath), '..');
-  }
-  return fileURLToPath(new URL('../../../', import.meta.url));
-}
+export { writableDbPath, writableDirPath };
 
-export const PROJECT_ROOT = resolveProjectRoot();
+export const PROJECT_ROOT = resolveProjectRoot(import.meta.url);
 
 export class UsageBlockedError extends Error {
   readonly code: string;
@@ -64,42 +54,12 @@ export function fixtureTransport(url: string): boolean {
 }
 
 /** Atomic persistent reservations; no request text, key, URL or customer identifier is recorded. */
-/** Read-only-filesystem fallback (21 Dec 2026): serverless deploys (Vercel)
- * mount the project read-only; fall back to os.tmpdir() so stores still open. */
-export function writableDirPath(dirPath: string): string {
-  const resolved = path.resolve(dirPath);
-  try {
-    fs.mkdirSync(resolved, { recursive: true });
-    fs.accessSync(resolved, fs.constants.W_OK);
-    return resolved;
-  } catch {
-    const fb = path.join(os.tmpdir(), 'aureka', path.basename(resolved));
-    fs.mkdirSync(fb, { recursive: true });
-    return fb;
-  }
-}
-
-export function writableDbPath(dbPath: string): string {
-  if (dbPath === ':memory:') return dbPath;
-  const resolved = path.resolve(dbPath);
-  try {
-    const dir = path.dirname(resolved);
-    fs.mkdirSync(dir, { recursive: true });
-    fs.accessSync(dir, fs.constants.W_OK);
-    return resolved;
-  } catch {
-    const fb = path.join(os.tmpdir(), 'aureka', path.basename(resolved));
-    fs.mkdirSync(path.dirname(fb), { recursive: true });
-    return fb;
-  }
-}
 
 export class UsageLedger {
   private db: DatabaseSync;
   constructor(file = path.resolve(PROJECT_ROOT, process.env.AUREKA_USAGE_DB ?? 'data/provider-usage.db')) {
     this.db = new DatabaseSync(writableDbPath(file));
-    try { this.db.exec('PRAGMA journal_mode=WAL'); this.db.exec('PRAGMA synchronous=FULL'); } catch { /* in-memory DB */ }
-    try { this.db.exec('PRAGMA busy_timeout=5000'); } catch { /* in-memory DB */ }
+    applySqlitePragmas(this.db, { synchronous: 'FULL', busyTimeoutMs: 5000 });
     this.db.exec('CREATE TABLE IF NOT EXISTS usage_state(service TEXT PRIMARY KEY, calls INTEGER NOT NULL, units REAL NOT NULL, active INTEGER NOT NULL, blocked INTEGER NOT NULL, retry_after INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS usage_events(at TEXT,service TEXT,event TEXT,units REAL,characters INTEGER);');
     const columns = this.db.prepare('PRAGMA table_info(usage_state)').all();
     if (!columns.some((c) => c.name === 'owner')) this.db.exec('ALTER TABLE usage_state ADD COLUMN owner INTEGER NOT NULL DEFAULT 0');

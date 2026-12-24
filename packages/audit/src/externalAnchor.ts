@@ -1,19 +1,17 @@
-import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { safeEqualHex } from '@aureka/core';
 import { AuditLog, GENESIS_HASH } from './auditLog.ts';
 import type { AnchorCheckpoint, AuditEntry, ChainVerificationResult } from './types.ts';
+
+export { safeEqualHex };
 
 export function computeAnchorHash(body: Omit<AnchorCheckpoint, 'anchorHash' | 'signature'>): string {
   return createHash('sha256')
     .update([body.prevAnchorHash, body.seq, body.anchoredAt, body.entrySeq, body.headHash, body.checkpointId].join('|'))
     .digest('hex');
-}
-
-export function safeEqualHex(a: string, b: string): boolean {
-  if (!/^[a-f0-9]+$/i.test(a) || !/^[a-f0-9]+$/i.test(b) || a.length !== b.length) return false;
-  return timingSafeEqual(Buffer.from(a, 'hex'), Buffer.from(b, 'hex'));
 }
 
 export function signAnchorHash(anchorHash: string, secret: string): string {

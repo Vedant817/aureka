@@ -13,6 +13,7 @@
   "dependencies": {
     "@aureka/audit": "*",
     "@aureka/bank": "*",
+    "@aureka/core": "*",
     "@aureka/gateway": "*",
     "@aureka/kb": "*",
     "pg": "^8.23.1",
