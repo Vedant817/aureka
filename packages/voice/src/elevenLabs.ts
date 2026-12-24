@@ -6,7 +6,7 @@ import { scrub } from '@aureka/gateway';
 import { ProviderMissingKeyError, type TtsProvider, type TtsResult } from './interfaces.ts';
 import { fixtureTransport, PROJECT_ROOT, quotaFetch, UsageBlockedError, writableDirPath } from './quotaClient.ts';
 import { requireElevenFreeAccount } from './elevenAccount.ts';
-import { recordTtsCacheEvent } from './ttsCache.ts';
+import { recordTtsCacheEvent, ttsCacheEnabled } from './ttsCache.ts';
 
 /** TTS only. No Agents workflow or ASR is given authority over the policy gateway. */
 export class ElevenLabsTtsProvider implements TtsProvider {
@@ -48,7 +48,7 @@ export class ElevenLabsTtsProvider implements TtsProvider {
     const t0 = performance.now();
     let audio: Buffer;
     let firstByteMs: number | undefined, byteSource: 'HTTP_BODY' | 'DISK_CACHE';
-    if (fs.existsSync(file)) { audio = fs.readFileSync(file); firstByteMs = performance.now() - t0; byteSource = 'DISK_CACHE'; recordTtsCacheEvent('hit', safe.length); }
+    if (ttsCacheEnabled() && fs.existsSync(file)) { audio = fs.readFileSync(file); firstByteMs = performance.now() - t0; byteSource = 'DISK_CACHE'; recordTtsCacheEvent('hit', safe.length); }
     else {
       if (!fixtureTransport(this.base)) {
         await requireElevenFreeAccount(this.key, safe.length);
@@ -80,15 +80,17 @@ export class ElevenLabsTtsProvider implements TtsProvider {
       recordTtsCacheEvent('miss', safe.length);
       audio = Buffer.from(await response.arrayBuffer());
       if (!audio.length) throw new Error('ElevenLabs returned empty audio');
-      try {
-        fs.mkdirSync(this.cache, { recursive: true });
-        const temporary = file + '.' + randomUUID() + '.tmp';
+      if (ttsCacheEnabled()) {
         try {
-          fs.writeFileSync(temporary, audio, { mode: 0o600, flag: 'wx' });
-          fs.renameSync(temporary, file);
-        } finally { fs.rmSync(temporary, { force: true }); }
-      } catch {
-        // Cache writes are best-effort; already-synthesized audio still reaches the caller.
+          fs.mkdirSync(this.cache, { recursive: true });
+          const temporary = file + '.' + randomUUID() + '.tmp';
+          try {
+            fs.writeFileSync(temporary, audio, { mode: 0o600, flag: 'wx' });
+            fs.renameSync(temporary, file);
+          } finally { fs.rmSync(temporary, { force: true }); }
+        } catch {
+          // Cache writes are best-effort; already-synthesized audio still reaches the caller.
+        }
       }
     }
     return { audioBase64: audio.toString('base64'), mimeType: 'audio/mpeg', latencyMs: performance.now() - t0, firstByteMs, byteSource, modeLabel: this.modeLabel, ...(rate !== undefined ? { rate } : {}) };

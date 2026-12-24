@@ -156,8 +156,6 @@ export function computeResolutionMetrics(
   const firstContactCompleted = identified.filter((r) => r.completed && firstIds.has(r.sessionId)).length;
   const repeat = identified.filter((r) => !firstIds.has(r.sessionId)).length;
 
-  const sessionsWith = (pred: (e: AuditEntry) => boolean) =>
-    new Set(entries.filter(pred).map((e) => e.session));
   const minSeqBySession = (pred: (e: AuditEntry) => boolean): Map<string, number> => {
     const m = new Map<string, number>();
     for (const e of entries) {

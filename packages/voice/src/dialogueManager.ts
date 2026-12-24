@@ -12,7 +12,7 @@ import { SqliteMockBank, type BankCustomer } from '@aureka/bank';
 import { buildAgentAssist } from './agentAssist.ts';
 import { asFullBankAdapter, type FullBankAdapter } from './bankAdapter.ts';
 import { concatWavBase64, splitSentences, synthesizeSentenceChunks } from './ttsChunking.ts';
-import { type KbAnswerResult, type KbChunk, type KbDialogueContext, type KbProvenance, type KbWhy, SqliteKbStore } from '@aureka/kb';
+import { type KbAnswerResult, type KbChunk, type KbDialogueContext, type KbProvenance, type KbWhy } from '@aureka/kb';
 
 /** Structural KB surface the orchestrator needs (SQLite or Postgres store). */
 export interface KbStorePort {

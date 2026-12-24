@@ -7,33 +7,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Page } from 'playwright-core';
 import { buildApp } from '../../apps/server/src/app.ts';
+import { findBrowserExecutable } from '../../scripts/lib/browser.mjs';
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const EVIDENCE_DIR = path.join(ROOT_DIR, 'docs/evidence');
-
-function findBrowserExecutable(): string {
-  const candidates = [
-    process.env.PLAYWRIGHT_EXECUTABLE_PATH,
-    process.env.CHROME_PATH,
-    process.env.MSEDGE_PATH,
-    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
-    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
-    '/usr/bin/chromium',
-    '/usr/bin/chromium-browser',
-    '/usr/bin/google-chrome',
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
-  ].filter((p): p is string => !!p);
-
-  for (const p of candidates) {
-    if (fs.existsSync(p)) return p;
-  }
-  throw new Error(
-    `No Chromium/Edge executable found for Playwright E2E. Set PLAYWRIGHT_EXECUTABLE_PATH. Checked: ${candidates.join(', ')}`,
-  );
-}
+// Write screenshots to gitignored test-results/ by default so running E2E
+// never dirties tracked evidence; pass --update-evidence to refresh docs/.
+const EVIDENCE_DIR = process.argv.includes('--update-evidence')
+  ? path.join(ROOT_DIR, 'docs/evidence')
+  : path.join(ROOT_DIR, 'test-results/e2e-evidence');
+fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
 
 async function waitIdle(page: Page) {
   await page.waitForFunction(() => {

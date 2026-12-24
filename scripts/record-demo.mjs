@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { spawnSync } from 'node:child_process';
+import { findBrowserExecutable } from './lib/browser.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -242,7 +243,7 @@ function run(cmd, args) {
 }
 
 const browser = await chromium.launch({
-  executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  executablePath: findBrowserExecutable(),
   headless: true,
 });
 const segVideos = [];

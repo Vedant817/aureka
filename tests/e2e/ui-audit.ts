@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { chromium } from 'playwright-core';
 import AxeBuilder from '@axe-core/playwright';
 import { buildApp } from '../../apps/server/src/app.ts';
+import { findBrowserExecutable } from '../../scripts/lib/browser.mjs';
 
 const phase = process.argv.includes('--before') ? 'before' : 'after';
 const output = path.resolve(`docs/evidence/ui-${phase}`);
@@ -19,8 +20,7 @@ if (process.argv.includes('--serve')) {
   const stop = async () => { await ctx.close(); fs.rmSync(temporary, { recursive: true, force: true }); process.exit(0); };
   process.once('SIGINT', stop); process.once('SIGTERM', stop);
 } else {
-  const executablePath = [process.env.PLAYWRIGHT_EXECUTABLE_PATH, 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', '/usr/bin/chromium', '/usr/bin/google-chrome'].find((p) => p && fs.existsSync(p));
-  if (!executablePath) throw new Error('Set PLAYWRIGHT_EXECUTABLE_PATH to an installed Chromium browser.');
+  const executablePath = findBrowserExecutable();
   const browser = await chromium.launch({ executablePath, headless: true });
   const report: any = { phase, classification: 'LOCAL_EDGE_OFFLINE_DEV_SYNTHETIC_BANK', timestamp: new Date().toISOString(), screens: [] };
   const errors: string[] = [];

@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
 import { buildApp } from '../apps/server/src/app.ts';
+import { findBrowserExecutable } from './lib/browser.mjs';
 
 /**
  * Judge-demo screenshot capture (22 Dec 2026): drives the real built UI
@@ -20,13 +21,7 @@ const OPERATOR_TOKEN = ['judge', 'demo', 'operator', '0123456789abcdef'].join('-
 const OTP_SEED = ['judge', 'demo', 'otp', 'seed', '0123456789'].join('-');
 const ANCHOR_SECRET = ['judge', 'demo', 'anchor', '0123456789abcdef'].join('-');
 
-const candidates = [
-  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
-];
-const executablePath = candidates.find((p) => fs.existsSync(p));
-if (!executablePath) throw new Error('No Chrome/Edge executable found');
+const executablePath = findBrowserExecutable();
 
 async function waitIdle(page) {
   await page.waitForFunction(() => {

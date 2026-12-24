@@ -129,7 +129,6 @@ export function generateSyntheticDataset(seed = GENERATOR_SEED): GeneratedDatase
       };
     });
     customers.push({ key: id, id, cifId: `CIF-SYN-${String(n).padStart(4, '0')}`, name, mobile, savingsAccounts, fd, loan, cards, txns });
-    void primary;
   }
 
   const provenance: DatasetProvenance = {

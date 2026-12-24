@@ -460,7 +460,7 @@ test('PgAuditStore (env-gated): two writers share one gapless chain; tamper dete
 test('ExternalAnchorStore rejects conflicting hash at same entrySeq and domain-separates pseudonymSecret', () => {
   const key = randomBytes(24).toString('hex');
   const anchor = new ExternalAnchorStore(null, key);
-  const e1 = { seq: 0, at: 1, session: 'S1', event: 'start', data: {}, prev: '0'.repeat(64), hash: 'a'.repeat(64) };
+  const e1 = { seq: 0, ts: new Date().toISOString(), session: 'S1', event: 'start', data: {}, prev: '0'.repeat(64), hash: 'a'.repeat(64) };
   anchor.anchorHead(e1);
   assert.throws(() => anchor.anchorHead({ ...e1, hash: 'b'.repeat(64) }), /Conflicting headHash/);
   const store = new SqliteAuditAndFrictionStore(':memory:', null, key);

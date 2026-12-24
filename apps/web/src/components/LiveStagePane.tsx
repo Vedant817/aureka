@@ -107,7 +107,7 @@ export function LiveStagePane({
   const [keypadExpanded, setKeypadExpanded] = useState(
     () => snapshot?.pendingStage === "otp",
   );
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   const pending = snapshot?.pendingStage === "otp";
   const sms = snapshot?.phoneInbox.at(-1),
     outcome = latestTurn?.outcomes.at(-1),
@@ -747,14 +747,7 @@ export function LiveStagePane({
           {latestTurn && (
             <div className="card-box" aria-label="Live policy panel">
               <strong>Live policy panel</strong>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr 1fr",
-                  gap: 12,
-                  marginTop: 8,
-                }}
-              >
+              <div className="live-policy-grid">
                 <div>
                   <div className="small muted">Customer said</div>
                   <p className="small">{latestTurn.callerScrubbed || "—"}</p>
@@ -825,7 +818,11 @@ export function LiveStagePane({
                     <p className="small">
                       <span className="muted">Proposal:</span>{" "}
                       <code>
-                        {turn.llmProposal?.proposal?.intent ?? "Gateway step"}
+                        {turn.llmProposal?.proposal
+                          ? KNOWN_INTENTS.has(turn.llmProposal.proposal.intent)
+                            ? turn.llmProposal.proposal.intent
+                            : "unvalidated proposal"
+                          : "Gateway step"}
                       </code>
                     </p>
                     {turn.outcomes.map((out, i) => (

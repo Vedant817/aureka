@@ -190,9 +190,6 @@ export function verifySignedCheckpointExport(
   const chain = verifyChainAgainstAnchor(exp.entries, exp.checkpoints, secret);
   if (!chain.ok) errors.push(chain.error ?? 'chain/anchor verification failed');
 
-  const logOnly = AuditLog.verify(exp.entries);
-  if (!logOnly.ok) errors.push(`audit hash chain broken at seq=${logOnly.brokenAt}`);
-
   for (let i = 0; i < exp.entries.length; i++) {
     const proof = exp.entryProofs[i];
     const entry = exp.entries[i];

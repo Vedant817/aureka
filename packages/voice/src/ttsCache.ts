@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { PROJECT_ROOT, writableDirPath } from './quotaClient.ts';
 
 /**
@@ -54,6 +54,16 @@ export function readTtsCacheStats(): TtsCacheStats {
   }
 }
 
+function writeJsonAtomic(target: string, value: unknown): void {
+  const tmp = `${target}.${randomUUID()}.tmp`;
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(value), { mode: 0o600, flag: 'wx' });
+    fs.renameSync(tmp, target);
+  } finally {
+    fs.rmSync(tmp, { force: true });
+  }
+}
+
 export function recordTtsCacheEvent(kind: 'hit' | 'miss' | 'corrupt', chars = 0): void {
   try {
     const dir = ttsCacheDir();
@@ -67,7 +77,7 @@ export function recordTtsCacheEvent(kind: 'hit' | 'miss' | 'corrupt', chars = 0)
     } else {
       stats.corrupt++;
     }
-    fs.writeFileSync(statsPath(), JSON.stringify(stats));
+    writeJsonAtomic(statsPath(), stats);
   } catch {
     // Telemetry is best-effort; never fail a turn for counters.
   }
@@ -107,12 +117,16 @@ export function writeTtsCache(key: string, ext: string, buf: Buffer): void {
     const dir = ttsCacheDir();
     fs.mkdirSync(dir, { recursive: true });
     const file = path.join(dir, `${key}.${ext}`);
-    const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
-    fs.writeFileSync(tmp, buf);
-    fs.renameSync(tmp, file);
+    const tmp = `${file}.${randomUUID()}.tmp`;
+    try {
+      fs.writeFileSync(tmp, buf, { mode: 0o600, flag: 'wx' });
+      fs.renameSync(tmp, file);
+    } finally {
+      fs.rmSync(tmp, { force: true });
+    }
     const stats = readTtsCacheStats();
     stats.stores++;
-    fs.writeFileSync(statsPath(), JSON.stringify(stats));
+    writeJsonAtomic(statsPath(), stats);
     pruneTtsCache();
   } catch {
     // Cache writes are best-effort; audio still reaches the caller.

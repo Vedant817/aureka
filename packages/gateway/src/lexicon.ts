@@ -8,7 +8,7 @@ import type { Signal } from './types.ts';
 
 // ---- digit normalisation (English, romanised Hindi, Devanagari words and digits) ----
 const WORD_DIGIT: Record<string, number> = {
-  zero: 0, oh: -1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+  zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
   shunya: 0, sifar: 0, ek: 1, do: 2, teen: 3, tin: 3, char: 4, chaar: 4, panch: 5, paanch: 5,
   chhe: 6, chhah: 6, cheh: 6, chah: 6, saat: 7, sat: 7, aath: 8, ath: 8, nau: 9, nao: 9,
   'शून्य': 0, 'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पांच': 5, 'पाँच': 5, 'छह': 6, 'छः': 6, 'छ': 6, 'छे': 6, 'सात': 7, 'आठ': 8, 'नौ': 9,

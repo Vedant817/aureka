@@ -28,7 +28,7 @@ export class InMemorySpanExporter implements SpanExporter {
 let spanSeq = 0;
 
 export class SpanRecorder {
-  private open: SpanRecord[] = [];
+  private openCount = 0; // kept private for lightweight tracking without O(n) arrays
   private readonly exporter: SpanExporter;
   private readonly now: () => number;
 
@@ -50,14 +50,14 @@ export class SpanRecorder {
       status: 'unset',
       attributes: { ...attributes },
     };
-    this.open.push(span);
+    this.openCount += 1;
     return span;
   }
 
   end(span: SpanRecord, status: 'ok' | 'error'): void {
     span.endMs = this.now();
     span.status = status;
-    this.open = this.open.filter((item) => item !== span);
+    this.openCount = Math.max(0, this.openCount - 1);
     this.exporter.export([span]);
   }
 
