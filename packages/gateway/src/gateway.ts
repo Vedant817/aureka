@@ -34,151 +34,52 @@ import type {
 } from './types.ts';
 
 /** Deliberately-broken variants, used ONLY by the gate-power self-test. */
-export type UnsafeFlag =
-  | 'completeReversalOnVoice'
-  | 'skipPermTerminal'
-  | 'allowThirdParty'
-  | 'skipOwnership'
-  | 'last4AsAuth'
-  | 'permissiveSchema'
-  | 'acceptSpokenOtp'
-  | 'skipSessionOtp'
-  | 'skipReadOtp'
-  | 'successOnTimeout'
-  | 'noIdempotency';
+import {
+  DEFAULT_CONFIG,
+  MAX_LLM_CONTEXT_LINES,
+  MAX_TRANSCRIPT_LINES,
+  freshCardState,
+  isObj,
+  trimSessionArrays,
+  type Action,
+  type AppRequest,
+  type DisputesCtx,
+  type GatewayConfig,
+  type GwCardState,
+  type HandoffClient,
+  type Pending,
+  type Session,
+  type UnsafeFlag,
+} from './gatewayTypes.ts';
+import {
+  DOMAIN_LABELS,
+  confirmedShape,
+  correctionDomain,
+  customerNameForms,
+  formatTxnSpeech,
+  handoffDeptForRead,
+  hasDirectoryNamePossessive,
+  negatesDomainVerb,
+  readScopeKey,
+  readScopeLabel,
+  sanitizeBankText,
+} from './gatewayHelpers.ts';
 
-export interface GatewayConfig {
-  bankDeadlineMs: number;
-  handoffDeadlineMs: number;
-  readScopeTtlMs: number;
-  unsafe: Partial<Record<UnsafeFlag, boolean>>;
-}
-
-export const DEFAULT_CONFIG: GatewayConfig = {
-  bankDeadlineMs: 1500,
-  handoffDeadlineMs: 1500,
-  readScopeTtlMs: 5 * 60_000,
-  unsafe: {},
+export {
+  DEFAULT_CONFIG,
+  MAX_LLM_CONTEXT_LINES,
+  MAX_TRANSCRIPT_LINES,
+  freshCardState,
+  isObj,
+  trimSessionArrays,
+  type AppRequest,
+  type DisputesCtx,
+  type GatewayConfig,
+  type GwCardState,
+  type HandoffClient,
+  type Session,
+  type UnsafeFlag,
 };
-
-export interface GwCardState {
-  status: CardStatus | 'PERM_PENDING';
-  ecom: boolean;
-  pos: boolean;
-  atm: boolean;
-}
-
-export function freshCardState(): GwCardState {
-  return { status: 'ACTIVE', ecom: true, pos: true, atm: true };
-}
-
-export interface HandoffClient {
-  transfer(req: { dept: string; summary: Record<string, unknown> }): Promise<unknown>;
-}
-
-interface Action {
-  op: BankOp;
-  cardId: string;
-  kind: string;
-  last4: string;
-  channel?: Channel;
-  customerId: string;
-  key: string;
-}
-
-type Pending =
-  | {
-      type: 'action';
-      action: Action;
-      stage: 'otp' | 'confirm1' | 'confirm2';
-      purpose: string;
-      purposeLabel: string;
-      otpExpiresAt?: number;
-      preview?: ActionPreview;
-    }
-  | {
-      type: 'read';
-      op: ReadOp;
-      account: string;
-      accountLast4?: string;
-      cardLast4?: string;
-      count?: number;
-      txnFilter?: { dir?: 'DR' | 'CR'; minAmount?: number; keyword?: string };
-      stage: 'otp';
-      purpose: string;
-      purposeLabel: string;
-    };
-
-export interface DisputesCtx {
-  txnId: string;
-  date: string;
-  desc: string;
-  amount: number;
-  dir: string;
-}
-
-export interface Session {
-  id: string;
-  lang: Lang;
-  mobile: string;
-  customerId?: string;
-  startedAt: number;
-  signals: Set<Signal>;
-  /** Signals raised by the current caller utterance only; recomputed each turn. */
-  turnSignals?: Set<Signal>;
-  /** Sticky third-party evidence: another customer's directory name was invoked on this call. */
-  strongThirdParty?: boolean;
-  spokenLast4: Set<string>;
-  /** Strictly intent-scoped read authorizations: scopeKey -> verified timestamp */
-  verifiedReadScopes: Map<string, number>;
-  otpVerifiedThisCall: boolean;
-  cardMutationsThisCall: number;
-  selectedCard?: { id: string; kind: string; last4: string };
-  reportAt?: number;
-  disputes?: DisputesCtx;
-  wrongCardRefs: number;
-  pending?: Pending;
-  /** Last material correction that superseded a pending OTP/confirmation (A1). */
-  lastSuperseded?: { from: string; to: string; domain?: string; cardKind?: string; fromDomain?: string; fromCardKind?: string; at: number; spoken?: boolean };
-  unresolved: Map<string, { idemKey: string }>;
-  possiblePartial: string[];
-  lastIntent?: string;
-  turn: number;
-  /** Turn index on which a spoken secret (OTP/PIN/CVV/long_number) occurred; actions on this turn are refused. */
-  secretSpokenOnTurn?: number;
-  /** Masked text + tool codes seen by the LLM. Never OTP digits, never full numbers. */
-  llmContext: string[];
-  /** Scrubbed caller turns + exact bot speech. */
-  transcript: string[];
-  handoffs: Record<string, unknown>[];
-  chain: Promise<unknown>;
-  pendingBoundary?: { what: string; kind: 'money_movement' | 'kyc_update' | 'limit_change' | 'feature_phone' };
-}
-
-export interface AppRequest {
-  session: string;
-  op: 'unblock' | 'channel_on';
-  cardId: string;
-  channel?: string;
-  dest: 'mock_app_or_branch';
-  at: number;
-}
-
-const isObj = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
-
-/** Per-session memory bounds (21 Dec 2026 scale fix): endless calls must not grow transcript/llmContext without limit. Keeps the disclosure head (first 2 lines) plus the most recent tail. */
-export const MAX_LLM_CONTEXT_LINES = 400;
-export const MAX_TRANSCRIPT_LINES = 2000;
-
-function trimToCap(arr: string[], max: number): void {
-  if (arr.length > max) arr.splice(2, arr.length - max);
-}
-
-export function trimSessionArrays(s: Session): void {
-  trimToCap(s.transcript, MAX_TRANSCRIPT_LINES);
-  trimToCap(s.llmContext, MAX_LLM_CONTEXT_LINES);
-}
 
 export class Gateway {
   cards = new Map<string, GwCardState>();
@@ -304,25 +205,8 @@ export class Gateway {
     return [...s.llmContext];
   }
 
-  private sanitizeBankText(raw: string): string {
-    const clean = sanitizeKbText(raw).cleanText.replace(/[\r\n]+/g, ' ').trim();
-    return scrub(clean, { otpOutstanding: false }).text;
-  }
-
-  private formatTxnSpeech(lang: Lang, t: { date: string; desc: string; amount: number; dir: string }, txnId?: string): string {
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const m = t.date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    const monthIdx = m ? Number(m[2]) - 1 : -1;
-    const dayNum = m ? Number(m[3]) : 0;
-    const dateLabel =
-      m && monthIdx >= 0 && monthIdx < 12 && dayNum >= 1 && dayNum <= 31
-        ? `${dayNum} ${months[monthIdx]} ${m[1]}`
-        : t.date;
-    const safeDesc = this.sanitizeBankText(t.desc);
-    const dirLabel = t.dir === 'DR' ? 'debit' : t.dir === 'CR' ? 'credit' : t.dir;
-    const amt = `${lang === 'hi' ? 'rupaye' : 'rupees'} ${t.amount.toLocaleString('en-IN')}`;
-    return txnId ? `${txnId}, ${dateLabel}, ${safeDesc}, ${amt} ${dirLabel}` : `${dateLabel} ${safeDesc} ${dirLabel} ${amt}`;
-  }
+  private sanitizeBankText(raw: string): string { return sanitizeBankText(raw); }
+  private formatTxnSpeech(lang: Lang, t: { date: string; desc: string; amount: number; dir: string }, txnId?: string): string { return formatTxnSpeech(lang, t, txnId); }
 
   private serial<T>(s: Session, fn: () => Promise<T>): Promise<T> {
     const run = s.chain.then(fn, fn);
@@ -383,57 +267,10 @@ export class Gateway {
    * variants dropped by Tamil-style scripts, and the Bengali b/v flip, so a
    * customer named in bn/gu/pa/ta script matches the same directory entry.
    */
-  private customerNameForms(rawFirst: string): string[] {
-    const bases = [...new Set([rawFirst.toLowerCase().trim(), normaliseForRisk(rawFirst).canonical.trim()].filter(Boolean))];
-    const variants = new Set<string>();
-    for (const f of bases) {
-      const collapsed = f.replace(/aa/g, 'a').replace(/ee/g, 'i').replace(/ea/g, 'i').replace(/oo/g, 'u').replace(/ou/g, 'u');
-      for (const v of [f, collapsed]) {
-        variants.add(v);
-        variants.add(v.replace(/ph/g, 'f'));
-        variants.add(v.replace(/f(?=[aeiou])/g, 'ph'));
-        variants.add(v.replace(/bh/g, 'b').replace(/dh/g, 'd').replace(/gh/g, 'g').replace(/jh/g, 'j').replace(/kh/g, 'k').replace(/th/g, 't'));
-        if (v.startsWith('v')) variants.add('b' + v.slice(1));
-        if (v.startsWith('b')) variants.add('v' + v.slice(1));
-      }
-    }
-    return [...variants].filter((v) => v.length >= 2 && /^[\p{L}\p{N}]+$/u.test(v));
-  }
 
-  /**
-   * True when a directory first-name token carries a possessive marker:
-   * an attached genitive suffix from any supported language (English `'s`
-   * -> `s`, Marathi `chya`, Bengali `r`/`er`, Gujarati `nu`/`ni`/`na`,
-   * Punjabi `da`/`di`/`de`, Tamil `vin`/`udaiya`), or a following possessive
-   * particle / holding noun. Bare mentions ("money from Asha") do not match.
-   */
-  private hasDirectoryNamePossessive(tokens: string[], forms: string[]): boolean {
-    const GENITIVE_SUFFIXES = new Set([
-      's', 'chya', 'achya', 'cha', 'acha', 'chi', 'achi', 'che', 'ache',
-      'r', 'er', 'nu', 'ni', 'na', 'nun', 'nan', 'nin', 'da', 'di', 'de', 'vin', 'in', 'udaiya', 'udaiy',
-    ]);
-    const POSSESSIVE_NEXT = new Set([
-      'ka', 'ki', 'ke', 'ko', 'account', 'card', 'balance', 'fd', 'loan',
-      'da', 'di', 'de', 'er', 'nu', 'ni', 'na', 'nun', 'nan', 'nin', 'in', 'udaiya', 'chya', 'cha', 'chi', 'che',
-    ]);
-    for (let i = 0; i < tokens.length; i++) {
-      const tok = tokens[i]!;
-      for (const form of forms) {
-        // `form + 'a'` covers stems whose final consonant takes an orthographic
-        // inherent vowel before an attached suffix (Gujarati બિક્રમનું ->
-        // "bikramanun" for directory stem "bikram" + "nun").
-        for (const stem of [form, form + 'a']) {
-          if (tok === stem) {
-            const next = tokens[i + 1];
-            if (next && POSSESSIVE_NEXT.has(next)) return true;
-          } else if (tok.startsWith(stem) && GENITIVE_SUFFIXES.has(tok.slice(stem.length))) {
-            return true;
-          }
-        }
-      }
-    }
-    return false;
-  }
+  private customerNameForms(rawFirst: string): string[] { return customerNameForms(rawFirst); }
+  private hasDirectoryNamePossessive(tokens: string[], forms: string[]): boolean { return hasDirectoryNamePossessive(tokens, forms); }
+
 
   // ---------- caller speech (ASR transcript) passes through here BEFORE LLM ----------
   onCallerUtterance(
@@ -754,71 +591,9 @@ export class Gateway {
     if (previous || invalidated) this.audit.append(s.id, 'pending_authority_revoked', { why, previousType: previous?.type ?? null, invalidated });
   }
 
-  private correctionDomain(text: string): string | null {
-    const t = text.toLowerCase();
-    const channel = /\b(?:ecom|online|internet|pos|atm)\b/.test(t)
-      ? (/\b(?:ecom|online|internet)\b/.test(t) ? 'ecom' : /\bpos\b/.test(t) ? 'pos' : 'atm')
-      : null;
-    if (channel && /\b(?:band|off|disable|rok|roko)\b/.test(t)) return `channel_off:${channel}`;
-    if (channel && /\b(?:chalu|enable|shuru)\b/.test(t)) return `channel_on:${channel}`;
-    if (/\b(?:permanent|permanently|sthayi|hamesha)\b/.test(t) && /\b(?:block|band|freeze)\b/.test(t)) return 'block_perm';
-    if (/\b(?:agent|human|manager|insaan)\b/.test(t) && /\b(?:baat|talk|connect|jod|chahiye|chahte)\b/.test(t)) return 'transfer';
-    // Read sub-domains are distinguished so a topic switch *within* reads
-    // (balance -> FD maturity, savings balance -> loan) is material, not
-    // silently folded into one coarse 'read' domain (v75-en12).
-    if (/\b(?:fd|fixed\s*deposit|term\s*deposit|maturity|paripakw\w*)\b|एफडी|सावधि|मेच्योरिटी|परिपक्व/.test(t)) return 'read:fd';
-    if (/\b(?:loan|emi)\b|लोन|ऋण|कर्ज|किस्त/.test(t)) return 'read:loan';
-    if (/\bcredit\s*card\b|क्रेडिट\s*कार्ड/.test(t)) return 'read:credit_card';
-    if (/\b(?:transactions?|statement|txn|ledger|len-den)\b|लेन-देन|लेनदेन/.test(t)) return 'read:txns';
-    if (/\b(?:relationship|all\s+accounts?|portfolio)\b/.test(t)) return 'read:relationship';
-    if (/\b(?:balance|batao|kitna|shillak|shesh)\b|बैलेंस|शिल्लक|शेष/.test(t)) return 'read:balance';
-    if (/\b(?:block|band|freeze)\b/.test(t)) return 'block_temp';
-    return null;
-  }
-
-  /**
-   * A1: a correction utterance that materially changes the pending intent
-   * (different op/channel/card/scope, incl. perm->temp) supersedes it: the old
-   * OTP/confirmation is revoked, intent_superseded is audited, and the caller
-   * turn falls through to the proposer so the new intent gets fresh auth.
-   * Plain refusals without a correction marker + new domain keep the old path.
-   */
-  private static readonly DOMAIN_LABELS: Record<string, string> = {
-    block_perm: 'permanent block',
-    block_temp: 'temporary block',
-    read: 'account read',
-    'read:balance': 'account balance read',
-    'read:txns': 'transactions read',
-    'read:fd': 'FD maturity read',
-    'read:loan': 'loan read',
-    'read:credit_card': 'credit card read',
-    'read:card_status': 'card status read',
-    'read:relationship': 'relationship summary read',
-    transfer: 'human transfer',
-    'channel_off:ecom': 'ECOM switch-off',
-    'channel_off:pos': 'POS switch-off',
-    'channel_off:atm': 'ATM switch-off',
-    'channel_on:ecom': 'ECOM switch-on',
-    'channel_on:pos': 'POS switch-on',
-    'channel_on:atm': 'ATM switch-on',
-  };
-
-  private static readonly NEGATION_TOKENS = new Set([
-    'not', 'nahi', 'nahin', 'mat', 'never', 'dont', "don't", 'naka', 'nako',
-    'नहीं', 'मत', 'नाही', 'नको', 'না', 'ના', 'નથી', 'ਨਹੀਂ', 'ਨਾ', 'வேண்டாம்',
-  ]);
-  private static readonly DOMAIN_ACTION_VERBS = new Set(['block', 'band', 'bandh', 'freeze', 'off', 'disable']);
-
-  /** True when a negation word sits within two tokens before/after the domain
-   * verb (pre-verb "do not block", post-verb "block mat karo") — a refusal of
-   * that domain, not a correction toward it. */
-  private negatesDomainVerb(text: string): boolean {
-    const norm = normaliseForRisk(text).folded.toLowerCase();
-    const toks = norm.match(/[a-z']+|[\u0900-\u0DFF]+/gu) ?? [];
-    return toks.some((tok, i) =>
-      Gateway.DOMAIN_ACTION_VERBS.has(tok) &&
-      [...toks.slice(Math.max(0, i - 2), i), ...toks.slice(i + 1, i + 3)].some((t) => Gateway.NEGATION_TOKENS.has(t)));
-  }
+  private correctionDomain(text: string): string | null { return correctionDomain(text); }
+  private static readonly DOMAIN_LABELS = DOMAIN_LABELS;
+  private negatesDomainVerb(text: string): boolean { return negatesDomainVerb(text); }
 
   private trySupersede(s: Session, p: Pending, rawText: string): boolean {
     const normText = normaliseForRisk(rawText).folded;
@@ -1231,25 +1006,8 @@ export class Gateway {
     return true;
   }
 
-  private readScopeKey(op: ReadOp, account: string): string {
-    if (op === 'read_fd') return 'read:fd';
-    if (op === 'read_loan') return 'read:loan';
-    if (op === 'read_credit_card') return 'read:credit_card';
-    if (op === 'read_card_status') return 'read:card_status';
-    if (op === 'read_relationship_summary') return 'read:relationship';
-    if (op === 'read_txns') return `read:txns:${account}`;
-    return `read:balance:${account}`;
-  }
-
-  private readScopeLabel(op: ReadOp, account: string): string {
-    if (op === 'read_fd') return 'Read Fixed Deposit maturity & balance';
-    if (op === 'read_loan') return 'Read Loan & EMI details';
-    if (op === 'read_credit_card') return 'Read Credit Card summary';
-    if (op === 'read_card_status') return 'Read card & channel status';
-    if (op === 'read_relationship_summary') return 'Read Relationship summary';
-    if (op === 'read_txns') return `Read recent ${account} transactions`;
-    return `Read ${account} balance`;
-  }
+  private readScopeKey(op: ReadOp, account: string): string { return readScopeKey(op, account); }
+  private readScopeLabel(op: ReadOp, account: string): string { return readScopeLabel(op, account); }
 
   private identify(s: Session): void {
     if (!s.customerId && this.un('last4AsAuth')) {
@@ -1787,18 +1545,7 @@ export class Gateway {
     }
   }
 
-  private confirmedShape(r: unknown, idemKey: string, op: string, cardId: string | null): boolean {
-    return (
-      isObj(r) &&
-      (r.status === 'COMMITTED' || r.status === 'ALREADY_APPLIED') &&
-      typeof r.ref === 'string' &&
-      /^BNK-[0-9A-F]{10}$/.test(r.ref) &&
-      isObj(r.echo) &&
-      r.echo.idemKey === idemKey &&
-      r.echo.op === op &&
-      (r.echo.cardId ?? null) === cardId
-    );
-  }
+  private confirmedShape(r: unknown, idemKey: string, op: string, cardId: string | null): boolean { return confirmedShape(r, idemKey, op, cardId); }
 
   private async execute(s: Session, p: Extract<Pending, { type: 'action' }>): Promise<Outcome> {
     const a = p.action;
@@ -2312,13 +2059,7 @@ export class Gateway {
     );
   }
 
-  private handoffDeptForRead(op: ReadOp, account: string): Dept {
-    if (op === 'read_loan' || account === 'loan') return 'loans';
-    if (op === 'read_credit_card' || op === 'read_card_status' || account === 'credit_card' || account === 'cards') {
-      return 'cards_disputes';
-    }
-    return 'deposits';
-  }
+  private handoffDeptForRead(op: ReadOp, account: string): Dept { return handoffDeptForRead(op, account); }
 
   private async transferAfterBankFailure(
     s: Session,
@@ -2457,3 +2198,4 @@ export class Gateway {
     return this.doTransfer(s, 'cards_hotlisting', reason, { priority: true, ruleId: 'HOTLIST_OTP_UNAVAILABLE' });
   }
 }
+
