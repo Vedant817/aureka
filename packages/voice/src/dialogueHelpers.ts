@@ -57,12 +57,28 @@ export function indianiseAmounts(text: string): string {
   });
 }
 
-/** Spaces out 4-digit card/account/loan endings for TTS while preserving amounts, dates, and redactions. */
+/** Spaces out 4-digit card/account/loan endings and cleans URLs/symbols/phone numbers for warm, clear TTS while preserving amounts and redactions. */
 export function formatTextForTts(text: string): string {
-  return text.replace(
-    /(\b(?:ending|last[-\s]?4|last\s+(?:four|chaar)\s+digits?|card|account|loan|khata|ank)\b(?:\s+(?:number|no\.?|ending|ki|ka|ke|hai))*\s+)(\d{4})\b/gi,
-    (_, prefix: string, digits: string) => `${prefix}${digits.split('').join(' ')}`,
-  );
+  return text
+    // Strip raw URLs and source-fetch parentheticals from spoken audio (UI receipt keeps full citation)
+    .replace(/\s*\(https?:\/\/[^)]*\)/gi, '')
+    .replace(/https?:\/\/\S+/gi, '')
+    // Gentle phrasing for abbreviations and arrows
+    .replace(/\s*->\s*/g, ', then ')
+    .replace(/\bw\.e\.f\.\s*/gi, 'effective ')
+    .replace(/\bp\.a\./gi, 'per year')
+    .replace(/\bINR\s+(?=\d)/g, 'rupees ')
+    .replace(/₹\s*(?=\d)/g, 'rupees ')
+    // Group Indian toll-free numbers cleanly so TTS never reads them as billions
+    .replace(/\b(1800)\s+(\d{4})\s+(\d{4,5})\b/g, '$1, $2, $3')
+    .replace(/(\b(?:helpline|ombudsman)\s+)(\d{5})\b/gi, (_, prefix: string, digits: string) => `${prefix}${digits.split('').join(' ')}`)
+    // Space out 4-digit card/account/loan endings
+    .replace(
+      /(\b(?:ending|last[-\s]?4|last\s+(?:four|chaar)\s+digits?|card|account|loan|khata|ank)\b(?:\s+(?:number|no\.?|ending|ki|ka|ke|hai))*\s+)(\d{4})\b/gi,
+      (_, prefix: string, digits: string) => `${prefix}${digits.split('').join(' ')}`,
+    )
+    .replace(/\s{2,}/g, ' ')
+    .trim();
 }
 
 export function boundLlmHistory(lines: string[], opts: { maxLines?: number; maxChars?: number } = {}): string[] {

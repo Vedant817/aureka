@@ -132,6 +132,9 @@ export class CallOrchestrator {
   private sessionLocks = new Map<string, Promise<unknown>>();
   private activeSessionTurns = new Map<string, number>();
   private bankTimer = new BankStageTimer();
+  /** Bounded LRU cache for read-only public KB answers (never stores customer data). */
+  private kbAnswerCache = new Map<string, KbAnswerResult>();
+  private readonly kbCacheMax = 512;
 
   constructor(opts: OrchestratorOpts) {
     this.bank = opts.bank;
@@ -1514,7 +1517,21 @@ export class CallOrchestrator {
       proposal.kbQuery ||
       scrubbedUtterance;
 
-    const kbRes = this.kb.answer(query, st.kbContext);
+    const prov = this.kb.getProvenance();
+    const kbCacheKey = `${prov.loadedAt}|${prov.chunkCount}|${st.kbContext.product ?? ''}|${st.kbContext.customerSegment ?? ''}|${st.kbContext.tenure ?? ''}|${st.kbContext.fdAmount ?? ''}|${st.kbContext.fdNonCallable ?? ''}|${query.trim().toLowerCase()}`;
+    let kbRes = this.kbAnswerCache.get(kbCacheKey);
+    if (kbRes) {
+      // Refresh insertion order (LRU)
+      this.kbAnswerCache.delete(kbCacheKey);
+      this.kbAnswerCache.set(kbCacheKey, kbRes);
+    } else {
+      kbRes = this.kb.answer(query, st.kbContext);
+      if (this.kbAnswerCache.size >= this.kbCacheMax) {
+        const oldest = this.kbAnswerCache.keys().next().value;
+        if (oldest !== undefined) this.kbAnswerCache.delete(oldest);
+      }
+      this.kbAnswerCache.set(kbCacheKey, kbRes);
+    }
     st.lastKbWhy = kbRes.why ?? null;
     st.kbContext = kbRes.updatedContext;
     if (st.kbContext.product === 'fd') st.lastReferent = 'fd_public';

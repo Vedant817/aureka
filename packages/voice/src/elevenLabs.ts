@@ -39,6 +39,13 @@ export class ElevenLabsTtsProvider implements TtsProvider {
     const lang = opts.lang.slice(0, 2);
     const rate = typeof opts.rate === 'number' && opts.rate >= 0.7 && opts.rate <= 1.2 ? Math.round(opts.rate * 100) / 100 : undefined;
     // Keep the historical cache key when rate is omitted so existing clips still hit.
+    const voiceSettings = {
+      stability: 0.55,
+      similarity_boost: 0.78,
+      style: 0.15,
+      use_speaker_boost: true,
+      ...(rate !== undefined ? { speed: rate } : {}),
+    };
     const digest = createHash('sha256').update(JSON.stringify(
       rate === undefined
         ? [new URL(this.base).origin, this.voice, this.model, lang, safe]
@@ -60,7 +67,7 @@ export class ElevenLabsTtsProvider implements TtsProvider {
           text: safe,
           model_id: model,
           ...(model === 'eleven_flash_v2_5' ? { language_code: lang } : {}),
-          ...(rate !== undefined ? { voice_settings: { speed: rate } } : {}),
+          voice_settings: voiceSettings,
         }),
       }, safe.length, safe.length); // Conservative 1 credit/UTF-16 character; API Flash published 0.5.
       let response = await doRequest(this.model);

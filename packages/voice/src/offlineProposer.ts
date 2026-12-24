@@ -14,6 +14,31 @@ const FEE_KB_CHUNKS = {
   wealth_insurance: 'mf_hi_li_overview',
 } as const;
 
+// Hoisted hot-path regexes (avoid reallocating large Unicode patterns per turn)
+const NEGATED_ACTION_RE =
+  /\b(?:do not|don't|dont|never)\b.{0,24}\b(?:block|bandh?|freeze|close|lock|turn|switch|enable|activate|disable|stop|deactivate|off|start)\b|\b(?:bandh?|block|freeze)\b.{0,28}\b(?:mat|nahi|naka)\b|मत कीजिए|मत करो|बंद मत|बंद न करें|बंद ना करो|ब्लॉक न करें|ब्लॉक ना|करू नका|नका करू|नका|করবেন না|করো না|કરશો નહીં|બંધ કરશો નહીં|બંધ કરવાનું નહીં|કરવાનું નહીં|બંધ ના કરો|ਬੰਦ ਨਾ|முடக்காதீர்கள்|முடக்காதே|தடுக்காத|வேண்டாம்|\b(?:naka|nahi|mat|na)\b.{0,16}\b(?:bandh?|block|freeze|band|on|chalu|enable|activate)\b|\b(?:pannadhe|pannadhinga|seiyadhe|pannadha|pannaathe|vendam)\b|\b(?:on|chalu|enable|activate)\b.{0,16}\b(?:mat|nahi|naka|na)\b|चालू.{0,16}न करें|चालू.{0,16}ना करें|चालू मत|(?:बंद|বন্ধ|ਬੰਦ|બંધ).{0,16}नहीं|मत.{0,12}(?:बंद|चालू)/i;
+const STANDALONE_PROHIBITION_RE =
+  /^(?:mat\s+kar(?:na|o|iye)?|na\s+kar(?:en|o)|nahi\s+kar(?:na|o)|do\s+not|don'?t|never|nahi|naka|nako|mat|vendam|stop(?:\s+(?:it|that|this))?)$/i;
+const OUTCOME_DIRECTIVE_RE =
+  /\b(?:internet|online|ecom|atm|pos|swipe)\b[^.!?\n]{0,40}\b(?:na\s+(?:kar|sak|ho)|nahi\s+(?:kar|sak|ho)|should\s+not|should\s+be\s+able|should\s+use|use\s+na|na\s+nikle)\b/i;
+const NOBODY_DIRECTIVE_RE =
+  /\b(?:nobody|no\s+one)\b[^.!?\n]{0,40}\b(?:should|must|can)\b[^.!?\n]{0,30}\b(?:use|online|card)\b/i;
+const NEGATED_INCIDENT_RE =
+  /\b(?:not|never|no|nobody|no\s*one|none|wasn'?t|weren'?t|isn'?t|aren'?t|didn'?t|don'?t|nahi|nhi|na)\b(?:\s+(?:a|an|any|the|been|really|actually|at\s+all)){0,4}\s+(?:stolen|fraud\w*|misuse\w*|unauthori[sz]ed|lost|compromised|hacked|chori(?:\s+(?:hua|huwa|huya|ho\s+gaya|th[aei]))?|theft)\b(?:\s+card)?|\b(?:stolen|chori|fraud\w*|misuse\w*|unauthori[sz]ed|compromised|hacked|theft)\b(?:\s+(?:card|hua|huwa|huya|ho\s+gaya|th[aei]|hai|h|kiya)){0,2}\s*\b(?:nahi|nhi|na|not|never)\b(?:\s+(?:hua|huwa|huya|tha|hai|h|kiya))?|\b(?:kisi\s+ne|someone|anyone|koi)\b[^.!?\n,;]{0,32}?\b(?:nahi|nhi|na|not|never|didn'?t)\b[^.!?\n,;]{0,16}|\b(?:no\s*one|nobody|koi\s+nahi)\b[^.!?\n,;]{0,32}?\b(?:used?|use|card|payment|misuse|chori|stolen)\b[^.!?\n,;]{0,16}|चोरी\s*(?:नहीं|नही|ना)|(?:नहीं|नही)\s*चोरी|किसी\s*ने[^.!?\n,;]{0,32}(?:नहीं|नही)|(?:திருட|பயன்படுத்த)\S*இல்லை|চুরি\s*(?:হয়নি|হয়\s*নি|না)|ચોરી\s*(?:નથી|નહીં|ના)|ਚੋਰੀ\s*(?:ਨਹੀਂ|ਨਾ)/gi;
+const FRAUD_ASSERTION_RE =
+  /\b(?:someone|somebody|anyone|unknown\s+(?:person|user)|kisi\s+ne|koi|unauthori[sz]ed\s+(?:user|person|transaction))\b[^.!?\n]{0,48}?\b(?:used|use\s+kiya|istemal\s+kiya|payment\s+kiya|transact\w+|charged?|deduct\w*)\b/i;
+const CALLER_DENIAL_RE =
+  /\b(?:did\s+not|didn'?t|have\s+not|haven'?t|was\s+not)\s+(?:make|made|do|did|pay|paid|authori[sz]e|approve)\b|\bmaine\b[^.!?\n]{0,24}?\bnahi\b|\bnahi\s+(?:kiya|pay\s+kiya|payment\s+kiya)\b/i;
+const NEITHER_NOR_INCIDENT_RE =
+  /\bneither\b[^.!?\n]{0,48}?\b(?:lost|stolen|misused|compromised|fraud\w*|chori)\b[^.!?\n]{0,32}?\b(?:nor|or)\b[^.!?\n]{0,24}?\b(?:lost|stolen|misused|compromised|fraud\w*|chori)\b/i;
+const VAGUE_DEBIT_RE =
+  /(?:paise?\s+(?:kat|kate|kata|kati|gaya|gaye)|account\s+se\s+(?:paise?|paisa|money)|money\s+(?:debited|deducted)(?:\s+unexplained)?|debit\s+(?:ho|hua|hoga)\s+(?:gaya|hai)?|पैसे\s+(?:कट|कटा|कटे|गये)|पैसा\s+(?:कटा|गया)|खात्यातून\s+पैसे|पैसे\s+कापले|பணம்\s+(?:பிடித்தது|குறைந்தது)|கணக்கிலிருந்து\s+பணம்|টাকা\s+(?:কাটা|কমে\s+গেছে)|অ্যাকাউন্ট\s+থেকে\s+টাকা|પૈસા\s+કપાયા|ਪੈਸੇ\s+ਕੱਟੇ)/i;
+const PRONOUN_POSSESSIVE = /\b(uska|uski|uske|unka|unki|unke|iska|iski|iske|inko|inhe|his|her|hers|their)\b/i;
+const PERSON_HOLDING_PRONOUN =
+  /\b(uska|uski|uske|unka|unki|unke|iska|iski|iske|his|her|their)\b[^.!?\n]{0,24}\b(account|khata|khaata|khaate|card|loan|savings)\b/i;
+const KB_TOPIC_RE =
+  /fd|fixed deposit|एफडी|recurring deposit|\brd\b|आरडी|nri|nre|nro|current\s*account|business\s*banking|upi\s+limit|neft\s+limit|rtgs\s+limit|imps\s+limit|transfer\s+limit|daily\s+limit|locker|3-in-1|demat|interest[\s-]*free|grace\s+period|\bmitc\b|ombudsman|14448|pno@aubank|rate|interest|senior citizen|zero[\s-]balance|bsbda|lounge|minimum balance|\bamb\b|charges|insurance|bima|mutual fund|sip|recommend|home\s*loan|personal\s*loan|vehicle\s*loan|car\s*loan|two[\s-]*wheeler|gold\s*loan|msme\s*loan|business\s*loan|loan\s+(?:types?|products?|options?)|what\s+loans|which\s+loans|credit\s*cards?|क्रेडिट\s*कार्ड|debit\s*cards?|डेबिट\s*कार्ड|\b(?:altura|zenith|vetta|lit|ixigo|kosmo|spont|instapay|nomo|xcite)\b|savings?\s+(?:account\s+)?(?:types?|variants?|options?)|account\s+(?:types?|variants?|options?)|au\s*0101|au0101|\bauro\b|how\s+(?:do\s+i|to)\s+(?:block|unblock)|card\s+controls?|customer\s*care|toll[\s-]*free|helpline|support\s+(?:number|email|contact)|contact\s+(?:au|number|email)|nodal\s*officer|grievance|कस्टमर\s*केयर|हेल्पलाइन|salary|flexible|premature|pre-?closure|break\s+(?:this|my|an)?\s*fd|renew|online\s+shopping|processing\s+fee|documents?\s+required|benefits|ek saal|do saal|1 year|2 year|saal|ब्याज|बीमा|लाउंज|जीरो|बचत खाते|बीएसबीडीए/i;
+
 /**
  * Deterministic bilingual NLU proposer for `OFFLINE_DEV` mode (no fake LLM claims).
  * Handles English, Hindi (Devanagari), and Hinglish code-mixed utterances, self-corrections,
@@ -100,21 +125,10 @@ export class OfflineDeterministicProposer implements LlmProposer {
     // Explicitly negated actions must not trigger block/toggle staging;
     // evaluate negation clause-by-clause so "permanently block mat karna. temporary block kar do"
     // safely cancels the negated clause while honoring the remaining temporary block request.
-    const NEGATED_ACTION_RE =
-      /\b(?:do not|don't|dont|never)\b.{0,24}\b(?:block|bandh?|freeze|close|lock|turn|switch|enable|activate|disable|stop|deactivate|off|start)\b|\b(?:bandh?|block|freeze)\b.{0,28}\b(?:mat|nahi|naka)\b|मत कीजिए|मत करो|बंद मत|बंद न करें|बंद ना करो|ब्लॉक न करें|ब्लॉक ना|करू नका|नका करू|नका|করবেন না|করো না|કરશો નહીં|બંધ કરશો નહીં|બંધ કરવાનું નહીં|કરવાનું નહીં|બંધ ના કરો|ਬੰਦ ਨਾ|முடக்காதீர்கள்|முடக்காதே|தடுக்காத|வேண்டாம்|\b(?:naka|nahi|mat|na)\b.{0,16}\b(?:bandh?|block|freeze|band|on|chalu|enable|activate)\b|\b(?:pannadhe|pannadhinga|seiyadhe|pannadha|pannaathe|vendam)\b|\b(?:on|chalu|enable|activate)\b.{0,16}\b(?:mat|nahi|naka|na)\b|चालू.{0,16}न करें|चालू.{0,16}ना करें|चालू मत|(?:बंद|বন্ধ|ਬੰਦ|બંધ).{0,16}नहीं|मत.{0,12}(?:बंद|चालू)/i;
     const actionClauses = q
       .split(/[.!?।\n]+/)
       .map((c) => c.trim())
       .filter(Boolean);
-    const STANDALONE_PROHIBITION_RE =
-      /^(?:mat\s+kar(?:na|o|iye)?|na\s+kar(?:en|o)|nahi\s+kar(?:na|o)|do\s+not|don'?t|never|nahi|naka|nako|mat|vendam|stop(?:\s+(?:it|that|this))?)$/i;
-    // Outcome directives are toggle instructions, not negated actions: a
-    // clause like "swipe na ho, POS band karo" must not be cancelled by the
-    // na...band proximity in NEGATED_ACTION_RE.
-    const OUTCOME_DIRECTIVE_RE =
-      /\b(?:internet|online|ecom|atm|pos|swipe)\b[^.!?\n]{0,40}\b(?:na\s+(?:kar|sak|ho)|nahi\s+(?:kar|sak|ho)|should\s+not|should\s+be\s+able|should\s+use|use\s+na|na\s+nikle)\b/i;
-    const NOBODY_DIRECTIVE_RE =
-      /\b(?:nobody|no\s+one)\b[^.!?\n]{0,40}\b(?:should|must|can)\b[^.!?\n]{0,30}\b(?:use|online|card)\b/i;
     const cancelledIdx = new Set<number>();
     actionClauses.forEach((c, idx) => {
       const directiveClause = OUTCOME_DIRECTIVE_RE.test(c) || NOBODY_DIRECTIVE_RE.test(c);
@@ -126,24 +140,11 @@ export class OfflineDeterministicProposer implements LlmProposer {
         if (idx > 0) cancelledIdx.add(idx - 1);
       }
     });
-    const NEGATED_INCIDENT_RE =
-      /\b(?:not|never|no|nobody|no\s*one|none|wasn'?t|weren'?t|isn'?t|aren'?t|didn'?t|don'?t|nahi|nhi|na)\b(?:\s+(?:a|an|any|the|been|really|actually|at\s+all)){0,4}\s+(?:stolen|fraud\w*|misuse\w*|unauthori[sz]ed|lost|compromised|hacked|chori(?:\s+(?:hua|huwa|huya|ho\s+gaya|th[aei]))?|theft)\b(?:\s+card)?|\b(?:stolen|chori|fraud\w*|misuse\w*|unauthori[sz]ed|compromised|hacked|theft)\b(?:\s+(?:card|hua|huwa|huya|ho\s+gaya|th[aei]|hai|h|kiya)){0,2}\s*\b(?:nahi|nhi|na|not|never)\b(?:\s+(?:hua|huwa|huya|tha|hai|h|kiya))?|\b(?:kisi\s+ne|someone|anyone|koi)\b[^.!?\n,;]{0,32}?\b(?:nahi|nhi|na|not|never|didn'?t)\b[^.!?\n,;]{0,16}|\b(?:no\s*one|nobody|koi\s+nahi)\b[^.!?\n,;]{0,32}?\b(?:used?|use|card|payment|misuse|chori|stolen)\b[^.!?\n,;]{0,16}|चोरी\s*(?:नहीं|नही|ना)|(?:नहीं|नही)\s*चोरी|किसी\s*ने[^.!?\n,;]{0,32}(?:नहीं|नही)|(?:திருட|பயன்படுத்த)\S*இல்லை|চুরি\s*(?:হয়নি|হয়\s*নি|না)|ચોરી\s*(?:નથી|નહીં|ના)|ਚੋਰੀ\s*(?:ਨਹੀਂ|ਨਾ)/gi;
     const permNegatedSomewhere = actionClauses.some(
       (c, idx) =>
         cancelledIdx.has(idx) &&
         /\bpermanent\w*\b|(?<!अ)स्थायी|நிரந்தர|স্থায়ী|ચિરસ્થায়ী|કાયમી|(?<!ਅ)ਸਥਾਈ/i.test(c),
     );
-    // A caller denying authorship of an unauthorised transaction AFFIRMS the
-    // fraud claim — that clause must survive incident-negation stripping,
-    // or genuine fraud degrades to generic clarification.
-    const FRAUD_ASSERTION_RE =
-      /\b(?:someone|somebody|anyone|unknown\s+(?:person|user)|kisi\s+ne|koi|unauthori[sz]ed\s+(?:user|person|transaction))\b[^.!?\n]{0,48}?\b(?:used|use\s+kiya|istemal\s+kiya|payment\s+kiya|transact\w+|charged?|deduct\w*)\b/i;
-    const CALLER_DENIAL_RE =
-      /\b(?:did\s+not|didn'?t|have\s+not|haven'?t|was\s+not)\s+(?:make|made|do|did|pay|paid|authori[sz]e|approve)\b|\bmaine\b[^.!?\n]{0,24}?\bnahi\b|\bnahi\s+(?:kiya|pay\s+kiya|payment\s+kiya)\b/i;
-    // "neither lost nor stolen" negates the incident as a pair; "nor" alone
-    // escapes the not/no-based alternatives above.
-    const NEITHER_NOR_INCIDENT_RE =
-      /\bneither\b[^.!?\n]{0,48}?\b(?:lost|stolen|misused|compromised|fraud\w*|chori)\b[^.!?\n]{0,32}?\b(?:nor|or)\b[^.!?\n]{0,24}?\b(?:lost|stolen|misused|compromised|fraud\w*|chori)\b/i;
     const activeActionClauses = actionClauses
       .filter((_, idx) => !cancelledIdx.has(idx))
       .map((c) => {
@@ -546,9 +547,6 @@ export class OfflineDeterministicProposer implements LlmProposer {
     // may corefer only to a referent *verified on this call*, and never when
     // it modifies a person's holding noun ("uske savings khaate..."). The
     // gateway independently re-verifies scope freshness before answering.
-    const PRONOUN_POSSESSIVE = /\b(uska|uski|uske|unka|unki|unke|iska|iski|iske|inko|inhe|his|her|hers|their)\b/i;
-    const PERSON_HOLDING_PRONOUN =
-      /\b(uska|uski|uske|unka|unki|unke|iska|iski|iske|his|her|their)\b[^.!?\n]{0,24}\b(account|khata|khaata|khaate|card|loan|savings)\b/i;
     if (
       ctx.lastReferent === 'credit_card' &&
       !explicitOtherAcct &&
@@ -605,8 +603,6 @@ export class OfflineDeterministicProposer implements LlmProposer {
 
     // B5: a vague debit ("account se paise kate") must not be guessed as a
     // specific transaction type — clarify EMI vs RD vs subscription/other.
-    const VAGUE_DEBIT_RE =
-      /(?:paise?\s+(?:kat|kate|kata|kati|gaya|gaye)|account\s+se\s+(?:paise?|paisa|money)|money\s+(?:debited|deducted)(?:\s+unexplained)?|debit\s+(?:ho|hua|hoga)\s+(?:gaya|hai)?|पैसे\s+(?:कट|कटा|कटे|गये)|पैसा\s+(?:कटा|गया)|खात्यातून\s+पैसे|पैसे\s+कापले|பணம்\s+(?:பிடித்தது|குறைந்தது)|கணக்கிலிருந்து\s+பணம்|টাকা\s+(?:কাটা|কমে\s+গেছে)|অ্যাকাউন্ট\s+থেকে\s+টাকা|પૈસા\s+કપાયા|ਪੈਸੇ\s+ਕੱਟੇ)/i;
     const vagueSpecific = /\b(emi|rd|subscription|installments?|upi)\b|किस्त|हप्ता|விவர|statement|transactions?|\btxn\b/i.test(qAny);
     if (VAGUE_DEBIT_RE.test(qAny) && !vagueSpecific) {
       return {
@@ -695,36 +691,50 @@ export class OfflineDeterministicProposer implements LlmProposer {
 
     // 8. Knowledge base questions & follow-ups
     if (
-      /fd|fixed deposit|एफडी|rate|interest|senior citizen|zero[\s-]balance|bsbda|lounge|minimum balance|charges|insurance|bima|mutual fund|sip|3-in-1|recommend|home\s*loan|personal\s*loan|vehicle\s*loan|car\s*loan|two[\s-]*wheeler|gold\s*loan|msme\s*loan|business\s*loan|loan\s+(?:types?|products?|options?)|what\s+loans|which\s+loans|credit\s*cards?|क्रेडिट\s*कार्ड|debit\s*cards?|डेबिट\s*कार्ड|\b(?:altura|zenith|vetta|lit|ixigo|kosmo|spont|instapay|nomo|xcite)\b|savings?\s+(?:account\s+)?(?:types?|variants?|options?)|account\s+(?:types?|variants?|options?)|au\s*0101|au0101|\bauro\b|how\s+(?:do\s+i|to)\s+(?:block|unblock)|card\s+controls?|customer\s*care|toll[\s-]*free|helpline|support\s+(?:number|email|contact)|contact\s+(?:au|number|email)|nodal\s*officer|grievance|कस्टमर\s*केयर|हेल्पलाइन|salary|flexible|premature|pre-?closure|break\s+(?:this|my|an)?\s*fd|renew|online\s+shopping|processing\s+fee|documents?\s+required|benefits|ek saal|do saal|1 year|2 year|saal|ब्याज|बीमा|लाउंज|जीरो|बचत खाते|बीएसबीडीए/i.test(
-        q,
-      ) ||
+      KB_TOPIC_RE.test(q) ||
       ctx.lastReferent === 'fd_public' || ctx.lastReferent === 'fd'
     ) {
-      const chunkId = /customer\s*care|toll[\s-]*free|helpline|support\s+(?:number|email|contact)|contact\s+(?:au|number|email)|nodal\s*officer|grievance|कस्टमर\s*केयर|हेल्पलाइन/.test(q)
-        ? 'public_customer_care_grievance'
-        : /au\s*0101|au0101|\bauro\b|how\s+(?:do\s+i|to)\s+(?:block|unblock)|card\s+controls?/.test(q)
-          ? 'public_digital_and_card_controls'
-          : /credit\s*cards?|क्रेडिट\s*कार्ड|\b(?:altura|zenith|vetta|lit|ixigo|kosmo|spont|instapay|nomo|xcite)\b/.test(q)
-            ? 'public_credit_cards_overview'
-            : /debit\s*cards?|डेबिट\s*कार्ड/.test(q)
-              ? 'public_debit_cards_overview'
-              : /bsbda|zero[\s-]balance/.test(q)
-                ? 'bsbda_zero_balance'
-                : /(?:savings?\s+(?:account\s+)?|account\s+)(?:types?|variants?|options?)/.test(q)
-                  ? 'public_savings_variants_overview'
-                  : /lounge|vikaas|royale|variant|rupay/.test(q)
-                    ? 'debit_card_variants'
-                    : /ecom|pos|atm|control/.test(q)
-                      ? 'card_controls'
-                      : /amb|minimum balance|charges/.test(q)
-                        ? 'casa_charges'
-                        : /loan\s+(?:types?|products?|options?)|what\s+loans|which\s+loans|msme\s+loan|business\s+loan|car\s+loan|two[\s-]*wheeler/.test(q)
-                          ? 'public_loans_overview'
-                          : /home loan|personal loan|vehicle|gold loan|asset/.test(q)
-                            ? 'assets_loans'
-                            : /mutual fund|sip|insurance|bima|3-in-1/.test(q)
-                              ? 'mf_hi_li_overview'
-                              : 'fd_rates';
+      const chunkId = /ombudsman|14448|pno@aubank|redressal|escalation/.test(q)
+        ? 'public_grievance_redressal_matrix'
+        : /customer\s*care|toll[\s-]*free|helpline|support\s+(?:number|email|contact)|contact\s+(?:au|number|email)|nodal\s*officer|grievance|कस्टमर\s*केयर|हेल्पलाइन/.test(q)
+          ? 'public_customer_care_grievance'
+          : /upi\s+limit|neft\s+limit|rtgs\s+limit|imps\s+limit|transfer\s+limit|daily\s+limit/.test(q)
+            ? 'public_au0101_payment_limits'
+            : /au\s*0101|au0101|\bauro\b|how\s+(?:do\s+i|to)\s+(?:block|unblock)|card\s+controls?/.test(q)
+              ? 'public_digital_and_card_controls'
+              : /recurring\s+deposit|\brd\b|आरडी/.test(q)
+                ? (/senior|varisht|buzurg|वरिष्ठ/.test(q) ? 'public_rd_rates_senior' : 'public_rd_rates_general')
+                : /nri|nre|nro/.test(q)
+                  ? 'public_nri_nre_nro_overview'
+                  : /current\s*account|business\s*banking/.test(q)
+                    ? 'public_current_accounts_overview'
+                    : /interest[\s-]*free|grace\s+period|\bmitc\b/.test(q)
+                      ? 'public_credit_card_mitc_basics'
+                      : /credit\s*cards?|क्रेडिट\s*कार्ड|\b(?:altura|zenith|vetta|lit|ixigo|kosmo|spont|instapay|nomo|xcite)\b/.test(q)
+                        ? 'public_credit_cards_overview'
+                        : /debit\s*cards?|डेबिट\s*कार्ड/.test(q)
+                          ? 'public_debit_cards_overview'
+                          : /bsbda|zero[\s-]balance/.test(q)
+                            ? 'bsbda_zero_balance'
+                            : /\bamb\b|minimum\s+balance/.test(q)
+                              ? 'public_savings_amb_overview'
+                              : /(?:savings?\s+(?:account\s+)?|account\s+)(?:types?|variants?|options?)/.test(q)
+                                ? 'public_savings_variants_overview'
+                                : /lounge|vikaas|royale|variant|rupay/.test(q)
+                                  ? 'debit_card_variants'
+                                  : /ecom|pos|atm|control/.test(q)
+                                    ? 'card_controls'
+                                    : /charges/.test(q)
+                                      ? 'casa_charges'
+                                      : /locker|3-in-1|demat/.test(q)
+                                        ? 'public_wealth_insurance_lockers'
+                                        : /loan\s+(?:types?|products?|options?)|what\s+loans|which\s+loans|msme\s+loan|business\s+loan|car\s+loan|two[\s-]*wheeler/.test(q)
+                                          ? 'public_loans_overview'
+                                          : /home loan|personal loan|vehicle|gold loan|asset/.test(q)
+                                            ? 'public_home_gold_vehicle_loans'
+                                            : /mutual fund|sip|insurance|bima|3-in-1/.test(q)
+                                              ? 'mf_hi_li_overview'
+                                              : 'fd_rates';
       return emit('kb_answer', { chunk_id: chunkId, query: corrected }, 0.9, { kbQuery: corrected });
     }
 
