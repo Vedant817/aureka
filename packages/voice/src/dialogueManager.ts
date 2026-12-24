@@ -48,6 +48,7 @@ import {
   type TtsResult,
 } from './interfaces.ts';
 import { createLlmProposer, detectLanguageHeuristic, OfflineDeterministicProposer } from './llmProposers.ts';
+import { OFF_TOPIC_PROMPT } from './llmCommon.ts';
 import { createSpeechProviders } from './speechProviders.ts';
 import { resolveSpeechRoles, SpeechProviderRouter } from './providerRouter.ts';
 import {
@@ -853,7 +854,37 @@ export class CallOrchestrator {
       }
 
       const tPost0 = performance.now();
-      if (llmProposal.needsClarification) {
+      if (llmProposal.offTopic) {
+        if (s.pending?.stage === 'otp') {
+          const prompt = speak(st.lang, 'otp_still_needed');
+          s.transcript.push(`bot: ${prompt}`);
+          trimSessionArrays(s);
+          this.audit.append(s.id, 'off_topic_while_otp_pending', { reason: 'otp_keypad_only' });
+          outcomes.push({
+            kind: 'needs_otp',
+            decision: 'NEED_AUTH',
+            ruleId: 'OTP_KEYPAD_REQUIRED',
+            speak: prompt,
+            reason: 'otp_keypad_only',
+            bankConfirmed: false,
+            offersTransfer: false,
+          });
+        } else {
+          const prompt = llmProposal.offTopicPrompt?.[st.lang] ?? OFF_TOPIC_PROMPT[st.lang];
+          s.transcript.push(`bot: ${prompt}`);
+          trimSessionArrays(s);
+          this.audit.append(s.id, 'off_topic_redirected', { reason: 'off_topic_not_banking' });
+          outcomes.push({
+            kind: 'notice',
+            decision: 'DENY',
+            ruleId: 'OFF_TOPIC_REDIRECT',
+            speak: prompt,
+            reason: 'off_topic_not_banking',
+            bankConfirmed: false,
+            offersTransfer: false,
+          });
+        }
+      } else if (llmProposal.needsClarification) {
         st.clarificationCount += 1;
         const reason = llmProposal.clarifyReason ?? 'clarification';
         if (st.lastClarifyReason === reason) {

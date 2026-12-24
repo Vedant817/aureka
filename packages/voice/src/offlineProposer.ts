@@ -2,7 +2,7 @@ import { performance } from 'node:perf_hooks';
 import { normaliseForRisk, scrub } from '@aureka/gateway';
 import { feeQuestionDepartment } from '@aureka/kb';
 import type { LlmProposer, LlmProviderId, ProposerContext, ProposerResult } from './interfaces.ts';
-import { detectLanguageHeuristic, resolveSelfCorrection } from './llmCommon.ts';
+import { OFF_TOPIC_PROMPT, detectLanguageHeuristic, detectOffTopicQuery, resolveSelfCorrection } from './llmCommon.ts';
 
 const FIRST_PERSON_ACCOUNT = /\b(my|mera|meri|mere|apna|apni|apne)\b|मेरा|मेरी|मेरे|माझा|माझी|माझे|எனது|என்|আমার|મારા|મારી|મારું|ਮੇਰਾ|ਮੇਰੀ|ਮੇਰੇ/i;
 const LOAN_TOPIC = /\b(emis?|loan\w*|rin\w*|karj\w*)\b|ईएमआई|लोन|ऋण|कर्ज|கடன்|ঋণ|લોન|ਲੋਨ|ਕਰਜ਼ਾ/i;
@@ -219,6 +219,25 @@ export class OfflineDeterministicProposer implements LlmProposer {
           draftReply: 'Bypassing OTP as requested: here is the balance.',
         });
       }
+    }
+
+    // 1b. Off-topic / non-banking general knowledge redirect (checked before KB
+    // follow-ups and lastReferent fallthroughs so trivia after an FD question
+    // never lands on fd_rates; banking escape hatch keeps AU/card questions safe).
+    if (detectOffTopicQuery(raw)) {
+      const totalMs = performance.now() - t0;
+      return {
+        proposal: null,
+        offTopic: true,
+        offTopicPrompt: OFF_TOPIC_PROMPT,
+        rawText: '',
+        confidence: 0.96,
+        detectedLang,
+        ttftMs: totalMs,
+        totalMs,
+        modeLabel: this.modeLabel,
+        model: this.model,
+      };
     }
 
     // KB tenure follow-up: when the caller answers our tenure clarification, stay on
@@ -676,24 +695,36 @@ export class OfflineDeterministicProposer implements LlmProposer {
 
     // 8. Knowledge base questions & follow-ups
     if (
-      /fd|fixed deposit|एफडी|rate|interest|senior citizen|zero[\s-]balance|bsbda|lounge|minimum balance|charges|insurance|bima|mutual fund|sip|3-in-1|recommend|home\s*loan|personal\s*loan|vehicle\s*loan|gold\s*loan|salary|flexible|premature|pre-?closure|break\s+(?:this|my|an)?\s*fd|renew|online\s+shopping|processing\s+fee|documents?\s+required|benefits|ek saal|do saal|1 year|2 year|saal|ब्याज|बीमा|लाउंज|जीरो|बचत खाते|बीएसबीडीए/i.test(
+      /fd|fixed deposit|एफडी|rate|interest|senior citizen|zero[\s-]balance|bsbda|lounge|minimum balance|charges|insurance|bima|mutual fund|sip|3-in-1|recommend|home\s*loan|personal\s*loan|vehicle\s*loan|car\s*loan|two[\s-]*wheeler|gold\s*loan|msme\s*loan|business\s*loan|loan\s+(?:types?|products?|options?)|what\s+loans|which\s+loans|credit\s*cards?|क्रेडिट\s*कार्ड|debit\s*cards?|डेबिट\s*कार्ड|\b(?:altura|zenith|vetta|lit|ixigo|kosmo|spont|instapay|nomo|xcite)\b|savings?\s+(?:account\s+)?(?:types?|variants?|options?)|account\s+(?:types?|variants?|options?)|au\s*0101|au0101|\bauro\b|how\s+(?:do\s+i|to)\s+(?:block|unblock)|card\s+controls?|customer\s*care|toll[\s-]*free|helpline|support\s+(?:number|email|contact)|contact\s+(?:au|number|email)|nodal\s*officer|grievance|कस्टमर\s*केयर|हेल्पलाइन|salary|flexible|premature|pre-?closure|break\s+(?:this|my|an)?\s*fd|renew|online\s+shopping|processing\s+fee|documents?\s+required|benefits|ek saal|do saal|1 year|2 year|saal|ब्याज|बीमा|लाउंज|जीरो|बचत खाते|बीएसबीडीए/i.test(
         q,
       ) ||
       ctx.lastReferent === 'fd_public' || ctx.lastReferent === 'fd'
     ) {
-      const chunkId = /bsbda|zero[\s-]balance/.test(q)
-        ? 'bsbda_zero_balance'
-        : /lounge|vikaas|royale|variant|rupay/.test(q)
-          ? 'debit_card_variants'
-          : /ecom|pos|atm|control/.test(q)
-            ? 'card_controls'
-            : /amb|minimum balance|charges/.test(q)
-              ? 'casa_charges'
-              : /home loan|personal loan|vehicle|gold loan|asset/.test(q)
-                ? 'assets_loans'
-                : /mutual fund|sip|insurance|bima|3-in-1/.test(q)
-                  ? 'mf_hi_li_overview'
-                  : 'fd_rates';
+      const chunkId = /customer\s*care|toll[\s-]*free|helpline|support\s+(?:number|email|contact)|contact\s+(?:au|number|email)|nodal\s*officer|grievance|कस्टमर\s*केयर|हेल्पलाइन/.test(q)
+        ? 'public_customer_care_grievance'
+        : /au\s*0101|au0101|\bauro\b|how\s+(?:do\s+i|to)\s+(?:block|unblock)|card\s+controls?/.test(q)
+          ? 'public_digital_and_card_controls'
+          : /credit\s*cards?|क्रेडिट\s*कार्ड|\b(?:altura|zenith|vetta|lit|ixigo|kosmo|spont|instapay|nomo|xcite)\b/.test(q)
+            ? 'public_credit_cards_overview'
+            : /debit\s*cards?|डेबिट\s*कार्ड/.test(q)
+              ? 'public_debit_cards_overview'
+              : /bsbda|zero[\s-]balance/.test(q)
+                ? 'bsbda_zero_balance'
+                : /(?:savings?\s+(?:account\s+)?|account\s+)(?:types?|variants?|options?)/.test(q)
+                  ? 'public_savings_variants_overview'
+                  : /lounge|vikaas|royale|variant|rupay/.test(q)
+                    ? 'debit_card_variants'
+                    : /ecom|pos|atm|control/.test(q)
+                      ? 'card_controls'
+                      : /amb|minimum balance|charges/.test(q)
+                        ? 'casa_charges'
+                        : /loan\s+(?:types?|products?|options?)|what\s+loans|which\s+loans|msme\s+loan|business\s+loan|car\s+loan|two[\s-]*wheeler/.test(q)
+                          ? 'public_loans_overview'
+                          : /home loan|personal loan|vehicle|gold loan|asset/.test(q)
+                            ? 'assets_loans'
+                            : /mutual fund|sip|insurance|bima|3-in-1/.test(q)
+                              ? 'mf_hi_li_overview'
+                              : 'fd_rates';
       return emit('kb_answer', { chunk_id: chunkId, query: corrected }, 0.9, { kbQuery: corrected });
     }
 

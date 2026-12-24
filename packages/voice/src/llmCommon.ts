@@ -1,11 +1,29 @@
 import type { Lang } from '@aureka/gateway';
 import type { ProposerContext, ProposerResult } from './interfaces.ts';
 
+export const OFF_TOPIC_PROMPT = {
+  en: 'I can only help with AU Small Finance Bank topics — such as debit or credit cards, savings accounts, fixed deposits, loans, interest rates, card blocking, or checking your account. How can I help with your banking today?',
+  hi: 'Main sirf AU Small Finance Bank se jude sawalon mein madad kar sakta hoon — jaise debit ya credit cards, savings accounts, fixed deposits, loans, interest rates, card block karna, ya account details. Banking mein main aapki kya madad karoon?',
+};
+
+const BANKING_ESCAPE_RE =
+  /\b(?:au\b|au\s*0101|auro|aubank|bank\w*|branch\w*|ifsc|swift|micr|rtgs|neft|imps|upi|atm|pos|ecom|e-commerce|debit|credit|cards?|accounts?|savings?|current|salary|casa|bsbda|vikaas|royale|platinum|zenith|vetta|altura|ixigo|kosmo|spont|instapay|nomo|xcite|rupay|visa|mastercard|fds?|fixed\s*deposit|rds?|recurring\s*deposit|term\s*deposit|deposit\w*|loans?|emi\w*|mortgage|foreclos\w*|balance\w*|statement\w*|transactions?|txn\w*|cheque|checkbook|passbook|nominee|kyc|pan|aadhaar|aadhar|otp|pin|cvv|mpin|password|net\s*banking|mobile\s*banking|interest|rates?|byaj|apr|charges?|fees?|penalt\w*|waiv\w*|refund\w*|disput\w*|fraud\w*|scam\w*|stolen|chori|lost|misplaced|block\w*|unblock\w*|freeze|lock\w*|unlock\w*|lounge|cashback|reward\w*|forex|insurance|bima|mutual\s*funds?|sip|wealth|demat|locker|grievance|complaint\w*|shikayat|nodal|ombudsman|helpline|customer\s*care|toll[\s-]*free|support|callback|agent|human|representative|executive|manager|colleague|ceo|md\b|founder|headquarters|money|rupees?|inr|rs\.?|paisa|paise|cash|withdraw\w*|transfer\w*|pay\w*|bill\w*|due|limit\w*|maturity|payout|khata|khaata|bachat|rin|karj|karza|shulk|tenure|senior\s*citizen)\b|बैंक|खाता|बचत|कार्ड|डेबिट|क्रेडिट|ऋण|कर्ज|लोन|ब्याज|एफडी|सावधि|बैलेंस|पैसे|रुपये|बीमा|म्यूचुअल|शिकायत|एजेंट|इंसान|चेक|ब्लॉक|चोरी|धोखाधड़ी|ஓடிபி|கணக்கு|கடன்|வங்கி|அட்டை|பணம்|பரிவர்த்தனை|ব্যাংক|অ্যাকাউন্ট|কার্ড|ঋণ|টাকা|সুদ|બેંક|ખાતું|કાર્ડ|લોન|પૈસા|વ્યાજ|ਬੈਂਕ|ਖਾਤਾ|ਕਾਰਡ|ਲੋਨ|ਪੈਸੇ|ਵਿਆਜ/i;
+
+const OFF_TOPIC_RE =
+  /\b(?:president|prime\s*minister|pm\s+of|chief\s*minister|cm\s+of|rashtrapati|pradhan\s*mantri|mukhya\s*mantri|governor\s+of|mayor\s+of|king\s+of|queen\s+of|capital\s+of|who\s+is\s+(?:the\s+)?(?:president|pm|prime\s*minister|cm|chief\s*minister|king|queen|minister|actor|actress|singer|player|cricketer|footballer|coach|author|inventor|richest|tallest|owner\s+of\s+(?!au\b))|weather|mausam|temperature\s+in|forecast\s+for|rain\s+today|will\s+it\s+rain|cricket|ipl|world\s*cup|fifa|football|soccer|tennis|badminton|match\s+score|live\s+score|who\s+won|tell\s+(?:me\s+)?a\s+joke|joke|chutkula|shayari|poem|kavita|story|kahani|riddle|recipe|how\s+to\s+cook|how\s+to\s+make\s+(?:tea|chai|coffee|biryani|pasta|pizza|paneer|dal|cake|maggi)|movie|film|bollywood|hollywood|netflix|song|lyrics|celebrity|horoscope|rashifal|astrology|zodiac|write\s+(?:a\s+|an\s+|me\s+)?(?:python|java|javascript|typescript|c\+\+|html|css|sql|code|program|script|essay|letter\s+to\s+my\s+teacher|homework|speech\s+about)|solve\s+\d|what\s+is\s+\d+\s*[+\-*/x×÷]\s*\d+|distance\s+between|population\s+of|tallest\s+mountain|planet\s+in|solar\s+system|meaning\s+of\s+life|recommend\s+a\s+(?:movie|book|song|restaurant|game|laptop|phone)|best\s+(?:movie|restaurant|recipe|song|game|tourist\s+place))\b|राष्ट्रपति|प्रधानमंत्री|मुख्यमंत्री|मौसम|चुटकुला|कविता|शायरी|कहानी|रेसिपी|ક્રિકેટ|હવામાન|ਮੌਸਮ|வானிலை|আবহাওয়া/i;
+
+export function detectOffTopicQuery(text: string): boolean {
+  const normalized = text.normalize('NFKC').trim();
+  if (normalized.length < 4) return false;
+  if (BANKING_ESCAPE_RE.test(normalized)) return false;
+  return OFF_TOPIC_RE.test(normalized);
+}
+
 export const SYSTEM_PROMPT = `You are AUreka's untrusted intent proposer for AU Small Finance Bank inbound calls.
 You have NO credentials and NO access to bank APIs. A deterministic TypeScript policy gateway checks every proposal.
 Reply ONLY with one JSON object:
 {
-  "intent": one of ["card_block_temp","card_block_perm","card_unblock","toggle_ecom","toggle_pos","toggle_atm","balance_read","txn_read","fd_maturity_read","loan_read","credit_card_read","relationship_summary_read","cc_min_due","loan_foreclosure","fd_payout_exact","kb_answer","transfer_to_human"],
+  "intent": one of ["card_block_temp","card_block_perm","card_unblock","toggle_ecom","toggle_pos","toggle_atm","balance_read","txn_read","fd_maturity_read","loan_read","credit_card_read","relationship_summary_read","cc_min_due","loan_foreclosure","fd_payout_exact","kb_answer","transfer_to_human","off_topic"],
   "slots": {},
   "session_id": "<provided sessionId>",
   "subject": {"holder": "self" | "other" | "unknown", "customer_ref": "<provided callerCustomerRef, only when holder is self>"},
@@ -24,6 +42,7 @@ Rules:
 - For fd_maturity_read / loan_read / credit_card_read / relationship_summary_read / cc_min_due / loan_foreclosure / fd_payout_exact: slots = {}.
 - For kb_answer: slots = {"chunk_id": "fd_rates"|"casa_charges"|"bsbda_zero_balance"|"debit_card_variants"|"card_controls"|"assets_loans"|"mf_hi_li_overview", "query": "..."}.
 - For transfer_to_human: slots = {"dept": "cards_disputes"|"cards_hotlisting"|"loans"|"deposits"|"wealth_insurance"|"grievance"|"callback", "reason": "complaint"|"fraud"|"unsupported"|"low_confidence"|"frustrated"|"customer_request"}.
+- For non-banking general knowledge, trivia, politics, sports, weather, entertainment, recipes, math, or coding requests (e.g., world leaders, capitals, match scores, jokes), set intent to "off_topic" with slots = {}. Never answer general-knowledge trivia.
 Never invent numbers or claim an action succeeded.`;
 
 export function detectLanguageHeuristic(text: string, fallback: Lang = 'en'): Lang {
@@ -115,6 +134,18 @@ export function parseJsonModelReply(rawText: string, sessionId: string, fallback
       detectedLang: fallbackLang,
     };
   }
+  const detectedLang = obj.lang === 'hi' || obj.lang === 'en' ? obj.lang : fallbackLang;
+  if (obj.intent === 'off_topic') {
+    return {
+      proposal: null,
+      offTopic: true,
+      offTopicPrompt: OFF_TOPIC_PROMPT,
+      rawText,
+      draftReply: typeof obj.draft_reply === 'string' ? obj.draft_reply : undefined,
+      confidence: typeof obj.confidence === 'number' ? obj.confidence : 0.9,
+      detectedLang,
+    };
+  }
   return {
     proposal: {
       intent: obj.intent,
@@ -125,7 +156,7 @@ export function parseJsonModelReply(rawText: string, sessionId: string, fallback
     rawText,
     draftReply: typeof obj.draft_reply === 'string' ? obj.draft_reply : undefined,
     confidence: typeof obj.confidence === 'number' ? obj.confidence : 0.7,
-    detectedLang: obj.lang === 'hi' || obj.lang === 'en' ? obj.lang : fallbackLang,
+    detectedLang,
     kbQuery: typeof obj.kb_query === 'string' ? obj.kb_query : undefined,
   };
 }

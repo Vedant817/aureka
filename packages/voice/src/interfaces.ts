@@ -134,6 +134,8 @@ export interface ProposerResult {
   needsClarification?: boolean;
   clarifyPrompt?: { en: string; hi: string };
   clarifyReason?: string;
+  offTopic?: boolean;
+  offTopicPrompt?: { en: string; hi: string };
   kbQuery?: string;
   ttftMs: number;
   totalMs: number;
