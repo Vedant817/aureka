@@ -81,6 +81,7 @@ export interface OutcomeView {
   reason: string;
   bankConfirmed: boolean;
   offersTransfer: boolean;
+  otpAttemptsLeft?: number;
   draftDropped?: boolean;
   op?: string;
   cardId?: string;

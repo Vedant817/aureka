@@ -64,6 +64,9 @@ function AUrekaMobileApp() {
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [otpError, setOtpError] = useState<string | null>(null);
+  const [otpAttemptsLeft, setOtpAttemptsLeft] = useState<number | null>(null);
+  const [apiBaseError, setApiBaseError] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [receipt, setReceipt] = useState<OutcomeView | null>(null);
   const [chunkCount, setChunkCount] = useState<number | null>(null);
@@ -81,14 +84,12 @@ function AUrekaMobileApp() {
       if (dir.status === 'fulfilled') {
         const list = dir.value.customers ?? [];
         setCustomers(list);
-        if (list.length > 0 && !list.some((c) => c.mobile === selectedLine)) {
-          setSelectedLine(list[0]!.mobile);
-        }
+        setSelectedLine((cur) => (list.length > 0 && !list.some((c) => c.mobile === cur) ? list[0]!.mobile : cur));
       }
     } catch {
       // Quiet boot — user can switch server URL in Menu sheet
     }
-  }, [selectedLine]);
+  }, []);
 
   useEffect(() => {
     void bootstrap();
@@ -113,7 +114,10 @@ function AUrekaMobileApp() {
   const appendTurn = useCallback((callerText: string | null, res: TurnResult) => {
     const added: ChatBubble[] = [];
     if (callerText) {
-      added.push({ id: `c-${res.turn}-${Date.now()}`, role: 'caller', text: res.callerScrubbed || callerText });
+      // Defense-in-depth (Rule 4): never fall back to raw caller text if it contains 4+ contiguous digits
+      const safeCaller =
+        res.callerScrubbed || callerText.replace(/\b\d{4,}\b/g, '[REDACTED]');
+      added.push({ id: `c-${res.turn}-${Date.now()}`, role: 'caller', text: safeCaller });
     }
     if (res.botSpeak) {
       added.push({
@@ -124,6 +128,27 @@ function AUrekaMobileApp() {
       });
     }
     setBubbles((prev) => [...prev, ...added]);
+
+    // Keep inline feedback inside OtpKeypadSheet synced with gateway OTP outcomes
+    const lastOutcome = res.outcomes.at(-1);
+    if (res.pendingStage !== 'otp') {
+      setOtpError(null);
+      setOtpAttemptsLeft(null);
+    } else if (lastOutcome?.ruleId === 'OTP_MISMATCH') {
+      setOtpError("That code didn't match. Please try again.");
+      setOtpAttemptsLeft(typeof lastOutcome.otpAttemptsLeft === 'number' ? lastOutcome.otpAttemptsLeft : null);
+    } else if (lastOutcome?.ruleId === 'OTP_EXPIRED_REISSUED') {
+      setOtpError('That code expired — a fresh code was sent.');
+      setOtpAttemptsLeft(null);
+    } else if (lastOutcome?.ruleId === 'RULE_4_SPOKEN_SECRET') {
+      setOtpError('Never type or speak codes in chat. Previous code was cancelled; use this keypad only.');
+      setOtpAttemptsLeft(null);
+    } else if (lastOutcome?.ruleId === 'OTP_KEYPAD_REQUIRED') {
+      setOtpError('Please enter the 6-digit code on this keypad.');
+    } else if (lastOutcome?.ruleId === 'AUTH_READ_SCOPED_OTP' || lastOutcome?.ruleId === 'AUTH_OTP_REQUIRED') {
+      setOtpError(null);
+      setOtpAttemptsLeft(null);
+    }
   }, []);
 
   const startCall = useCallback(
@@ -176,12 +201,15 @@ function AUrekaMobileApp() {
       if (!snapshot || busy) return;
       setBusy(true);
       setErrorMsg(null);
+      setOtpError(null);
       try {
         const turn = await mobileApi.sendKeypad(snapshot.sessionId, digits);
         appendTurn(null, turn);
         await syncFromSnapshot(snapshot.sessionId);
       } catch (err) {
-        setErrorMsg(err instanceof Error ? err.message : 'Verification failed.');
+        const msg = err instanceof Error ? err.message : 'Verification failed.';
+        setOtpError(msg);
+        setErrorMsg(msg);
       } finally {
         setBusy(false);
       }
@@ -193,12 +221,15 @@ function AUrekaMobileApp() {
     if (!snapshot || busy) return;
     setBusy(true);
     setErrorMsg(null);
+    setOtpError(null);
     try {
       const turn = await mobileApi.tapLatestSmsKeypad(snapshot.sessionId);
       appendTurn(null, turn);
       await syncFromSnapshot(snapshot.sessionId);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Verification failed.');
+      const msg = err instanceof Error ? err.message : 'Verification failed.';
+      setOtpError(msg);
+      setErrorMsg(msg);
     } finally {
       setBusy(false);
     }
@@ -212,6 +243,8 @@ function AUrekaMobileApp() {
     setBubbles([]);
     setInput('');
     setErrorMsg(null);
+    setOtpError(null);
+    setOtpAttemptsLeft(null);
     try {
       await mobileApi.endCall(sid);
     } catch {
@@ -253,11 +286,14 @@ function AUrekaMobileApp() {
 
   const handleApiBaseChange = useCallback(
     async (url: string) => {
-      const clean = url.trim().replace(/\/+$/, '');
-      if (!clean) return;
-      await setApiBase(clean);
-      setApiBaseState(clean);
-      setTimeout(() => void bootstrap(), 50);
+      try {
+        const clean = await setApiBase(url);
+        setApiBaseError(null);
+        setApiBaseState(clean);
+        setTimeout(() => void bootstrap(), 50);
+      } catch (err) {
+        setApiBaseError(err instanceof Error ? err.message : 'Invalid server URL.');
+      }
     },
     [bootstrap],
   );
@@ -499,6 +535,8 @@ function AUrekaMobileApp() {
         mobileTail={(snapshot?.mobile ?? selectedLine).slice(-4)}
         purposeLabel={snapshot?.pendingPurposeLabel ?? null}
         busy={busy}
+        errorText={otpError}
+        attemptsLeft={otpAttemptsLeft}
         onSubmitDigits={(digits) => void submitOtpDigits(digits)}
         onTapDemoSms={() => void tapDemoSms()}
         onCancel={() => void sendUtterance('no')}
@@ -527,6 +565,7 @@ function AUrekaMobileApp() {
         simpleLanguage={simpleLanguage}
         onSimpleLanguageChange={(v) => void handleSimpleChange(v)}
         apiBase={apiBase}
+        apiBaseError={apiBaseError}
         onApiBaseChange={(url) => void handleApiBaseChange(url)}
         customers={customers}
         selectedLine={selectedLine}

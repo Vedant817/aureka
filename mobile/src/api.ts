@@ -27,14 +27,42 @@ async function writeSecret(key: string, value: string | null): Promise<void> {
   }
 }
 
-export async function getApiBase(): Promise<string> {
-  const saved = await readSecret(API_BASE_KEY);
-  return (saved || process.env.EXPO_PUBLIC_API_BASE || DEFAULT_API_BASE).replace(/\/+$/, '');
+function normalizeSafeApiBase(raw: string): string {
+  const clean = raw.trim().replace(/\/+$/, '');
+  if (!clean) return '';
+  let parsed: URL;
+  try {
+    parsed = new URL(clean);
+  } catch {
+    throw new Error('Enter a valid server URL (for example https://aureka-rouge.vercel.app).');
+  }
+  const host = parsed.hostname.toLowerCase();
+  const isLocalDev = host === 'localhost' || host === '127.0.0.1' || host === '10.0.2.2' || host === '::1' || host === '[::1]';
+  if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && isLocalDev)) {
+    throw new Error('Server URL must use HTTPS (HTTP is only allowed for localhost or 10.0.2.2).');
+  }
+  return `${parsed.origin}${parsed.pathname}`.replace(/\/+$/, '');
 }
 
-export async function setApiBase(url: string): Promise<void> {
-  const clean = url.trim().replace(/\/+$/, '');
-  await writeSecret(API_BASE_KEY, clean || null);
+export async function getApiBase(): Promise<string> {
+  const saved = await readSecret(API_BASE_KEY);
+  const candidate = saved || process.env.EXPO_PUBLIC_API_BASE || DEFAULT_API_BASE;
+  try {
+    return normalizeSafeApiBase(candidate) || DEFAULT_API_BASE;
+  } catch {
+    return DEFAULT_API_BASE;
+  }
+}
+
+export async function setApiBase(url: string): Promise<string> {
+  const trimmed = url.trim();
+  if (!trimmed) {
+    await writeSecret(API_BASE_KEY, null);
+    return DEFAULT_API_BASE;
+  }
+  const clean = normalizeSafeApiBase(trimmed);
+  await writeSecret(API_BASE_KEY, clean);
+  return clean;
 }
 
 export async function storeCallToken(token: string | undefined): Promise<void> {

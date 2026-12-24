@@ -146,6 +146,8 @@ export interface Outcome {
   /** true only when the bank returned a validated COMMITTED / ALREADY_APPLIED (or read data) */
   bankConfirmed: boolean;
   offersTransfer: boolean;
+  /** Non-secret remaining keypad OTP attempts after a mismatch or lockout. */
+  otpAttemptsLeft?: number;
   draftDropped?: boolean;
   op?: BankOp | ReadOp;
   cardId?: string;

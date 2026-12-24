@@ -150,6 +150,11 @@ export class OtpService {
     return (this.fails.get(session) ?? 0) >= this.maxFails;
   }
 
+  /** Remaining keypad attempts before lockout (non-secret integer count only). */
+  remainingAttempts(session: string): number {
+    return Math.max(0, this.maxFails - (this.fails.get(session) ?? 0));
+  }
+
   /** Per-session slice for shared-session serialization (21 Dec 2026): records are digest-only (never plaintext codes). */
   serializeSession(session: string): { recs: OtpRec[]; fails: number; counter: number } {
     return {

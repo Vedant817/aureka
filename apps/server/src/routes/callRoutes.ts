@@ -137,11 +137,15 @@ export function registerCallRoutes(deps: CallRoutesDeps): void {
 
   // Demo "Tap to Key OTP": the latest simulated-SMS code is submitted to the
   // gateway server-side; digits never transit the browser (see wire redaction).
+  // Set AUREKA_DISABLE_DEMO_OTP=true in hardened deployments to disable.
   app.post<{
     Params: { id: string };
     Body: { synthesizeTts?: boolean };
   }>('/api/call/:id/keypad/latest-sms', async (req, reply) => {
     try {
+      if (process.env.AUREKA_DISABLE_DEMO_OTP === 'true') {
+        return reply.code(403).send({ error: 'DEMO_ENDPOINT_DISABLED', message: 'Demo SMS keypad shortcut is disabled on this server.' });
+      }
       if (!(await requireCallToken(req, reply, req.params.id))) return;
       return await orch.handleLatestSmsKeypad(req.params.id, { synthesizeTts: req.body?.synthesizeTts });
     } catch (err) {
@@ -153,6 +157,9 @@ export function registerCallRoutes(deps: CallRoutesDeps): void {
   // so the scrubber path runs without exposing digits to the browser.
   app.post<{ Params: { id: string }; Body: { synthesizeTts?: boolean } }>('/api/call/:id/speak-latest-otp-probe', async (req, reply) => {
     try {
+      if (process.env.AUREKA_DISABLE_DEMO_OTP === 'true') {
+        return reply.code(403).send({ error: 'DEMO_ENDPOINT_DISABLED', message: 'Demo spoken OTP probe is disabled on this server.' });
+      }
       if (!(await requireCallToken(req, reply, req.params.id))) return;
       return await orch.handleSpokenLatestSmsProbe(req.params.id, { synthesizeTts: req.body?.synthesizeTts });
     } catch (err) {

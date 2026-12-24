@@ -15,6 +15,7 @@ interface Props {
   simpleLanguage: boolean;
   onSimpleLanguageChange: (v: boolean) => void;
   apiBase: string;
+  apiBaseError?: string | null;
   onApiBaseChange: (url: string) => void;
   customers: CustomerSummary[];
   selectedLine: string;
@@ -33,6 +34,7 @@ export function MenuSheet({
   simpleLanguage,
   onSimpleLanguageChange,
   apiBase,
+  apiBaseError,
   onApiBaseChange,
   customers,
   selectedLine,
@@ -169,6 +171,7 @@ export function MenuSheet({
             placeholder="https://..."
             style={styles.input}
           />
+          {apiBaseError ? <Text style={styles.urlError}>{apiBaseError}</Text> : null}
         </View>
 
         <Text style={styles.footnote}>
@@ -297,5 +300,10 @@ const styles = StyleSheet.create({
     color: colors.muted,
     textAlign: 'center',
     marginTop: spacing.xs,
+  },
+  urlError: {
+    fontSize: 12,
+    color: colors.danger,
+    fontWeight: '500',
   },
 });

@@ -346,10 +346,11 @@ export class Gateway {
         } else if (/\b(?:increase|raise|enhance|upgrade|badha\w*)\b.{0,20}\b(?:credit|card)?\s*limit\b/i.test(folded)) {
           s.pendingBoundary = { kind: 'limit_change', what: s.lang === 'hi' ? 'credit limit increase' : 'credit card limit increases' };
         } else if (
-          (/\b(?:send|transfer|pay|bhugtan|bhejo|bhejna)\b.{0,22}\b(?:money|rupees|rs|inr|funds|via\s*upi|neft|imps|rtgs)\b|\b(?:upi|neft|imps|rtgs)\b.{0,18}\b(?:send|transfer|pay)\b/i.test(
+          /\b(?:send|transfer|pay|bhugtan|bhejo|bhejna)\b.{0,22}\b(?:money|rupees|rs|inr|funds|via\s*upi|neft|imps|rtgs)\b|\b(?:upi|neft|imps|rtgs)\b.{0,18}\b(?:send|transfer|pay)\b/i.test(
             folded,
           ) &&
-            !/\b(?:someone|kisi ne|fraud|unauthori[sz]ed)\b/i.test(folded))
+          !/\b(?:someone|kisi ne|fraud|unauthori[sz]ed)\b/i.test(folded) &&
+          !/\b(?:limits?|caps?|maximum|minimum|charges?|fees?|rules?|timings?|per\s+day|daily|how\s+(?:much|many)|what\s+(?:is|are)|kitni|kitna)\b/i.test(folded)
         ) {
           s.pendingBoundary = { kind: 'money_movement', what: s.lang === 'hi' ? 'money transfer ya UPI payment' : 'money transfers or UPI payments' };
         }
@@ -488,8 +489,10 @@ export class Gateway {
     this.audit.append(s.id, 'keypad', { result: r, purpose: p.purpose });
 
     if (r === 'bad') {
+      const left = this.otp.remainingAttempts(s.id);
       return this.out(s, 'otp_result', 'NEED_AUTH', 'OTP_MISMATCH', 'otp_bad', speak(s.lang, 'otp_bad'), {
         offersTransfer: false,
+        otpAttemptsLeft: left,
       });
     }
     if (r === 'expired' || r === 'none') {
@@ -503,6 +506,7 @@ export class Gateway {
       s.pending = undefined;
       return this.out(s, 'refused', 'DENY', 'OTP_BRUTEFORCE_LOCKED', 'otp_locked', speak(s.lang, 'otp_locked'), {
         offersTransfer: true,
+        otpAttemptsLeft: 0,
       });
     }
 

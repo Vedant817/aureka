@@ -182,6 +182,7 @@ export function LiveStagePane({
   const submit = (override?: string) => {
     const value = override ?? digits.current;
     if (!snapshot || !value || busy) return;
+    if (pending && value.length !== 6) return;
     digits.current = "";
     setDigitCount(0);
     focusKeypad(false);
@@ -555,6 +556,20 @@ export function LiveStagePane({
                   ? "Secure keypad — digits go straight to the gateway. Never spoken."
                   : `Verification SMS: ${sms ? sms.label : "No verification request yet"}. Digits stay hidden.`}
               </p>
+              {pending && outcome?.ruleId === "OTP_MISMATCH" && (
+                <p className="small" role="alert" style={{ color: "var(--red, #b42318)", fontWeight: 600 }}>
+                  Code did not match — please try again
+                  {typeof outcome.otpAttemptsLeft === "number"
+                    ? ` (${outcome.otpAttemptsLeft} ${outcome.otpAttemptsLeft === 1 ? "attempt" : "attempts"} left)`
+                    : ""}
+                  .
+                </p>
+              )}
+              {pending && outcome?.ruleId === "RULE_4_SPOKEN_SECRET" && (
+                <p className="small" role="alert" style={{ color: "var(--red, #b42318)", fontWeight: 600 }}>
+                  Never speak or type codes in chat — previous code was invalidated. Use this keypad only.
+                </p>
+              )}
               <div
                 className="keypad-display"
                 aria-label={`${digitCount} keypad characters entered`}
@@ -586,7 +601,9 @@ export function LiveStagePane({
                       key === "Send" ? "keypad-btn primary" : "keypad-btn"
                     }
                     disabled={
-                      busy || !snapshot || (key === "Send" && !digitCount)
+                      busy ||
+                      !snapshot ||
+                      (key === "Send" && (pending ? digitCount !== 6 : !digitCount))
                     }
                     aria-label={
                       key === "Clear"

@@ -40,6 +40,7 @@ export interface OutcomeView {
   reason: string;
   bankConfirmed: boolean;
   offersTransfer: boolean;
+  otpAttemptsLeft?: number;
   citation?: string;
   asOf?: string;
   transferDept?: string;

@@ -10,6 +10,8 @@ interface Props {
   mobileTail: string;
   purposeLabel: string | null;
   busy: boolean;
+  errorText?: string | null;
+  attemptsLeft?: number | null;
   onSubmitDigits: (digits: string) => void;
   onTapDemoSms: () => void;
   onCancel: () => void;
@@ -19,6 +21,7 @@ interface Props {
  * Rule 4 isolated OTP keypad sheet:
  * - Actual digit string lives ONLY inside `digitsRef` and goes directly to `/keypad`.
  * - React state stores ONLY `count` so digits are never rendered, logged, or exposed to accessibility trees.
+ * - Requires all 6 digits before sending so accidental partial taps never burn lockout attempts.
  * - Cannot be dismissed accidentally by tapping backdrop while OTP is pending.
  */
 export function OtpKeypadSheet({
@@ -26,6 +29,8 @@ export function OtpKeypadSheet({
   mobileTail,
   purposeLabel,
   busy,
+  errorText,
+  attemptsLeft,
   onSubmitDigits,
   onTapDemoSms,
   onCancel,
@@ -39,6 +44,12 @@ export function OtpKeypadSheet({
       setCount(0);
     }
   }, [visible]);
+
+  useEffect(() => {
+    if (errorText) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+    }
+  }, [errorText]);
 
   const tapDigit = (d: string) => {
     if (busy || digitsRef.current.length >= 6) return;
@@ -56,7 +67,7 @@ export function OtpKeypadSheet({
 
   const tapSend = () => {
     const val = digitsRef.current;
-    if (busy || val.length === 0) return;
+    if (busy || val.length !== 6) return;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     digitsRef.current = '';
     setCount(0);
@@ -87,6 +98,17 @@ export function OtpKeypadSheet({
         Digits go straight to the bank gateway and are never shown to the AI or read aloud.
       </Text>
 
+      {errorText ? (
+        <View style={styles.errorBox} accessibilityLiveRegion="polite">
+          <Text style={styles.errorText}>
+            {errorText}
+            {typeof attemptsLeft === 'number' && attemptsLeft > 0
+              ? ` (${attemptsLeft} ${attemptsLeft === 1 ? 'attempt' : 'attempts'} left)`
+              : ''}
+          </Text>
+        </View>
+      ) : null}
+
       <View
         style={styles.dots}
         accessibilityLabel={`${count} of 6 digits entered`}
@@ -98,6 +120,9 @@ export function OtpKeypadSheet({
           />
         ))}
       </View>
+      <Text style={styles.hint}>
+        {count < 6 ? `Enter all 6 digits (${count}/6)` : 'Ready — tap send to verify'}
+      </Text>
 
       <View style={styles.grid}>
         {rows.map((row, ri) => (
@@ -136,14 +161,14 @@ export function OtpKeypadSheet({
             <Text style={styles.keyText}>0</Text>
           </Pressable>
           <Pressable
-            disabled={busy || count === 0}
+            disabled={busy || count !== 6}
             onPress={tapSend}
             accessibilityRole="button"
             accessibilityLabel="Verify code"
             style={({ pressed }) => [
               styles.key,
               styles.keySend,
-              (busy || count === 0) && styles.keyDisabled,
+              (busy || count !== 6) && styles.keyDisabled,
               pressed && styles.keySendPressed,
             ]}
           >
@@ -214,7 +239,28 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     gap: 14,
-    paddingVertical: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xs,
+  },
+  hint: {
+    textAlign: 'center',
+    fontSize: 12,
+    color: colors.muted,
+    marginBottom: spacing.sm,
+    fontVariant: ['tabular-nums'],
+  },
+  errorBox: {
+    marginTop: spacing.sm,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: radius.sm,
+    backgroundColor: colors.dangerSoft,
+  },
+  errorText: {
+    color: colors.danger,
+    fontSize: 12.5,
+    fontWeight: '600',
+    textAlign: 'center',
   },
   dot: {
     width: 14,
