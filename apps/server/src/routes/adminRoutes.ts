@@ -1,7 +1,7 @@
 import { gzipSync } from 'node:zlib';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { PgAuditStore, type SqliteAuditAndFrictionStore } from '@aureka/audit';
-import { UNKNOWN_LINE, type PgMockBank, type SqliteMockBank } from '@aureka/bank';
+import { UNKNOWN_LINE, type FineractBankAdapter, type PgMockBank, type SqliteMockBank } from '@aureka/bank';
 import type { KillSwitchMode } from '@aureka/gateway';
 import type { PgKbStore, SqliteKbStore } from '@aureka/kb';
 import { DISPOSITION_CODES, type CallOrchestrator, type LlmProviderId, type SpeechProviderId } from '@aureka/voice';
@@ -20,7 +20,7 @@ import { computeResolutionMetrics } from '../metrics.ts';
 export interface AdminRoutesDeps {
   app: FastifyInstance;
   orch: CallOrchestrator;
-  bank: SqliteMockBank | PgMockBank;
+  bank: SqliteMockBank | PgMockBank | FineractBankAdapter;
   kb: SqliteKbStore | PgKbStore;
   auditStore: SqliteAuditAndFrictionStore | PgAuditStore;
   dbPath: string;

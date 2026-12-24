@@ -411,7 +411,7 @@ describe('@aureka/server API & WebSocket integration', () => {
       headers: { 'x-operator-token': 'server-test-operator-token-012345' },
     });
     assert.equal(rst.statusCode, 200);
-    assert.equal(bank.getCard('A-debit')?.status, 'ACTIVE');
+    assert.equal((bank as unknown as { getCard(id: string): { status?: string } | undefined }).getCard('A-debit')?.status, 'ACTIVE');
   });
 
   it('I14: live server path runs card/read/status through the BankAdapter facade', async () => {
@@ -471,7 +471,7 @@ describe('@aureka/server API & WebSocket integration', () => {
     assert.ok(typeof outcome.idemKey === 'string' && outcome.idemKey.length > 0);
     assert.deepEqual(cardOps, ['block_temp']);
     assert.ok(readOps.includes('read_card_status'));
-    assert.equal(ctx.bank.getCard('A-debit')?.status, 'TEMP_BLOCKED');
+    assert.equal((ctx.bank as unknown as { getCard(id: string): { status?: string } | undefined }).getCard('A-debit')?.status, 'TEMP_BLOCKED');
 
     // Idempotency replay + reconcile through the same adapter instance.
     const replay = await adapter.card({

@@ -9,7 +9,7 @@ import websocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import { BoundedRateLimiter } from './rateLimiter.ts';
 import { PgAuditStore, SqliteAuditAndFrictionStore } from '@aureka/audit';
-import { PgMockBank, SqliteMockBank } from '@aureka/bank';
+import { FineractBankAdapter, PgMockBank, SqliteMockBank } from '@aureka/bank';
 import { PgKbStore, SqliteKbStore } from '@aureka/kb';
 import {
   CallOrchestrator,
@@ -69,7 +69,7 @@ const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
 export interface AurekaAppContext {
   app: FastifyInstance;
   orch: CallOrchestrator;
-  bank: SqliteMockBank | PgMockBank;
+  bank: SqliteMockBank | PgMockBank | FineractBankAdapter;
   /** I14: adapter the orchestrator/gateway actually calls for card/read/status. */
   bankAdapter: FullBankAdapter;
   kb: SqliteKbStore | PgKbStore;
@@ -124,7 +124,21 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
   const kbDbPath = opts.kbDbPath ?? process.env.AUREKA_KB_DB_PATH ?? dbPath;
   const bankIsPg = bankDbPath.startsWith('postgres://') || bankDbPath.startsWith('postgresql://');
   const kbIsPg = kbDbPath.startsWith('postgres://') || kbDbPath.startsWith('postgresql://');
-  const bank: SqliteMockBank | PgMockBank = bankIsPg ? new PgMockBank(bankDbPath) : new SqliteMockBank(bankDbPath);
+  const bankAdapterMode = process.env.AUREKA_BANK_ADAPTER?.trim().toLowerCase();
+  let bank: SqliteMockBank | PgMockBank | FineractBankAdapter;
+  if (bankAdapterMode === 'fineract') {
+    // Fineract simulation mode: money accounts live in Fineract (REST),
+    // cards/directory stay on a SQLite overlay. Opt-in only; the default
+    // mock path below is untouched. See docs/FINERACT-SIMULATION-RUNBOOK.md.
+    if (bankIsPg) {
+      throw new Error('AUREKA_BANK_ADAPTER=fineract requires a local SQLite overlay path (AUREKA_BANK_DB_PATH must not be a postgres:// URL).');
+    }
+    const overlayPath =
+      process.env.FINERACT_OVERLAY_DB_PATH ?? (bankDbPath === ':memory:' ? ':memory:' : `${bankDbPath}.fineract-overlay`);
+    bank = FineractBankAdapter.fromEnv(new SqliteMockBank(overlayPath));
+  } else {
+    bank = bankIsPg ? new PgMockBank(bankDbPath) : new SqliteMockBank(bankDbPath);
+  }
   if (bank instanceof PgMockBank) await bank.init();
   const kb: SqliteKbStore | PgKbStore = kbIsPg ? new PgKbStore(kbDbPath) : new SqliteKbStore(kbDbPath);
   if (kb instanceof PgKbStore) await kb.init();
@@ -158,7 +172,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     : undefined;
   if (sharedSessionStore instanceof PgSessionStore) await sharedSessionStore.init();
   const orch = new CallOrchestrator({
-    ...(bankIsPg ? {} : { bank: bank as SqliteMockBank }),
+    ...(bank instanceof SqliteMockBank ? { bank } : {}),
     bankAdapter,
     kb,
     auditStore,
