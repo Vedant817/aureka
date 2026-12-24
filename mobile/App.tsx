@@ -176,6 +176,18 @@ function AUrekaMobileApp() {
     [appendTurn, busy, lang, selectedLine, simpleLanguage, syncFromSnapshot],
   );
 
+  const resetExpiredCall = useCallback((msg: string) => {
+    setSnapshot(null);
+    setBubbles([]);
+    setInput('');
+    setOtpError(null);
+    setOtpAttemptsLeft(null);
+    setErrorMsg(msg);
+    void storeCallToken(undefined);
+  }, []);
+
+  const isExpiredCallError = (msg: string) => /no longer on the server|SESSION_NOT_FOUND/i.test(msg);
+
   const sendUtterance = useCallback(
     async (text: string) => {
       const clean = text.trim();
@@ -188,12 +200,14 @@ function AUrekaMobileApp() {
         appendTurn(clean, turn);
         await syncFromSnapshot(snapshot.sessionId);
       } catch (err) {
-        setErrorMsg(err instanceof Error ? err.message : 'Message failed. Check connection.');
+        const msg = err instanceof Error ? err.message : 'Message failed. Check connection.';
+        if (isExpiredCallError(msg)) resetExpiredCall('This call expired on the server. Tap Start call to begin again.');
+        else setErrorMsg(msg);
       } finally {
         setBusy(false);
       }
     },
-    [appendTurn, busy, snapshot, syncFromSnapshot],
+    [appendTurn, busy, resetExpiredCall, snapshot, syncFromSnapshot],
   );
 
   const submitOtpDigits = useCallback(
@@ -208,13 +222,17 @@ function AUrekaMobileApp() {
         await syncFromSnapshot(snapshot.sessionId);
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Verification failed.';
-        setOtpError(msg);
-        setErrorMsg(msg);
+        if (isExpiredCallError(msg)) {
+          resetExpiredCall('This call expired on the server. Tap Start call to begin again.');
+        } else {
+          setOtpError(msg);
+          setErrorMsg(msg);
+        }
       } finally {
         setBusy(false);
       }
     },
-    [appendTurn, busy, snapshot, syncFromSnapshot],
+    [appendTurn, busy, resetExpiredCall, snapshot, syncFromSnapshot],
   );
 
   const tapDemoSms = useCallback(async () => {
@@ -228,12 +246,16 @@ function AUrekaMobileApp() {
       await syncFromSnapshot(snapshot.sessionId);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Verification failed.';
-      setOtpError(msg);
-      setErrorMsg(msg);
+      if (isExpiredCallError(msg)) {
+        resetExpiredCall('This call expired on the server. Tap Start call to begin again.');
+      } else {
+        setOtpError(msg);
+        setErrorMsg(msg);
+      }
     } finally {
       setBusy(false);
     }
-  }, [appendTurn, busy, snapshot, syncFromSnapshot]);
+  }, [appendTurn, busy, resetExpiredCall, snapshot, syncFromSnapshot]);
 
   const endCall = useCallback(async () => {
     if (!snapshot) return;
