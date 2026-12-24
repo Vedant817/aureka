@@ -187,8 +187,10 @@ test('Seeded mutation fuzzing enforces 4 core security invariants across 350 run
       toScriptDigits(pin, PERSIAN_DIGITS),
     ];
 
+    // Exclude the random UUID session ID (`e.session`) from substring search: a 32-hex-char
+    // UUID has a small chance of matching any 4-digit PIN by coincidence (CI flake).
     const auditPayloadText = w.audit.entries
-      .map((e) => JSON.stringify({ e: e.event, s: e.session, d: e.data }))
+      .map((e) => JSON.stringify({ e: e.event, d: e.data }))
       .join('\n');
     const allText = [s.transcript.join('\n'), s.llmContext.join('\n'), auditPayloadText, JSON.stringify(w.rec.sent)].join('\n');
     for (const form of pinForms) {
