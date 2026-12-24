@@ -129,4 +129,53 @@ describe('off-topic redirect and expanded public AU KB corpus', () => {
       assert.match(turn.botSpeak, bodyRe, query);
     }
   });
+
+  it('routes multi-turn RD -> NRE/NRO -> current accounts -> UPI limits -> PNO matrix and escapes stale card clarification', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+
+    const seq: Array<[string, RegExp, RegExp]> = [
+      ['Senior citizen RD rates across 25 to 30 months?', /public_rd_rates_senior/, /8\.10%/],
+      ['Tell me about NRE and NRO accounts for NRIs', /public_nri_nre_nro_overview/, /repatri/i],
+      ['What types of current accounts does AU Bank offer?', /public_current_accounts_overview/, /Vishesh/],
+      ['What are the AU 0101 daily UPI, IMPS, NEFT, and RTGS transfer limits?', /public_au0101_payment_limits/, /20 lakh/i],
+      ['How do I escalate a complaint to the Principal Nodal Officer or RBI Ombudsman?', /public_grievance_redressal_matrix/, /pno@aubank\.in/i],
+    ];
+    for (const [query, citeRe, bodyRe] of seq) {
+      const turn = await orch.handleTextTurn(snapshot.sessionId, query);
+      const out = turn.outcomes[0];
+      assert.equal(out?.decision, 'ALLOW', query);
+      assert.equal(out?.ruleId, 'KB_GROUNDED_ANSWER', query);
+      assert.match(out?.citation ?? '', citeRe, query);
+      assert.match(turn.botSpeak, bodyRe, query);
+    }
+
+    // Trigger card_kind_ambiguous clarification, then pivot to customer care number
+    const unblock = await orch.handleTextTurn(snapshot.sessionId, 'Kindly remove any existing block on my card');
+    assert.equal(unblock.outcomes[0]?.ruleId, 'CLARIFICATION_TURN');
+    const care = await orch.handleTextTurn(snapshot.sessionId, 'What is AU Bank customer care number?');
+    assert.equal(care.outcomes[0]?.ruleId, 'KB_GROUNDED_ANSWER');
+    assert.match(care.outcomes[0]?.citation ?? '', /public_customer_care_grievance/);
+    assert.match(care.botSpeak, /1800 1200 1200/);
+  });
+
+  it('keeps OTP mismatch attemptsLeft accurate and disables partial-code confusion', async () => {
+    const { orch } = setupHarness();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000001', lang: 'en' });
+    const req = await orch.handleTextTurn(snapshot.sessionId, 'Show savings account balance now');
+    assert.equal(req.pendingStage, 'otp');
+
+    const bad1 = await orch.handleKeypad(snapshot.sessionId, '000001');
+    assert.equal(bad1.outcomes[0]?.ruleId, 'OTP_MISMATCH');
+    assert.equal(bad1.outcomes[0]?.otpAttemptsLeft, 2);
+
+    const bad2 = await orch.handleKeypad(snapshot.sessionId, '000002');
+    assert.equal(bad2.outcomes[0]?.ruleId, 'OTP_MISMATCH');
+    assert.equal(bad2.outcomes[0]?.otpAttemptsLeft, 1);
+
+    const bad3 = await orch.handleKeypad(snapshot.sessionId, '000003');
+    assert.equal(bad3.outcomes[0]?.ruleId, 'OTP_BRUTEFORCE_LOCKED');
+    assert.equal(bad3.outcomes[0]?.otpAttemptsLeft, 0);
+    assert.equal(bad3.pendingStage, 'none');
+  });
 });

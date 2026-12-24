@@ -43,6 +43,14 @@ test('expanded AU public corpus covers RD, NRI, Current Accounts, AU 0101 limits
       const ftsHits = store.searchFts('ombudsman jaipur pno', 5);
       assert.ok(ftsHits.some((c) => c.id === 'public_grievance_redressal_matrix'));
     }
+
+    // Multi-turn topic switches must clear stale RD / senior-citizen context
+    const rdSenior = store.answer('Senior citizen RD rates across 25 to 30 months?', {});
+    assert.equal(rdSenior.chunk?.id, 'public_rd_rates_senior');
+    const nriAfterRd = store.answer('Tell me about NRE and NRO accounts for NRIs', rdSenior.updatedContext);
+    assert.equal(nriAfterRd.chunk?.id, 'public_nri_nre_nro_overview');
+    const currentAfterRd = store.answer('What types of current accounts does AU Bank offer?', rdSenior.updatedContext);
+    assert.equal(currentAfterRd.chunk?.id, 'public_current_accounts_overview');
   } finally {
     store.close();
   }

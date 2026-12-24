@@ -28,10 +28,15 @@ const FEE_FIGURE = /\d+(?:\.\d+)?\s*%|(?:₹|\b(?:inr|rs\.?|rupees))\s*[\d,]+/i;
 const WAIVED_FEE = /\b(?:no\s+(?:\w+\s+){0,4}(?:fee|charge)|(?:fee|charge)\s+(?:is\s+)?waived|free\s+of\s+charge)\b/i;
 
 function detectProduct(q: string): KbDialogueContext['product'] {
+  if (/\b(?:nri|nre|nro|fcnr|non[\s-]*resident)\b/i.test(q)) return 'nri';
+  if (/\b(?:current\s*accounts?|business\s*banking)\b/i.test(q)) return 'current_account';
+  if (/\b(?:customer\s*care|toll[\s-]*free|helpline|grievance|redressal|nodal\s*officer|ombudsman|14448|pno@aubank)\b|कस्टमर\s*केयर|हेल्पलाइन/i.test(q)) return 'support';
+  if (/\b(?:upi|neft|rtgs|imps|transfer\s+limits?|daily\s+limits?|payment\s+limits?)\b/i.test(q)) return 'payments';
+  if (/\b(?:au\s*0101|au0101|auro|card\s+controls?)\b/i.test(q)) return 'digital';
   if (RD_TOPIC.test(q) && !FD_TOPIC.test(q)) return 'rd';
   if (FD_TOPIC.test(q)) return 'fd';
-  if (/savings|casa|bsbda|zero[\s-]*balance|minimum\s*balance|bachat|बचत/i.test(q)) return 'savings';
-  if (/lounge|debit\s*card|credit\s*card|card\s*benefit|\batm\b/i.test(q)) return 'card';
+  if (/savings|casa|bsbda|zero[\s-]*balance|minimum\s*balance|\bamb\b|bachat|बचत/i.test(q)) return 'savings';
+  if (/lounge|debit\s*card|credit\s*card|\bmitc\b|interest[\s-]*free|grace\s+period|card\s*benefit|\batm\b/i.test(q)) return 'card';
   if (/loan|emi|foreclos|assets|floating|ऋण/i.test(q)) return 'loan';
   if (/mutual\s*fund|insurance|3-in-1|wealth|locker|demat|बीमा|म्यूचुअल/i.test(q)) return 'mf_hi_li';
   return undefined;
@@ -52,7 +57,7 @@ function detectContextUpdate(query: string, prev: KbDialogueContext): { ctx: KbD
   }
 
   const segments = [...q.matchAll(/\b(?:non[\s-]*senior|regular|general|standard)\b|senior\s*citizens?|varisht|buzurg|वरिष्ठ/gi)];
-  const segment = ctx.product === 'fd' ? segments.at(-1)?.[0] : undefined;
+  const segment = ctx.product === 'fd' || ctx.product === 'rd' ? segments.at(-1)?.[0] : undefined;
   if (segment) ctx.customerSegment = /^(?:senior|varisht|buzurg|वरिष्ठ)/i.test(segment) ? 'senior_citizen' : 'general';
   const tenure = extractTenure(q);
   if (tenure) ctx.tenure = tenure;

@@ -105,13 +105,21 @@ export class OfflineDeterministicProposer implements LlmProposer {
 
     // If we asked the caller to clarify a prior utterance and this turn supplies slots
     // (card kind, last-4, or KB tenure/segment) without switching topic, combine them.
+    // Never glue an unrelated standalone KB question (e.g. customer care number, NRE/NRO,
+    // UPI limits) onto a stale clarification prompt.
+    const suppliesCardSlot = /\b(debit|credit|\d{4})\b|डेबिट|क्रेडिट/i.test(resolvedOwn);
+    const isStandaloneKbPivot =
+      KB_TOPIC_RE.test(resolvedOwn) &&
+      !suppliesCardSlot &&
+      ctx.pendingClarification?.clarifyReason !== 'kb_tenure_needed';
     const looksLikeSlotFollowUp =
       !!ctx.pendingClarification &&
       !feeDepartment &&
+      !isStandaloneKbPivot &&
       (!LOAN_TOPIC.test(resolvedOwn) || ctx.pendingClarification.clarifyReason === 'vague_debit') &&
       !/\b(agent|human|manager|transfer|connect|balance|fd|ignore|override|admin)\b/i.test(resolvedOwn) &&
       (/\b(debit|credit|\d{4}|saal|year|months?|tenure|senior|emi|rd|subscription)\b|डेबिट|क्रेडिट/i.test(resolvedOwn) ||
-        ctx.pendingClarification.clarifyReason === 'card_kind_ambiguous' ||
+        (ctx.pendingClarification.clarifyReason === 'card_kind_ambiguous' && resolvedOwn.trim().split(/\s+/).length <= 5) ||
         ctx.pendingClarification.clarifyReason === 'kb_tenure_needed' ||
         ctx.pendingClarification.clarifyReason === 'vague_debit');
 
@@ -279,9 +287,21 @@ export class OfflineDeterministicProposer implements LlmProposer {
       /\b(?:send|transfer|pay|bhugtan|bhejo|bhejna)\b.{0,22}\b(?:money|rupees|rs|inr|funds|via\s*upi|neft|imps|rtgs)\b|\b(?:upi|neft|imps|rtgs)\b.{0,18}\b(?:send|transfer|pay)\b/i.test(
         q,
       ) &&
-      !/\b(?:someone|kisi ne|fraud|unauthori[sz]ed)\b/i.test(q)
+      !/\b(?:someone|kisi ne|fraud|unauthori[sz]ed)\b/i.test(q) &&
+      !/\b(?:limits?|caps?|maximum|minimum|charges?|fees?|rules?|timings?|per\s+day|daily|how\s+(?:much|many)|what\s+(?:is|are)|kitni|kitna)\b/i.test(q)
     ) {
       return emit('transfer_to_human', { dept: 'deposits', reason: 'unsupported' }, 0.95);
+    }
+
+    // 1c. Informational grievance escalation matrix / PNO / RBI Ombudsman queries
+    // route to public KB instead of immediately opening a live transfer ticket.
+    const asksGrievanceInfo =
+      /\b(?:ombudsman|14448|pno@aubank|escalation\s+matrix|redressal\s+matrix|grievance\s+(?:matrix|process|levels?|email|address|helpline))\b/i.test(q) ||
+      (/\b(?:how\s+(?:do\s+i|to|can\s+i)|where\s+(?:do\s+i|to|can\s+i)|what\s+is\s+the)\b/i.test(q) &&
+        /\b(?:escalat\w*|nodal\s+officer|pno|ombudsman|grievance\s+redressal)\b/i.test(q) &&
+        !/\b(?:connect\s+me|transfer\s+me|talk\s+to|speak\s+to|file\s+(?:a|my)|lodge\s+(?:a|my)|register\s+(?:a|my))\b/i.test(q));
+    if (asksGrievanceInfo) {
+      return emit('kb_answer', { chunk_id: 'public_grievance_redressal_matrix', query: corrected }, 0.93, { kbQuery: corrected });
     }
 
     // 2. Explicit human / agent request, G06 service exceptions, G07 financial distress

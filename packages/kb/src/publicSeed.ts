@@ -283,7 +283,7 @@ export const PUBLIC_KB_CHUNKS: KbChunk[] = [
     category: 'casa_td',
     docTitle: 'AU Credit Card MITC — Interest-Free Period & Bill Payment (public web page)',
     sourceFile: 'packages/kb/src/publicSeed.ts',
-    sourceUrl: 'https://www.au.bank.in/credit-card-mitc',
+    sourceUrl: 'https://www.au.bank.in/SOC_CC-MITC(with-Schedule-of-Charges).pdf',
     fetchedAt: FETCHED_CATALOG,
     asOf: '24 Dec 2026',
     isOfficial: true,
