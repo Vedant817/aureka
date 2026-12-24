@@ -16,6 +16,8 @@ await build({
   target: 'node22',
   format: 'esm',
   external: ['@aws-sdk/client-s3'],
+  minifyWhitespace: true,
+  legalComments: 'none',
   banner: {
     js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);",
   },
