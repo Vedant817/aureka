@@ -82,13 +82,17 @@ function main() {
     const res = store.verifyChain();
     const payload: Record<string, unknown> = { dbPath, anchorPath, ...res };
     if (exportOut !== undefined) {
-      const exp = store.exportSignedCheckpoint();
-      writeSignedCheckpointExport(exportOut, exp);
-      payload.exportPath = exportOut;
-      payload.exportHash = exp.exportHash;
-      payload.headSeq = exp.headSeq;
-      payload.headHash = exp.headHash;
-      payload.chainVerifiedBeforeExport = res.ok;
+      if (!res.ok && !process.argv.includes('--force')) {
+        payload.exportSkipped = 'Verification failed; pass --force to export an unverified chain.';
+      } else {
+        const exp = store.exportSignedCheckpoint();
+        writeSignedCheckpointExport(exportOut, exp);
+        payload.exportPath = exportOut;
+        payload.exportHash = exp.exportHash;
+        payload.headSeq = exp.headSeq;
+        payload.headHash = exp.headHash;
+        payload.chainVerifiedBeforeExport = res.ok;
+      }
     }
     console.log(JSON.stringify(payload, null, 2));
     if (!res.ok) {

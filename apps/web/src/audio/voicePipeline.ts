@@ -218,12 +218,18 @@ export class SpeechPlayer {
     if (typeof window !== 'undefined' && 'MediaSource' in window && MediaSource.isTypeSupported('audio/mpeg')) {
       try {
         mediaSource = new MediaSource();
-        audio = new Audio(URL.createObjectURL(mediaSource));
+        const msUrl = URL.createObjectURL(mediaSource);
+        audio = new Audio(msUrl);
         this.currentAudio = audio;
+        const releaseMsUrl = () => URL.revokeObjectURL(msUrl);
         audio.onended = () => {
+          releaseMsUrl();
           this.finishPlayback(generation);
         };
-        audio.onerror = fail;
+        audio.onerror = () => {
+          releaseMsUrl();
+          fail();
+        };
         mediaSource.addEventListener(
           'sourceopen',
           () => {
@@ -278,12 +284,18 @@ export class SpeechPlayer {
         collected.map((b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer),
         { type: mimeType },
       );
-      const el = new Audio(URL.createObjectURL(blob));
+      const blobUrl = URL.createObjectURL(blob);
+      const el = new Audio(blobUrl);
       this.currentAudio = el;
+      const releaseBlobUrl = () => URL.revokeObjectURL(blobUrl);
       el.onended = () => {
+        releaseBlobUrl();
         this.finishPlayback(generation);
       };
-      el.onerror = fail;
+      el.onerror = () => {
+        releaseBlobUrl();
+        fail();
+      };
       await el.play();
       if (generation === this.playbackGen) {
         this.speaking = true;

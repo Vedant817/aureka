@@ -100,8 +100,7 @@ export function statedFdAmount(query: string): number | undefined {
     }
     return total;
   }
-  const match = query.match(/(?:₹\s*|\b(?:inr|rs\.?|rupees)\s*)([\d,]+(?:\.\d+)?)/i);
-  return match ? Number(match[1]!.replace(/,/g, '')) : undefined;
+  return undefined;
 }
 
 function coversTableTenure(label: string, requested: Tenure): boolean {
@@ -146,14 +145,14 @@ const AMOUNT_UNITS: Record<string, number> = {
   hazaar: 1_000, hazaars: 1_000, thousand: 1_000, thousands: 1_000, k: 1_000,
 };
 const AMOUNT_MENTION_RE =
-  /(?:\d+(?:\.\d+)?\s*(?:crores?|cr|lakhs?|lacs?|thousands?|k)\.?\s*(?:and\s*)?)+(?:\d+(?:\.\d+)?\.?)?|\d[\d,]*(?:\.\d+)?/gi;
+  /(?:\d[\d,]*(?:\.\d+)?\s*(?:crores?|cr|lakhs?|lacs?|hazaars?|thousands?|k)\.?\s*(?:and\s*)?)+(?:\d[\d,]*(?:\.\d+)?\.?)?|\d[\d,]*(?:\.\d+)?/gi;
 
 function parseCompoundAmount(text: string): number | undefined {
   let total = 0;
   let matched = false;
-  for (const m of text.matchAll(/(\d+(?:\.\d+)?)\s*(crores?|cr|lakhs?|lacs?|thousands?|k)?/gi)) {
+  for (const m of text.matchAll(/(\d[\d,]*(?:\.\d+)?)\s*(crores?|cr|lakhs?|lacs?|hazaars?|thousands?|k)?/gi)) {
     const unit = (m[2] ?? '').toLowerCase();
-    total += Number(m[1]) * (AMOUNT_UNITS[unit] ?? 1);
+    total += Number(m[1].replace(/,/g, '')) * (AMOUNT_UNITS[unit] ?? 1);
     matched = true;
   }
   return matched ? total : undefined;

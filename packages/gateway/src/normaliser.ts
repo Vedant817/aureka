@@ -395,7 +395,6 @@ const STANDARD_HINDI_CORE: Record<string, string> = {
   papa: 'father',
   mata: 'mother',
   maa: 'mother',
-  man: 'mother',
   mammi: 'mother',
   mummy: 'mother',
   behen: 'sister',

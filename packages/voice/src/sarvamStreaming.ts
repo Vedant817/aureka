@@ -15,6 +15,14 @@ import { UsageBlockedError, UsageLedger, quotaFetch, serviceLimits } from './quo
  * identical to quotaFetch. SDK-internal HTTP calls are not individually
  * ledgered; the job/session reservation is the accounting unit.
  */
+async function paceBeforeReserve(): Promise<void> {
+  const limits = serviceLimits('sarvam');
+  const ledger = new UsageLedger();
+  let waitMs = 0;
+  try { waitMs = ledger.intervalDelayMs('sarvam', limits.interval); } finally { ledger.close(); }
+  if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
+}
+
 function reserveSarvamSession(units: number): UsageLedger {
   const verified = (process.env.AUREKA_VERIFIED_FREE_SERVICES ?? '').split(',').map((s) => s.trim());
   if (!verified.includes('sarvam')) throw new UsageBlockedError('BLOCKED_BILLING', 'sarvam');
@@ -27,12 +35,6 @@ function reserveSarvamSession(units: number): UsageLedger {
     throw err;
   }
   return ledger;
-}
-
-async function paceSarvam(ledger: UsageLedger): Promise<void> {
-  const limits = serviceLimits('sarvam');
-  const waitMs = ledger.intervalDelayMs('sarvam', limits.interval);
-  if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
 }
 
 export interface SarvamBatchFileResult {
@@ -96,11 +98,11 @@ export class SarvamBatchSttProvider {
     if (!this.apiKey) throw new ProviderMissingKeyError('sarvam', 'SARVAM_API_KEY');
     if (filePaths.length === 0) throw new Error('Sarvam batch requires at least one audio file');
     const units = Math.max(0.1, ((opts.durationSecTotal ?? 60) / 60) * 0.59);
+    await paceBeforeReserve();
     const ledger = reserveSarvamSession(units);
     const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-batch-'));
     let reserved = true;
     try {
-      await paceSarvam(ledger);
       const client = this.clientFactory();
       const job = await client.speechToTextJob.createJob({
         model: 'saaras:v4',
@@ -202,13 +204,14 @@ export class SarvamRealtimeSttProvider extends SarvamSttProvider implements Stre
       }
     }
     const units = Math.max(0.1, ((opts.expectedDurationSec ?? 30) / 60) * 0.59);
+    await paceBeforeReserve();
     const ledger = reserveSarvamSession(units);
     let reserved = true;
     const started = performance.now();
+    let socket: RealtimeSocketLike | undefined;
     try {
-      await paceSarvam(ledger);
       const client = this.clientFactory();
-      const socket = await client.speechToTextRealtimeStreaming.connect({
+      socket = await client.speechToTextRealtimeStreaming.connect({
         language_code: opts.lang ?? 'hi-IN',
         model: this.model,
         stream_type: opts.streamType ?? 'fast',
@@ -217,13 +220,14 @@ export class SarvamRealtimeSttProvider extends SarvamSttProvider implements Stre
         sample_rate: '16000',
         'Api-Subscription-Key': this.apiKey,
       });
+      const ws = socket;
       // SDK connect() resolves before the socket opens; sending audio
       // early throws "Socket is not open" (found live 20 Dec). Await open.
       await new Promise<void>((resolveOpen, rejectOpen) => {
         const timer = setTimeout(() => rejectOpen(new Error('Sarvam realtime STT: socket open timeout (15s)')), 15000);
-        socket.on('open', (() => { clearTimeout(timer); resolveOpen(); }) as never);
-        socket.on('error', ((err: Error) => { clearTimeout(timer); rejectOpen(err instanceof Error ? err : new Error(String(err))); }) as never);
-        socket.on('close', ((ev: { code?: number }) => { clearTimeout(timer); rejectOpen(new Error(`Sarvam realtime STT: socket closed before open (code ${ev?.code ?? '?'})`)); }) as never);
+        ws.on('open', (() => { clearTimeout(timer); resolveOpen(); }) as never);
+        ws.on('error', ((err: Error) => { clearTimeout(timer); rejectOpen(err instanceof Error ? err : new Error(String(err))); }) as never);
+        ws.on('close', ((ev: { code?: number }) => { clearTimeout(timer); rejectOpen(new Error(`Sarvam realtime STT: socket closed before open (code ${ev?.code ?? '?'})`)); }) as never);
       });
       const partials: string[] = [];
       let finalText = '';
@@ -271,11 +275,10 @@ export class SarvamRealtimeSttProvider extends SarvamSttProvider implements Stre
       if (!fatalError) {
         try { socket.sendRealtimeEnd({ event: 'end' }); } catch { /* closed already */ }
       }
-      await Promise.race([
-        done,
-        new Promise<void>((resolve) => setTimeout(resolve, 30000)),
-      ]);
-      socket.close();
+      let doneTimer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([done, new Promise<void>((resolve) => { doneTimer = setTimeout(resolve, 30000); })]);
+      } finally { if (doneTimer) clearTimeout(doneTimer); }
       if (fatalError) throw new Error(`Sarvam realtime STT: ${fatalError}`);
       if (!finalText && partials.length > 0) finalText = partials[partials.length - 1] ?? '';
       ledger.finish('sarvam');
@@ -288,6 +291,7 @@ export class SarvamRealtimeSttProvider extends SarvamSttProvider implements Stre
         partials,
       };
     } finally {
+      try { socket?.close(); } catch { /* already closed */ }
       if (reserved) ledger.finish('sarvam');
       ledger.close();
     }

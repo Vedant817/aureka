@@ -220,11 +220,17 @@ export class PgMockBank {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
+      const reqFp = `${req.op}|${req.cardId}|${req.channel ?? ''}|${req.customerId ?? ''}`;
       const prior = await client.query('SELECT response_json FROM bank_idempotency WHERE idem_key = $1 FOR UPDATE', [req.idemKey]);
       if (prior.rows[0]) {
         const parsed = JSON.parse(String(prior.rows[0].response_json)) as Record<string, unknown>;
+        const priorFp = parsed._reqFp as string | undefined;
         await client.query('COMMIT');
-        return { ...parsed, status: 'ALREADY_APPLIED' };
+        if (priorFp && priorFp !== reqFp) {
+          return { status: 'REJECTED', code: 'IDEM_KEY_CONFLICT', echo: { idemKey: req.idemKey, op: req.op, cardId: req.cardId }, simulated: true };
+        }
+        const { _reqFp: _omitted, ...clean } = parsed;
+        return { ...clean, status: 'ALREADY_APPLIED' };
       }
       const cardRes = await client.query('SELECT * FROM bank_cards WHERE id = $1 FOR UPDATE', [req.cardId]);
       const echo = { idemKey: req.idemKey, op: req.op, cardId: req.cardId };
@@ -237,7 +243,7 @@ export class PgMockBank {
       });
       const record = async (r: Record<string, unknown>) => {
         if (r.status === 'COMMITTED' || r.status === 'ALREADY_APPLIED') {
-          await client.query('INSERT INTO bank_idempotency (idem_key, response_json, created_at) VALUES ($1, $2, $3) ON CONFLICT (idem_key) DO NOTHING', [req.idemKey, JSON.stringify(r), new Date().toISOString()]);
+          await client.query('INSERT INTO bank_idempotency (idem_key, response_json, created_at) VALUES ($1, $2, $3) ON CONFLICT (idem_key) DO NOTHING', [req.idemKey, JSON.stringify({ ...r, _reqFp: reqFp }), new Date().toISOString()]);
         }
         return r;
       };
@@ -247,6 +253,11 @@ export class PgMockBank {
         return res;
       }
       const card = cardRes.rows[0] as Record<string, unknown>;
+      if (req.customerId && String(card.customer_id) !== req.customerId) {
+        const res = reply('REJECTED', { code: 'FOREIGN_CARD' });
+        await client.query('COMMIT');
+        return res;
+      }
       const status = String(card.status);
       let result: Record<string, unknown>;
       switch (req.op) {

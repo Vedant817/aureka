@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 import pg from 'pg';
 import { AuditLog, GENESIS_HASH, hashEntry } from './auditLog.ts';
 import { buildSignedCheckpointExport, type SignedCheckpointExport } from './checkpointExport.ts';
-import { computeAnchorHash, ExternalAnchorStore, signAnchorHash } from './externalAnchor.ts';
+import { computeAnchorHash, ExternalAnchorStore, safeEqualHex, signAnchorHash } from './externalAnchor.ts';
 import type {
   AuditEntry,
   CaseRecord,
@@ -62,7 +62,7 @@ export class PgAuditStore {
       console.error('[pg-audit] pool error (kept serving):', err instanceof Error ? err.message : String(err));
     });
     this.anchor = new ExternalAnchorStore(anchorPath, secret);
-    this.pseudonymSecret = this.anchor.secret;
+    this.pseudonymSecret = createHmac('sha256', this.anchor.secret).update('aureka:dpdp-pseudonym:v1').digest('hex');
   }
 
   async init(): Promise<this> {
@@ -81,8 +81,8 @@ export class PgAuditStore {
         consent_recorded INTEGER NOT NULL, expires_at TEXT NOT NULL, erased_at TEXT
       );
       CREATE TABLE IF NOT EXISTS cases (
-        customer_pseudo_id TEXT PRIMARY KEY, case_ref TEXT NOT NULL, problem TEXT NOT NULL,
-        language TEXT NOT NULL, done_json TEXT NOT NULL, pending_json TEXT NOT NULL,
+        customer_pseudo_id TEXT PRIMARY KEY, case_ref TEXT NOT NULL, problem TEXT,
+        language TEXT, done_json TEXT NOT NULL, pending_json TEXT NOT NULL,
         handoff_json TEXT NOT NULL, updated_at TEXT NOT NULL
       );
       CREATE TABLE IF NOT EXISTS latency_spans (
@@ -168,11 +168,11 @@ export class PgAuditStore {
     return {
       customerPseudoId: String(r.customer_pseudo_id),
       caseRef: String(r.case_ref),
-      problem: String(r.problem),
-      language: String(r.language),
-      doneActions: JSON.parse(String(r.done_json)),
-      pendingDisputes: JSON.parse(String(r.pending_json)),
-      handoffs: JSON.parse(String(r.handoff_json)),
+      problem: r.problem == null ? null : String(r.problem),
+      language: r.language == null ? null : String(r.language),
+      doneActions: JSON.parse(String(r.done_json)) as CaseRecord['doneActions'],
+      pendingDisputes: JSON.parse(String(r.pending_json)) as CaseRecord['pendingDisputes'],
+      handoffs: JSON.parse(String(r.handoff_json)) as CaseRecord['handoffs'],
       updatedAt: String(r.updated_at),
     };
   }
@@ -421,7 +421,7 @@ export class PgAuditStore {
           if (a.seq !== i || a.prevAnchorHash !== prevAnchor || a.anchorHash !== expectedAnchorHash) {
             throw new Error('incremental anchor mismatch');
           }
-          if (a.signature !== signAnchorHash(expectedAnchorHash, this.anchor.secret)) {
+          if (!safeEqualHex(a.signature, signAnchorHash(expectedAnchorHash, this.anchor.secret))) {
             throw new Error('incremental anchor signature mismatch');
           }
           if (a.entrySeq <= lastEntrySeq) throw new Error('incremental anchor non-monotonic');
@@ -531,7 +531,7 @@ export class PgAuditStore {
       if (a.seq !== i || a.prevAnchorHash !== prevAnchor || a.anchorHash !== expectedAnchorHash) {
         return fail(`External anchor chain tampered at checkpoint seq=${i}`);
       }
-      if (a.signature !== signAnchorHash(expectedAnchorHash, this.anchor.secret)) {
+      if (!safeEqualHex(a.signature, signAnchorHash(expectedAnchorHash, this.anchor.secret))) {
         return fail(`External anchor signature mismatch at checkpoint ${a.checkpointId}`);
       }
       if (a.entrySeq <= lastEntrySeq) {
@@ -619,9 +619,29 @@ export class PgAuditStore {
     return this.latency.slice(-Math.max(0, limit)).reverse();
   }
 
-  eraseCustomerData(customerId: string, nowIso = new Date().toISOString()): number {
+  private async runErasureTx(
+    updateSql: string,
+    updateParams: unknown[],
+    deleteSql: string,
+    deleteParams: unknown[],
+  ): Promise<void> {
+    await this.flushPendingAudit();
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(updateSql, updateParams);
+      await client.query(deleteSql, deleteParams);
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  async eraseCustomerDataAsync(customerId: string, nowIso = new Date().toISOString()): Promise<number> {
     this.assertReady();
-    void this.flushPendingAudit().catch(() => undefined);
     const pseudo = this.pseudonymizeCustomer(customerId);
     let changed = 0;
     for (const rec of this.interactions.values()) {
@@ -633,10 +653,34 @@ export class PgAuditStore {
       }
     }
     if (this.cases.delete(pseudo)) changed++;
-    void this.pool.query(
+    await this.runErasureTx(
       "UPDATE interactions SET customer_pseudo_id = NULL, masked_transcript_json = '[\"[ERASED_UNDER_DPDP]\"]', erased_at = $1 WHERE customer_pseudo_id = $2",
       [nowIso, pseudo],
-    ).then(() => this.pool.query('DELETE FROM cases WHERE customer_pseudo_id = $1', [pseudo])).catch((err) => {
+      'DELETE FROM cases WHERE customer_pseudo_id = $1',
+      [pseudo],
+    );
+    return changed;
+  }
+
+  eraseCustomerData(customerId: string, nowIso = new Date().toISOString()): number {
+    this.assertReady();
+    const pseudo = this.pseudonymizeCustomer(customerId);
+    let changed = 0;
+    for (const rec of this.interactions.values()) {
+      if (rec.customerPseudoId === pseudo) {
+        rec.customerPseudoId = null;
+        rec.maskedTranscript = ['[ERASED_UNDER_DPDP]'];
+        rec.erasedAt = nowIso;
+        changed++;
+      }
+    }
+    if (this.cases.delete(pseudo)) changed++;
+    void this.runErasureTx(
+      "UPDATE interactions SET customer_pseudo_id = NULL, masked_transcript_json = '[\"[ERASED_UNDER_DPDP]\"]', erased_at = $1 WHERE customer_pseudo_id = $2",
+      [nowIso, pseudo],
+      'DELETE FROM cases WHERE customer_pseudo_id = $1',
+      [pseudo],
+    ).catch((err) => {
       console.error('[pg-audit] eraseCustomerData persist failed:', err instanceof Error ? err.message : String(err));
     });
     return changed;
@@ -644,7 +688,6 @@ export class PgAuditStore {
 
   purgeExpired(nowIso = new Date().toISOString()): number {
     this.assertReady();
-    void this.flushPendingAudit().catch(() => undefined);
     let changed = 0;
     for (const rec of this.interactions.values()) {
       if (rec.expiresAt <= nowIso && !rec.erasedAt) {
@@ -661,10 +704,12 @@ export class PgAuditStore {
         changed++;
       }
     }
-    void this.pool.query(
+    void this.runErasureTx(
       "UPDATE interactions SET customer_pseudo_id = NULL, masked_transcript_json = '[\"[EXPIRED_BY_RETENTION_TTL]\"]', erased_at = $1 WHERE expires_at <= $1 AND erased_at IS NULL",
       [nowIso],
-    ).then(() => this.pool.query('DELETE FROM cases WHERE updated_at <= $1', [cutoff])).catch((err) => {
+      'DELETE FROM cases WHERE updated_at <= $1',
+      [cutoff],
+    ).catch((err) => {
       console.error('[pg-audit] purgeExpired persist failed:', err instanceof Error ? err.message : String(err));
     });
     return changed;

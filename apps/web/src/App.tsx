@@ -77,10 +77,6 @@ export function App() {
   useEffect(() => {
     providerSummaryRef.current = providerSummary;
   }, [providerSummary]);
-  const [elevenBudget, setElevenBudget] = useState<{
-    cap: number;
-    remaining: number;
-  } | null>(null);
   const [killSwitch, setKillSwitch] = useState<KillSwitchMode>("normal");
   const [chainOk, setChainOk] = useState<boolean | null>(null);
 
@@ -167,14 +163,10 @@ export function App() {
       setChainOk(typeof h.chainOk === "boolean" ? h.chainOk : null);
       setProviders((h.providers as ProviderStatus) ?? null);
       setProviderSummary((h.providerSummary as ProviderSummary) ?? null);
-      setElevenBudget(
-        (h.elevenLabsBudget as { cap: number; remaining: number }) ?? null,
-      );
     } catch (error) {
       if (sequence === healthSequence.current) {
         setProviders(null);
         setProviderSummary(null);
-        setElevenBudget(null);
         setChainOk(null);
       }
       throw error;
@@ -650,13 +642,17 @@ export function App() {
     handleRetryTts(text);
   }, [latestTurn, handleRetryTts]);
 
+  const sendUtteranceRef = useRef<(text: string, overrideSessionId?: string) => Promise<TurnResult | null>>(async () => null);
+  const sendAudioTurnRef = useRef<(audioBase64: string, vadMs: number) => Promise<void>>(async () => undefined);
+  const interruptRef = useRef<(ms: number, heard?: { ratio: number; source: string }) => void>(() => undefined);
+  const sendWsRef = useRef<(obj: Record<string, unknown>) => void>(() => undefined);
   const toggleMic = async () => {
     if (!micRef.current && playerRef.current) {
       micRef.current = new BrowserMicVadController(playerRef.current, {
         onRms: (r) => setVadRms(r),
-        onBargeIn: interrupt,
+        onBargeIn: (ms, heard) => interruptRef.current(ms, heard),
         onAudioTurn: (b64, vadMs) => {
-          void sendAudioTurn(b64, vadMs);
+          void sendAudioTurnRef.current(b64, vadMs);
         },
         // Streaming STT (Sarvam realtime): chunks flow over the call WS;
         // partials surface via streamPartial, the final turn via ws
@@ -667,17 +663,17 @@ export function App() {
           wsRef.current?.readyState === WebSocket.OPEN,
         onStreamingStart: () => {
           setStreamPartial("");
-          sendWs({ type: "audio_stream_start", synthesizeTts: true });
+          sendWsRef.current({ type: "audio_stream_start", synthesizeTts: true });
         },
         onStreamingChunk: (pcmBase64) => {
-          sendWs({ type: "audio_chunk", audioBase64: pcmBase64 });
+          sendWsRef.current({ type: "audio_chunk", audioBase64: pcmBase64 });
         },
         onStreamingEnd: () => {
-          sendWs({ type: "audio_stream_end" });
+          sendWsRef.current({ type: "audio_stream_end" });
         },
         onBrowserTranscript: (text) => {
           if (sessionMuteRef.current || keypadOpenRef.current) return;
-          void sendUtterance(text);
+          void sendUtteranceRef.current(text);
         },
         onError: (msg) => {
           setMicActive(false);
@@ -777,6 +773,13 @@ export function App() {
   const speakLatestOtpProbe = () =>
     runServerSideOtpTurn((sid) => api.speakLatestOtpProbe(sid));
 
+  useEffect(() => {
+    sendUtteranceRef.current = sendUtterance;
+    sendAudioTurnRef.current = sendAudioTurn;
+    interruptRef.current = interrupt;
+    sendWsRef.current = sendWs;
+  }, [sendUtterance, sendAudioTurn, interrupt, sendWs]);
+
   const runScenarioRef = useRef<((name: string) => Promise<void>) | null>(null);
   // Recording mode: ?preset=recovery auto-runs the scenario once (scenario bar hidden).
   useEffect(() => {
@@ -842,36 +845,39 @@ export function App() {
       // Hindi with case continuity -> masked human handoff -> dashboard.
       const s = await startNewCall("+919000000002", "en");
       if (!s) return;
+      const g1 = callGenRef.current;
       const sid = s.sessionId;
-      const tapOtp = async (forSid: string) => {
-        const gen = callGenRef.current;
+      const alive = (g: number) => g === callGenRef.current;
+      const tapOtp = async (forSid: string, g: number) => {
+        if (!alive(g)) return null;
         const res = await api.tapLatestSmsKeypad(forSid);
-        if (gen === callGenRef.current) await applyTurnResult(res, gen, ++playbackSequence.current);
+        if (alive(g)) await applyTurnResult(res, g, ++playbackSequence.current);
         return res;
       };
       // Guided-journey pacing: each milestone card stays readable on stage
       // (and capturable on video) instead of flashing past between turns.
       const pace = (ms: number) => new Promise((r) => setTimeout(r, ms));
       await sendUtterance("Kisi ne mera card use karke 18,400 ka payment kiya hai.", sid);
-      await pace(900);
+      await pace(900); if (!alive(g1)) return;
       await sendUtterance("Debit card, 1196.", sid);
-      await tapOtp(sid);
-      await pace(2000);
+      await tapOtp(sid, g1);
+      await pace(2000); if (!alive(g1)) return;
       await sendUtterance("Nahi nahi, sirf temporary band karo.", sid);
-      await pace(2500);
-      await tapOtp(sid);
-      await pace(1500);
+      await pace(2500); if (!alive(g1)) return;
+      await tapOtp(sid, g1);
+      await pace(1500); if (!alive(g1)) return;
       await sendUtterance("Haan, kar do.", sid);
-      await pace(2000);
+      await pace(2000); if (!alive(g1)) return;
       await endCall();
       const s2 = await startNewCall("+919000000002", "hi");
       if (!s2) return;
+      const g2 = callGenRef.current;
       const sid2 = s2.sessionId;
       await sendUtterance("Mere savings khaate mein abhi kitna balance pada hai?", sid2);
-      await tapOtp(sid2);
-      await pace(2500);
+      await tapOtp(sid2, g2);
+      await pace(2500); if (!alive(g2)) return;
       await sendUtterance("Ab disputes team se baat karwao.", sid2);
-      await pace(1800);
+      await pace(1800); if (!alive(g2)) return;
       setTab("friction");
     } else if (name === "stolen") {
       const s = await startNewCall("+919000000001", "hi");
@@ -900,7 +906,6 @@ export function App() {
       healthSequence.current++;
       setProviders(changed);
       setProviderSummary(null);
-      setElevenBudget(null);
       setNoticeBanner(
         `Provider selection saved: ${changed.speech.id} / ${changed.llm.id}.`,
       );

@@ -64,7 +64,7 @@ export class SqliteAuditAndFrictionStore {
     try { this.db.exec('PRAGMA journal_mode=WAL'); this.db.exec('PRAGMA synchronous=FULL'); } catch { /* in-memory/temp DBs */ }
     try { this.db.exec('PRAGMA busy_timeout=5000'); } catch { /* in-memory DB */ }
     this.anchor = new ExternalAnchorStore(anchorPath, secret);
-    this.pseudonymSecret = this.anchor.secret;
+    this.pseudonymSecret = createHmac('sha256', this.anchor.secret).update('aureka:dpdp-pseudonym:v1').digest('hex');
     this.initSchema();
   }
 
@@ -536,39 +536,47 @@ export class SqliteAuditAndFrictionStore {
   eraseCustomerData(customerId: string, nowIso = new Date().toISOString()): number {
     this.flushPendingAudit();
     const pseudo = this.pseudonymizeCustomer(customerId);
-    const res = this.db
-      .prepare(`
-        UPDATE interactions
-        SET customer_pseudo_id = NULL,
-            masked_transcript_json = '["[ERASED_UNDER_DPDP]"]',
-            erased_at = ?
-        WHERE customer_pseudo_id = ?
-      `)
-      .run(nowIso, pseudo);
-    // Cycle 23: B1 case records hold caller text, dispute ids and handoff
-    // tickets keyed by the same pseudonym — erasure must wipe them too,
-    // or a future call would resurrect erased history.
-    const caseRes = this.db.prepare('DELETE FROM cases WHERE customer_pseudo_id = ?').run(pseudo);
-    return Number(res.changes) + Number(caseRes.changes);
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const res = this.db
+        .prepare(`
+          UPDATE interactions
+          SET customer_pseudo_id = NULL,
+              masked_transcript_json = '["[ERASED_UNDER_DPDP]"]',
+              erased_at = ?
+          WHERE customer_pseudo_id = ?
+        `)
+        .run(nowIso, pseudo);
+      const caseRes = this.db.prepare('DELETE FROM cases WHERE customer_pseudo_id = ?').run(pseudo);
+      this.db.exec('COMMIT');
+      return Number(res.changes) + Number(caseRes.changes);
+    } catch (err) {
+      try { this.db.exec('ROLLBACK'); } catch { /* preserve original error */ }
+      throw err;
+    }
   }
 
   purgeExpired(nowIso = new Date().toISOString()): number {
     this.flushPendingAudit();
-    const res = this.db
-      .prepare(`
-        UPDATE interactions
-        SET customer_pseudo_id = NULL,
-            masked_transcript_json = '["[EXPIRED_BY_RETENTION_TTL]"]',
-            erased_at = ?
-        WHERE expires_at <= ? AND erased_at IS NULL
-      `)
-      .run(nowIso, nowIso);
-    // Cycle 23: cases expire on the same 90-day retention clock as
-    // interactions (keyed by last update), otherwise expired customers'
-    // case history would outlive the retention policy indefinitely.
     const cutoff = new Date(new Date(nowIso).getTime() - CASE_RETENTION_MS).toISOString();
-    const caseRes = this.db.prepare('DELETE FROM cases WHERE updated_at <= ?').run(cutoff);
-    return Number(res.changes) + Number(caseRes.changes);
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const res = this.db
+        .prepare(`
+          UPDATE interactions
+          SET customer_pseudo_id = NULL,
+              masked_transcript_json = '["[EXPIRED_BY_RETENTION_TTL]"]',
+              erased_at = ?
+          WHERE expires_at <= ? AND erased_at IS NULL
+        `)
+        .run(nowIso, nowIso);
+      const caseRes = this.db.prepare('DELETE FROM cases WHERE updated_at <= ?').run(cutoff);
+      this.db.exec('COMMIT');
+      return Number(res.changes) + Number(caseRes.changes);
+    } catch (err) {
+      try { this.db.exec('ROLLBACK'); } catch { /* preserve original error */ }
+      throw err;
+    }
   }
 
   getFrictionSummary(): FrictionSummary {

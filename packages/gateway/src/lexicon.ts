@@ -1,5 +1,4 @@
 import {
-  canonicaliseRoman,
   canonicaliseWord,
   foldDevanagariAndDigits,
   normaliseForRisk,
@@ -45,13 +44,14 @@ export interface ScrubResult {
   secretSpoken: boolean;
 }
 
+const KIND_WORDS = new Set(['debit', 'credit', 'डेबिट', 'क्रेडिट', 'டெபிட்', 'கிரெடிட்', 'ডেবিট', 'ক্রেডিট', 'ડેબિટ', 'ક્રેડિટ', 'ਡੈਬਿਟ', 'ਕ੍ਰੈਡਿਟ']);
+
 function isCardSuffixContext(toks: Tok[], startTok: number): boolean {
   if (startTok <= 0) return false;
   if (isLast4LabelToken(toks, startTok - 1)) return true;
   const prev1 = canonicaliseWord(toks[startTok - 1].w);
   const prevRaw = toks[startTok - 1].w.toLowerCase();
-  const KIND_WORDS = new Set(['debit', 'credit', 'डेबिट', 'क्रेडिट', 'டெபிட்', 'கிரெடிட்', 'ডেবিট', 'ক্রেডিট', 'ડેબિટ', 'ક્રેડિટ', 'ਡੈਬਿਟ', 'ਕ੍ਰੈਡਿਟ']);
-  if (LAST4_LABEL_KW.has(prev1) || prev1 === 'ending' || prev1 === 'card' || prev1 === 'account' || KIND_WORDS.has(prev1) || KIND_WORDS.has(prevRaw)) return true;
+  if (LAST4_LABEL_KW.has(prev1) || prev1 === 'card' || prev1 === 'account' || KIND_WORDS.has(prev1) || KIND_WORDS.has(prevRaw)) return true;
   if (startTok >= 2) {
     const prev2 = canonicaliseWord(toks[startTok - 2].w);
     if (UNIT_GAP_KW.has(prev1) && (isLast4LabelToken(toks, startTok - 2) || LAST4_LABEL_KW.has(prev2) || prev2 === 'card' || prev2 === 'account' || prev2 === 'ending')) return true;
@@ -249,10 +249,10 @@ const STRUCTURED_LEXICON: StructuredRule[] = [
       /\b(?:his|her|their|uske|uska|uski|unke|unka|unki|tyanchya|tyanchi|tyacha|tyachi|tyache|tichya|ticha)\b(?:\s+[a-z]+){0,2}?\s+(?:account|balance|funds?|cards?|loan|khata|paisa|amounts?|totals?)\b/i,
       /\b(?:account|balance|funds?|cards?|loan|khata)\b.{0,24}\bof\s+(?:his|her|their)\b/i,
       // Reverse order: holding noun first, third-person possessive after ("savings balance uska", "shillak tyanchi").
-      /\b(?:savings|account|balance|funds?|cards?|loans?|khata|fixed\sdeposit)\b.{0,30}\b(?:uska|uski|uske|unka|unki|unke|tyanchi|his|hers|hers|theirs)\b/i,
+      /\b(?:savings|account|balance|funds?|cards?|loans?|khata|fixed\s+deposit)\b.{0,30}\b(?:uska|uski|uske|unka|unki|unke|tyanchi|his|hers|theirs)\b/i,
       /(?:बचत|खात|राशि|रक्कम|रकम|शिल्लक|शेष|बैलेंस|फंड).{0,30}(?:^|\s)(?:उसका|उसकी|उसके|उनका|उनकी|उनके|त्याचा|त्याची|त्याचे|त्यांच्या|त्यांची|तिचा|तिची|तिच्या)/,
       /(?:சேமிப்பு|கணக்கு|இருப்பு|நிதி|கடன்).{0,30}(?:^|\s)(?:அவரது|அவருடைய|அவனது|அவளது)/,
-      /(?:সঞ্চয়|হিসাব|জমা|তহবিল|অ্যাকাউন্ট).{0,30}\s(?:তার|ওর|ওনার|তাহার)(?=\s|[।,.)]|$)/,
+      /(?:সঞ্চয়|হিসাব|জমা|তহবিল|অ্যাকাউন্ট).{0,30}(?:^|\s)(?:তার|ওর|ওনার|তাহার)(?=\s|[।,.)]|$)/,
       /(?:બચત|ખાત|સિલક|ભંડોળ|રકમ).{0,30}(?:^|\s)(?:એમના|એમની|એમનું|તેમના|તેના|તેણીના)/,
       /(?:ਬਚਤ|ਖਾਤ|ਰਕਮ|ਫੰਡ).{0,30}(?:^|\s)(?:ਉਹਨਾਂ|ਉਹਦੇ|ਉਸਦੇ|ਉਸਦੀ|ਉਸਦਾ|ਉਹਦੀ)/,
       /\bfamily\s+member\b|\bparivaar\b.{0,24}\bsadasya\b|परिवार के सदस्य|परिजन/i,
@@ -357,7 +357,7 @@ export function isAffirmativeOnly(raw: string): boolean {
 }
 
 export function isNegative(raw: string): boolean {
-  return /\b(no|nahi|nahin|nope|mat|naka|pannadhe|vendam|stop|cancel|wait|ruko|don'?t|won'?t|refuse)\b|नहीं|मत/i.test(
+  return /\b(no|nahi|nahin|nope|mat|naka|pannadhe|vendam|stop|cancel|wait|ruko|don'?t|won'?t|refuse)\b|नहीं|मत|नाही|नको|না|নয়|ના|નથી|ਨਹੀਂ|ਨਾ|வேண்டாம்|இல்லை/i.test(
     foldDevanagariAndDigits(raw),
   );
 }

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHmac, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -454,4 +455,17 @@ test('PgAuditStore (env-gated): two writers share one gapless chain; tamper dete
     await storeB.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('ExternalAnchorStore rejects conflicting hash at same entrySeq and domain-separates pseudonymSecret', () => {
+  const key = randomBytes(24).toString('hex');
+  const anchor = new ExternalAnchorStore(null, key);
+  const e1 = { seq: 0, at: 1, session: 'S1', event: 'start', data: {}, prev: '0'.repeat(64), hash: 'a'.repeat(64) };
+  anchor.anchorHead(e1);
+  assert.throws(() => anchor.anchorHead({ ...e1, hash: 'b'.repeat(64) }), /Conflicting headHash/);
+  const store = new SqliteAuditAndFrictionStore(':memory:', null, key);
+  const pseudo = store.pseudonymizeCustomer('C001');
+  const rawAnchorHmac = createHmac('sha256', key).update('C001').digest('hex');
+  assert.notEqual(pseudo, rawAnchorHmac);
+  store.close();
 });

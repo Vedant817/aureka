@@ -1,5 +1,5 @@
 import type { KillSwitchMode, Lang, LlmProviderId, ProviderStatus, SessionSnapshot, SpeechProviderId, TurnResult } from '../types.ts';
-import { CALL_TOKEN_STORAGE_KEY } from '../sessionPersist.ts';
+import { CALL_TOKEN_STORAGE_KEY, readCallToken, safeSessionStorage } from '../sessionPersist.ts';
 
 async function jsonFetch<T>(url: string, init: RequestInit = {}, operatorToken?: string): Promise<T> {
   const headers = new Headers(init.headers);
@@ -205,7 +205,7 @@ export const api = {
       `/api/privacy/customer/${customerId}`,
       {
         method: 'DELETE',
-        headers: sessionId ? { 'x-session-id': sessionId, 'x-call-token': window.sessionStorage.getItem(CALL_TOKEN_STORAGE_KEY) ?? '' } : undefined,
+        headers: sessionId ? { 'x-session-id': sessionId, 'x-call-token': readCallToken(safeSessionStorage()) ?? '' } : undefined,
       },
       opToken,
     ),

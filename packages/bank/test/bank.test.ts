@@ -391,3 +391,21 @@ test('enriched bank reads support ALL savings accounts, filtered txns, card stat
   };
   assert.equal(slashRel.data.dormantHint, true);
 });
+
+test('bank card mutations enforce customer ownership and idemKey request fingerprint', async () => {
+  const cA = SYNTHETIC_CUSTOMERS[0];
+  const cB = SYNTHETIC_CUSTOMERS[1];
+  const cardId = cA.cards[0].id;
+  for (const bank of [new MemoryMockBank(SYNTHETIC_CUSTOMERS), new SqliteMockBank(':memory:')]) {
+    const foreign = (await bank.card({ idemKey: 'K-FOR', op: 'block_temp', cardId, customerId: cB.id })) as { status: string; code?: string };
+    assert.equal(foreign.status, 'REJECTED');
+    assert.equal(foreign.code, 'FOREIGN_CARD');
+    const ok = (await bank.card({ idemKey: 'K-IDEM', op: 'block_temp', cardId, customerId: cA.id })) as { status: string };
+    assert.equal(ok.status, 'COMMITTED');
+    const conflict = (await bank.card({ idemKey: 'K-IDEM', op: 'block_perm', cardId, customerId: cA.id })) as { status: string; code?: string };
+    assert.equal(conflict.status, 'REJECTED');
+    assert.equal(conflict.code, 'IDEM_KEY_CONFLICT');
+    const replay = (await bank.card({ idemKey: 'K-IDEM', op: 'block_temp', cardId, customerId: cA.id })) as { status: string };
+    assert.equal(replay.status, 'ALREADY_APPLIED');
+  }
+});

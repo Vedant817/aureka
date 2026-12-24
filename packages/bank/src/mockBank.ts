@@ -290,8 +290,16 @@ export class MemoryMockBank implements BankClient {
   }
 
   async card(req: BankCardReq): Promise<unknown> {
+    const reqFp = `${req.op}|${req.cardId}|${req.channel ?? ''}|${req.customerId ?? ''}`;
     const prior = this.idem.get(req.idemKey);
-    if (prior) return { ...prior, status: 'ALREADY_APPLIED' };
+    if (prior) {
+      const priorFp = prior._reqFp as string | undefined;
+      if (priorFp && priorFp !== reqFp) {
+        return { status: 'REJECTED', code: 'IDEM_KEY_CONFLICT', echo: this.echo(req), simulated: true };
+      }
+      const { _reqFp: _omitted, ...clean } = prior;
+      return { ...clean, status: 'ALREADY_APPLIED' };
+    }
     const c = this.cards.get(req.cardId);
     const reply = (status: string, extra: Record<string, unknown> = {}) => {
       const r = {
@@ -301,10 +309,13 @@ export class MemoryMockBank implements BankClient {
         simulated: true,
         ...extra,
       };
-      if (status === 'COMMITTED' || status === 'ALREADY_APPLIED') this.idem.set(req.idemKey, r);
+      if (status === 'COMMITTED' || status === 'ALREADY_APPLIED') this.idem.set(req.idemKey, { ...r, _reqFp: reqFp });
       return r;
     };
     if (!c) return reply('REJECTED', { code: 'NO_SUCH_CARD' });
+    if (req.customerId && c.customerId && c.customerId !== req.customerId) {
+      return reply('REJECTED', { code: 'FOREIGN_CARD' });
+    }
     const apply = (): Record<string, unknown> => {
       this.applied.push({ op: req.op, cardId: req.cardId, channel: req.channel, idemKey: req.idemKey });
       return reply('COMMITTED');
@@ -743,13 +754,19 @@ export class SqliteMockBank implements BankClient {
   async card(req: BankCardReq): Promise<unknown> {
     this.db.exec('BEGIN IMMEDIATE');
     try {
+      const reqFp = `${req.op}|${req.cardId}|${req.channel ?? ''}|${req.customerId ?? ''}`;
       const priorRow = this.db
         .prepare('SELECT response_json FROM bank_idempotency WHERE idem_key = ?')
         .get(req.idemKey) as { response_json: string } | undefined;
       if (priorRow) {
         const prior = JSON.parse(priorRow.response_json) as Record<string, unknown>;
+        const priorFp = prior._reqFp as string | undefined;
         this.db.exec('COMMIT');
-        return { ...prior, status: 'ALREADY_APPLIED' };
+        if (priorFp && priorFp !== reqFp) {
+          return { status: 'REJECTED', code: 'IDEM_KEY_CONFLICT', echo: { idemKey: req.idemKey, op: req.op, cardId: req.cardId }, simulated: true };
+        }
+        const { _reqFp: _omitted, ...clean } = prior;
+        return { ...clean, status: 'ALREADY_APPLIED' };
       }
 
       const card = this.getCard(req.cardId);
@@ -765,10 +782,15 @@ export class SqliteMockBank implements BankClient {
         if (status === 'COMMITTED' || status === 'ALREADY_APPLIED') {
           this.db
             .prepare('INSERT OR REPLACE INTO bank_idempotency (idem_key, response_json, created_at) VALUES (?, ?, ?)')
-            .run(req.idemKey, JSON.stringify(r), new Date().toISOString());
+            .run(req.idemKey, JSON.stringify({ ...r, _reqFp: reqFp }), new Date().toISOString());
         }
         return r;
       };
+      if (card && req.customerId && card.customerId !== req.customerId) {
+        const res = reply('REJECTED', { code: 'FOREIGN_CARD' });
+        this.db.exec('COMMIT');
+        return res;
+      }
 
       if (!card) {
         const res = reply('REJECTED', { code: 'NO_SUCH_CARD' });

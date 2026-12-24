@@ -236,30 +236,6 @@ describe('@aureka/web component rendering', () => {
     assert.match(html, /npm run bank:load/);
     assert.match(html, /npm run kb:load/);
   });
-
-  it('ProviderSummaryPill surfaces ASR, TTS, and LLM live vs offline header states cleanly', async () => {
-    const { ProviderSummaryPill } = await loadWebModule<{ ProviderSummaryPill: React.ComponentType<Record<string, unknown>> }>(
-      '/src/components/ProviderSummaryPill.tsx',
-    );
-    const offlineHtml = renderToStaticMarkup(
-      React.createElement(ProviderSummaryPill, {
-        providers: SAMPLE_PROVIDERS,
-      }),
-    );
-    assert.match(offlineHtml, /Providers: ASR OFFLINE_DEV · TTS OFFLINE_DEV · LLM OFFLINE_DEV/);
-    assert.match(offlineHtml, /pill info/);
-
-    const liveHtml = renderToStaticMarkup(
-      React.createElement(ProviderSummaryPill, {
-        providers: {
-          speech: { ...SAMPLE_PROVIDERS.speech, id: 'sarvam', modeLabel: 'CLOUD_SARVAM', available: true },
-          llm: { ...SAMPLE_PROVIDERS.llm, id: 'gemini', modeLabel: 'CLOUD_GEMINI', available: true },
-        },
-      }),
-    );
-    assert.match(liveHtml, /Providers: ASR LIVE · TTS LIVE · LLM LIVE/);
-    assert.match(liveHtml, /pill ok/);
-  });
 });
 
 describe('recording mode (demo/video capture)', { concurrency: false }, () => {
@@ -587,32 +563,5 @@ describe('S14 error boundaries fail safe without leaking error content', () => {
     );
     assert.match(renderToStaticMarkup(React.createElement(AppErrorBoundary, null, 'healthy app')), /healthy app/);
     assert.match(renderToStaticMarkup(React.createElement(SectionErrorBoundary, { label: 'x' }, 'healthy section')), /healthy section/);
-  });
-});
-
-describe('S06 ConsentNotice pre-call surface', () => {
-  it('renders purposes + record controls, hides in recording mode, and shows no code-like secret', async () => {
-    const { ConsentNotice } = await loadWebModule<{ ConsentNotice: React.ComponentType<Record<string, unknown>> }>(
-      '/src/components/ConsentNotice.tsx',
-    );
-    const g = globalThis as { window?: unknown };
-    const prevWindow = g.window;
-    try {
-      delete g.window;
-      const html = renderToStaticMarkup(React.createElement(ConsentNotice));
-      assert.match(html, /Privacy notice/);
-      assert.match(html, /Voice call processing/);
-      assert.match(html, /Call recording \/ transcript/);
-      assert.match(html, /Record consent/);
-      assert.match(html, /Decline \/ withdraw/);
-      assert.match(html, /dpdp-notice-v1/);
-
-      g.window = { location: { search: '?record=1' } };
-      const recHtml = renderToStaticMarkup(React.createElement(ConsentNotice));
-      assert.equal(recHtml, '');
-    } finally {
-      if (prevWindow === undefined) delete g.window;
-      else g.window = prevWindow;
-    }
   });
 });

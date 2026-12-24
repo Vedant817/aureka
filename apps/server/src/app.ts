@@ -1085,27 +1085,45 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
         return reply.code(400).send({ error: 'text must be a non-empty string' });
       }
       let headersSent = false;
+      let clientClosed = false;
+      req.raw.on('close', () => { clientClosed = true; });
       const ensureHeaders = () => {
         if (headersSent) return;
         headersSent = true;
         reply.hijack();
         reply.raw.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-cache' });
       };
-      const res = await orch.streamSynthesizeForSession(req.params.id, text, (chunk) => {
+      try {
+        const res = await orch.streamSynthesizeForSession(req.params.id, text, (chunk) => {
+          if (clientClosed) return;
+          ensureHeaders();
+          reply.raw.write(JSON.stringify({ chunk }) + '\n');
+        });
+        if (clientClosed) {
+          if (headersSent) reply.raw.end();
+          return reply;
+        }
+        if (res.ttsError && !headersSent) {
+          return reply.code(res.ttsError.code === 'PROVIDER_KEY_MISSING' ? 503 : 502).send(res.ttsError);
+        }
         ensureHeaders();
-        reply.raw.write(JSON.stringify({ chunk }) + '\n');
-      });
-      if (res.ttsError && !headersSent) {
-        return reply.code(res.ttsError.code === 'PROVIDER_KEY_MISSING' ? 503 : 502).send(res.ttsError);
+        if (res.ttsError) {
+          reply.raw.write(JSON.stringify({ done: false, error: res.ttsError }) + '\n');
+        } else {
+          reply.raw.write(JSON.stringify({ done: true, mimeType: res.mimeType, firstByteMs: res.firstByteMs, latencyMs: res.latencyMs, spokenText: res.spokenText }) + '\n');
+        }
+        reply.raw.end();
+        return reply;
+      } catch (streamErr) {
+        if (headersSent) {
+          if (!clientClosed) {
+            reply.raw.write(JSON.stringify({ done: false, error: { code: 'TTS_STREAM_FAILED', message: streamErr instanceof Error ? streamErr.message : String(streamErr) } }) + '\n');
+            reply.raw.end();
+          }
+          return reply;
+        }
+        throw streamErr;
       }
-      ensureHeaders();
-      if (res.ttsError) {
-        reply.raw.write(JSON.stringify({ done: false, error: res.ttsError }) + '\n');
-      } else {
-        reply.raw.write(JSON.stringify({ done: true, mimeType: res.mimeType, firstByteMs: res.firstByteMs, latencyMs: res.latencyMs, spokenText: res.spokenText }) + '\n');
-      }
-      reply.raw.end();
-      return reply;
     } catch (err) {
       return sendKnownError(reply, err);
     }
@@ -1326,6 +1344,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
   app.delete<{ Params: { customerId: string } }>('/api/privacy/customer/:customerId', async (req, reply) => {
     const sessionHeader = req.headers['x-session-id'];
     const sessionId = typeof sessionHeader === 'string' ? sessionHeader.trim() : '';
+    if (sessionId) await orch.ensureSessionLoaded(sessionId);
     // Cycle 24: a bare session id is public-ish knowledge (it rides snapshots);
     // self-service erasure additionally requires possession of that call's
     // token, exactly like every other per-call route.
@@ -1539,7 +1558,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
       wildcard: false,
     });
     app.setNotFoundHandler((req, reply) => {
-      if (req.url.startsWith('/api/') || req.url.startsWith('/ws/')) {
+      if (req.method !== 'GET' || req.url === '/api' || req.url.startsWith('/api/') || req.url.startsWith('/ws/') || req.url === '/ready' || req.url === '/health') {
         return reply.code(404).send({ error: 'NOT_FOUND' });
       }
       return reply.sendFile('index.html');

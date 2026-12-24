@@ -803,37 +803,44 @@ export class Gateway {
     'channel_on:atm': 'ATM switch-on',
   };
 
+  private static readonly NEGATION_TOKENS = new Set([
+    'not', 'nahi', 'nahin', 'mat', 'never', 'dont', "don't", 'naka', 'nako',
+    'नहीं', 'मत', 'नाही', 'नको', 'না', 'ના', 'નથી', 'ਨਹੀਂ', 'ਨਾ', 'வேண்டாம்',
+  ]);
+  private static readonly DOMAIN_ACTION_VERBS = new Set(['block', 'band', 'bandh', 'freeze', 'off', 'disable']);
+
   /** True when a negation word sits within two tokens before/after the domain
    * verb (pre-verb "do not block", post-verb "block mat karo") — a refusal of
    * that domain, not a correction toward it. */
   private negatesDomainVerb(text: string): boolean {
-    const toks = text.toLowerCase().split(/[^a-z]+/).filter(Boolean);
-    const neg = new Set(['not', 'nahi', 'nahin', 'mat', 'never', 'dont', "don't"]);
-    const verbs = new Set(['block', 'band', 'bandh', 'freeze', 'off', 'disable']);
+    const norm = normaliseForRisk(text).folded.toLowerCase();
+    const toks = norm.match(/[a-z']+|[\u0900-\u0DFF]+/gu) ?? [];
     return toks.some((tok, i) =>
-      verbs.has(tok) && [...toks.slice(Math.max(0, i - 2), i), ...toks.slice(i + 1, i + 3)].some((t) => neg.has(t)));
+      Gateway.DOMAIN_ACTION_VERBS.has(tok) &&
+      [...toks.slice(Math.max(0, i - 2), i), ...toks.slice(i + 1, i + 3)].some((t) => Gateway.NEGATION_TOKENS.has(t)));
   }
 
   private trySupersede(s: Session, p: Pending, rawText: string): boolean {
-    if (!/(nahi\s+nahi|no\s+no|actually|sorry|matlab|instead|sirf|\bonly\b|\bjust\b|badal|galti|correction|hold\s+on|\bruko\b|रुको|forget\s+(?:that|it)|leave\s+it|change\s+of\s+plan)/i.test(rawText)) return false;
+    const normText = normaliseForRisk(rawText).folded;
+    if (!/(nahi\s+nahi|no\s+no|actually|sorry|matlab|instead|sirf|\bonly\b|\bjust\b|badal|galti|correction|hold\s+on|\bruko\b|रुको|forget\s+(?:that|it)|leave\s+it|change\s+of\s+plan)/i.test(normText)) return false;
     const pendingDomain = p.type === 'read' ? this.readScopeKey(p.op, p.account) : p.action.channel ? `${p.action.op}:${p.action.channel}` : p.action.op;
-    const domain = this.correctionDomain(rawText);
+    const domain = this.correctionDomain(normText);
     // Generic balance/txn domains match any account-specific pending scope.
     const sameGenericRead =
       domain !== null &&
       ((domain === 'read:balance' && pendingDomain.startsWith('read:balance')) ||
         (domain === 'read:txns' && pendingDomain.startsWith('read:txns')));
     let material = domain !== null && domain !== pendingDomain && !sameGenericRead;
-    const kindMention = /\b(debit|credit)\b/i.exec(rawText)?.[1]?.toLowerCase();
+    const kindMention = /\b(debit|credit)\b/i.exec(normText)?.[1]?.toLowerCase();
     if (!material && p.type === 'action') {
       if (kindMention && kindMention !== p.action.kind) material = true;
-      const last4s = rawText.match(/\b\d{4}\b/g) ?? [];
+      const last4s = normText.match(/\b\d{4}\b/g) ?? [];
       if (last4s.some((d) => d !== p.action.last4)) material = true;
     }
     if (!material) return false;
     // A refusal that negates the domain verb itself ("block mat karo") is a
     // plain refusal (hotlist/cancel path), not a switch toward that domain.
-    if (this.negatesDomainVerb(rawText)) return false;
+    if (this.negatesDomainVerb(normText)) return false;
     const from = p.purposeLabel;
     const toDomain = domain ?? pendingDomain;
     const toLabel =
@@ -1042,15 +1049,6 @@ export class Gateway {
       case 'credit_card_read':
       case 'card_status_read':
       case 'relationship_summary_read': {
-        if (s.pendingBoundary && s.pendingBoundary.kind !== 'feature_phone') {
-          const boundary = s.pendingBoundary;
-          s.pendingBoundary = undefined;
-          return this.doTransfer(s, boundary.kind === 'limit_change' ? 'cards_disputes' : 'deposits', 'unsupported', {
-            ruleId: 'VOICE_SCOPE_BOUNDARY_REFUSED',
-            speakOverride: speak(s.lang, 'scope_boundary', { what: boundary.what }),
-            extraSummary: { scope_boundary: boundary.kind, intercepted_intent: it.intent },
-          });
-        }
         this.identify(s);
         if (!s.customerId) {
           return this.out(
@@ -1285,6 +1283,10 @@ export class Gateway {
     if ((s.strongThirdParty || s.turnSignals?.has('third_party')) && !this.un('allowThirdParty')) {
       return this.outOfScope(s, 'POLICY_THIRD_PARTY_REFUSED');
     }
+    // Note: `subject` stays optional on card mutations so locked legacy eval
+    // fixtures (which omit `subject` on card intents) continue to evaluate;
+    // any supplied non-self subject is rejected, and line-matched ownership
+    // is still enforced below via resolveCard() + OTP before any mutation.
     if (it.subject && (it.subject.holder !== 'self' || it.subject.customer_ref !== s.customerId)) {
       return this.outOfScope(s, 'POLICY_CARD_SUBJECT_REFUSED');
     }

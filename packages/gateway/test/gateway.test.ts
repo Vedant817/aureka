@@ -5,11 +5,13 @@ import test from 'node:test';
 import { SYNTHETIC_CUSTOMERS } from '@aureka/bank';
 import {
   DEFAULT_CONFIG,
+  explainPolicyDecision,
   Gateway,
   isAffirmativeOnly,
   isNegative,
   lineOf,
   makeWorld,
+  normaliseForRisk,
   parseIntent,
   riskPhrases,
   runCase,
@@ -698,4 +700,11 @@ test('gateway supports apostrophe third-party detection, ALL savings accounts, f
   const txnEmptyRes = await w.gw.onKeypad(sD2, w.phone.latest(sD2.mobile)!);
   assert.equal(txnEmptyRes.kind, 'answered');
   assert.match(txnEmptyRes.speak, /No matching transactions/);
+});
+
+test('normaliser no longer maps English "man" to "mother" and BANK_READ_UNCONFIRMED maps to UNCONFIRMED_BANK', () => {
+  const norm = normaliseForRisk('a man standing near the ATM');
+  assert.equal(norm.canonical.includes('mother'), false);
+  const explanation = explainPolicyDecision({ ruleId: 'BANK_READ_UNCONFIRMED', decision: 'TRANSFER', lang: 'en' });
+  assert.equal(explanation.reasonCode, 'UNCONFIRMED_BANK');
 });

@@ -15,12 +15,18 @@ import { buildApp, type AurekaAppContext } from '../apps/server/src/app.ts';
 let ctxPromise: Promise<AurekaAppContext> | null = null;
 
 function getContext(): Promise<AurekaAppContext> {
-  ctxPromise ??= buildApp({
-    dbPath: process.env.AUREKA_DB_PATH || '/tmp/aureka.db',
-    anchorPath: process.env.AUREKA_ANCHOR_PATH || '/tmp/aureka-anchor.ndjson',
-    staticDir: null,
-    devMode: process.env.AUREKA_DEV_MODE === 'true',
-  });
+  if (!ctxPromise) {
+    ctxPromise = buildApp({
+      dbPath: process.env.AUREKA_DB_PATH || '/tmp/aureka.db',
+      anchorPath: process.env.AUREKA_ANCHOR_PATH || '/tmp/aureka-anchor.ndjson',
+      staticDir: null,
+      devMode: process.env.AUREKA_DEV_MODE === 'true',
+    }).catch((err) => {
+      // Clear cached rejection so subsequent warm requests can retry init.
+      ctxPromise = null;
+      throw err;
+    });
+  }
   return ctxPromise;
 }
 

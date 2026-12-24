@@ -709,7 +709,6 @@ export class CallOrchestrator {
       turnsHistory: [],
     };
     this.sessions.set(gwSession.id, state);
-    if (this.sharedStore) await this.saveSessionToStore(state);
 
     const greeting =
       this.gw.killSwitch === 'human_only'
@@ -748,6 +747,7 @@ export class CallOrchestrator {
     state.listenArmed = true;
     state.listenArmReason = 'greeting_issued';
     this.audit.append(gwSession.id, 'listen_armed', { reason: 'greeting_issued' });
+    if (this.sharedStore) await this.saveSessionToStore(state);
 
     this.syncInteraction(state);
     return {
@@ -1141,7 +1141,14 @@ export class CallOrchestrator {
           err instanceof Error &&
           !(err instanceof ProviderMissingKeyError) &&
           /\bHTTP\s+(?:408|429|5\d\d)\b/.test(err.message);
-        if (!(err instanceof UsageBlockedError) && !isTransientHttp) throw err;
+        const isConfigUsageError =
+          err instanceof UsageBlockedError &&
+          ['BLOCKED_AUTH', 'BLOCKED_CONFIG', 'BLOCKED_TRANSPORT', 'BLOCKED_MODEL', 'BLOCKED_CONTEXT_CAP'].includes(err.code);
+        if (isConfigUsageError || (!(err instanceof UsageBlockedError) && !isTransientHttp)) throw err;
+        this.audit.append(s.id, 'llm_fallback_triggered', {
+          provider: this.llm.id,
+          code: err instanceof UsageBlockedError ? err.code : 'TRANSIENT_HTTP',
+        });
         llmFallback = true;
         llmProposal = await new OfflineDeterministicProposer().propose(proposeInput);
       }

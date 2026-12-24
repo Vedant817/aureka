@@ -10,8 +10,13 @@ export interface GroundedValidation {
  * Extracts numeric tokens that represent rates, currency amounts, counts/tenures, or fees
  * so any figure spoken to the customer can be verified verbatim against the cited KB chunk.
  */
+function foldDevanagariDigits(text: string): string {
+  return text.replace(/[\u0966-\u096F]/g, (d) => String(d.charCodeAt(0) - 0x0966));
+}
+
 function extractNumericTokens(text: string): string[] {
-  const matches = text.match(/(?:₹|rs\.?|inr)?\s*\d[\d,]*(?:\.\d+)?%?/gi) ?? [];
+  const folded = foldDevanagariDigits(text);
+  const matches = folded.match(/(?:₹|rs\.?|inr)?\s*\d[\d,]*(?:\.\d+)?%?/gi) ?? [];
   return matches
     .map((m) => m.replace(/^(?:₹|rs\.?|inr)\s*/i, '').replace(/,/g, '').trim())
     .filter((m) => m.length > 0);

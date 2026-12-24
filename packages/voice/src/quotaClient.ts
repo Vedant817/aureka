@@ -5,7 +5,17 @@ import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { performance } from 'node:perf_hooks';
 
-export const PROJECT_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+function resolveProjectRoot(): string {
+  const override = process.env.AUREKA_PROJECT_ROOT?.trim();
+  if (override) return path.resolve(override);
+  const selfPath = fileURLToPath(import.meta.url);
+  if (selfPath.replace(/\\/g, '/').endsWith('/api/index.js')) {
+    return path.resolve(path.dirname(selfPath), '..');
+  }
+  return fileURLToPath(new URL('../../../', import.meta.url));
+}
+
+export const PROJECT_ROOT = resolveProjectRoot();
 
 export class UsageBlockedError extends Error {
   readonly code: string;
@@ -90,7 +100,7 @@ export class UsageLedger {
     this.db = new DatabaseSync(writableDbPath(file));
     try { this.db.exec('PRAGMA journal_mode=WAL'); this.db.exec('PRAGMA synchronous=FULL'); } catch { /* in-memory DB */ }
     try { this.db.exec('PRAGMA busy_timeout=5000'); } catch { /* in-memory DB */ }
-    this.db.exec('PRAGMA busy_timeout=3000; CREATE TABLE IF NOT EXISTS usage_state(service TEXT PRIMARY KEY, calls INTEGER NOT NULL, units REAL NOT NULL, active INTEGER NOT NULL, blocked INTEGER NOT NULL, retry_after INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS usage_events(at TEXT,service TEXT,event TEXT,units REAL,characters INTEGER);');
+    this.db.exec('CREATE TABLE IF NOT EXISTS usage_state(service TEXT PRIMARY KEY, calls INTEGER NOT NULL, units REAL NOT NULL, active INTEGER NOT NULL, blocked INTEGER NOT NULL, retry_after INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS usage_events(at TEXT,service TEXT,event TEXT,units REAL,characters INTEGER);');
     const columns = this.db.prepare('PRAGMA table_info(usage_state)').all();
     if (!columns.some((c) => c.name === 'owner')) this.db.exec('ALTER TABLE usage_state ADD COLUMN owner INTEGER NOT NULL DEFAULT 0');
     const eventColumns = this.db.prepare('PRAGMA table_info(usage_events)').all();
@@ -118,7 +128,7 @@ export class UsageLedger {
       this.db.prepare('INSERT INTO usage_state(service,calls,units,active,blocked,retry_after,owner) VALUES(?,?,?,1,0,0,?) ON CONFLICT(service) DO UPDATE SET calls=calls+1,units=usage_state.units+excluded.units,active=1,owner=excluded.owner').run(service, 1, units, process.pid);
       this.db.prepare('INSERT INTO usage_events(at,service,event,units,characters) VALUES(?,?,?,?,?)').run(new Date().toISOString(), service, 'RESERVED', units, characters);
       this.db.exec('COMMIT');
-    } catch (e) { this.db.exec('ROLLBACK'); throw e; }
+    } catch (e) { try { this.db.exec('ROLLBACK'); } catch { /* preserve original error */ } throw e; }
   }
   finish(service: string, quota = false, retryAfterSeconds = 60) {
     const retryAfter = Date.now() + Math.max(60, Math.min(86400, Number.isFinite(retryAfterSeconds) ? retryAfterSeconds : 60)) * 1000;
@@ -136,7 +146,7 @@ export class UsageLedger {
       this.db.prepare('UPDATE usage_events SET actual_units=? WHERE rowid=?').run(actual, event.rowid!);
       this.db.prepare('UPDATE usage_state SET units=units-? WHERE service=?').run(Number(event.units) - actual, service);
       this.db.exec('COMMIT');
-    } catch (error) { this.db.exec('ROLLBACK'); throw error; }
+    } catch (error) { try { this.db.exec('ROLLBACK'); } catch { /* preserve original error */ } throw error; }
   }
   tokenDelayMs(service: string, reservation: number, minuteUnits: number): number {
     const rows = this.db.prepare("SELECT at,COALESCE(actual_units,units) AS units FROM usage_events WHERE service=? AND event='RESERVED' AND at>? ORDER BY rowid").all(service, new Date(Date.now() - 60000).toISOString());
@@ -330,10 +340,10 @@ export async function quotaFetchStream(
   const reader = response.body.getReader();
   let size = 0;
   let settled = false;
-  const settle = (failed: boolean) => {
+  const settle = (quota = false) => {
     if (settled) return;
     settled = true;
-    try { ledger.finish(service, failed); } finally { ledger.close(); }
+    try { ledger.finish(service, quota); } finally { ledger.close(); }
   };
   const stream = new ReadableStream<Uint8Array>({
     async pull(controller) {
@@ -346,24 +356,23 @@ export async function quotaFetchStream(
         }
         size += value.length;
         if (size > 2097152) {
-          settle(true);
+          settle(false);
           await reader.cancel();
           controller.error(new UsageBlockedError('BLOCKED_RESPONSE_CAP', service));
           return;
         }
         controller.enqueue(value);
       } catch (err) {
-        settle(true);
+        settle(false);
         controller.error(err);
       }
     },
     async cancel() {
-      settle(true);
+      settle(false);
       await reader.cancel().catch(() => undefined);
     },
   });
   const headers = new Headers(response.headers);
   headers.set('x-aureka-first-byte-ms-pending', '1');
-  void started;
   return new Response(stream, { status: response.status, statusText: response.statusText, headers });
 }

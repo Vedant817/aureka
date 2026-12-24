@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -9,6 +9,11 @@ export function computeAnchorHash(body: Omit<AnchorCheckpoint, 'anchorHash' | 's
   return createHash('sha256')
     .update([body.prevAnchorHash, body.seq, body.anchoredAt, body.entrySeq, body.headHash, body.checkpointId].join('|'))
     .digest('hex');
+}
+
+export function safeEqualHex(a: string, b: string): boolean {
+  if (!/^[a-f0-9]+$/i.test(a) || !/^[a-f0-9]+$/i.test(b) || a.length !== b.length) return false;
+  return timingSafeEqual(Buffer.from(a, 'hex'), Buffer.from(b, 'hex'));
 }
 
 export function signAnchorHash(anchorHash: string, secret: string): string {
@@ -62,6 +67,9 @@ export function resolveAnchorSecret(
     }
   }
 
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('AUREKA_ANCHOR_HMAC_SECRET is required in production.');
+  }
   return { secret: randomBytes(32).toString('hex'), ephemeral: true };
 }
 
@@ -127,8 +135,9 @@ export class ExternalAnchorStore {
   anchorHead(headEntry: AuditEntry, nowIso = new Date().toISOString()): AnchorCheckpoint {
     const existing = this.listRef();
     const last = existing[existing.length - 1];
-    if (last && last.entrySeq === headEntry.seq && last.headHash === headEntry.hash) {
-      return last;
+    if (last && last.entrySeq === headEntry.seq) {
+      if (last.headHash === headEntry.hash) return last;
+      throw new Error(`Conflicting headHash for already-anchored entrySeq ${headEntry.seq}`);
     }
     if (last && headEntry.seq < last.entrySeq) {
       throw new Error(`Cannot anchor older entrySeq ${headEntry.seq} behind anchored seq ${last.entrySeq}`);
@@ -213,7 +222,7 @@ export function verifyChainAgainstAnchor(
         error: `External anchor chain tampered at checkpoint seq=${i}`,
       };
     }
-    if (a.signature !== expectedSig) {
+    if (!safeEqualHex(a.signature, expectedSig)) {
       return {
         ok: false,
         entryCount: entries.length,

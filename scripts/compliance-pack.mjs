@@ -51,9 +51,9 @@ export const CONTROLS = [
   },
   {
     id: 'ai-disclosure-consent',
-    control: 'AI/recording disclosure in the greeting plus a pre-call privacy notice and purpose-limited consent recording (GET /api/privacy/notice, POST /api/privacy/consent, web ConsentNotice)',
-    artifacts: ['apps/server/src/app.ts', 'apps/web/src/components/ConsentNotice.tsx', 'docs/DPIA-NOTE.md'],
-    verification: 'Source read 2026-12-17 (app.ts privacy endpoints write pseudonymised dpdp_consent_recorded audit events). Partial: not a certified DPDP consent manager, recorded choice does not gate call start, subject identity unverified on that channel.',
+    control: 'AI/recording disclosure in the greeting plus server privacy notice and purpose-limited consent recording endpoints (GET /api/privacy/notice, POST /api/privacy/consent)',
+    artifacts: ['apps/server/src/app.ts', 'docs/DPIA-NOTE.md'],
+    verification: 'Source read 2026-12-24 (app.ts privacy endpoints write pseudonymised dpdp_consent_recorded audit events; the pre-call web ConsentNotice card was removed from the stage UI). Partial: not a certified DPDP consent manager, recorded choice does not gate call start, subject identity unverified on that channel.',
     status: 'partial',
   },
   {

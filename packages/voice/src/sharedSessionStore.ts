@@ -1,10 +1,8 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import os from 'node:os';
 import pg from 'pg';
 import { DatabaseSync } from 'node:sqlite';
 import type { Session } from '@aureka/gateway';
 import type { DialogueSessionState } from './dialogueManager.ts';
+import { writableDbPath } from './quotaClient.ts';
 
 /**
  * Shared (cross-process) dialogue session store (21 Dec 2026).
@@ -35,21 +33,6 @@ export interface SessionLeaseStore {
   release(sessionId: string, owner: string): Promise<void>;
   deleteExpired(beforeMs: number): Promise<void>;
   close(): Promise<void> | void;
-}
-
-/** Read-only-filesystem fallback (21 Dec 2026): serverless deploys (Vercel)
- * mount the project read-only; fall back to os.tmpdir() so stores still open. */
-function writableDbPath(dbPath: string): string {
-  if (dbPath === ':memory:') return dbPath;
-  const resolved = path.resolve(dbPath);
-  try {
-    fs.mkdirSync(path.dirname(resolved), { recursive: true });
-    return resolved;
-  } catch {
-    const fb = path.join(os.tmpdir(), 'aureka', path.basename(resolved));
-    fs.mkdirSync(path.dirname(fb), { recursive: true });
-    return fb;
-  }
 }
 
 export class SqliteSessionStore implements SessionLeaseStore {
