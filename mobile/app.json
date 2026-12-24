@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "AUreka",
+    "slug": "aureka",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F6F7F9",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "in.aubank.aureka.prototype"
+    },
+    "android": {
+      "package": "in.aubank.aureka.prototype",
+      "adaptiveIcon": {
+        "backgroundColor": "#611829",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-audio",
+      "expo-secure-store"
+    ]
+  }
+}
