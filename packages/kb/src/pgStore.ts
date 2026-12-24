@@ -1,5 +1,6 @@
 import pg from 'pg';
 import { SYNTHETIC_KB_CHUNKS, SYNTHETIC_KB_PROVENANCE } from './syntheticSeed.ts';
+import { getKbSearchIndex } from './indexEngine.ts';
 import { answerKbQuery } from './retriever.ts';
 import type { KbAnswerResult, KbChunk, KbDialogueContext, KbProvenance } from './types.ts';
 
@@ -13,6 +14,7 @@ import type { KbAnswerResult, KbChunk, KbDialogueContext, KbProvenance } from '.
 export class PgKbStore {
   private pool: pg.Pool;
   private chunks: KbChunk[] = [];
+  private byId = new Map<string, KbChunk>();
   private provenance: KbProvenance = SYNTHETIC_KB_PROVENANCE;
   private ready = false;
 
@@ -71,6 +73,8 @@ export class PgKbStore {
       sourceUrl: r.source_url == null ? undefined : String(r.source_url),
       fetchedAt: r.fetched_at == null ? undefined : String(r.fetched_at),
     }));
+    this.byId = new Map(this.chunks.map((c) => [c.id, c]));
+    getKbSearchIndex(this.chunks);
     this.provenance = metaRes.rows[0] ? (JSON.parse(String(metaRes.rows[0].value)) as KbProvenance) : SYNTHETIC_KB_PROVENANCE;
   }
 
@@ -95,6 +99,8 @@ export class PgKbStore {
       client.release();
     }
     this.chunks = structuredClone(chunks);
+    this.byId = new Map(this.chunks.map((c) => [c.id, c]));
+    getKbSearchIndex(this.chunks);
     this.provenance = provenance;
     this.ready = true;
   }
@@ -111,7 +117,7 @@ export class PgKbStore {
 
   getChunkById(id: string): KbChunk | undefined {
     this.assertReady();
-    return this.chunks.find((c) => c.id === id);
+    return this.byId.get(id);
   }
 
   answer(query: string, context: KbDialogueContext = {}): KbAnswerResult {

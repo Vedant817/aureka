@@ -4,6 +4,7 @@ export * from './syntheticSeed.ts';
 export * from './publicSeed.ts';
 export * from './validator.ts';
 export * from './loader.ts';
+export * from './indexEngine.ts';
 export * from './retriever.ts';
 export * from './store.ts';
 export * from './pgStore.ts';

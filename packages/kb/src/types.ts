@@ -26,7 +26,7 @@ export interface KbProvenance {
 }
 
 export interface KbDialogueContext {
-  product?: 'fd' | 'savings' | 'loan' | 'card' | 'mf_hi_li';
+  product?: 'fd' | 'rd' | 'savings' | 'loan' | 'card' | 'mf_hi_li';
   customerSegment?: 'senior_citizen' | 'general';
   tenure?: string;
   fdAmount?: number;

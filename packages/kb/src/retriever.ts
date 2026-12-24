@@ -1,10 +1,12 @@
 import type { KbAnswerResult, KbChunk, KbDialogueContext } from './types.ts';
 import { validateGroundedResponse } from './validator.ts';
 import { extractTenure, fdRateExcerpt, statedFdAmount } from './fdTenure.ts';
+import { getKbSearchIndex } from './indexEngine.ts';
 
 export { extractTenure, statedFdAmount } from './fdTenure.ts';
 
 const FD_TOPIC = /\bfds?\b|fixed[\s-]*deposit|term[\s-]*deposit|सावधि|एफडी/i;
+const RD_TOPIC = /\brds?\b|recurring[\s-]*deposit|आवर्ती|आरडी/i;
 const LOAN_SUBTYPES = [
   /\b(?:personal|consumer)[\s-]+loan/i,
   /\b(?:education|student)[\s-]+loan/i,
@@ -25,59 +27,13 @@ const FEE_TERMS = /\b(?:fees?|charges?|costs?|penalt(?:y|ies)|exit\s+load)\b|फ
 const FEE_FIGURE = /\d+(?:\.\d+)?\s*%|(?:₹|\b(?:inr|rs\.?|rupees))\s*[\d,]+/i;
 const WAIVED_FEE = /\b(?:no\s+(?:\w+\s+){0,4}(?:fee|charge)|(?:fee|charge)\s+(?:is\s+)?waived|free\s+of\s+charge)\b/i;
 
-const SYNONYMS: [RegExp, string][] = [
-  [/सावधि\s*जमा|एफडी|fixed\s*deposit|\bfd\b/i, ' fd fixed deposit term deposit '],
-  [/वरिष्ठ\s*नागरिक|senior\s*citizen|varisht|buzurg/i, ' senior citizen '],
-  [/ब्याज(\s*दर)?|\bbyaj\b|\binterest\b|\brate\b/i, ' interest rate '],
-  [/एक\s*साल|\bek\s*saal\b|\b1\s*(year|yr|saal)\b|\b12\s*months?\b/i, ' 1 year 12 months '],
-  [/दो\s*साल|\bdo\s*saal\b|\b2\s*(years?|yrs?|saal)\b|\b24\s*months?\b/i, ' 2 years 24 months '],
-  [/तीन\s*साल|\bteen\s*saal\b|\b3\s*(years?|yrs?|saal)\b/i, ' 3 years '],
-  [/पाँच\s*साल|पांच\s*साल|\bpaanch\s*saal\b|\b5\s*(years?|yrs?|saal)\b/i, ' 5 years '],
-  [/जीरो\s*बैलेंस|शून्य\s*बैलेंस|\bzero\s*balance\b|\bbsbda\b/i, ' bsbda zero balance basic savings '],
-  [/लाउंज|\blounge\b|एयरपोर्ट/i, ' lounge airport card '],
-  [/बचत|\bbachat\b|\bsavings\b|\bcasa\b/i, ' savings casa '],
-  [/न्यूनतम\s*बैलेंस|\bminimum\s*balance\b|\bamb\b|\bmab\b/i, ' minimum balance charges '],
-  [/बीमा|\bbima\b|\binsurance\b|स्वास्थ्य/i, ' health life insurance '],
-  [/म्यूचुअल\s*फंड|\bmutual\s*fund\b|\bmf\b|\bsip\b/i, ' mutual fund mf sip wealth '],
-  [/ऋण|\bloan\b|\bemi\b|कर्ज़|कर्ज/i, ' loan emi assets '],
-  [/ब्लॉक|\bblock\b|\bunblock\b|\becom\b|\bpos\b|\batm\b/i, ' card block unblock ecom pos atm '],
-  [/क्रेडिट\s*कार्ड|\bcredit\s*cards?\b/i, ' credit card cards '],
-  [/डेबिट\s*कार्ड|\bdebit\s*cards?\b/i, ' debit card cards '],
-  [/कस्टमर\s*केयर|हेल्पलाइन|\bcustomer\s*care\b|\bhelpline\b|\btoll[\s-]*free\b|\bsupport\s*number\b/i, ' customer care helpline toll free support contact '],
-  [/\bgrievance\b|\bnodal\s*officer\b|\bescalat\w*\b/i, ' grievance nodal officer escalation '],
-  [/\bau\s*0101\b|\bau0101\b|\bauro\b/i, ' au 0101 app card controls '],
-  [/\b(?:variants?|types?|options?|lineup)\b/i, ' types variants options '],
-];
-
-const STOP_WORDS = new Set([
-  'the', 'is', 'a', 'an', 'of', 'for', 'to', 'in', 'on', 'and', 'or', 'ka', 'ki', 'ke',
-  'ko', 'hai', 'hain', 'kya', 'kitna', 'kitni', 'pe', 'par', 'mein', 'aur', 'mujhe', 'mere',
-  'mera', 'meri', 'please', 'tell', 'me', 'what', 'which', 'how', 'much', 'do', 'you', 'have',
-]);
-const FOLLOW_UP_WORDS = new Set([
-  'can', 'could', 'would', 'will', 'may', 'should', 'it', 'its', 'that', 'this', 'there',
-  'they', 'we', 'also', 'allow', 'when', 'if', 'about', 'still', 'now', 'after', 'before',
-]);
-
-function expandTokens(query: string): string[] {
-  let enriched = query.normalize('NFKC').toLowerCase();
-  for (const [rx, rep] of SYNONYMS) {
-    if (rx.test(enriched)) {
-      enriched += ' ' + rep;
-    }
-  }
-  return enriched
-    .replace(/[^a-z0-9\u0900-\u097F%\s]/g, ' ')
-    .split(/\s+/)
-    .filter((w) => w.length >= 2 && !STOP_WORDS.has(w));
-}
-
 function detectProduct(q: string): KbDialogueContext['product'] {
+  if (RD_TOPIC.test(q) && !FD_TOPIC.test(q)) return 'rd';
   if (FD_TOPIC.test(q)) return 'fd';
   if (/savings|casa|bsbda|zero[\s-]*balance|minimum\s*balance|bachat|बचत/i.test(q)) return 'savings';
   if (/lounge|debit\s*card|credit\s*card|card\s*benefit|\batm\b/i.test(q)) return 'card';
   if (/loan|emi|foreclos|assets|floating|ऋण/i.test(q)) return 'loan';
-  if (/mutual\s*fund|insurance|3-in-1|wealth|बीमा|म्यूचुअल/i.test(q)) return 'mf_hi_li';
+  if (/mutual\s*fund|insurance|3-in-1|wealth|locker|demat|बीमा|म्यूचुअल/i.test(q)) return 'mf_hi_li';
   return undefined;
 }
 
@@ -133,14 +89,6 @@ export function feeQuestionDepartment(query: string): KbAnswerResult['transferDe
   return product && requestedFeeTopic(query) ? fallbackDept(product) : undefined;
 }
 
-const AUDIENCE_QUALIFIERS: [RegExp, RegExp, number][] = [
-  [/\b(?:company\s+secretar\w*|chartered\s+accountant\w*)\b/i, /\bcompany\s+secretar\w*|\bchartered\s+accountant\w*|\bcs\b|\bca\b/i, 0.45],
-  [/\b(?:kids|student|women|swadesh|kisan)\b/i, /\b(?:kids|child|minor|student|women|lady|ladies|swadesh|kisan|farmer)\b/i, 0.45],
-  [/\bsenior\s+citizen\s+savings\b/i, /senior\s*citizens?|varisht|buzurg|वरिष्ठ/i, 0.5],
-];
-
-const NAMED_SAVINGS_TIERS = /\b(royale|platinum|digital|value|vikaas|bsbda|ivy|eternity|swadesh|kisan)\b/i;
-
 function feePassage(chunk: KbChunk, topic: RegExp): string | undefined {
   if (!chunk.isOfficial) return undefined;
   const OTHER_FEE_HEADING =
@@ -151,8 +99,6 @@ function feePassage(chunk: KbChunk, topic: RegExp): string | undefined {
     /^(?:AU\s+[A-Z][A-Za-z ]*|(?:Personal|Home|Vehicle|Gold|Education(?:al)?|Business)\s+Loans?|Fixed\s+Deposits?|Term\s+Deposits?|Savings\s+Accounts?|Credit\s+Cards?|Debit\s+Cards?|Mutual\s+Funds?)\b/i;
   const isAnotherFeeHeading = (line: string): boolean => {
     if (topic.test(line)) return false;
-    // A new product heading ends this product's fee window, even when the
-    // chunk (loader-merged short sections) contains the next product's figure.
     if (line.length <= 78 && !FEE_FIGURE.test(line) && PRODUCT_HEADING.test(line)) return true;
     if (OTHER_FEE_HEADING.test(line)) return true;
     if (FEE_TOPICS.some((ft) => ft !== topic && ft.test(line))) return true;
@@ -165,14 +111,11 @@ function feePassage(chunk: KbChunk, topic: RegExp): string | undefined {
     FEE_TOPICS.every((ft) => ft === topic || !ft.test(clause)),
   );
   if (single) return single;
-  // Multi-line DOCX sections often place the subheading ("Processing Fee" / "Foreclosure / Prepayment Charges")
-  // on one line and the figure ("Up to 4%...", "Between 6-12 months: 5%...") on the next 1-3 lines.
   const lines = chunk.text.split(/\n+/).map((l) => l.trim()).filter(Boolean);
   for (let i = 0; i < lines.length; i++) {
     if (!topic.test(lines[i])) continue;
     const windowLines: string[] = [lines[i]];
     for (let j = i + 1; j < Math.min(lines.length, i + 4); j++) {
-      // Stop immediately before ANY unrelated fee heading, another fee topic, or a new row label after a collected figure
       const bodySoFar = windowLines.slice(1).join(' ');
       const alreadyHasFigure =
         FEE_FIGURE.test(bodySoFar) || WAIVED_FEE.test(bodySoFar) || /\bNil\.?\b/i.test(bodySoFar);
@@ -221,63 +164,7 @@ export function retrieveChunks(
   topK = 3,
   textOnly = false,
 ): { chunk: KbChunk; score: number; matches: number; queryTokenCount: number }[] {
-  const contextHints = [
-    context.product === 'fd' ? 'fd fixed deposit interest rate' : '',
-    context.customerSegment === 'senior_citizen' ? 'senior citizen' : '',
-    context.tenure ?? '',
-  ]
-    .filter(Boolean)
-    .join(' ');
-  const qTokens = [...new Set(expandTokens(`${query} ${contextHints}`))]
-    .filter((token) => !textOnly || !FOLLOW_UP_WORDS.has(token));
-  if (qTokens.length === 0) return [];
-
-  const tierMentioned = query.match(NAMED_SAVINGS_TIERS)?.[1];
-  const avgLen = chunks.reduce((a, c) => a + c.text.length, 0) / Math.max(1, chunks.length);
-  const scored = chunks.map((chunk) => {
-    const docText = (textOnly ? chunk.text : `${chunk.docTitle} ${chunk.text} ${chunk.keywords.join(' ')}`).toLowerCase();
-    let score = 0;
-    let matches = 0;
-    for (const tok of qTokens) {
-      const re = new RegExp(`(?:^|[^a-z0-9\\u0900-\\u097F])${tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:$|[^a-z0-9\\u0900-\\u097F])`, 'gi');
-      const tf = (docText.match(re) ?? []).length;
-      if (tf > 0) {
-        matches++;
-        const k1 = 1.2;
-        const b = 0.75;
-        const dl = Math.max(20, chunk.text.length) / Math.max(20, avgLen);
-        score += (tf * (k1 + 1)) / (tf + k1 * (1 - b + b * dl));
-      }
-      if (!textOnly && chunk.keywords.some((k) => k.toLowerCase() === tok)) {
-        score += 0.6;
-      }
-    }
-    if (chunk.isOfficial) score *= 1.15;
-    if (score > 0) {
-      const chunkHead = `${chunk.docTitle} ${chunk.text.slice(0, 220)}`;
-      if (/\b(?:non[\s-]*resident|nri|fcnr)\b|(?:nre|nro)\s*\(all maturities\)/i.test(chunkHead) && !/\bdomestic\b/i.test(chunkHead) && !/\b(?:nri|nre|nro|fcnr|non[\s-]*resident|usd|gbp|eur|cad)\b/i.test(query)) {
-        score *= 0.25;
-      }
-      for (const [chunkQual, queryQual, factor] of AUDIENCE_QUALIFIERS) {
-        if (chunkQual.test(chunkHead) && !queryQual.test(query)) {
-          score *= factor;
-        }
-      }
-      if (tierMentioned) {
-        score *= new RegExp(`\\b${tierMentioned}\\b`, 'i').test(chunk.text) ? 1.5 : 0.35;
-      }
-      if (/rates[\s_-]*at[\s_-]*a[\s_-]*glance/i.test(`${chunk.docTitle} ${chunk.text.slice(0, 120)}`) && /savings.*(?:interest|rate)|(?:interest|rate).*savings/i.test(query) && /For balances less than INR 1 Lakh/i.test(chunk.text)) {
-        score *= 2.4;
-      }
-    }
-    if (matches === 0) score = 0;
-    return { chunk, score, matches, queryTokenCount: qTokens.length };
-  });
-
-  return scored
-    .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, topK);
+  return getKbSearchIndex(chunks).search(query, context, topK, textOnly);
 }
 
 /**
@@ -326,19 +213,36 @@ export function answerKbQuery(
   const feeTopic = requestedFeeTopic(query);
   const asksCreditCardOnly = /\bcredit[\s-]*cards?\b|क्रेडिट\s*कार्ड/i.test(query) && !/\bdebit[\s-]*cards?\b|डेबिट\s*कार्ड/i.test(query);
   const asksDebitCardOnly = /\bdebit[\s-]*cards?\b|डेबिट\s*कार्ड/i.test(query) && !/\bcredit[\s-]*cards?\b|क्रेडिट\s*कार्ड/i.test(query);
+  const asksRdOnly = RD_TOPIC.test(query) && !FD_TOPIC.test(query);
+  const asksOmbudsman = /\bombudsman\b|\b14448\b|\bpno\b|escalation\s+matrix/i.test(query);
+  const asksSenior = /senior\s*citizens?|varisht|buzurg|वरिष्ठ/i.test(query);
   const asksComparison = /\b(?:difference\s+between|distinguish|contrast|compar\w*|versus|\bvs\.?)\b/i.test(query);
-  const eligibleChunks = chunks.filter((chunk) => {
+  const eligibleIds = new Set<string>();
+  for (const chunk of chunks) {
     const source = `${chunk.docTitle} ${chunk.text}`;
-    if (loanSubtype && !loanSubtype.test(source)) return false;
-    if (tenure && !FD_TOPIC.test(source)) return false;
-    if (contextualFdDetail && !FD_TOPIC.test(chunk.text)) return false;
-    if (asksCreditCardOnly && !/\b(?:credit[\s-]*cards?|altura|zenith|vetta|lit\b|xcite|kosmo|nomo|ixigo|swipup|laksya|ananta)\b/i.test(source)) return false;
-    if (asksDebitCardOnly && !/\b(?:debit[\s-]*cards?|rupay\s+classic|rupay\s+platinum|visa\s+gold|visa\s+platinum|royale\s+debit|royale\s+business)\b/i.test(source)) return false;
-    if (/\bfloating\b/i.test(query) && !/\bfloating\b/i.test(chunk.text)) return false;
-    if (asksComparison && (chunk.text.match(/\|/g)?.length ?? 0) >= 6 && !/\b(?:difference|unlike|whereas|compared?\s+to|fixed\s+vs)\b/i.test(chunk.text)) return false;
-    return !feeTopic || Boolean(feePassage(chunk, feeTopic));
-  });
-  const hits = retrieveChunks(eligibleChunks, query, contextualFdDetail ? {} : ctx, eligibleChunks.length, contextualFdDetail);
+    if (loanSubtype && !loanSubtype.test(source)) continue;
+    if (tenure && !FD_TOPIC.test(source)) continue;
+    if (contextualFdDetail && !FD_TOPIC.test(chunk.text)) continue;
+    if (asksOmbudsman && !/\bombudsman\b|\b14448\b|\bpno@aubank/i.test(source)) continue;
+    if (asksRdOnly) {
+      if (!RD_TOPIC.test(source)) continue;
+      if (asksSenior && !/senior\s*citizens?/i.test(source)) continue;
+      if (!asksSenior && /senior\s*citizens?\s+recurring\s+deposit/i.test(chunk.docTitle)) continue;
+    }
+    if (asksCreditCardOnly && !/\b(?:credit[\s-]*cards?|altura|zenith|vetta|lit\b|xcite|kosmo|nomo|ixigo|swipup|laksya|ananta)\b/i.test(source)) continue;
+    if (asksDebitCardOnly && !/\b(?:debit[\s-]*cards?|rupay\s+classic|rupay\s+platinum|visa\s+gold|visa\s+platinum|royale\s+debit|royale\s+business)\b/i.test(source)) continue;
+    if (/\bfloating\b/i.test(query) && !/\bfloating\b/i.test(chunk.text)) continue;
+    if (asksComparison && (chunk.text.match(/\|/g)?.length ?? 0) >= 6 && !/\b(?:difference|unlike|whereas|compared?\s+to|fixed\s+vs)\b/i.test(chunk.text)) continue;
+    if (feeTopic && !feePassage(chunk, feeTopic)) continue;
+    eligibleIds.add(chunk.id);
+  }
+  const hits = getKbSearchIndex(chunks).search(
+    query,
+    contextualFdDetail ? {} : ctx,
+    eligibleIds.size,
+    contextualFdDetail,
+    eligibleIds,
+  );
   const top = hits[0];
   const minMatches = contextualFdDetail || (top && top.queryTokenCount >= 2) ? 2 : 1;
   if (!top || top.matches < minMatches || top.score < 1.8) {
