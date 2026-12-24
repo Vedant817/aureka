@@ -74,7 +74,7 @@ Docker path (`docker compose up --build`) for a persistent deployment.
 ## What happens when banking AI gets it wrong?
 
 That is the product question AUreka answers: live, in one continuous **recovery journey**
-([watch the demo film on YouTube](https://youtu.be/cI9y59bzTSo), 3 min 08 s, or the local file `docs/final/AUreka-demo-final.mp4`; or click **Recovery Journey: Distress to
+([watch the demo film on YouTube](https://youtu.be/cI9y59bzTSo), 3 min 08 s; or click **Recovery Journey: Distress to
 Dashboard** in the app): a worried caller reports a payment he never made; the agent reads back a
 permanent block with a full before-and-after preview; he changes his mind: the gateway cancels the
 permanent request, **nothing has changed at the bank**, and a fresh scoped code protects the gentler

@@ -1,3 +1,4 @@
 #!/bin/sh
 set -e
 npm run check:leakage
+npm run scan:secrets

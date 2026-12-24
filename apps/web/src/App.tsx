@@ -1074,7 +1074,7 @@ export function App() {
             <input
               type="password"
               aria-label="Operator token for administrative controls"
-              className="op-token-input"
+              className="operator-input"
               placeholder="Operator Token (for admin)"
               value={operatorToken}
               onChange={(e) => requireOpToken(e.target.value)}

@@ -47,8 +47,12 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 
-# Organizer-supplied packs stay outside the repo/archive (see STATUS 13-14 Dec)
-.vercel
+# Generated Vercel serverless bundle (rebuilt by vercel.json buildCommand)
+api/index.js
+
+# Organizer-supplied packs and local agent skills stay outside git
+docs/research/packs/
+tools/agent-skills/
 .vercel
 # Internal-only working docs (kept local, excluded from public repo; see docs/prototype/PUBLIC-EXCLUSIONS.md)
 docs/boardroom/

@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "AUreka \u00e2\u20ac\u201d UC3 Multilingual Inbound Voice Agent with Deterministic Policy Gateway",
+  "description": "AUreka — UC3 Multilingual Inbound Voice Agent with Deterministic Policy Gateway",
   "engines": {
     "node": ">=22.18.0"
   },
@@ -22,6 +22,8 @@
     "test": "npm --workspace @aureka/bank run test && npm --workspace @aureka/kb run test && npm --workspace @aureka/audit run test && npm --workspace @aureka/gateway run test && npm --workspace @aureka/voice run test && npm --workspace @aureka/server run test && npm --workspace @aureka/web run test",
     "test:gateway": "node scripts/run-checks.mjs gateway",
     "test:e2e": "node --no-warnings tests/e2e/stage.e2e.ts",
+    "test:ui-audit": "node --no-warnings tests/e2e/ui-audit.ts",
+    "prepare": "git config core.hooksPath .githooks || true",
     "bank:load": "node --env-file-if-exists=.env packages/bank/src/cli.ts",
     "kb:load": "node --env-file-if-exists=.env packages/kb/src/cli.ts",
     "verify-chain": "node --env-file-if-exists=.env packages/audit/src/verifyCli.ts",
@@ -51,9 +53,6 @@
     "jszip": "^3.10.2",
     "playwright-core": "1.65.2",
     "typescript": "^5.9.0"
-  },
-  "dependencies": {
-    "@elevenlabs/elevenlabs-js": "^2.81.0"
   },
   "overrides": {
     "exceljs": {

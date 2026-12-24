@@ -2,8 +2,8 @@
   "generatedFrom": "package-lock.json",
   "lockfileVersion": 3,
   "counts": {
-    "total": 296,
-    "prod": 174,
+    "total": 295,
+    "prod": 173,
     "dev": 122
   },
   "packages": [
@@ -144,13 +144,6 @@
       "name": "@babel/types",
       "version": "7.29.17",
       "dev": true,
-      "license": "MIT",
-      "resolved": true
-    },
-    {
-      "name": "@elevenlabs/elevenlabs-js",
-      "version": "2.81.0",
-      "dev": false,
       "license": "MIT",
       "resolved": true
     },
