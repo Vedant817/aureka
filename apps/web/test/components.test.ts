@@ -564,4 +564,120 @@ describe('S14 error boundaries fail safe without leaking error content', () => {
     assert.match(renderToStaticMarkup(React.createElement(AppErrorBoundary, null, 'healthy app')), /healthy app/);
     assert.match(renderToStaticMarkup(React.createElement(SectionErrorBoundary, { label: 'x' }, 'healthy section')), /healthy section/);
   });
+
+  it('LiveStagePane renders confirmation buttons only during confirm1/confirm2 and labels off_topic cleanly', async () => {
+    const { LiveStagePane } = await loadWebModule<{ LiveStagePane: React.ComponentType<Record<string, unknown>> }>(
+      '/src/components/LiveStagePane.tsx',
+    );
+    const baseSnapshot = {
+      sessionId: 'S-C1',
+      mobile: '+919000000001',
+      customerId: 'C001',
+      customerName: 'Asha Sharma',
+      lang: 'en',
+      condition: 'clean',
+      turns: 1,
+      bargeInCount: 0,
+      clarificationCount: 0,
+      repeatClarificationCount: 0,
+      consentRecorded: true,
+      lastReferent: 'debit_card',
+      pendingPurposeLabel: 'Permanent block',
+      pendingPreview: {
+        cardKind: 'debit',
+        last4: '4821',
+        op: 'block_perm',
+        before: { status: 'ACTIVE', ecom: true, pos: true, atm: true },
+        after: { status: 'PERM_BLOCKED', ecom: true, pos: true, atm: true },
+      },
+      signals: [],
+      transcript: [],
+      llmContext: [],
+      verifiedReadScopes: [],
+      cards: SAMPLE_CUSTOMER.cards,
+      killSwitch: 'normal',
+      providers: SAMPLE_PROVIDERS,
+      phoneInbox: [],
+      handoffs: [],
+      appRequests: [],
+      turnsHistory: [],
+    };
+    const noop = () => {};
+    const makeProps = (pendingStage: string, latestTurn: unknown = null) => ({
+      customer: SAMPLE_CUSTOMER,
+      bankSourceKind: 'SYNTHETIC_SEED',
+      isUnknownCaller: false,
+      snapshot: { ...baseSnapshot, pendingStage },
+      latestTurn,
+      textInput: '',
+      onTextInput: noop,
+      onSendUtterance: noop,
+      onSendKeypad: noop,
+      onTapLatestSmsKeypad: noop,
+      onSpeakLatestOtpProbe: noop,
+      onBargeIn: noop,
+      onRetryTts: noop,
+      onKeypadOpenChange: noop,
+      busy: false,
+    });
+
+    const c1Html = renderToStaticMarkup(React.createElement(LiveStagePane, makeProps('confirm1')));
+    assert.match(c1Html, /Step 1 of 2 — Review before confirming/);
+    assert.match(c1Html, /Yes, continue to final check/);
+    assert.match(c1Html, /Cancel — keep card unchanged/);
+    assert.match(c1Html, /temporary block instead/i);
+
+    const c2Html = renderToStaticMarkup(React.createElement(LiveStagePane, makeProps('confirm2')));
+    assert.match(c2Html, /Step 2 of 2 — Final irreversible check/);
+    assert.match(c2Html, /Yes, permanently block/);
+
+    const otpHtml = renderToStaticMarkup(React.createElement(LiveStagePane, makeProps('otp')));
+    assert.doesNotMatch(otpHtml, /Confirmation controls/);
+
+    const noneHtml = renderToStaticMarkup(
+      React.createElement(
+        LiveStagePane,
+        makeProps('none', {
+          sessionId: 'S-C1',
+          turn: 1,
+          lang: 'en',
+          condition: 'clean',
+          callerScrubbed: 'Who is the president of America or India?',
+          llmProposal: {
+            proposal: null,
+            offTopic: true,
+            rawText: '',
+            confidence: 0.96,
+            detectedLang: 'en',
+            ttftMs: 1,
+            totalMs: 1,
+            modeLabel: 'OFFLINE_DEV',
+            model: 'deterministic-bilingual-nlu-v1',
+          },
+          outcomes: [
+            {
+              kind: 'notice',
+              decision: 'DENY',
+              ruleId: 'OFF_TOPIC_REDIRECT',
+              speak: 'I can only help with AU Small Finance Bank topics.',
+              reason: 'off_topic_not_banking',
+              bankConfirmed: false,
+              offersTransfer: false,
+            },
+          ],
+          botSpeak: 'I can only help with AU Small Finance Bank topics.',
+          signals: [],
+          spans: { speechProvider: 'browser_local', llmProvider: 'offline_deterministic', condition: 'clean', vadMs: 0, asrMs: 0, nluMs: 1, gatewayMs: 1, bankMs: 0, ttsFirstByteMs: 0, e2eMs: 2 },
+          pendingStage: 'none',
+          phoneInbox: [],
+          handoffs: [],
+          appRequests: [],
+          auditTail: [],
+        }),
+      ),
+    );
+    assert.doesNotMatch(noneHtml, /Confirmation controls/);
+    assert.match(noneHtml, /OFF_TOPIC_REDIRECT/);
+    assert.match(noneHtml, /off_topic/);
+  });
 });

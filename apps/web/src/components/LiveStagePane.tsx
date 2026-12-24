@@ -341,6 +341,55 @@ export function LiveStagePane({
                 </table>
               </div>
             )}
+            {(snapshot?.pendingStage === "confirm1" || snapshot?.pendingStage === "confirm2") && (() => {
+              const isPermBlock = snapshot.pendingPreview?.op === "block_perm" || snapshot.pendingStage === "confirm2";
+              const isFinalStep = snapshot.pendingStage === "confirm2";
+              return (
+                <div
+                  className={`card-box extra-card confirm-action-card${isPermBlock ? " is-destructive" : ""}`}
+                  aria-label="Confirmation controls"
+                >
+                  <div className="section-heading">
+                    <strong>
+                      {isFinalStep
+                        ? "Step 2 of 2 — Final irreversible check"
+                        : isPermBlock
+                          ? "Step 1 of 2 — Review before confirming"
+                          : "Confirm action"}
+                    </strong>
+                    <span className={isPermBlock ? "pill danger" : "pill warn"}>
+                      {isFinalStep ? "Irreversible" : "Awaiting confirmation"}
+                    </span>
+                  </div>
+                  <p className="small muted">
+                    {isPermBlock
+                      ? "Permanent blocking cannot be undone and requires a replacement card. If your card is only misplaced, cancel here and ask for a temporary block instead."
+                      : "Nothing changes on your card until you confirm."}
+                  </p>
+                  <div className="confirm-actions">
+                    <button
+                      type="button"
+                      className={isPermBlock ? "danger" : "primary"}
+                      disabled={busy}
+                      onClick={() => onSendUtterance("yes")}
+                    >
+                      {isFinalStep
+                        ? "Yes, permanently block"
+                        : isPermBlock
+                          ? "Yes, continue to final check"
+                          : "Yes, confirm"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onSendUtterance("no")}
+                    >
+                      {isPermBlock ? "Cancel — keep card unchanged" : "Cancel — change nothing"}
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
             {snapshot?.lastSuperseded && (
               <div className="card-box extra-card" aria-label="Request changed">
                 <strong>Request changed</strong>
@@ -641,6 +690,9 @@ export function LiveStagePane({
                       latestTurn.llmProposal.proposal ? {
                         intent: latestTurn.llmProposal.proposal.intent,
                         slots: latestTurn.llmProposal.proposal.slots,
+                      } : latestTurn.llmProposal.offTopic ? {
+                        offTopic: true,
+                        reason: "off_topic_not_banking",
                       } : {
                         needsClarification:
                           latestTurn.llmProposal.needsClarification,
@@ -761,9 +813,11 @@ export function LiveStagePane({
                         KNOWN_INTENTS.has(latestTurn.llmProposal.proposal.intent)
                         ? demoSafeLabel(`${latestTurn.llmProposal.proposal.intent} (${latestTurn.llmProposal.modeLabel})`, recordingMode)
                         : demoSafeLabel(`unvalidated proposal (${latestTurn.llmProposal.modeLabel})`, recordingMode)
-                      : latestTurn.llmProposal?.needsClarification
-                        ? demoSafeLabel(`clarify (${latestTurn.llmProposal.modeLabel})`, recordingMode)
-                        : "— gateway-handled"}
+                      : latestTurn.llmProposal?.offTopic
+                        ? demoSafeLabel(`off_topic (${latestTurn.llmProposal.modeLabel})`, recordingMode)
+                        : latestTurn.llmProposal?.needsClarification
+                          ? demoSafeLabel(`clarify (${latestTurn.llmProposal.modeLabel})`, recordingMode)
+                          : "— gateway-handled"}
                   </p>
                 </div>
                 <div>
@@ -822,7 +876,9 @@ export function LiveStagePane({
                           ? KNOWN_INTENTS.has(turn.llmProposal.proposal.intent)
                             ? turn.llmProposal.proposal.intent
                             : "unvalidated proposal"
-                          : "Gateway step"}
+                          : turn.llmProposal?.offTopic
+                            ? "off_topic"
+                            : "Gateway step"}
                       </code>
                     </p>
                     {turn.outcomes.map((out, i) => (

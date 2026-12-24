@@ -37,13 +37,13 @@ const T: Record<string, { en: (v: V) => string; hi: (v: V) => string }> = {
   },
   readback_perm: {
     en: (v) =>
-      `I will permanently block your ${v.kind} card ending ${v.last4}. This is permanent and cannot be undone; a replacement card follows the bank's reissue process.${v.txn ? ' I can see this transaction on the card: ' + v.txn + '.' : ''} Shall I go ahead? Please say yes or no.`,
+      `I will permanently block your ${v.kind} card ending ${v.last4}. This is permanent and cannot be undone; a replacement card follows the bank's reissue process. If your card is only misplaced, you can cancel and ask for a reversible temporary block or to switch a channel off instead.${v.txn ? ' I can see this transaction on the card: ' + v.txn + '.' : ''} Shall I go ahead? Please say yes or no.`,
     hi: (v) =>
-      `Main aapka ${v.kind} card, ending ${v.last4}, permanently block karunga. Yeh permanent hai aur wapas nahi ho sakta; naya card bank ke reissue process se aata hai.${v.txn ? ' Card par yeh transaction dikh raha hai: ' + v.txn + '.' : ''} Kya main aage badhun? Haan ya na bataiye.`,
+      `Main aapka ${v.kind} card, ending ${v.last4}, permanently block karunga. Yeh permanent hai aur wapas nahi ho sakta; naya card bank ke reissue process se aata hai. Agar card sirf kahin rakha hai, to aap cancel karke temporary block ya koi channel band karwa sakte hain.${v.txn ? ' Card par yeh transaction dikh raha hai: ' + v.txn + '.' : ''} Kya main aage badhun? Haan ya na bataiye.`,
   },
   readback_perm2: {
-    en: (v) => `This cannot be undone: the card ending ${v.last4} will never work again. Say yes only if you are sure.`,
-    hi: (v) => `Yeh wapas nahi ho sakta: ending ${v.last4} wala card kabhi kaam nahi karega. Pakka ho tabhi haan kahiye.`,
+    en: (v) => `Final check — this cannot be undone: your ${v.kind ? v.kind + ' ' : ''}card ending ${v.last4} will stop working permanently and will require a replacement card. Say yes only if you are sure, or no to keep it unchanged.`,
+    hi: (v) => `Aakhiri jaanch — yeh wapas nahi ho sakta: aapka ${v.kind ? v.kind + ' ' : ''}card ending ${v.last4} sthayi roop se band ho jayega aur replacement card lena hoga. Pakka ho tabhi haan kahiye, ya badlav na karne ke liye na kahiye.`,
   },
   readback_off: {
     en: (v) => `I will switch ${v.channel} off on your ${v.kind} card ending ${v.last4}. Shall I go ahead? Please say yes or no.`,
@@ -138,8 +138,8 @@ const T: Record<string, { en: (v: V) => string; hi: (v: V) => string }> = {
     hi: (v) => `Aapka ${v.kind} card, ending ${v.last4}, temporarily block ho gaya hai. Reference ${v.ref}.`,
   },
   done_block_perm: {
-    en: (v) => `Your ${v.kind} card ending ${v.last4} has been permanently blocked. Reference ${v.ref}.`,
-    hi: (v) => `Aapka ${v.kind} card, ending ${v.last4}, permanently block ho gaya hai. Reference ${v.ref}.`,
+    en: (v) => `Your ${v.kind} card ending ${v.last4} has been permanently blocked. Reference ${v.ref}. For a replacement card, use the AU 0101 app or visit a branch. If you see any unauthorized transactions, tell me and I can connect you to our disputes team.`,
+    hi: (v) => `Aapka ${v.kind} card, ending ${v.last4}, permanently block ho gaya hai. Reference ${v.ref}. Replacement card ke liye AU 0101 app ya branch par jaayein. Agar koi unauthorized transaction dikhe, to mujhe batayein — main aapko disputes team se jod sakta hoon.`,
   },
   done_unblock: {
     en: (v) => `The temporary block on your ${v.kind} card ending ${v.last4} has been removed. Reference ${v.ref}.`,

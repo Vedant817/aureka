@@ -134,6 +134,7 @@ export interface TurnResult {
     detectedLang: Lang;
     needsClarification?: boolean;
     clarifyReason?: string;
+    offTopic?: boolean;
     ttftMs: number;
     totalMs: number;
     modeLabel: string;

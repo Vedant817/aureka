@@ -418,7 +418,7 @@ export class Gateway {
                 'NEED_CONFIRM',
                 'PERM_DOUBLE_CONFIRM_STEP2',
                 'perm_second_confirm',
-                speak(s.lang, 'readback_perm2', { last4: p.action.last4 }),
+                speak(s.lang, 'readback_perm2', { kind: p.action.kind, last4: p.action.last4 }),
                 { op: p.action.op, cardId: p.action.cardId },
               ),
             );

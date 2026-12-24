@@ -1006,6 +1006,33 @@ summary {
   padding: 4px 6px;
 }
 
+.confirm-action-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.confirm-action-card.is-destructive {
+  border-color: var(--red);
+  background: var(--red-soft, #fdf2f2);
+}
+
+.confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.confirm-actions button {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  border-radius: 8px;
+  justify-content: center;
+}
+
 .barge-btn {
   min-height: 26px;
   padding: 2px 7px;

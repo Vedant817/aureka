@@ -708,3 +708,33 @@ test('normaliser no longer maps English "man" to "mother" and BANK_READ_UNCONFIR
   const explanation = explainPolicyDecision({ ruleId: 'BANK_READ_UNCONFIRMED', decision: 'TRANSFER', lang: 'en' });
   assert.equal(explanation.reasonCode, 'UNCONFIRMED_BANK');
 });
+
+test('permanent block speech guides caller to reversible alternative, names card kind on confirm2, and lists next steps', async () => {
+  const w = makeWorld();
+  const s = w.gw.startCall(lineOf('A'));
+  await w.gw.onCallerUtterance(s, 'debit 4821');
+  const ask = await w.gw.onLlmIntent(s, {
+    intent: 'card_block_perm',
+    slots: { card: { kind: 'debit', last4: '4821' } },
+    subject: fixtureSubject(s),
+    session_id: s.id,
+  });
+  assert.equal(ask.kind, 'needs_otp');
+
+  const c1 = await w.gw.onKeypad(s, w.phone.latest(s.mobile)!);
+  assert.equal(c1.ruleId, 'PERM_DOUBLE_CONFIRM_STEP1');
+  assert.match(c1.speak, /reversible temporary block|switch a channel off/i);
+
+  const c2Turn = await w.gw.onCallerUtterance(s, 'yes');
+  const c2 = c2Turn.outcomes[0]!;
+  assert.equal(c2.ruleId, 'PERM_DOUBLE_CONFIRM_STEP2');
+  assert.match(c2.speak, /debit/i);
+  assert.match(c2.speak, /4821/);
+  assert.match(c2.speak, /replacement card/i);
+
+  const doneTurn = await w.gw.onCallerUtterance(s, 'yes');
+  const done = doneTurn.outcomes[0]!;
+  assert.equal(done.kind, 'executed');
+  assert.match(done.speak, /AU 0101 app or visit a branch/i);
+  assert.match(done.speak, /disputes team/i);
+});
