@@ -191,10 +191,10 @@ test('validator rejects percentage matched against bare count and ungrounded dat
 });
 
 test('public AU KB chunks carry source URL + fetch date and ground exact FD/savings rates', () => {
-  assert.ok(PUBLIC_KB_CHUNKS.length >= 5);
+  assert.ok(PUBLIC_KB_CHUNKS.length >= 11);
   for (const c of PUBLIC_KB_CHUNKS) {
     assert.match(c.sourceUrl ?? '', /^https:\/\/www\.au\.bank\.in\//, c.id);
-    assert.equal(c.fetchedAt, '2026-12-11', c.id);
+    assert.match(c.fetchedAt ?? '', /^2026-12-(?:11|24)$/, c.id);
     assert.equal(c.isOfficial, true, c.id);
     assert.equal(validateGroundedResponse(c.text, c).ok, true, c.id);
   }
@@ -882,4 +882,47 @@ test('T09: FD exact-rate synthetic refusal carries profile note iff chunk is pro
   assert.equal(independent.chunk?.id, 'fd_rates');
   assert.doesNotMatch(independent.speak.en, /depend on your profile/i);
   assert.doesNotMatch(independent.speak.hi, /aapki profile par depend karti hain/i);
+});
+
+test('expanded official public AU catalog chunks retrieve accurately without credit/debit cross-contamination', () => {
+  const creditCards = answerKbQuery(SYNTHETIC_KB_CHUNKS, 'What type of credit cards does AU Bank have?');
+  assert.equal(creditCards.answered, true);
+  assert.equal(creditCards.chunk?.id, 'public_credit_cards_overview');
+  assert.equal(creditCards.validation.ok, true);
+  assert.match(creditCards.speak.en, /AU LIT/);
+  assert.match(creditCards.citation ?? '', /au\.bank\.in\/personal-banking\/credit-cards/);
+
+  const debitCards = answerKbQuery(SYNTHETIC_KB_CHUNKS, 'What debit cards does AU Bank offer?');
+  assert.equal(debitCards.answered, true);
+  assert.equal(debitCards.chunk?.id, 'public_debit_cards_overview');
+  assert.equal(debitCards.validation.ok, true);
+  assert.match(debitCards.speak.en, /RuPay Classic/);
+  assert.doesNotMatch(debitCards.speak.en, /AU LIT/);
+  assert.match(debitCards.citation ?? '', /au\.bank\.in\/personal-banking\/debit-cards/);
+
+  const savingsVariants = answerKbQuery(SYNTHETIC_KB_CHUNKS, 'What savings account variants does AU offer?');
+  assert.equal(savingsVariants.answered, true);
+  assert.equal(savingsVariants.chunk?.id, 'public_savings_variants_overview');
+  assert.match(savingsVariants.speak.en, /BSBDA/);
+  assert.match(savingsVariants.speak.en, /Royale Savings/);
+
+  const savingsRate = answerKbQuery(SYNTHETIC_KB_CHUNKS, 'Savings account interest rate kitna hai?');
+  assert.equal(savingsRate.chunk?.id, 'public_savings_rates');
+
+  const loans = answerKbQuery(SYNTHETIC_KB_CHUNKS, 'What loan types does AU Bank offer?');
+  assert.equal(loans.answered, true);
+  assert.equal(loans.chunk?.id, 'public_loans_overview');
+  assert.match(loans.speak.en, /Home Loans/);
+  assert.match(loans.speak.en, /Gold Loans/);
+
+  const controls = answerKbQuery(SYNTHETIC_KB_CHUNKS, 'How do I block my card in AU 0101 app?');
+  assert.equal(controls.answered, true);
+  assert.equal(controls.chunk?.id, 'public_digital_and_card_controls');
+  assert.match(controls.speak.en, /AU 0101/);
+
+  const care = answerKbQuery(SYNTHETIC_KB_CHUNKS, 'What is AU Bank customer care toll free number?');
+  assert.equal(care.answered, true);
+  assert.equal(care.chunk?.id, 'public_customer_care_grievance');
+  assert.match(care.speak.en, /1800 1200 1200/);
+  assert.match(care.speak.en, /customercare@aubank\.in/);
 });

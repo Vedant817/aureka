@@ -1,13 +1,15 @@
 import type { KbChunk } from './types.ts';
 
 /**
- * PUBLIC_WEB KB SEED — built 11 Dec 2026 from public AU Small Finance Bank pages.
- * Every figure below is verbatim from the cited page as fetched on 2026-12-11;
- * `asOf` carries the page's own w.e.f. date where the page states one.
- * No rate is stated here that was not on the page. Areas the pages conflict on
- * (personal-loan maximum amount) are deliberately omitted.
+ * PUBLIC_WEB KB SEED — built from public AU Small Finance Bank (`au.bank.in`) pages.
+ * Initial rate/term chunks fetched 2026-12-11; product lineup, AU 0101 controls,
+ * and customer-care/grievance overview chunks fetched 2026-12-24.
+ * Every figure below is verbatim from the cited page as fetched; `asOf` carries
+ * the page's own w.e.f. date where stated. No unverified rates, fees, cashback %,
+ * or SLAs are invented.
  */
 const FETCHED = '2026-12-11';
+const FETCHED_CATALOG = '2026-12-24';
 
 export const PUBLIC_KB_CHUNKS: KbChunk[] = [
   {
@@ -78,6 +80,90 @@ export const PUBLIC_KB_CHUNKS: KbChunk[] = [
     text: 'AU Small Finance Bank acts as a distributor of Mutual Funds and Specialized Investment Funds. Investment products offered through AU Bank are purchased solely at the customer discretion and are entirely voluntary. Mutual fund investments are subject to market risks, so scheme-related documents should be read carefully before investing. Product suitability depends on AMC terms and the customer profile.',
     keywords: ['mutual fund', 'mf', 'sip', 'nivesh', 'invest', 'market risk', 'wealth'],
     profileDependent: true,
+    sanitizationFlags: [],
+  },
+  {
+    id: 'public_credit_cards_overview',
+    category: 'casa_td',
+    docTitle: 'AU Credit Cards Lineup (public web page)',
+    sourceFile: 'packages/kb/src/publicSeed.ts',
+    sourceUrl: 'https://www.au.bank.in/personal-banking/credit-cards',
+    fetchedAt: FETCHED_CATALOG,
+    asOf: '24 Dec 2026',
+    isOfficial: true,
+    text: 'AU Small Finance Bank credit cards include: AU LIT (customizable card where you pick or toggle reward and cashback categories digitally), AU Zenith and Zenith+ (premium and super-premium travel and lifestyle cards with accelerated rewards, low forex markup, and domestic and international lounge access), AU Vetta (mid-to-high tier lifestyle and utility rewards, milestone perks, and lounge access), AU Altura and Altura Plus (entry-to-mid everyday rewards and cashback, utility payments, and select railway lounge access), ixigo AU Travel Credit Card (co-branded travel discounts on flights, hotels, and buses), AU NOMO, AU CA Metal Credit Card (for Chartered Accountants), UPI-linkable RuPay credit cards (Kosmo, Spont, InstaPay), plus Ananta, Laksya, Tejas, Prathama, Traverse (NRI), Xcite / Xcite Ultra / Xcite Ace, and co-branded Paytm AU and CheQ AU cards. Exact fees, eligibility, cashback, and rewards depend on the card MITC and customer profile.',
+    keywords: ['credit', 'card', 'cards', 'credit card', 'credit cards', 'card types', 'card options', 'lit', 'zenith', 'vetta', 'altura', 'ixigo', 'nomo', 'kosmo', 'spont', 'instapay', 'xcite', 'ananta', 'laksya', 'tejas', 'prathama', 'traverse', 'ca metal', 'rupay credit', 'upi credit card', 'lounge'],
+    profileDependent: true,
+    sanitizationFlags: [],
+  },
+  {
+    id: 'public_debit_cards_overview',
+    category: 'casa_td',
+    docTitle: 'AU Debit Cards Lineup (public web page)',
+    sourceFile: 'packages/kb/src/publicSeed.ts',
+    sourceUrl: 'https://www.au.bank.in/personal-banking/debit-cards',
+    fetchedAt: FETCHED_CATALOG,
+    asOf: '24 Dec 2026',
+    isOfficial: true,
+    text: 'AU Small Finance Bank debit cards include: AU RuPay Classic (entry-level contactless card with basic security and insurance), AU RuPay Platinum (mid-to-high tier lifestyle offers and higher limits), AU Visa Gold and Visa Business Gold (standard and business everyday limits), AU Visa Platinum and Visa Business Platinum (higher limits, Tap & Go contactless, and added insurance), AU Royale, Royale World (NRI), and Royale Business (elite tier with complimentary airport lounge access, reduced forex markup, and high daily limits — Royale Business up to INR 5,00,000), plus AU ivy and AU Eternity program debit cards. Exact daily limits, charges, and benefits depend on the linked account variant and card MITC.',
+    keywords: ['debit', 'card', 'cards', 'debit card', 'debit cards', 'debit card types', 'debit card options', 'rupay', 'visa', 'rupay classic', 'rupay platinum', 'visa gold', 'visa platinum', 'royale debit', 'royale business', 'royale world', 'ivy', 'eternity', 'atm card'],
+    profileDependent: true,
+    sanitizationFlags: [],
+  },
+  {
+    id: 'public_savings_variants_overview',
+    category: 'casa_td',
+    docTitle: 'AU Savings Account Variants (public web page)',
+    sourceFile: 'packages/kb/src/publicSeed.ts',
+    sourceUrl: 'https://www.au.bank.in/personal-banking/savings-account',
+    fetchedAt: FETCHED_CATALOG,
+    asOf: '24 Dec 2026',
+    isOfficial: true,
+    text: 'AU Small Finance Bank savings account variants include: BSBDA and BSBDA Small (no minimum balance financial inclusion accounts), Digital Savings Account (paperless Video KYC onboarding managed via AU 0101), Value Savings Account (everyday retail banking), Platinum Savings Account (mid-to-high tier with a RuPay Platinum debit card and higher limits), Royale Savings Account (flagship elite account with dedicated Relationship Manager, Royale Family Privilege, lounge access, locker and Demat AMC discounts, plus CA and CS variants), and Vikaas Savings Account (broad everyday banking with monthly interest payouts). Eligibility and balance norms depend on the chosen variant and customer profile.',
+    keywords: ['variants', 'types', 'options', 'savings account types', 'savings account variants', 'savings variants', 'account options', 'account types', 'bsbda', 'digital savings', 'value savings', 'platinum savings', 'royale savings', 'vikaas', 'zero balance'],
+    profileDependent: true,
+    sanitizationFlags: [],
+  },
+  {
+    id: 'public_loans_overview',
+    category: 'assets',
+    docTitle: 'AU Loans Lineup (public web page)',
+    sourceFile: 'packages/kb/src/publicSeed.ts',
+    sourceUrl: 'https://www.au.bank.in/personal-banking/loans',
+    fetchedAt: FETCHED_CATALOG,
+    asOf: '24 Dec 2026',
+    isOfficial: true,
+    text: 'AU Small Finance Bank offers the following loan categories: Home Loans (purchase, construction, plot, and expansion with tenures up to 20 years), Vehicle Loans (new and used cars, two-wheelers, commercial vehicles, tractors, and construction equipment), Gold Loans (against gold jewellery with safe storage), MSME and Business Loans (working capital, machinery, and expansion, including CGTMSE, PMMY, and PMFME schemes), and Personal Loans. Exact interest rates, fees, and eligibility depend on the loan product and customer profile.',
+    keywords: ['loan', 'loans', 'types', 'categories', 'options', 'products', 'home', 'vehicle', 'car', 'gold', 'msme', 'business', 'loan types', 'loan products', 'loan options', 'home loan', 'vehicle loan', 'car loan', 'two wheeler', 'gold loan', 'msme loan', 'business loan', 'cgtmse', 'pmmy', 'pmfme'],
+    profileDependent: true,
+    sanitizationFlags: [],
+  },
+  {
+    id: 'public_digital_and_card_controls',
+    category: 'casa_td',
+    docTitle: 'AU 0101 App & Card Controls (public web page)',
+    sourceFile: 'packages/kb/src/publicSeed.ts',
+    sourceUrl: 'https://www.au.bank.in/au-0101',
+    fetchedAt: FETCHED_CATALOG,
+    asOf: '24 Dec 2026',
+    isOfficial: true,
+    text: 'You can manage debit and credit cards 24x7 in the AU 0101 App under Debit/Credit Card -> Block/Unblock Card (temporary or permanent blocking with OTP verification). Card controls can also be requested through AU 24x7 phone support or the AU Auro chatbot on au.bank.in. In this voice banking prototype, temporary blocks, permanent blocks, and switching ECOM, POS, or ATM channels off are allowed by phone after OTP keypad verification; unblocking a card or switching channels back on must be completed in the AU 0101 App or at a branch.',
+    keywords: ['0101', 'au0101', 'app', 'block', 'unblock', 'card', 'controls', 'au 0101', 'au auro', 'auro', 'chatbot', 'mobile app', 'how to block', 'unblock card', 'block card', 'manage card', 'self service', 'card controls'],
+    profileDependent: false,
+    sanitizationFlags: [],
+  },
+  {
+    id: 'public_customer_care_grievance',
+    category: 'casa_td',
+    docTitle: 'AU 24x7 Customer Care & Grievance Redressal (public web page)',
+    sourceFile: 'packages/kb/src/publicSeed.ts',
+    sourceUrl: 'https://www.au.bank.in/support/contact-us',
+    fetchedAt: FETCHED_CATALOG,
+    asOf: '24 Dec 2026',
+    isOfficial: true,
+    text: 'AU Small Finance Bank 24x7 customer care: general banking toll-free numbers 1800 1200 1200 and 1800 26 66677; credit card toll-free 1800 1200 1500; overseas credit card support +91-141 7141100. Support emails: customercare@aubank.in (general) and creditcard.support@aubank.in (credit cards). Grievance escalation: Level 1 via AU 0101 App, NetBanking, toll-free, or email; Level 2 and Level 3 escalation via the Regional or Principal Nodal Officer listed on au.bank.in.',
+    keywords: ['customer', 'care', 'number', 'helpline', 'toll', 'free', 'support', 'contact', 'email', 'grievance', 'nodal', 'officer', 'escalation', 'overseas', '1800', 'customer care', 'toll free', 'toll-free', 'support number', 'nodal officer'],
+    profileDependent: false,
     sanitizationFlags: [],
   },
 ];

@@ -41,6 +41,12 @@ const SYNONYMS: [RegExp, string][] = [
   [/म्यूचुअल\s*फंड|\bmutual\s*fund\b|\bmf\b|\bsip\b/i, ' mutual fund mf sip wealth '],
   [/ऋण|\bloan\b|\bemi\b|कर्ज़|कर्ज/i, ' loan emi assets '],
   [/ब्लॉक|\bblock\b|\bunblock\b|\becom\b|\bpos\b|\batm\b/i, ' card block unblock ecom pos atm '],
+  [/क्रेडिट\s*कार्ड|\bcredit\s*cards?\b/i, ' credit card cards '],
+  [/डेबिट\s*कार्ड|\bdebit\s*cards?\b/i, ' debit card cards '],
+  [/कस्टमर\s*केयर|हेल्पलाइन|\bcustomer\s*care\b|\bhelpline\b|\btoll[\s-]*free\b|\bsupport\s*number\b/i, ' customer care helpline toll free support contact '],
+  [/\bgrievance\b|\bnodal\s*officer\b|\bescalat\w*\b/i, ' grievance nodal officer escalation '],
+  [/\bau\s*0101\b|\bau0101\b|\bauro\b/i, ' au 0101 app card controls '],
+  [/\b(?:variants?|types?|options?|lineup)\b/i, ' types variants options '],
 ];
 
 const STOP_WORDS = new Set([
@@ -319,6 +325,7 @@ export function answerKbQuery(
   const loanSubtype = ctx.product === 'loan' ? LOAN_SUBTYPES.find((subtype) => subtype.test(query)) : undefined;
   const feeTopic = requestedFeeTopic(query);
   const asksCreditCardOnly = /\bcredit[\s-]*cards?\b|क्रेडिट\s*कार्ड/i.test(query) && !/\bdebit[\s-]*cards?\b|डेबिट\s*कार्ड/i.test(query);
+  const asksDebitCardOnly = /\bdebit[\s-]*cards?\b|डेबिट\s*कार्ड/i.test(query) && !/\bcredit[\s-]*cards?\b|क्रेडिट\s*कार्ड/i.test(query);
   const asksComparison = /\b(?:difference\s+between|distinguish|contrast|compar\w*|versus|\bvs\.?)\b/i.test(query);
   const eligibleChunks = chunks.filter((chunk) => {
     const source = `${chunk.docTitle} ${chunk.text}`;
@@ -326,6 +333,7 @@ export function answerKbQuery(
     if (tenure && !FD_TOPIC.test(source)) return false;
     if (contextualFdDetail && !FD_TOPIC.test(chunk.text)) return false;
     if (asksCreditCardOnly && !/\b(?:credit[\s-]*cards?|altura|zenith|vetta|lit\b|xcite|kosmo|nomo|ixigo|swipup|laksya|ananta)\b/i.test(source)) return false;
+    if (asksDebitCardOnly && !/\b(?:debit[\s-]*cards?|rupay\s+classic|rupay\s+platinum|visa\s+gold|visa\s+platinum|royale\s+debit|royale\s+business)\b/i.test(source)) return false;
     if (/\bfloating\b/i.test(query) && !/\bfloating\b/i.test(chunk.text)) return false;
     if (asksComparison && (chunk.text.match(/\|/g)?.length ?? 0) >= 6 && !/\b(?:difference|unlike|whereas|compared?\s+to|fixed\s+vs)\b/i.test(chunk.text)) return false;
     return !feeTopic || Boolean(feePassage(chunk, feeTopic));
