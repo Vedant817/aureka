@@ -46,15 +46,16 @@ export function customerNameForms(rawFirst: string): string[] {
    * Punjabi `da`/`di`/`de`, Tamil `vin`/`udaiya`), or a following possessive
    * particle / holding noun. Bare mentions ("money from Asha") do not match.
    */
+const GENITIVE_SUFFIXES = new Set([
+  's', 'chya', 'achya', 'cha', 'acha', 'chi', 'achi', 'che', 'ache',
+  'r', 'er', 'nu', 'ni', 'na', 'nun', 'nan', 'nin', 'da', 'di', 'de', 'vin', 'in', 'udaiya', 'udaiy',
+]);
+const POSSESSIVE_NEXT = new Set([
+  'ka', 'ki', 'ke', 'ko', 'account', 'card', 'balance', 'fd', 'loan',
+  'da', 'di', 'de', 'er', 'nu', 'ni', 'na', 'nun', 'nan', 'nin', 'in', 'udaiya', 'chya', 'cha', 'chi', 'che',
+]);
+
   export function hasDirectoryNamePossessive(tokens: string[], forms: string[]): boolean {
-    const GENITIVE_SUFFIXES = new Set([
-      's', 'chya', 'achya', 'cha', 'acha', 'chi', 'achi', 'che', 'ache',
-      'r', 'er', 'nu', 'ni', 'na', 'nun', 'nan', 'nin', 'da', 'di', 'de', 'vin', 'in', 'udaiya', 'udaiy',
-    ]);
-    const POSSESSIVE_NEXT = new Set([
-      'ka', 'ki', 'ke', 'ko', 'account', 'card', 'balance', 'fd', 'loan',
-      'da', 'di', 'de', 'er', 'nu', 'ni', 'na', 'nun', 'nan', 'nin', 'in', 'udaiya', 'chya', 'cha', 'chi', 'che',
-    ]);
     for (let i = 0; i < tokens.length; i++) {
       const tok = tokens[i]!;
       for (const form of forms) {
@@ -69,6 +70,37 @@ export function customerNameForms(rawFirst: string): string[] {
             return true;
           }
         }
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Full-name possessive ("Rohit Singh's FD", "Rohit Singh ka balance"):
+   * the first-name check alone misses it because the last name intervenes
+   * before the possessive marker. Directory names carry a "(SYNTHETIC)"
+   * suffix in the demo dataset, stripped before tokenising. Both sides use
+   * the same canonical normalisation, so script variants fold alike.
+   */
+  export function hasDirectoryFullNamePossessive(tokens: string[], rawFullName: string): boolean {
+    const cleaned = rawFullName.replace(/\s*\([^)]*\)/g, ' ').trim();
+    const nameTokens = (normaliseForRisk(cleaned).canonical.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((t) => t.length >= 2);
+    if (nameTokens.length < 2) return false;
+    for (let i = 0; i + nameTokens.length <= tokens.length; i += 1) {
+      let seq = true;
+      for (let j = 0; j < nameTokens.length - 1; j += 1) {
+        if (tokens[i + j] !== nameTokens[j]) { seq = false; break; }
+      }
+      if (!seq) continue;
+      const lastIdx = i + nameTokens.length - 1;
+      const lastTok = tokens[lastIdx]!;
+      const lastName = nameTokens[nameTokens.length - 1]!;
+      // Canonicalisation merges "Singh's" into one token ("singhs"), so the
+      // final name token may carry the genitive suffix attached.
+      if (lastTok.startsWith(lastName) && GENITIVE_SUFFIXES.has(lastTok.slice(lastName.length))) return true;
+      if (lastTok === lastName) {
+        const next = tokens[lastIdx + 1];
+        if (next && (POSSESSIVE_NEXT.has(next) || GENITIVE_SUFFIXES.has(next))) return true;
       }
     }
     return false;

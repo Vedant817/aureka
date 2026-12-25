@@ -460,7 +460,12 @@ export class OfflineDeterministicProposer implements LlmProposer {
 
     // 5. Card unblock (reversals -> gateway intercepts and sends to mock app/branch)
     if (/\bunblock\b|un-block|remove.*block|block hata|(?:block|bandh?|bondh\w*)\w*[\s-]+(?:khol\w*|khul\w*|kadha\w*)|thadai\w*[\s-]+neek\w*|wapas chalu|(?:कार्ड|card).*खोल|ब्लॉक हटा\w*|ब्लॉक खोल\w*|ব্লক\S* খুল\S*|বন্ধ\S* খুল\S*|બંધ ખોલ\w*|ਬੰਦ ਖੋਲ੍ਹ\w*|ਬਲੌਕ ਖੋਲ੍ਹ\w*|தடை\S* நீக்க\w*|बंधन काढ\w*/i.test(q)) {
-      if (!cardKind && !last4) {
+      // Continuity: after acting on a resolved card this call ("usko unblock
+      // kar do"), the selected card supplies the kind — asking debit-or-credit
+      // again strands the caller mid-reversal. Only a spoken last-4 is
+      // forwarded (an unspoken selected last-4 is ungrounded by design).
+      const effKind = cardKind ?? ctx.selectedCard?.kind;
+      if (!effKind && !last4) {
         return {
           proposal: null,
           rawText: '',
@@ -479,7 +484,7 @@ export class OfflineDeterministicProposer implements LlmProposer {
         };
       }
       return emit('card_unblock', {
-        card: { kind: cardKind ?? 'debit', ...(last4 ? { last4 } : {}) },
+        card: { kind: effKind ?? 'debit', ...(last4 ? { last4 } : {}) },
       });
     }
 

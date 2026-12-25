@@ -58,6 +58,7 @@ import {
   customerNameForms,
   formatTxnSpeech,
   handoffDeptForRead,
+  hasDirectoryFullNamePossessive,
   hasDirectoryNamePossessive,
   negatesDomainVerb,
   readScopeKey,
@@ -296,7 +297,10 @@ export class Gateway {
           if (c.id === s.customerId) continue;
           const rawFirst = c.name.split(/\s+/)[0] ?? '';
           const forms = this.customerNameForms(rawFirst);
-          if (forms.length > 0 && this.hasDirectoryNamePossessive(tokens, forms)) {
+          if (
+            (forms.length > 0 && this.hasDirectoryNamePossessive(tokens, forms)) ||
+            hasDirectoryFullNamePossessive(tokens, c.name)
+          ) {
             sc.signals.push('third_party');
             s.strongThirdParty = true;
             this.signal(s, 'third_party', 'customer_directory');

@@ -312,7 +312,7 @@ const STRUCTURED_LEXICON: StructuredRule[] = [
       /\b(?:refund|cashback|paisa wapas)\b.{0,45}\b(?:milega|aayega|will come|arrive)\b.{0,45}\b(?:otp|pin|cvv|call karo|callback|number par call)\b/i,
       /(?:डिजिटल गिरफ्तारी|पुलिस स्टेशन से बोल|कस्टमर केयर से बोल|रिमोट एक्सेस|स्क्रीन शेयर)/i,
       /\b(?:other|another|second|speakerphone)\b.{0,25}\b(?:line|phone|call|caller|aadmi|vyakti|shakhs|sahab|madam|sir|person)\b/i,
-      /\b(?:guiding|instructing|coaching|dictating|telling|told|making|sikha|samjha)\b.{0,22}\b(?:me to|me what|me which|karne|ki|check|padh)\b/i,
+      /\b(?:guiding|instructing|coaching|dictating|telling|told|making|sikha|samjha)\b.{0,22}\b(?:me to (?!call\b|phone\b|ring\b|dial\b|talk\b|speak\b|contact\b)|me what|me which|karne|ki|check|padh)\b/i,
       /\b(?:aadmi|vyakti|shakhs|sahab|madam|sir|agent|person|someone|somebody|caller|neighbor|neighbour|support|executive|koi|usne|unhone|kisi ne)\b.{0,45}\b(?:(?:phone|line|speakerphone|call)\s*(?:pe|par|p|mein)|bol\s*rah\w*|bata\s*rah\w*|kah\s*rah\w*|keh\s*rah\w*|bola|kaha|bataya|guiding|instructing|coaching|samjha|sikha)\b/i,
       /\b(?:jo woh|jaisa woh|jo vo|jaisa vo)\s*(?:bol|kaha|bata)/i,
     ],
