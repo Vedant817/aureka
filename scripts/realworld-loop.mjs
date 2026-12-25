@@ -538,6 +538,137 @@ try {
     assert.doesNotMatch(t.botSpeak ?? '', /48,250/, 'Tamil smoke must never answer balance pre-OTP');
   });
 
+  await scenario('HTTP DPDP verified-self erasure requires call token, erases rows', async () => {
+    const { buildApp } = await import('../apps/server/src/app.ts');
+    const dpdpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-loop-dpdp-'));
+    const ctx = await buildApp({
+      dbPath: path.join(dpdpDir, 'dpdp.db'),
+      anchorPath: path.join(dpdpDir, 'anchor.ndjson'),
+      devMode: true,
+      staticDir: null,
+      speechProviderId: 'browser_local',
+      llmProviderId: 'offline_deterministic',
+      logger: false,
+    });
+    try {
+      const address = await ctx.app.listen({ port: 0, host: '127.0.0.1' });
+      const started = await ctx.orch.startCall({ callerLine: LINE, lang: 'en', synthesizeGreeting: false });
+      const sid = started.snapshot.sessionId;
+      const token = started.snapshot.callToken;
+      assert.ok(token);
+      await ctx.orch.handleTextTurn(sid, 'Show savings account balance now', { synthesizeTts: false });
+      const code = ctx.orch.phone.latest(LINE);
+      assert.ok(code);
+      await ctx.orch.handleKeypad(sid, code, { synthesizeTts: false });
+      assert.equal(ctx.orch.isCustomerVerifiedInSession(sid, 'C001'), true);
+
+      const noToken = await fetch(`${address}/api/privacy/customer/C001`, {
+        method: 'DELETE',
+        headers: { 'x-session-id': sid },
+      });
+      assert.equal(noToken.status, 403, 'bare session id must not self-erase');
+
+      const res = await fetch(`${address}/api/privacy/customer/C001`, {
+        method: 'DELETE',
+        headers: { 'x-session-id': sid, 'x-call-token': token },
+      });
+      const body = await res.json();
+      assert.equal(res.status, 200, JSON.stringify(body).slice(0, 200));
+      assert.equal(body.ok, true);
+      assert.ok(body.erasedRows > 0, `expected erased rows > 0, got ${body.erasedRows}`);
+
+      const other = await fetch(`${address}/api/privacy/customer/C002`, {
+        method: 'DELETE',
+        headers: { 'x-session-id': sid, 'x-call-token': token },
+      });
+      assert.equal(other.status, 403, 'verified session must not erase another customer');
+    } finally {
+      await ctx.close();
+      fs.rmSync(dpdpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+  });
+
+  await scenario('IVR block-last4 full flow: menu -> digits -> OTP -> confirm', async () => {
+    orch.resetDemoWorld();
+    const { snapshot } = await orch.startCall({ callerLine: LINE, lang: 'en', synthesizeGreeting: false, ivr: true });
+    const id = snapshot.sessionId;
+    const menu = await orch.handleKeypad(id, '2', { synthesizeTts: false });
+    assert.match(menu.botSpeak ?? '', /last four digits/i);
+    const staged = await orch.handleKeypad(id, '4821', { synthesizeTts: false });
+    assert.equal(staged.pendingStage, 'otp', `expected OTP after IVR last4, got ${staged.pendingStage} :: ${staged.botSpeak}`);
+    const readback = await orch.handleKeypad(id, orch.phone.latest(LINE), { synthesizeTts: false });
+    assert.equal(readback.pendingStage, 'confirm1');
+    const done = await say(id, 'Yes');
+    assert.equal(debitStatus(), 'TEMP_BLOCKED');
+    assert.match(done.botSpeak ?? '', /temporarily blocked/i);
+  });
+
+  await scenario('WS degraded audio (silence) does not kill the socket', async () => {
+    const { buildApp } = await import('../apps/server/src/app.ts');
+    const wsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-loop-wsdeg-'));
+    const ctx = await buildApp({
+      dbPath: path.join(wsDir, 'ws.db'),
+      anchorPath: path.join(wsDir, 'anchor.ndjson'),
+      devMode: true,
+      staticDir: null,
+      speechProviderId: 'browser_local',
+      llmProviderId: 'offline_deterministic',
+      logger: false,
+    });
+    try {
+      const silentStreamer = {
+        id: 'sarvam',
+        modeLabel: 'CLOUD_SARVAM',
+        isAvailable: () => ({ ok: true }),
+        transcribe: async () => ({ transcript: '', langDetected: 'en-IN', latencyMs: 1, partialCount: 0, partials: [] }),
+        transcribeStream: async (chunks) => {
+          for await (const _chunk of chunks) { /* consume silence */ }
+          return { transcript: '', langDetected: 'en-IN', latencyMs: 1, partialCount: 0, partials: [] };
+        },
+      };
+      ctx.orch.stt = silentStreamer;
+      const address = await ctx.app.listen({ port: 0, host: '127.0.0.1' });
+      const started = await ctx.orch.startCall({ callerLine: LINE, lang: 'en', synthesizeGreeting: false });
+      const sid = started.snapshot.sessionId;
+      const result = await new Promise((resolve, reject) => {
+        const ws = new WebSocket(address.replace(/^http/, 'ws') + `/ws/call/${sid}?callToken=${encodeURIComponent(started.snapshot.callToken ?? '')}`);
+        const messages = [];
+        const deadline = setTimeout(() => { ws.close(); reject(new Error(`WS degraded timeout; frames=${JSON.stringify(messages).slice(0, 300)}`)); }, 20000);
+        let phase = 0;
+        ws.addEventListener('open', () => {
+          ws.send(JSON.stringify({ type: 'audio_stream_start', synthesizeTts: false }));
+          ws.send(JSON.stringify({ type: 'audio_chunk', audioBase64: Buffer.alloc(3200).toString('base64') }));
+          ws.send(JSON.stringify({ type: 'audio_stream_end' }));
+        });
+        ws.addEventListener('message', (ev) => {
+          const msg = JSON.parse(String(ev.data));
+          messages.push(msg);
+          if (phase === 0 && (msg.type === 'turn_result' || msg.type === 'error')) {
+            phase = 1;
+            ws.send(JSON.stringify({ type: 'utterance', text: 'Show savings account balance now' }));
+          } else if (phase === 1 && msg.type === 'turn_result') {
+            phase = 2;
+            if (msg.payload?.pendingStage === 'otp') {
+              ws.send(JSON.stringify({ type: 'keypad', digits: ctx.orch.phone.latest(LINE) }));
+            } else {
+              clearTimeout(deadline); ws.close(); reject(new Error(`expected otp stage after degraded audio, got ${JSON.stringify(msg).slice(0, 250)}`));
+            }
+          } else if (phase === 2 && msg.type === 'turn_result') {
+            clearTimeout(deadline);
+            ws.close();
+            resolve({ messages, final: msg });
+          }
+        });
+        ws.addEventListener('error', () => { clearTimeout(deadline); reject(new Error('WS connection failed')); });
+      });
+      assert.ok(result.messages.some((m) => m.type === 'audio_stream_started'), 'stream ack expected');
+      assert.match(result.final.payload?.botSpeak ?? '', /48,250/, JSON.stringify(result.final).slice(0, 250));
+    } finally {
+      await ctx.close();
+      fs.rmSync(wsDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+  });
+
   // ---------------------------------------------------------- soak slope
   // Subprocess so the loop stays one process: scripts/soak.mjs runs N scripted
   // calls in-process and writes memory/audit evidence. Gate: LOOP_SOAK_CALLS

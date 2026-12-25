@@ -134,6 +134,34 @@ Loop extended to **42/42 PASS**:
   recorded PID; LAN-host Metro + fresh Expo Go cache is the reliable
   local setup.)
 
+## Round 6 — DPDP/IVR/WS-degraded scenarios + mobile permanent-block journey (25 Dec 2026)
+
+Loop extended to **42/42 PASS** (soak at default 2,000 in-loop; 10k proven
+in round 3 + nightly CI):
+
+- **HTTP DPDP verified-self erasure**: bare session id → 403; OTP-verified
+  session + call token → 200 with erased rows > 0; same token against a
+  different customer → 403.
+- **IVR block-last4 full flow**: menu `2` → "last four digits" prompt →
+  keypad `4821` → OTP staged → code → readback (confirm1) → "Yes" →
+  debit card TEMP_BLOCKED with spoken confirmation.
+- **WS degraded audio**: silence-only stream (empty transcript) produces a
+  graceful turn, socket survives, subsequent utterance + keypad over the
+  same socket completes the verified balance journey.
+- **Tamil smoke strengthened**: pending must be otp-or-clarification and
+  the balance figure must never appear pre-OTP.
+- **Mobile permanent-block confirmation journey** (emulator, vs production):
+  typed fraud ask → OTP sheet scoped "Fraud report: read suspicious txn
+  & permanently block credit card ending 7305" → Tap demo SMS →
+  ConfirmActionSheet **Step 1 of 2 · Review** (irreversibility + temporary-
+  block alternative, Now/After table ACTIVE→PERM_BLOCKED) → **Step 2 of 2 ·
+  Irreversible** ("Permanently block credit •••• 7305?") → confirmed →
+  "permanently blocked. Reference BNK-…" + Verified chip, with the
+  TXN-A05 readback visible in chat history. Screenshots captured.
+  Environment note: a foreign Metro on :8081 (another project's
+  `run:android`) caused wrong-bundle ANRs; AUreka now uses dedicated
+  port 8082 + `adb reverse` for device passes.
+
 ## Standing rules from this loop
 
 - Scenario batteries must reset through `orch.resetDemoWorld()` (bank +
