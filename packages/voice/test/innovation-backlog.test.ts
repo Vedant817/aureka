@@ -301,7 +301,11 @@ describe('I08 config swap and I14 bank adapter', () => {
     assert.equal(reconciled.status, 'ALREADY_APPLIED');
     assert.ok(exporter.batches.some((batch) => batch.some((span) => span.name === 'bank.card' && span.status === 'ok')));
     assert.ok(exporter.batches.some((batch) => batch.some((span) => span.name === 'bank.reconcile')));
-    assert.equal(exporter.batches.some((batch) => JSON.stringify(batch).includes('4111')), false);
+    // No card/PIN-like digit sequences in span attributes. (Searching whole
+    // span JSON flakes: trace ids/sequential counters legitimately contain
+    // digit runs — observed as a CI-only failure on 25 Dec 2026.)
+    const attrValues = exporter.batches.flat().flatMap((span) => Object.values(span.attributes));
+    assert.equal(attrValues.some((v) => /\d{4}/.test(v)), false);
   });
 
   it('orchestrator balance flow runs through a caller-supplied BankAdapter only', async () => {
