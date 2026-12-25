@@ -755,6 +755,31 @@ try {
     assert.match(rm.demoSafeLabel('model (OFFLINE_DEV)', false), /OFFLINE_DEV/, 'non-recording labels stay honest');
   });
 
+  await scenario('Mobile mic wiring guard (source-level; device journey separate)', async () => {
+    const appSrc = fs.readFileSync(new URL('../mobile/App.tsx', import.meta.url), 'utf8');
+    const apiSrc = fs.readFileSync(new URL('../mobile/src/api.ts', import.meta.url), 'utf8');
+    assert.match(appSrc, /useAudioRecorder/);
+    assert.match(appSrc, /requestRecordingPermissionsAsync/);
+    assert.match(appSrc, /Record voice message/);
+    assert.match(appSrc, /Stop and send recording/);
+    assert.match(apiSrc, /sendAudio/);
+    assert.match(apiSrc, /\/audio/);
+    const idx = appSrc.indexOf('Record voice message');
+    assert.ok(idx > 0, 'mic button label present');
+    const windowText = appSrc.slice(Math.max(0, idx - 600), idx);
+    assert.match(windowText, /pendingStage === 'otp'/, 'mic must be gated off while an OTP is pending (Rule 4)');
+  });
+
+  await scenario('Compressed audio containers accepted by STT gate (device-found format bug)', async () => {
+    const scribeSrc = fs.readFileSync(new URL('../packages/voice/src/elevenScribe.ts', import.meta.url), 'utf8');
+    assert.match(scribeSrc, /sniffAudioContainer/);
+    assert.match(scribeSrc, /COMPRESSED_AUDIO_BYTES_CAP/);
+    assert.match(scribeSrc, /utterance\.m4a/);
+    assert.match(scribeSrc, /pcmWavDuration/);
+    const sarvamSrc = fs.readFileSync(new URL('../packages/voice/src/speechProviders.ts', import.meta.url), 'utf8');
+    assert.match(sarvamSrc, /clip\.m4a/);
+  });
+
   // ---------------------------------------------------------- soak slope
   // Subprocess so the loop stays one process: scripts/soak.mjs runs N scripted
   // calls in-process and writes memory/audit evidence. Gate: LOOP_SOAK_CALLS

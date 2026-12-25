@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { BottomSheet } from './BottomSheet';
 import { DEFAULT_API_BASE, LOCAL_EMULATOR_API_BASE } from '../api';
@@ -21,7 +21,7 @@ interface Props {
   selectedLine: string;
   onSelectLine: (mobile: string) => void;
   inCall: boolean;
-  cards: Array<{ id: string; kind: string; last4: string; status: string; ecom: boolean; pos: boolean; atm: boolean }>;
+  cards: { id: string; kind: string; last4: string; status: string; ecom: boolean; pos: boolean; atm: boolean }[];
 }
 
 export function MenuSheet({
@@ -43,10 +43,13 @@ export function MenuSheet({
   cards,
 }: Props) {
   const [urlDraft, setUrlDraft] = useState(apiBase);
-
-  useEffect(() => {
+  const [prevVisible, setPrevVisible] = useState(visible);
+  const [prevApiBase, setPrevApiBase] = useState(apiBase);
+  if (visible !== prevVisible || apiBase !== prevApiBase) {
+    setPrevVisible(visible);
+    setPrevApiBase(apiBase);
     setUrlDraft(apiBase);
-  }, [apiBase, visible]);
+  }
 
   return (
     <BottomSheet visible={visible} onDismiss={onDismiss}>

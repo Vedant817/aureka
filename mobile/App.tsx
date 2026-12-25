@@ -17,12 +17,15 @@ import {
   ArrowUp,
   CreditCard,
   Info,
+  Mic,
   MoreVertical,
   PhoneOff,
   ShieldCheck,
+  Square,
   TrendingUp,
   Wallet,
 } from 'lucide-react-native';
+import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import {
   DEFAULT_API_BASE,
   getApiBase,
@@ -70,6 +73,9 @@ function AUrekaMobileApp() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [receipt, setReceipt] = useState<OutcomeView | null>(null);
   const [chunkCount, setChunkCount] = useState<number | null>(null);
+  const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const recorderState = useAudioRecorderState(audioRecorder);
+  const recordTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const scrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
 
@@ -210,6 +216,60 @@ function AUrekaMobileApp() {
     [appendTurn, busy, resetExpiredCall, snapshot, syncFromSnapshot],
   );
 
+  const stopAndSendRecording = useCallback(async () => {
+    if (recordTimer.current) { clearTimeout(recordTimer.current); recordTimer.current = null; }
+    try { await audioRecorder.stop(); } catch { /* already stopped */ }
+    const uri = audioRecorder.uri;
+    if (!snapshot) return;
+    if (!uri) { setErrorMsg('No audio was captured. You can type instead.'); return; }
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      const blob = await (await fetch(uri)).blob();
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const s = String(reader.result ?? '');
+          resolve(s.includes(',') ? s.slice(s.indexOf(',') + 1) : s);
+        };
+        reader.onerror = () => reject(reader.error ?? new Error('Could not read recording'));
+        reader.readAsDataURL(blob);
+      });
+      if (!base64) throw new Error('Empty recording');
+      const turn = await mobileApi.sendAudio(snapshot.sessionId, base64);
+      appendTurn(turn.callerScrubbed?.trim() ? turn.callerScrubbed : '(voice message)', turn);
+      await syncFromSnapshot(snapshot.sessionId);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Voice message failed. Check connection.';
+      if (isExpiredCallError(msg)) resetExpiredCall('This call expired on the server. Tap Start call to begin again.');
+      else setErrorMsg(msg);
+    } finally {
+      setBusy(false);
+    }
+  }, [audioRecorder, snapshot, appendTurn, syncFromSnapshot, resetExpiredCall]);
+
+  const toggleMic = useCallback(async () => {
+    if (busy) return;
+    if (recorderState.isRecording) { void stopAndSendRecording(); return; }
+    // Rule 4: never capture voice while an OTP step is pending — spoken
+    // digits must never enter the audio path. Same gate as the text input.
+    if (!snapshot || snapshot.pendingStage === 'otp') return;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    const perm = await requestRecordingPermissionsAsync().catch(() => null);
+    if (!perm?.granted) {
+      setErrorMsg('Microphone permission denied — you can type instead.');
+      return;
+    }
+    try {
+      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
+      await audioRecorder.prepareToRecordAsync();
+      audioRecorder.record();
+      recordTimer.current = setTimeout(() => { void stopAndSendRecording(); }, 15_000);
+    } catch {
+      setErrorMsg('Could not start recording. You can type instead.');
+    }
+  }, [busy, recorderState.isRecording, snapshot, audioRecorder, stopAndSendRecording]);
+
   const submitOtpDigits = useCallback(
     async (digits: string) => {
       if (!snapshot || busy) return;
@@ -259,6 +319,10 @@ function AUrekaMobileApp() {
 
   const endCall = useCallback(async () => {
     if (!snapshot) return;
+    if (recordTimer.current) { clearTimeout(recordTimer.current); recordTimer.current = null; }
+    if (recorderState.isRecording) {
+      try { await audioRecorder.stop(); } catch { /* discarded on end */ }
+    }
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     const sid = snapshot.sessionId;
     setSnapshot(null);
@@ -523,12 +587,30 @@ function AUrekaMobileApp() {
 
           <SafeAreaView edges={['bottom']} style={styles.composerSafe}>
             <View style={styles.composer}>
+              <Pressable
+                disabled={busy || snapshot.pendingStage === 'otp'}
+                onPress={() => void toggleMic()}
+                accessibilityRole="button"
+                accessibilityLabel={recorderState.isRecording ? 'Stop and send recording' : 'Record voice message'}
+                style={({ pressed }) => [
+                  styles.micBtn,
+                  (busy || snapshot.pendingStage === 'otp') && { opacity: 0.4 },
+                  recorderState.isRecording && styles.micBtnRecording,
+                  pressed && { backgroundColor: colors.brandPressed },
+                ]}
+              >
+                {recorderState.isRecording
+                  ? <Square size={18} color="#FFFFFF" strokeWidth={2.5} />
+                  : <Mic size={20} color={colors.ink} strokeWidth={2.2} />}
+              </Pressable>
               <TextInput
                 value={input}
                 onChangeText={setInput}
                 onSubmitEditing={() => void sendUtterance(input)}
-                editable={!busy && snapshot.pendingStage !== 'otp'}
-                placeholder={lang === 'hi' ? 'Hindi, Hinglish ya English mein likhein…' : 'Ask or type a request…'}
+                editable={!busy && snapshot.pendingStage !== 'otp' && !recorderState.isRecording}
+                placeholder={recorderState.isRecording
+                  ? 'Listening… tap mic again to send'
+                  : lang === 'hi' ? 'Hindi, Hinglish ya English mein likhein…' : 'Ask or type a request…'}
                 placeholderTextColor={colors.muted}
                 returnKeyType="send"
                 style={[styles.composerInput, { fontSize: bodySize }]}
@@ -879,6 +961,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     color: colors.ink,
+  },
+  micBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.bg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  micBtnRecording: {
+    backgroundColor: colors.brand,
   },
   sendBtn: {
     width: 44,

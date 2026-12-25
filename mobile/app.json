@@ -28,7 +28,12 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-audio",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "AUreka uses the microphone only when you tap the mic button, to send a voice message to the bank assistant."
+        }
+      ],
       "expo-secure-store"
     ]
   }

@@ -20,7 +20,7 @@ export interface CustomerSummary {
   id: string;
   name: string;
   mobile: string;
-  cards: Array<{
+  cards: {
     id: string;
     kind: 'debit' | 'credit';
     last4: string;
@@ -29,7 +29,7 @@ export interface CustomerSummary {
     ecom: boolean;
     pos: boolean;
     atm: boolean;
-  }>;
+  }[];
 }
 
 export interface OutcomeView {
@@ -66,7 +66,7 @@ export interface TurnResult {
   signals: string[];
   tts?: TtsPayload;
   pendingStage: 'none' | 'otp' | 'confirm1' | 'confirm2' | 'clarification';
-  phoneInbox: Array<{ mobile: string; purpose: string; label: string; at: number }>;
+  phoneInbox: { mobile: string; purpose: string; label: string; at: number }[];
   llmProposal?: {
     proposal: { intent: string; slots: Record<string, unknown> } | null;
     offTopic?: boolean;
@@ -88,7 +88,7 @@ export interface SessionSnapshot {
   pendingPreview?: ActionPreviewView | null;
   callToken?: string;
   transcript: string[];
-  cards: Array<{
+  cards: {
     id: string;
     kind: 'debit' | 'credit';
     last4: string;
@@ -96,7 +96,7 @@ export interface SessionSnapshot {
     ecom: boolean;
     pos: boolean;
     atm: boolean;
-  }>;
-  phoneInbox: Array<{ mobile: string; purpose: string; label: string; at: number }>;
+  }[];
+  phoneInbox: { mobile: string; purpose: string; label: string; at: number }[];
   turnsHistory: TurnResult[];
 }

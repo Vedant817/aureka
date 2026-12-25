@@ -127,6 +127,13 @@ export const mobileApi = {
       { method: 'POST', body: JSON.stringify({ text, synthesizeTts }) },
       { requiresCallToken: true },
     ),
+  /** Voice message: recorded audio (base64) to the server audio turn path. */
+  sendAudio: (sessionId: string, audioBase64: string) =>
+    request<TurnResult>(
+      `/api/call/${encodeURIComponent(sessionId)}/audio`,
+      { method: 'POST', body: JSON.stringify({ audioBase64, synthesizeTts: false }) },
+      { requiresCallToken: true },
+    ),
   /** Rule 4: keypad digits go straight to gateway; never logged, rendered, or stored. */
   sendKeypad: (sessionId: string, digits: string, synthesizeTts = true) =>
     request<TurnResult>(

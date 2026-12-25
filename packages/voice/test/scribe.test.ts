@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { randomUUID } from 'node:crypto';
-import { ElevenLabsScribeProvider, pcmWavDuration } from '../src/elevenScribe.ts';
+import { COMPRESSED_AUDIO_BYTES_CAP, ElevenLabsScribeProvider, pcmWavDuration, sniffAudioContainer } from '../src/elevenScribe.ts';
 
 function wav(seconds = 1, rate = 16000) {
   const b = Buffer.alloc(44 + seconds * rate * 2);
@@ -58,6 +58,44 @@ test('Scribe forced language_code is sent only when explicitly requested (Cycle 
     assert.deepEqual(seen, ['gu']);
     await assert.rejects(adapter.transcribe(wav(), { languageCode: 'gu-IN!' }), /BLOCKED_CONFIG/);
     assert.deepEqual(seen, ['gu']);
+  } finally { await new Promise<void>((resolve) => server.close(() => resolve())); }
+});
+
+test('Scribe accepts phone/browser compressed containers under a byte cap; unknown bytes stay blocked', async () => {
+  const apiKey = randomUUID(); // TEST_ONLY temporary fixture credential.
+  const seen: { name: string; type: string }[] = [];
+  let calls = 0;
+  const server = http.createServer(async (req, res) => {
+    calls++;
+    try {
+      const chunks: Buffer[] = []; for await (const chunk of req) chunks.push(chunk);
+      const form = await new Response(Buffer.concat(chunks), { headers: { 'Content-Type': req.headers['content-type']! } }).formData();
+      const file = form.get('file') as File;
+      seen.push({ name: file.name, type: file.type });
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ text: 'FIXTURE_TRANSCRIPT' }));
+    } catch { res.writeHead(500).end(); }
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const adapter = new ElevenLabsScribeProvider({ apiKey, baseUrl: `http://127.0.0.1:${(server.address() as { port: number }).port}` });
+    const m4a = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypM4A '), Buffer.alloc(4096)]);
+    assert.equal(sniffAudioContainer(m4a), 'mp4');
+    assert.equal((await adapter.transcribe(m4a)).transcript, 'FIXTURE_TRANSCRIPT');
+    const webm = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(1024)]);
+    assert.equal(sniffAudioContainer(webm), 'webm');
+    await adapter.transcribe(webm);
+    const mp3 = Buffer.concat([Buffer.from('ID3'), Buffer.alloc(1024)]);
+    assert.equal(sniffAudioContainer(mp3), 'mp3');
+    await adapter.transcribe(mp3);
+    assert.deepEqual(seen, [
+      { name: 'utterance.m4a', type: 'audio/mp4' },
+      { name: 'utterance.webm', type: 'audio/webm' },
+      { name: 'utterance.mp3', type: 'audio/mpeg' },
+    ]);
+    const oversized = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypM4A '), Buffer.alloc(COMPRESSED_AUDIO_BYTES_CAP)]);
+    await assert.rejects(adapter.transcribe(oversized), /BLOCKED_AUDIO_CAP/);
+    await assert.rejects(adapter.transcribe(Buffer.from('not audio at all, promise')), /BLOCKED_AUDIO_FORMAT/);
+    assert.equal(calls, 3); // rejections happen before any provider request
   } finally { await new Promise<void>((resolve) => server.close(() => resolve())); }
 });
 

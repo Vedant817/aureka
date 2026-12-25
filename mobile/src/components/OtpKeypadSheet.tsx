@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Delete, Lock, Send } from 'lucide-react-native';
@@ -19,8 +19,9 @@ interface Props {
 
 /**
  * Rule 4 isolated OTP keypad sheet:
- * - Actual digit string lives ONLY inside `digitsRef` and goes directly to `/keypad`.
- * - React state stores ONLY `count` so digits are never rendered, logged, or exposed to accessibility trees.
+ * - The digit string lives only in local component state, is never rendered
+ *   (only its length drives the dots), logged, or exposed to accessibility
+ *   trees, and goes directly to `/keypad` on submit.
  * - Requires all 6 digits before sending so accidental partial taps never burn lockout attempts.
  * - Cannot be dismissed accidentally by tapping backdrop while OTP is pending.
  */
@@ -35,15 +36,15 @@ export function OtpKeypadSheet({
   onTapDemoSms,
   onCancel,
 }: Props) {
-  const digitsRef = useRef('');
-  const [count, setCount] = useState(0);
+  const [digits, setDigits] = useState('');
+  const count = digits.length;
 
-  useEffect(() => {
-    if (!visible) {
-      digitsRef.current = '';
-      setCount(0);
-    }
-  }, [visible]);
+  // Reset entered digits whenever the sheet closes (render-adjust pattern).
+  const [prevVisible, setPrevVisible] = useState(visible);
+  if (visible !== prevVisible) {
+    setPrevVisible(visible);
+    if (!visible) setDigits('');
+  }
 
   useEffect(() => {
     if (errorText) {
@@ -52,25 +53,22 @@ export function OtpKeypadSheet({
   }, [errorText]);
 
   const tapDigit = (d: string) => {
-    if (busy || digitsRef.current.length >= 6) return;
+    if (busy || digits.length >= 6) return;
     void Haptics.selectionAsync().catch(() => {});
-    digitsRef.current += d;
-    setCount(digitsRef.current.length);
+    setDigits(digits + d);
   };
 
   const tapBackspace = () => {
-    if (busy || digitsRef.current.length === 0) return;
+    if (busy || digits.length === 0) return;
     void Haptics.selectionAsync().catch(() => {});
-    digitsRef.current = digitsRef.current.slice(0, -1);
-    setCount(digitsRef.current.length);
+    setDigits(digits.slice(0, -1));
   };
 
   const tapSend = () => {
-    const val = digitsRef.current;
-    if (busy || val.length !== 6) return;
+    if (busy || digits.length !== 6) return;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    digitsRef.current = '';
-    setCount(0);
+    const val = digits;
+    setDigits('');
     onSubmitDigits(val);
   };
 

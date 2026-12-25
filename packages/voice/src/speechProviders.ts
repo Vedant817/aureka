@@ -1,6 +1,6 @@
 import { performance } from 'node:perf_hooks';
 import { ElevenLabsTtsProvider } from './elevenLabs.ts';
-import { ElevenLabsScribeProvider } from './elevenScribe.ts';
+import { COMPRESSED_AUDIO_BYTES_CAP, ElevenLabsScribeProvider, sniffAudioContainer } from './elevenScribe.ts';
 import { quotaFetch, quotaFetchStream } from './quotaClient.ts';
 import { readTtsCache, recordTtsCacheEvent, ttsCacheEnabled, ttsCacheKey, writeTtsCache } from './ttsCache.ts';
 import {
@@ -47,8 +47,22 @@ export class SarvamSttProvider implements SttProvider {
 
   async transcribe(wavBuf: Buffer, opts: { lang?: string; mode?: string; keyterms?: string[] } = {}): Promise<SttResult> {
     if (!this.apiKey) throw new ProviderMissingKeyError('sarvam', 'SARVAM_API_KEY');
+    // Label by actual container (phones send AAC/MP4, browsers WebM); the
+    // legacy path sent everything as clip.wav. WAV keeps its exact formula;
+    // compressed uploads are byte-capped and unit-estimated at a 32 kbps
+    // floor (bytes/4000 s), capped at the 15 s policy ceiling.
+    const container = sniffAudioContainer(wavBuf);
+    let fileName = 'clip.wav';
+    let mimeType = 'audio/wav';
+    let units = Math.max(1, wavBuf.length / 32000) * 0.59;
+    if (container === 'mp4' || container === 'webm' || container === 'mp3') {
+      if (wavBuf.length > COMPRESSED_AUDIO_BYTES_CAP) throw new Error(`Sarvam STT audio exceeds ${COMPRESSED_AUDIO_BYTES_CAP}-byte cap`);
+      fileName = container === 'mp4' ? 'clip.m4a' : container === 'webm' ? 'clip.webm' : 'clip.mp3';
+      mimeType = container === 'mp4' ? 'audio/mp4' : container === 'webm' ? 'audio/webm' : 'audio/mpeg';
+      units = Math.max(1, Math.min(15, wavBuf.length / 4000)) * 0.59;
+    }
     const fd = new FormData();
-    fd.append('file', new Blob([new Uint8Array(wavBuf)], { type: 'audio/wav' }), 'clip.wav');
+    fd.append('file', new Blob([new Uint8Array(wavBuf)], { type: mimeType }), fileName);
     fd.append('model', this.model);
     fd.append('mode', opts.mode ?? this.mode);
     if (opts.lang) fd.append('language_code', opts.lang);
@@ -59,7 +73,7 @@ export class SarvamSttProvider implements SttProvider {
       method: 'POST',
       headers: { 'api-subscription-key': this.apiKey },
       body: fd,
-    }, Math.max(1, wavBuf.length / 32000) * 0.59);
+    }, units);
     const latencyMs = performance.now() - t0;
     if (!res.ok) {
       throw new Error(`Sarvam STT HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);

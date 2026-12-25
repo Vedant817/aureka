@@ -213,6 +213,36 @@ Loop extended to **47/47 PASS**:
   In-app capture (expo-audio → server audio/WS paths, both verified
   server-side) is the documented next feature, not a defect found here.
 
+## Round 9 (2026-12-25) — mobile in-app mic capture
+
+- **Wired**: `expo-audio` recorder in the mobile composer (mic button,
+  permission via `AudioModule.requestRecordingPermissionsAsync`,
+  15 s auto-stop matching the server seconds cap, recording state
+  disables text input, mic gated off while an OTP is pending per
+  Rule 4). Recording uploads base64 to the existing
+  `POST /api/call/:id/audio` path (`mobileApi.sendAudio`).
+- **Device-found bug + fix**: first live recording reached prod and was
+  rejected `BLOCKED_AUDIO_FORMAT` — phones record AAC-in-MP4 while the
+  ElevenLabs Scribe gate accepted only strict PCM WAV. Fix: shared
+  magic-byte container sniff (`packages/voice/src/elevenScribe.ts`);
+  WAV keeps the byte-exact duration path, compressed containers
+  (mp4/webm/mp3) are byte-capped at 1 MiB and reserved at the full
+  seconds cap (policy hold, not an observed charge) with correct
+  filename/mime. Sarvam live STT gets the same sniff for labelling,
+  cap, and a 32 kbps-floor unit estimate. Graceful degradation was
+  already correct on device (call alive, inline dismissable error).
+- **Loop**: 49/49 — mic-wiring source guard + compressed-container
+  guard scenarios added; provider fixture tests cover m4a/webm/mp3
+  acceptance, oversize cap, and unknown-byte rejection.
+- **Tooling**: mobile `AGENTS.md` now mandates `@expo/agent-cli`
+  gates — typecheck + lint clean (pre-existing lint errors in
+  VoiceOrb/OtpKeypadSheet/MenuSheet fixed with sanctioned patterns;
+  OTP digits now local state, never rendered). Smoke: bundle/app/
+  reload/screenshot OK; runtime phase inconclusive (Expo Go exposes
+  no debugger target — known limitation). Agent-cli device binding
+  needs `--device emulator-5554` (it otherwise tries a second
+  instance of the same AVD and fails).
+
 ## Standing rules from this loop
 
 - Scenario batteries must reset through `orch.resetDemoWorld()` (bank +

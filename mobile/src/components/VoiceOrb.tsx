@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { Mic, Phone, Shield } from 'lucide-react-native';
 import { colors } from '../theme';
@@ -17,7 +17,7 @@ interface Props {
  * Uses only RN Animated native driver so idle frames cost zero JS overhead.
  */
 export function VoiceOrb({ phase, size = 136, onPress, accessibilityLabel }: Props) {
-  const pulse = useRef(new Animated.Value(0)).current;
+  const [pulse] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     pulse.stopAnimation();
