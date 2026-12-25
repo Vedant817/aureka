@@ -68,7 +68,7 @@ bundle URL from a previous Metro session.
   10,000 scripted calls valid, audit chain OK (162,500 entries),
   RSS 122 → 370 MB end (max sampled 319 MB). Slope across runs:
   +88 MB @200 calls, +120 MB @2,000, +248 MB @10,000 — sublinear but
-  still growing; ceilingassertions in the loop (end <500 MB, growth
+  still growing; ceiling assertions in the loop (end <500 MB, growth
   <300 MB) pass. Watch item for the always-on topology, not a proven leak.
 - **Mobile OTP-keypad device journey** (Expo Go, `aureka_pixel`):
   Check-balance chip → call connected → OTP sheet auto-opens
