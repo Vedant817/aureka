@@ -319,6 +319,7 @@ describe('@aureka/server API & WebSocket integration', () => {
     assert.equal(health.statusCode, 200);
     const hj = health.json();
     assert.equal(hj.ok, true);
+    assert.equal(hj.sessionStore, 'ephemeral'); // default test server: no shared store configured
     assert.equal(hj.bankProvenance.sourceKind, 'SYNTHETIC_SEED');
     assert.equal(hj.kbProvenance.sourceKind, 'SYNTHETIC_KB_SEED');
     assert.equal(hj.providers.speech.modeLabel, 'OFFLINE_DEV');

@@ -403,6 +403,9 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
       anchorCount: chain.anchorCount,
       bankProvenance: bank.getProvenance(),
       kbProvenance: kb.getProvenance(),
+      sessionStore: !sharedSessionStorePath
+        ? 'ephemeral'
+        : (sharedSessionStorePath.startsWith('postgres://') || sharedSessionStorePath.startsWith('postgresql://') ? 'postgres' : 'sqlite-file'),
       providers,
       providerSummary: buildProviderSummary(providers, localProbe, usageRows),
     };

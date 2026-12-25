@@ -771,6 +771,28 @@ try {
     assert.match(windowText, /pendingStage === 'otp'/, 'mic must be gated off while an OTP is pending (Rule 4)');
   });
 
+  await scenario('Health exposes session-store mode (prod churn diagnosis)', async () => {
+    const { buildApp } = await import('../apps/server/src/app.ts');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-loop-health-'));
+    const ctx = await buildApp({
+      dbPath: path.join(dir, 'health.db'),
+      anchorPath: path.join(dir, 'anchor.ndjson'),
+      devMode: true,
+      staticDir: null,
+      speechProviderId: 'browser_local',
+      llmProviderId: 'offline_deterministic',
+      logger: false,
+    });
+    try {
+      const res = await ctx.app.inject({ method: 'GET', url: '/api/health' });
+      assert.equal(res.statusCode, 200);
+      const h = res.json();
+      assert.ok(['postgres', 'sqlite-file', 'ephemeral'].includes(h.sessionStore), 'sessionStore label present: ' + h.sessionStore);
+    } finally {
+      await ctx.app.close();
+    }
+  });
+
   await scenario('Compressed audio containers accepted by STT gate (device-found format bug)', async () => {
     const scribeSrc = fs.readFileSync(new URL('../packages/voice/src/elevenScribe.ts', import.meta.url), 'utf8');
     assert.match(scribeSrc, /sniffAudioContainer/);

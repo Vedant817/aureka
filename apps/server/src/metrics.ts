@@ -299,6 +299,8 @@ export interface AurekaHealthPayload {
   anchorCount: number;
   bankProvenance: ReturnType<SqliteMockBank['getProvenance']>;
   kbProvenance: ReturnType<SqliteKbStore['getProvenance']>;
+  /** Cross-instance session persistence mode (no DSN values, label only). */
+  sessionStore: 'postgres' | 'sqlite-file' | 'ephemeral';
   providers: ProviderStatusSnapshot;
   providerSummary: ProviderSummary;
 }
