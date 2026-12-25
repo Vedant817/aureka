@@ -26,6 +26,7 @@ import {
   Wallet,
 } from 'lucide-react-native';
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
+import { File } from 'expo-file-system';
 import {
   DEFAULT_API_BASE,
   getApiBase,
@@ -225,16 +226,9 @@ function AUrekaMobileApp() {
     setBusy(true);
     setErrorMsg(null);
     try {
-      const blob = await (await fetch(uri)).blob();
-      const base64 = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const s = String(reader.result ?? '');
-          resolve(s.includes(',') ? s.slice(s.indexOf(',') + 1) : s);
-        };
-        reader.onerror = () => reject(reader.error ?? new Error('Could not read recording'));
-        reader.readAsDataURL(blob);
-      });
+      // Canonical SDK 58 file read; fetch(fileUri).blob() under Hermes does
+      // not reliably return recording bytes (device-verified Sarvam 400s).
+      const base64 = await new File(uri).base64();
       if (!base64) throw new Error('Empty recording');
       const turn = await mobileApi.sendAudio(snapshot.sessionId, base64);
       appendTurn(turn.callerScrubbed?.trim() ? turn.callerScrubbed : '(voice message)', turn);

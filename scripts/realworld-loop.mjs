@@ -764,6 +764,7 @@ try {
     assert.match(appSrc, /Stop and send recording/);
     assert.match(apiSrc, /sendAudio/);
     assert.match(apiSrc, /\/audio/);
+    assert.match(appSrc, /new File\(uri\)\.base64\(\)/, 'recording read via expo-file-system (fetch(fileUri) blob path device-failed)');
     const idx = appSrc.indexOf('Record voice message');
     assert.ok(idx > 0, 'mic button label present');
     const windowText = appSrc.slice(Math.max(0, idx - 600), idx);

@@ -231,6 +231,28 @@ Loop extended to **47/47 PASS**:
   filename/mime. Sarvam live STT gets the same sniff for labelling,
   cap, and a 32 kbps-floor unit estimate. Graceful degradation was
   already correct on device (call alive, inline dismissable error).
+- **Upload corruption + fix**: with the format gate fixed, device m4a
+  uploads still failed at Sarvam (`HTTP 400 Failed to read the file`)
+  while locally generated valid m4a (both moov positions) passed the
+  same prod endpoint — the culprit was `fetch(fileUri).blob()` under
+  Hermes not reliably returning recording bytes. Switched to the
+  canonical SDK 58 read, `new File(uri).base64()` from
+  `expo-file-system` (installed via agent-cli; Expo Go bundles it).
+  Device re-test: silent m4a → Sarvam transcript → gateway reply,
+  call Connected throughout.
+- **ElevenLabs credits exhausted (owner account)**: free tier shows
+  8/10000 credits remaining; the account-proof gate correctly throws
+  `BLOCKED_BILLING` (reservation 165 > remaining 8) for both STT and
+  TTS. Verified by subscription read (tier free, no overage). This is
+  protective behaviour, not a code bug — resets monthly or on top-up.
+  Dual-provider fallback was OFF in prod (`AUREKA_DUAL_PROVIDER`
+  unset), so the billing block was final. Enabled
+  `AUREKA_DUAL_PROVIDER=1` on Vercel Production and redeployed:
+  greeting TTS now arrives via Sarvam, WAV and m4a audio turns fall
+  through ElevenLabs → Sarvam. All billing gates still apply.
+  One session was lost to serverless instance churn immediately
+  after redeploy (graceful expired-call handling worked); the
+  shared-state store remains the durable fix.
 - **Loop**: 49/49 — mic-wiring source guard + compressed-container
   guard scenarios added; provider fixture tests cover m4a/webm/mp3
   acceptance, oversize cap, and unknown-byte rejection.
