@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Nightly capacity trend (25 Dec 2026): the bench job below also runs
+  # unattended so regressions surface without a push. 21:30 UTC = 03:00 IST.
+  schedule:
+    - cron: "30 21 * * *"
 
 jobs:
   verify:
