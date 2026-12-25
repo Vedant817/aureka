@@ -114,6 +114,26 @@ Loop extended to **42/42 PASS**:
   earlier runs reflects machine contention during the loop, recorded
   as-is rather than cherry-picked.
 
+## Round 5 — nightly 10k soak, RSS-slope guard, mobile FD journey (25 Dec 2026)
+
+- **Nightly soak raised to 10,000 calls** (job timeout 40 min). Local
+  10k reference: RSS 122→370 MB end, audit OK.
+- **RSS-slope regression guard** (`scripts/check-bench-trend.mjs`): reads
+  `benchmark-trend.jsonl`, compares the latest record's soak
+  growth-per-1k-calls against same-source history (cross-machine baselines
+  differ ~50% — local 60 vs CI 92.5 MB/1k observed; comparing across
+  sources false-positives). Bound: max(1.5×prevMax, prevMedian+25).
+  Proven both ways locally: real file → SKIP (CI baseline building,
+  exit 0); synthetic 150 MB/1k record → SLOPE REGRESSION (exit 1).
+  CI runs it after the trend commit-back step.
+- **Mobile FD-maturity device journey**: Start call → typed Hinglish
+  "Meri fixed deposit ki maturity date bataiye?" → OTP sheet
+  ("Read Fixed Deposit maturity & balance", 0/6) → Tap demo SMS →
+  verified bubble "15 Mar 2027… ₹2,00,000… 7.25%… indicative, TDS".
+  (Device tooling note: a foreign Metro squatting :8081 was stopped by
+  recorded PID; LAN-host Metro + fresh Expo Go cache is the reliable
+  local setup.)
+
 ## Standing rules from this loop
 
 - Scenario batteries must reset through `orch.resetDemoWorld()` (bank +

@@ -73,7 +73,7 @@ jobs:
   nightly:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     permissions:
       contents: write
     steps:
@@ -94,7 +94,7 @@ jobs:
           console.log('LOAD-MULTI PASS');
           "
       - run: |
-          node --no-warnings scripts/soak.mjs --calls=2000 --out=soak-nightly.json
+          node --no-warnings scripts/soak.mjs --calls=10000 --out=soak-nightly.json
           node -e "
           const j = require('./soak-nightly.json');
           console.log('soak:', JSON.stringify({calls: j.calls, valid: j.valid, memory: j.memory, auditChain: j.auditChain}));
@@ -126,3 +126,9 @@ jobs:
             git commit -m "chore(bench): nightly trend $(date -u +%F)"
             git push || (git pull --rebase origin main && git push)
           fi
+      # RSS-slope regression guard (25 Dec 2026): runs after the trend commit
+      # so the just-appended record is compared against same-source history.
+      # Fails the job (visible red) without rolling back the recorded data.
+      - name: Check benchmark trend slope
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: node --no-warnings scripts/check-bench-trend.mjs
