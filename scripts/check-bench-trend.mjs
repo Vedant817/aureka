@@ -37,8 +37,17 @@ for (const r of records) {
   }));
 }
 
+function writeSummary(status, detail) {
+  const summaryPath = process.env.GITHUB_STEP_SUMMARY;
+  if (!summaryPath) return;
+  const rows = records.slice(-5).map((r) => `| ${r.ts ?? ''} | ${r.source ?? ''} | ${r.bench?.healthRps ?? '—'} | ${r.loadMulti?.requestsPerSec ?? '—'} | ${r.soak ? `${r.soak.calls} calls · ${r.soak.growthMB}MB` : '—'} |`).join('\n');
+  const md = `\n## Benchmark trend slope guard — ${status}\n\n${detail}\n\n| ts | source | health RPS | load-multi req/s | soak |\n|---|---|---|---|---|\n${rows}\n`;
+  fs.appendFileSync(summaryPath, md);
+}
+
 if (soakRecords.length < 2) {
   console.log('SLOPE CHECK SKIP: fewer than 2 soak records (no baseline to regress against)');
+  writeSummary('SKIP', 'Fewer than 2 soak records in trend file; baseline building.');
   process.exit(0);
 }
 
@@ -50,6 +59,7 @@ const latest = soakRecords[soakRecords.length - 1];
 const history = soakRecords.slice(0, -1).filter((r) => r.source === latest.source);
 if (history.length === 0) {
   console.log(`SLOPE CHECK SKIP: no previous ${latest.source} soak records (baseline building)`);
+  writeSummary('SKIP', `No previous ${latest.source} soak records; baseline building. Latest growth/1k=${per1k(latest).toFixed(1)}MB.`);
   process.exit(0);
 }
 const histPer1k = history.map(per1k).sort((a, b) => a - b);
@@ -61,6 +71,8 @@ const latestPer1k = per1k(latest);
 console.log(`latest growth/1k=${latestPer1k.toFixed(1)}MB prevMax=${maxPrev.toFixed(1)} prevMedian=${median.toFixed(1)} bound=${bound.toFixed(1)}`);
 if (latestPer1k > bound) {
   console.error(`SLOPE REGRESSION: latest ${latestPer1k.toFixed(1)}MB/1k exceeds bound ${bound.toFixed(1)}MB/1k`);
+  writeSummary('REGRESSION', `Latest soak growth ${latestPer1k.toFixed(1)}MB/1k exceeds bound ${bound.toFixed(1)}MB/1k (prev max ${maxPrev.toFixed(1)}, median ${median.toFixed(1)}).`);
   process.exit(1);
 }
+writeSummary('PASS', `Latest soak growth ${latestPer1k.toFixed(1)}MB/1k within bound ${bound.toFixed(1)}MB/1k (prev max ${maxPrev.toFixed(1)}, median ${median.toFixed(1)}).`);
 console.log('SLOPE CHECK PASS');

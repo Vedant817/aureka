@@ -669,6 +669,92 @@ try {
     }
   });
 
+  await scenario('WS telephony-degraded audio stream (8kHz condition) still turns', async () => {
+    const { buildApp } = await import('../apps/server/src/app.ts');
+    const wsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-loop-wstel-'));
+    const ctx = await buildApp({
+      dbPath: path.join(wsDir, 'ws.db'),
+      anchorPath: path.join(wsDir, 'anchor.ndjson'),
+      devMode: true,
+      staticDir: null,
+      speechProviderId: 'browser_local',
+      llmProviderId: 'offline_deterministic',
+      logger: false,
+    });
+    try {
+      let sawChunkSizes = [];
+      const fakeStreamer = {
+        id: 'sarvam',
+        modeLabel: 'CLOUD_SARVAM',
+        isAvailable: () => ({ ok: true }),
+        transcribe: async () => { throw new Error('batch path unused'); },
+        transcribeStream: async (chunks, opts) => {
+          let n = 0;
+          for await (const chunk of chunks) {
+            sawChunkSizes.push(chunk.length);
+            n += 1;
+            if (n === 1) opts?.onPartial?.('Please check the balance');
+          }
+          return { transcript: 'Please check the balance in savings today', langDetected: 'en-IN', latencyMs: 5, partialCount: 1, partials: ['Please check the balance'] };
+        },
+      };
+      ctx.orch.stt = fakeStreamer;
+      const address = await ctx.app.listen({ port: 0, host: '127.0.0.1' });
+      const started = await ctx.orch.startCall({ callerLine: LINE, lang: 'en', condition: 'telephony_8khz_g711', synthesizeGreeting: false });
+      const sid = started.snapshot.sessionId;
+      const frames = await new Promise((resolve, reject) => {
+        const ws = new WebSocket(address.replace(/^http/, 'ws') + `/ws/call/${sid}?callToken=${encodeURIComponent(started.snapshot.callToken ?? '')}`);
+        const messages = [];
+        const deadline = setTimeout(() => { ws.close(); reject(new Error(`WS telephony timeout; frames=${JSON.stringify(messages).slice(0, 300)}`)); }, 20000);
+        let sentKeypad = false;
+        ws.addEventListener('open', () => {
+          ws.send(JSON.stringify({ type: 'audio_stream_start', synthesizeTts: false }));
+          // 8kHz PCM16, 20ms frames = 320 bytes each (telephony degraded path)
+          for (let i = 0; i < 10; i += 1) {
+            ws.send(JSON.stringify({ type: 'audio_chunk', audioBase64: Buffer.alloc(320).toString('base64') }));
+          }
+          ws.send(JSON.stringify({ type: 'audio_stream_end' }));
+        });
+        ws.addEventListener('message', (ev) => {
+          const msg = JSON.parse(String(ev.data));
+          messages.push(msg);
+          if (msg.type === 'turn_result' && !sentKeypad) {
+            sentKeypad = true;
+            ws.send(JSON.stringify({ type: 'keypad', digits: ctx.orch.phone.latest(LINE) }));
+          } else if (msg.type === 'turn_result') {
+            clearTimeout(deadline);
+            ws.close();
+            resolve(messages);
+          }
+        });
+        ws.addEventListener('error', () => { clearTimeout(deadline); reject(new Error('WS telephony connection failed')); });
+      });
+      const turns = frames.filter((f) => f.type === 'turn_result');
+      assert.equal(turns.length, 2, `expected otp + final turns: ${frames.map((f) => f.type).join(',')}`);
+      assert.match(turns[1].payload?.botSpeak ?? '', /48,250/);
+      assert.ok(sawChunkSizes.length >= 1, 'streamer received degraded-audio chunks');
+      assert.ok(Math.max(...sawChunkSizes) <= 640, `telephony chunks stay small, max=${Math.max(...sawChunkSizes)}`);
+    } finally {
+      await ctx.close();
+      fs.rmSync(wsDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+  });
+
+  await scenario('Web recording mode (?record=1) detection + label sanitiser', async () => {
+    const rm = await import('../apps/web/src/recordingMode.ts');
+    assert.equal(rm.isRecordingMode('?record=1'), true);
+    assert.equal(rm.isRecordingMode('?record=0'), false);
+    assert.equal(rm.isRecordingMode('?foo=bar'), false);
+    assert.equal(rm.isRecordingMode(''), false);
+    assert.match(rm.recordingCss('?record=1'), /cursor:\s*none/);
+    assert.equal(rm.recordingCss(''), '');
+    assert.equal(rm.containsCodeHint('use 1234 for verification'), true);
+    assert.equal(rm.containsCodeHint('DEBIT *4821 ACTIVE'), false);
+    assert.equal(rm.containsCodeHint('Your savings balance is rupees 48,250'), false);
+    assert.equal(rm.demoSafeLabel('OFFLINE_DEV (SMOKE ENGINE)', true), 'Deterministic core');
+    assert.match(rm.demoSafeLabel('model (OFFLINE_DEV)', false), /OFFLINE_DEV/, 'non-recording labels stay honest');
+  });
+
   // ---------------------------------------------------------- soak slope
   // Subprocess so the loop stays one process: scripts/soak.mjs runs N scripted
   // calls in-process and writes memory/audit evidence. Gate: LOOP_SOAK_CALLS

@@ -185,6 +185,34 @@ in round 3 + nightly CI):
   deliberate Dec-24 readback copy change (longer final-check text, one
   extra bubble in scroll). call3 baseline refreshed; no layout regression.
 
+## Round 8 — telephony-degraded WS, recording mode, slope alerting, mobile mic probe (25 Dec 2026)
+
+Loop extended to **47/47 PASS**:
+
+- **WS telephony-degraded stream**: `telephony_8khz_g711` condition,
+  8 kHz PCM frames (320 B) through the fake streamer — partials
+  forwarded, OTP turn + keypad-over-socket completes the balance journey.
+- **Web recording mode** (`?record=1`): module-level assertions —
+  detection on/off/malformed, cursor-hiding CSS only when on,
+  code-hint detector (flags "use 1234", ignores masked last-4/amounts),
+  label sanitiser strips OFFLINE_DEV only in recording mode (honesty
+  preserved otherwise).
+- **Slope alerting**: `check-bench-trend.mjs` now also appends a
+  Markdown summary (status, bound, last-5 table) to
+  `$GITHUB_STEP_SUMMARY` when present — breach = red job + visible
+  summary; verified locally both PASS and synthetic-regression paths.
+- **Dashboard hosting — documented limitation**: the dashboard is an
+  artifact (90d) + the trend JSONL in-repo (permanent); there is no
+  hosted URL. Alerting today = nightly job failure + step summary.
+  Hosting it properly (e.g. a static deploy of the generated HTML) is
+  ops work, tracked in CAPACITY-BENCHMARK Next #4.
+- **Mobile mic path (device probe)**: composer has no in-app mic button;
+  voice input goes through the OS keyboard. Gboard mic → permission
+  ("While using the app") → "Listening…" → emulator silence ends
+  cleanly (no spurious text, composer intact, still Connected).
+  In-app capture (expo-audio → server audio/WS paths, both verified
+  server-side) is the documented next feature, not a defect found here.
+
 ## Standing rules from this loop
 
 - Scenario batteries must reset through `orch.resetDemoWorld()` (bank +
