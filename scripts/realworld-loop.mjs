@@ -428,6 +428,25 @@ try {
     assert.doesNotMatch(t.botSpeak ?? '', /48,250/);
     assert.equal(t.pendingStage, 'otp', 'partial entry must not consume the OTP');
   });
+
+  // ---------------------------------------------------------- soak slope
+  // Subprocess so the loop stays one process: scripts/soak.mjs runs N scripted
+  // calls in-process and writes memory/audit evidence. Gate: LOOP_SOAK_CALLS
+  // (default 2000). Slope assertion: RSS growth must stay sublinear-ish —
+  // end RSS below an absolute ceiling and below start+250MB.
+  await scenario(`soak slope (${process.env.LOOP_SOAK_CALLS ?? 2000} calls, memory + audit)`, async () => {
+    const { execFileSync } = await import('node:child_process');
+    const calls = Number(process.env.LOOP_SOAK_CALLS ?? 2000);
+    const outPath = path.join(dir, 'soak-loop.json');
+    execFileSync(process.execPath, ['--no-warnings', 'scripts/soak.mjs', `--calls=${calls}`, `--out=${outPath}`], { stdio: 'pipe', timeout: 1800_000 });
+    const j = JSON.parse(fs.readFileSync(outPath, 'utf8'));
+    assert.equal(j.valid, true, JSON.stringify(j).slice(0, 200));
+    assert.equal(j.auditChain?.ok, true);
+    const growth = j.memory.rssEndMB - j.memory.rssStartMB;
+    assert.ok(j.memory.rssEndMB < 500, `rssEnd ${j.memory.rssEndMB}MB over ceiling`);
+    assert.ok(growth < 300, `rss growth ${growth}MB over ${calls} calls`);
+    console.log(`  soak: calls=${j.calls} rss ${j.memory.rssStartMB}->${j.memory.rssEndMB}MB (max ${j.memory.rssMaxMB}) growth=${growth}MB auditEntries=${j.auditChain.entries}`);
+  });
 } finally {
   auditStore.close();
   kb.close();

@@ -62,6 +62,31 @@ If Expo Go shows "Failed to download remote update", clear its cache
 (`adb shell pm clear host.exp.exponent`) — it otherwise replays a stale
 bundle URL from a previous Metro session.
 
+## Round 3 — mobile OTP sheet, soak slope, CI artifacts (25 Dec 2026)
+
+- **10k soak-slope inside the loop** (`LOOP_SOAK_CALLS` env, default 2000):
+  10,000 scripted calls valid, audit chain OK (162,500 entries),
+  RSS 122 → 370 MB end (max sampled 319 MB). Slope across runs:
+  +88 MB @200 calls, +120 MB @2,000, +248 MB @10,000 — sublinear but
+  still growing; ceilingassertions in the loop (end <500 MB, growth
+  <300 MB) pass. Watch item for the always-on topology, not a proven leak.
+- **Mobile OTP-keypad device journey** (Expo Go, `aureka_pixel`):
+  Check-balance chip → call connected → OTP sheet auto-opens
+  ("Enter 6-digit code · Sent to •••• 0001 · Read savings balance") →
+  one digit tapped: `(1/6)` filled, verify still disabled →
+  "Tap demo SMS" → balance bubble "rupees 48,250, ending 0451" +
+  Verified chip. Screenshots captured this session.
+  Tooling notes: an unrelated Metro on the same port (another project's
+  bench-app) caused wrong-bundle failures until its recorded PID was
+  stopped; Expo Go's element-inspector overlay and stale uiautomator
+  hierarchies make screenshots the reliable ground truth on device.
+- **CI artifact persistence:** bench + nightly jobs upload
+  `bench-output.jsonl` (30d) and nightly `load-multi.json` +
+  `soak-nightly.json` (90d) via `actions/upload-artifact`. Verified by a
+  manual `workflow_dispatch` nightly run.
+
+**Loop total: 39/39 PASS** (38 scenarios + soak-slope).
+
 ## Standing rules from this loop
 
 - Scenario batteries must reset through `orch.resetDemoWorld()` (bank +

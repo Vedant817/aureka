@@ -59,6 +59,12 @@ jobs:
           if (healthRps < 200) { console.error('health rps below regression floor 200'); process.exit(1); }
           console.log('BENCH SMOKE PASS');
           "
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-capacity-${{ github.run_id }}
+          path: bench-output.jsonl
+          retention-days: 30
 
   # Full capacity proof, nightly/manual only (25 Dec 2026): multi-instance
   # sticky load must complete every turn with zero errors, and a 2,000-call
@@ -93,3 +99,11 @@ jobs:
           if (j.valid !== true || j.auditChain?.ok !== true) { console.error('SOAK FAIL'); process.exit(1); }
           console.log('SOAK PASS');
           "
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nightly-capacity-${{ github.run_id }}
+          path: |
+            load-multi.json
+            soak-nightly.json
+          retention-days: 90
