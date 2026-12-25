@@ -326,6 +326,52 @@ Loop extended to **47/47 PASS**:
   An unowned node/vite process chain from another session was
   observed and left untouched (ownership unverifiable).
 
+## Round 12 (2026-12-25) — measured performance pass ("100×" objective)
+
+Baselines first (same box, sequential in-process injects unless
+noted), fixes only where profiles indicted, re-measured after:
+
+| Axis | Before | After | Multiple |
+|---|---|---|---|
+| Utterance turn (inject, sequential) | 18.16ms avg | 11.55ms avg | **1.57×** |
+| Utterance HTTP bench (concurrency, `bench-capacity`) | 86 RPS | 126 RPS | **1.47×** |
+| Health HTTP bench | 428 RPS, p95 87ms | 653 RPS, p95 68ms | **1.53×** |
+| Health inject p50 | 1.26ms | 0.30ms | ~4× (cache-hit dominated; avg 1.55×) |
+| KB chunks inject | 1.25ms | 0.98ms | 1.28× |
+| Soak slope 2000 calls | 124MB growth | 119MB growth | regression-free |
+
+Fixes (CPU-profile driven, `1b721d7`):
+- `auditTail` per turn loaded up to 5000 audit rows + forced a
+  flush; now bounded `DESC LIMIT 6` (sqlite) / tail-scan (pg).
+  Session entries for >5000-entry sessions now return the true
+  latest 6 (previously the oldest-window tail — latent buglet).
+- `customerNameForms` recomputed per customer per turn (dragging
+  the normaliser cluster); now memoised (pure function, bounded).
+- `getProviderStatus()` constructed 12 providers per call
+  (incl. cache-dir `mkdir`); probe instances now cached per id,
+  `isAvailable()` still reads live env.
+
+Measured and **rejected** (evidence over enthusiasm):
+- Full bundle mangle: −28.7% bytes (4.24MB→3.03MB) but cold-import
+  unchanged (368ms→342ms, init-bound not parse-bound) and stacks
+  unreadable during live judging. Syntax-only minify: −3.8%.
+- `UsageLedger` singleton: per-call connection open is real, but a
+  shared connection serialises `BEGIN IMMEDIATE` transactions —
+  correctness risk outweighs the win; left as-is.
+- Test wall-time (voice suite 23.5s; longest file 9.8s floor):
+  dev-velocity only, splitting risks shared-fixture breakage.
+- Web bundle: already 352K dist, no sourcemaps shipped; code-split
+  deferred (demo is preloaded/local; low judging value).
+
+Not 100×: latency paths are bounded by durability writes (audit
+chain + anchor per outcome, by design) and input-dependent
+normalisation. Order-of-magnitude wins remaining are
+infrastructure, not code: shared-state Postgres (session
+continuity), ElevenLabs credit reset (STT quality), always-on
+host (WS/media). Regression gate after fixes: full `npm test`
+all-workspace pass, loop 50/50 (default soak), E2E pass,
+production smoke 8/8, judge-flow probe all-pass on prod.
+
 ## Standing rules from this loop
 
 - Scenario batteries must reset through `orch.resetDemoWorld()` (bank +
