@@ -74,6 +74,8 @@ jobs:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -107,3 +109,20 @@ jobs:
             load-multi.json
             soak-nightly.json
           retention-days: 90
+      # Persist the trend into the repo (25 Dec 2026): appends one JSON line
+      # per nightly/manual run and commits it back. GITHUB_TOKEN pushes do
+      # not trigger workflows, so this cannot loop.
+      - name: Record benchmark trend
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          node --no-warnings scripts/bench-capacity.mjs > bench-output.jsonl 2>&1 || true
+          node --no-warnings scripts/record-bench-trend.mjs --source ci --bench bench-output.jsonl --loadmulti load-multi.json --soak soak-nightly.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/evidence/benchmark-trend.jsonl
+          if git diff --cached --quiet; then
+            echo "trend unchanged"
+          else
+            git commit -m "chore(bench): nightly trend $(date -u +%F)"
+            git push || (git pull --rebase origin main && git push)
+          fi

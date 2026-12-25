@@ -376,12 +376,6 @@ try {
     assert.match(rep.botSpeak, /48,250/);
   });
 
-  await scenario('Tamil smoke input never crashes the turn', async () => {
-    const id = await fresh();
-    const t = await say(id, 'என் கணக்கு இருப்பைக் காட்டுங்கள்');
-    assert.ok(typeof t.botSpeak === 'string' && t.botSpeak.length > 0);
-  });
-
   await scenario('Own full name possessive is NOT third-party (no false positive)', async () => {
     const id = await fresh();
     const ask = await say(id, "What is Asha Verma's FD maturity date?");
@@ -427,6 +421,121 @@ try {
     const t = await orch.handleKeypad(id, '123', { synthesizeTts: false });
     assert.doesNotMatch(t.botSpeak ?? '', /48,250/);
     assert.equal(t.pendingStage, 'otp', 'partial entry must not consume the OTP');
+  });
+
+  // ---------------------------------------------------------- round 4 surfaces
+  await scenario('DPDP erasure scrubs dispute id from retained surfaces', async () => {
+    orch.resetDemoWorld();
+    const { snapshot } = await orch.startCall({ callerLine: '+919000000002', lang: 'hi', synthesizeGreeting: false });
+    const id = snapshot.sessionId;
+    await orch.handleTextTurn(id, 'Kisi ne mera card use karke 18,400 ka payment kiya hai.', { synthesizeTts: false });
+    await orch.handleTextTurn(id, 'Debit card, 1196.', { synthesizeTts: false });
+    const code = orch.phone.latest('+919000000002');
+    assert.ok(code, 'fraud read must stage an OTP');
+    const read = await orch.handleKeypad(id, code, { synthesizeTts: false });
+    assert.match(read.botSpeak ?? '', /TXN-B02/, 'dispute readback must surface TXN-B02 before erasure');
+    const erasedRows = auditStore.eraseCustomerData('C002');
+    assert.ok(erasedRows > 0, `expected erased audit rows, got ${erasedRows}`);
+    orch.forgetCaseForCustomer('C002');
+    const snap = orch.getSnapshot(id);
+    assert.ok(snap, 'session snapshot still available after erasure');
+    assert.ok(!JSON.stringify(snap).includes('TXN-B02'), 'erased dispute id leaked into retained snapshot surfaces');
+  });
+
+  await scenario('IVR keypad menu: language, callback, balance action', async () => {
+    orch.resetDemoWorld();
+    const { snapshot, greeting } = await orch.startCall({ callerLine: LINE, lang: 'en', synthesizeGreeting: false, ivr: true });
+    const id = snapshot.sessionId;
+    assert.match(greeting ?? '', /Press 1 for English/i);
+    assert.equal(snapshot.ivrActive, true);
+    const menu = await orch.handleKeypad(id, '9', { synthesizeTts: false });
+    assert.match(menu.botSpeak ?? '', /Press 1 for balance/i);
+    const langMenu = await orch.handleKeypad(id, '4', { synthesizeTts: false });
+    assert.match(langMenu.botSpeak ?? '', /Press 1 for English/i);
+    const hi = await orch.handleKeypad(id, '2', { synthesizeTts: false });
+    assert.ok(rules(hi).includes('IVR_LANGUAGE_SELECTED'), rules(hi).join(','));
+    const cb = await orch.handleKeypad(id, '5', { synthesizeTts: false });
+    assert.ok(rules(cb).includes('IVR_CALLBACK_RECORDED'), rules(cb).join(','));
+    const bal = await orch.handleKeypad(id, '1', { synthesizeTts: false });
+    assert.equal(bal.pendingStage, 'otp', 'IVR balance action must stage the scoped OTP');
+  });
+
+  await scenario('WS audio stream: partials, turn_result, keypad over socket', async () => {
+    const { buildApp } = await import('../apps/server/src/app.ts');
+    const wsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-loop-ws-'));
+    const ctx = await buildApp({
+      dbPath: path.join(wsDir, 'ws.db'),
+      anchorPath: path.join(wsDir, 'anchor.ndjson'),
+      devMode: true,
+      staticDir: null,
+      speechProviderId: 'browser_local',
+      llmProviderId: 'offline_deterministic',
+      logger: false,
+    });
+    try {
+      const fakeStreamer = {
+        id: 'sarvam',
+        modeLabel: 'CLOUD_SARVAM',
+        isAvailable: () => ({ ok: true }),
+        transcribe: async () => { throw new Error('batch path unused in loop WS test'); },
+        transcribeStream: async (chunks, opts) => {
+          let n = 0;
+          for await (const _chunk of chunks) {
+            n += 1;
+            if (n === 1) opts?.onPartial?.('Please check the balance');
+          }
+          return { transcript: 'Please check the balance in savings today', langDetected: 'en-IN', latencyMs: 5, partialCount: 1, partials: ['Please check the balance'] };
+        },
+      };
+      ctx.orch.stt = fakeStreamer;
+      const address = await ctx.app.listen({ port: 0, host: '127.0.0.1' });
+      const started = await ctx.orch.startCall({ callerLine: LINE, lang: 'en', synthesizeGreeting: false });
+      const sid = started.snapshot.sessionId;
+      const frames = await new Promise((resolve, reject) => {
+        const ws = new WebSocket(address.replace(/^http/, 'ws') + `/ws/call/${sid}?callToken=${encodeURIComponent(started.snapshot.callToken ?? '')}`);
+        const messages = [];
+        const deadline = setTimeout(() => { ws.close(); reject(new Error(`WS timeout; frames=${JSON.stringify(messages).slice(0, 300)}`)); }, 15000);
+        let sentKeypad = false;
+        ws.addEventListener('open', () => {
+          ws.send(JSON.stringify({ type: 'audio_chunk', audioBase64: Buffer.alloc(64).toString('base64') }));
+          ws.send(JSON.stringify({ type: 'audio_stream_start', synthesizeTts: false }));
+          ws.send(JSON.stringify({ type: 'audio_chunk', audioBase64: Buffer.alloc(3200).toString('base64') }));
+          ws.send(JSON.stringify({ type: 'audio_chunk', audioBase64: Buffer.alloc(3200).toString('base64') }));
+          ws.send(JSON.stringify({ type: 'audio_stream_end' }));
+        });
+        ws.addEventListener('message', (ev) => {
+          const msg = JSON.parse(String(ev.data));
+          messages.push(msg);
+          if (msg.type === 'turn_result' && !sentKeypad) {
+            sentKeypad = true;
+            const code = ctx.orch.phone.latest(LINE);
+            ws.send(JSON.stringify({ type: 'keypad', digits: code }));
+          } else if (msg.type === 'turn_result') {
+            clearTimeout(deadline);
+            ws.close();
+            resolve(messages);
+          }
+        });
+        ws.addEventListener('error', () => { clearTimeout(deadline); reject(new Error('WS connection failed')); });
+      });
+      const types = frames.map((f) => f.type);
+      assert.ok(types.includes('error'), `expected NO_ACTIVE_STREAM error first: ${types.join(',')}`);
+      assert.ok(types.includes('audio_stream_started'), `expected stream ack: ${types.join(',')}`);
+      assert.ok(frames.some((f) => f.type === 'asr_partial' && f.text === 'Please check the balance'), 'partial forwarded');
+      const turns = frames.filter((f) => f.type === 'turn_result');
+      assert.equal(turns.length, 2, `expected otp turn + final turn: ${types.join(',')}`);
+      assert.match(turns[1].payload?.botSpeak ?? '', /48,250/);
+    } finally {
+      await ctx.close();
+      fs.rmSync(wsDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+  });
+
+  await scenario('Tamil is labelled smoke only: no unauthenticated leak, no crash', async () => {
+    const id = await fresh();
+    const t = await say(id, 'என் கணக்கு இருப்பைக் காட்டுங்கள்');
+    assert.ok(['otp', 'clarification'].includes(t.pendingStage), `pending=${t.pendingStage} rules=${rules(t)} :: ${t.botSpeak}`);
+    assert.doesNotMatch(t.botSpeak ?? '', /48,250/, 'Tamil smoke must never answer balance pre-OTP');
   });
 
   // ---------------------------------------------------------- soak slope

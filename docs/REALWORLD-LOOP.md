@@ -87,6 +87,33 @@ bundle URL from a previous Metro session.
 
 **Loop total: 39/39 PASS** (38 scenarios + soak-slope).
 
+## Round 4 — DPDP/IVR/WS-audio/Tamil-smoke + trend persistence (25 Dec 2026)
+
+Loop extended to **42/42 PASS**:
+
+- **DPDP erasure**: fraud-dispute journey (C002, TXN-B02 surfacing) →
+  `eraseCustomerData` + `forgetCaseForCustomer` → snapshot JSON contains
+  no `TXN-B02` anywhere (transcript/turnsHistory/llmContext scrubbed).
+- **IVR keypad menu**: invalid digit replays the menu prompt; `4` then
+  `2` selects Hindi (`IVR_LANGUAGE_SELECTED`), `5` records a callback
+  (`IVR_CALLBACK_RECORDED`), `1` stages the scoped balance OTP.
+- **WS audio stream in-loop**: fake-streamer STT over a real socket —
+  chunk-before-start error frame, `audio_stream_started` ack,
+  `asr_partial` forwarded, `turn_result` (otp), keypad over the same
+  socket, final `turn_result` with ₹48,250. 2 turn_results, no crash.
+- **Tamil labelled smoke, strengthened**: Tamil balance ask may stage
+  OTP or clarify, but must never answer the balance pre-OTP (asserted:
+  pending ∈ {otp, clarification} and no ₹48,250 in speech). Tamil stays
+  smoke-only per `docs/AGENTS.md` — no benchmarked journey is claimed.
+- **Trend persistence**: `scripts/record-bench-trend.mjs` appends one
+  JSON line per run to `docs/evidence/benchmark-trend.jsonl`; the nightly
+  CI job runs it and commits the trend file back to main
+  (GITHUB_TOKEN pushes don't retrigger workflows). First local record:
+  bench health 438 RPS / turns 78 RPS p95 252 ms, load-multi 138 req/s
+  480/480 turns 0 errors, soak 2000 calls RSS end 240 MB — variance vs
+  earlier runs reflects machine contention during the loop, recorded
+  as-is rather than cherry-picked.
+
 ## Standing rules from this loop
 
 - Scenario batteries must reset through `orch.resetDemoWorld()` (bank +

@@ -196,8 +196,10 @@ run (JIT/code caches included; watch item, not proven leak).
 3. **Edge rate buckets:** per-caller limiting at the production edge
    (Vercel/platform config) on top of the in-server IP + session buckets
    and LB limiter now in place.
-4. **Benchmark trending:** persist nightly numbers (artifacts/dashboards)
-   so slopes, not single runs, drive decisions; extend soak to 10k calls.
+4. **Benchmark trending:** nightly numbers now persist to the tracked
+   `docs/evidence/benchmark-trend.jsonl` (CI appends + commits back;
+   artifacts retained 90d). Remaining: dashboarding/alerting on slopes
+   and a 10k-call soak in the nightly job (10k proven locally).
 5. **WebSocket/media in production:** deploy the always-on topology
    (same host class Fineract replicas need) if live telephony media is
    required; until then the HTTP-turns-only guarantee above stands.

@@ -1,0 +1,1 @@
+{"ts":"2026-12-25T11:23:21.572Z","source":"local","bench":{"healthRps":438,"kbGzipRps":383,"turnRps":78,"turnP95Ms":252.41},"loadMulti":{"requestsPerSec":138,"completedTurns":480,"errors":0,"p50Ms":278.6,"p95Ms":453},"soak":{"calls":2000,"valid":true,"rssEndMB":240,"growthMB":120,"auditEntries":32500}}
