@@ -620,6 +620,41 @@ describe('@aureka/server API & WebSocket integration', () => {
     assert.match(lastTurn?.botSpeak ?? '', /48,250/);
   });
 
+  it('per-session rate bucket throttles one abusive call session only (25 Dec 2026)', async () => {
+    const saved = { ip: process.env.AUREKA_RATE_LIMIT_PER_MIN, sess: process.env.AUREKA_SESSION_RATE_LIMIT_PER_MIN };
+    process.env.AUREKA_RATE_LIMIT_PER_MIN = '100000';
+    process.env.AUREKA_SESSION_RATE_LIMIT_PER_MIN = '20';
+    try {
+      const { app } = await makeServer();
+      const startCall = async () => {
+        const r = await app.inject({
+          method: 'POST', url: '/api/call/start',
+          payload: { callerLine: '+919000000001', lang: 'en', synthesizeGreeting: false },
+        });
+        assert.equal(r.statusCode, 200);
+        return { sid: r.json().snapshot.sessionId as string, tok: r.json().snapshot.callToken as string };
+      };
+      const a = await startCall();
+      const say = (s: { sid: string; tok: string }) => app.inject({
+        method: 'POST', url: `/api/call/${s.sid}/utterance`,
+        headers: { 'x-call-token': s.tok },
+        payload: { text: 'Please check the balance in savings today', synthesizeTts: false },
+      });
+      for (let i = 0; i < 20; i += 1) {
+        assert.equal((await say(a)).statusCode, 200, `utterance ${i + 1} within session budget`);
+      }
+      const limited = await say(a);
+      assert.equal(limited.statusCode, 429);
+      assert.equal(limited.json().error, 'RATE_LIMITED');
+
+      const b = await startCall();
+      assert.equal((await say(b)).statusCode, 200, 'a different session has its own bucket');
+    } finally {
+      if (saved.ip === undefined) delete process.env.AUREKA_RATE_LIMIT_PER_MIN; else process.env.AUREKA_RATE_LIMIT_PER_MIN = saved.ip;
+      if (saved.sess === undefined) delete process.env.AUREKA_SESSION_RATE_LIMIT_PER_MIN; else process.env.AUREKA_SESSION_RATE_LIMIT_PER_MIN = saved.sess;
+    }
+  });
+
   it('Fails closed without OPERATOR_TOKEN, OTP_SEED, and ANCHOR_SECRET unless devMode is explicitly enabled', async () => {
     const savedEnv: Record<string, string | undefined> = {};
     const keys = [

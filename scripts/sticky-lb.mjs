@@ -48,7 +48,7 @@ export function pickInstanceIndex(instances, url, rrCounter, affinity) {
   return idx;
 }
 
-export function startStickyLb(instances, { host = '127.0.0.1', port = 0, learnAffinity = true } = {}) {
+export function startStickyLb(instances, { host = '127.0.0.1', port = 0, learnAffinity = true, perSessionPerMin = 0 } = {}) {
   const targets = instances.map((u) => new URL(u));
   const rr = { value: 0 };
   const stats = targets.map(() => ({ requests: 0, upgrades: 0 }));
@@ -56,6 +56,25 @@ export function startStickyLb(instances, { host = '127.0.0.1', port = 0, learnAf
   // so the LB records sessionId -> instance from start responses and
   // routes every later per-call request (incl. WS upgrades) to the owner.
   const affinity = new Map();
+  // Optional per-caller bucket at the LB layer (25 Dec 2026): bounds one
+  // abusive session without touching others behind the same proxy/NAT.
+  // Fixed 60s window per session key; 0 (default) disables.
+  const sessionBuckets = new Map();
+  const sessionRateLimited = (key) => {
+    if (!(perSessionPerMin > 0) || !key) return null;
+    const now = Date.now();
+    let bucket = sessionBuckets.get(key);
+    if (!bucket || now >= bucket.resetAt) {
+      if (sessionBuckets.size > 10000) {
+        for (const [k, v] of sessionBuckets) if (now >= v.resetAt) sessionBuckets.delete(k);
+      }
+      bucket = { count: 0, resetAt: now + 60_000 };
+      sessionBuckets.set(key, bucket);
+    }
+    bucket.count += 1;
+    if (bucket.count <= perSessionPerMin) return null;
+    return Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
+  };
   const learn = (sessionId, idx) => {
     if (affinity.size > 100000) {
       const oldest = affinity.keys().next().value;
@@ -64,6 +83,12 @@ export function startStickyLb(instances, { host = '127.0.0.1', port = 0, learnAf
     affinity.set(sessionId, idx);
   };
   const server = http.createServer((req, res) => {
+    const retryAfter = sessionRateLimited(sessionKeyFromPath(req.url ?? ''));
+    if (retryAfter !== null) {
+      res.writeHead(429, { 'content-type': 'application/json', 'retry-after': String(retryAfter) });
+      res.end(JSON.stringify({ error: 'RATE_LIMITED', message: `Too many requests for this call. Try again in ${retryAfter}s.`, retryAfterSec: retryAfter }));
+      return;
+    }
     // learnAffinity=false (shared-session mode): pure round-robin, any
     // instance may serve any session via the shared session store.
     const idx = learnAffinity ? pickInstanceIndex(targets, req.url ?? '/', rr, affinity) : (rr.value++ % targets.length);
@@ -139,6 +164,7 @@ export function startStickyLb(instances, { host = '127.0.0.1', port = 0, learnAf
         url: `http://${host}:${address.port}`,
         stats,
         affinity,
+        sessionBuckets,
         close: () => new Promise((r) => server.close(() => r())),
       });
     });

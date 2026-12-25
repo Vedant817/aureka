@@ -222,6 +222,11 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
 
   const rateLimitPerMin = Math.max(20, Number(process.env.AUREKA_RATE_LIMIT_PER_MIN || 300) || 300);
   const rateLimiter = new BoundedRateLimiter({ limit: rateLimitPerMin, windowMs: 60_000, maxKeys: 10_000 });
+  // Per-caller (per-session) dimension on top of the per-IP bucket: one
+  // abusive session behind a shared NAT/proxy IP throttles itself without
+  // starving other callers, and vice versa. Defaults to the IP limit.
+  const sessionRateLimitPerMin = Math.max(20, Number(process.env.AUREKA_SESSION_RATE_LIMIT_PER_MIN || rateLimitPerMin) || rateLimitPerMin);
+  const sessionRateLimiter = new BoundedRateLimiter({ limit: sessionRateLimitPerMin, windowMs: 60_000, maxKeys: 10_000 });
   const VALID_REQ_ID = /^[A-Za-z0-9._-]{8,64}$/;
   const reqMetrics = { total: 0, rateLimited: 0, compressed: 0 };
 
@@ -235,16 +240,22 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     const urlPath = req.url.split('?', 1)[0] ?? req.url;
     if (urlPath.startsWith('/api/') && urlPath !== '/api/health' && urlPath !== '/api/ready') {
       const ip = req.ip || 'unknown';
-      const decision = rateLimiter.check(ip);
-      reply.header('X-RateLimit-Limit', String(decision.limit));
-      reply.header('X-RateLimit-Remaining', String(decision.remaining));
-      if (!decision.allowed) {
+      let binding = rateLimiter.check(ip);
+      const sessMatch = /^\/api\/call\/([^/]+)(?:\/|$)/.exec(urlPath);
+      if (sessMatch && sessMatch[1] !== 'start') {
+        const sd = sessionRateLimiter.check(`sess:${sessMatch[1]}`);
+        if (!sd.allowed) binding = sd;
+        else if (binding.allowed && sd.remaining < binding.remaining) binding = sd;
+      }
+      reply.header('X-RateLimit-Limit', String(binding.limit));
+      reply.header('X-RateLimit-Remaining', String(binding.remaining));
+      if (!binding.allowed) {
         reqMetrics.rateLimited += 1;
-        reply.header('Retry-After', String(decision.retryAfterSec));
+        reply.header('Retry-After', String(binding.retryAfterSec));
         return reply.code(429).send({
           error: 'RATE_LIMITED',
-          message: `Too many requests. Try again in ${decision.retryAfterSec}s.`,
-          retryAfterSec: decision.retryAfterSec,
+          message: `Too many requests. Try again in ${binding.retryAfterSec}s.`,
+          retryAfterSec: binding.retryAfterSec,
         });
       }
     }
@@ -426,6 +437,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
       uptimeSec: Math.round(process.uptime()),
       requests: reqMetrics,
       rateLimiter: rateLimiter.stats(),
+      sessionRateLimiter: sessionRateLimiter.stats(),
       kbIndex: kbStats,
       memoryMb: {
         rss: Math.round((mem.rss / 1048576) * 10) / 10,

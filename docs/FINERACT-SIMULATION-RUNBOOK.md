@@ -133,9 +133,17 @@ parallel. These are single-machine simulation numbers, not capacity claims.
 
 - **Isolation unit:** Fineract tenants (one tenant database each) — scale by
   tenant/environment, not by splitting a tenant across AUreka instances.
-- **Connection budget:** Fineract Hikari pool defaults to 10
-  (`FINERACT_HIKARI_MAXIMUM_POOL_SIZE`); AUreka adapter concurrency is the
-  relevant knob on our side (gateway already serializes per call).
+- **Read scaling:** Fineract nodes are stateless (tenant state in
+  Postgres), so replicas share one tenant DB. Local proof (25 Dec 2026):
+  optional second node via `docker compose --profile scaled up -d`
+  (port 8444); warm raw-read bench on this shared-CPU host went
+  479 → 534 RPS (p95 150 → 89 ms) — real gains need separate CPUs.
+  For read/write split inside one node, Fineract supports read-only
+  tenant routing via `FINERACT_DEFAULT_TENANTDB_RO_HOSTNAME`,
+  `FINERACT_DEFAULT_TENANTDB_RO_PORT`, `FINERACT_DEFAULT_TENANTDB_RO_UID`
+  and `FINERACT_DEFAULT_TENANTDB_RO_PWD` pointed at a Postgres replica —
+  configuration only, no adapter change. The local pool-size experiment
+  (10 → 30) showed no measurable gain; CPU/JPA is the local limit.
 - **Read path cost:** dominated by REST round-trips; the mock overlay stays
   the right choice for serverless/latency-critical demo hosting, Fineract
   for detailed product simulation (schedules, postings, charges) behind the

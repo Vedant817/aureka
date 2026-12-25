@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
   # Nightly capacity trend (25 Dec 2026): the bench job below also runs
   # unattended so regressions surface without a push. 21:30 UTC = 03:00 IST.
   schedule:
@@ -57,4 +58,38 @@ jobs:
           console.log('health rps (CI runner):', healthRps);
           if (healthRps < 200) { console.error('health rps below regression floor 200'); process.exit(1); }
           console.log('BENCH SMOKE PASS');
+          "
+
+  # Full capacity proof, nightly/manual only (25 Dec 2026): multi-instance
+  # sticky load must complete every turn with zero errors, and a 2,000-call
+  # soak must stay valid with a verified audit chain. The push/PR gate above
+  # stays fast (bench smoke only).
+  nightly:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.18.0"
+          cache: npm
+      - run: npm ci
+      - run: |
+          AUREKA_RATE_LIMIT_PER_MIN=1000000 node --no-warnings scripts/load-multi-instance.mjs 120 4 40 > load-multi.json 2>&1
+          node -e "
+          const fs = require('fs');
+          const raw = fs.readFileSync('load-multi.json', 'utf8');
+          const j = JSON.parse(raw.slice(raw.indexOf('{')));
+          console.log('load-multi:', JSON.stringify({completedTurns: j.completedTurns, errors: j.errors, requestsPerSec: j.requestsPerSec, latencyMs: j.latencyMs}));
+          if (j.errors !== 0 || j.completedTurns !== 480) { console.error('LOAD-MULTI FAIL'); process.exit(1); }
+          console.log('LOAD-MULTI PASS');
+          "
+      - run: |
+          node --no-warnings scripts/soak.mjs --calls=2000 --out=soak-nightly.json
+          node -e "
+          const j = require('./soak-nightly.json');
+          console.log('soak:', JSON.stringify({calls: j.calls, valid: j.valid, memory: j.memory, auditChain: j.auditChain}));
+          if (j.valid !== true || j.auditChain?.ok !== true) { console.error('SOAK FAIL'); process.exit(1); }
+          console.log('SOAK PASS');
           "

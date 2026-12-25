@@ -155,24 +155,49 @@ run (JIT/code caches included; watch item, not proven leak).
    noise dominates; CPU/JPA is the limit) — compose stays at defaults.
    Soak RSS: 120 MB start → 208 MB @200 calls → 240 MB @2,000 calls
    (slope flattening; watch item, not a proven leak).
+8. Per-caller rate buckets (25 Dec 2026): server-side per-session limiter
+   (`AUREKA_SESSION_RATE_LIMIT_PER_MIN`, default = IP limit) bounds one
+   abusive session behind a shared NAT without affecting others — proven
+   by server test (20 allowed, 21st → 429, other session unaffected);
+   the sticky LB gained the same optional per-session limiter
+   (`perSessionPerMin`, proven by tooling test: upstream untouched once
+   limited). Production edge (Vercel) bucketing remains platform config.
+9. Nightly full benchmarks (25 Dec 2026): `nightly` CI job (schedule +
+   manual dispatch) runs the 2-instance load proof (480/480 turns,
+   0 errors asserted) and a 2,000-call soak (valid + verified chain
+   asserted) unattended; push/PR gates keep only the fast bench smoke.
+10. WebSocket path resolved as a documented guarantee (25 Dec 2026):
+    production (Vercel serverless) is **HTTP-turns-only** — the platform
+    cannot upgrade `/ws/call/:id` (404 there is expected, client falls
+    back to HTTP by design). On any always-on host the WS path works
+    end-to-end through the sticky LB, proven by
+    `scripts/check-ws-through-lb.mjs` (3/3 PASS: utterance + keypad over
+    the socket, LB upgrade recorded) on top of the existing server WS
+    tests. Telephony media therefore requires the always-on deployment
+    topology; nothing in the HTTP path depends on WS.
+11. Fineract replicas (25 Dec 2026): optional second stateless node
+    (`--profile scaled`, port 8444, shared Postgres) serves the same
+    tenant. As-run raw-read bench (180 reqs, c=30, shared-host Docker):
+    warm single 479 RPS p95 150 ms vs two-replica 534 RPS p95 89 ms
+    (~11% — separate CPUs would be needed for linear gain; cold second
+    node was slower). Read-only tenant routing is configuration
+    (`FINERACT_DEFAULT_TENANTDB_RO_*` envs), no adapter change needed.
 
 **Next, prioritized (not yet done):**
 
 1. **Fineract read scaling for real environments:** Postgres read replicas
-   and Fineract read-only tenants (properties already support RO hosts)
-   behind the adapter; load-test COB (nightly jobs) overlap. Local pool
-   sizing showed no gain — measure again at production concurrency.
+   with Fineract read-only tenant routing
+   (`FINERACT_DEFAULT_TENANTDB_RO_*` — configuration only, adapter
+   unchanged), separate hosts per replica (shared-CPU Docker gains were
+   marginal, see above); load-test COB overlap.
 2. **Turn-path CPU:** the remaining ~11 ms/turn is gateway + audit +
    sync-SQLite. Profile there next (audit append batching already landed
    21 Dec); worker threads only if a measured hotspot warrants it.
-3. **Rate-limit shape:** per-caller/token buckets at the LB on top of the
-   proxy-aware IP keying; document burst allowances so salary-day peaks
-   don't 429 real customers.
-4. **Continuous benchmarks:** nightly full runs (`bench-fineract`,
-   multi-instance load, soak slope) on top of the CI smoke — the LB gzip
-   bug is the cautionary tale: it only showed under multi-instance load.
-5. **Memory:** extend soak trend to 10k calls; adapter caches are now
-   bounded (500 entries), verify no other unbounded growth.
-6. **WebSocket/media path:** serverless WS still 404s in production
-   (known limitation) — telephony media needs the always-on host that
-   Fineract would also need; plan both together.
+3. **Edge rate buckets:** per-caller limiting at the production edge
+   (Vercel/platform config) on top of the in-server IP + session buckets
+   and LB limiter now in place.
+4. **Benchmark trending:** persist nightly numbers (artifacts/dashboards)
+   so slopes, not single runs, drive decisions; extend soak to 10k calls.
+5. **WebSocket/media in production:** deploy the always-on topology
+   (same host class Fineract replicas need) if live telephony media is
+   required; until then the HTTP-turns-only guarantee above stands.
