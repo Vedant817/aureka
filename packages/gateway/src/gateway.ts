@@ -2052,16 +2052,18 @@ export class Gateway {
       }
     }
 
-    const why = r.t === 'ok' ? (isObj(v) && v.status === 'REJECTED' ? 'bank_rejected' : 'unvalidated_response') : r.t;
-    this.audit.append(s.id, 'bank_unconfirmed', { idem: idemKey, why, op });
+    const bankCode = isObj(v) && v.status === 'REJECTED' && typeof v.code === 'string' ? v.code : undefined;
+    const why = r.t === 'ok' ? (bankCode ? 'bank_rejected' : 'unvalidated_response') : r.t;
+    this.audit.append(s.id, 'bank_unconfirmed', { idem: idemKey, why, op, ...(bankCode ? { code: bankCode } : {}) });
+    const unavailable = bankCode === 'FINERACT_UNAVAILABLE';
     return this.transferAfterBankFailure(
       s,
       this.handoffDeptForRead(op, account),
       'unconfirmed',
       'TRANSFER',
-      'BANK_READ_UNCONFIRMED',
-      'read_' + why,
-      speak(s.lang, 'read_failed'),
+      unavailable ? 'BANK_UNAVAILABLE' : 'BANK_READ_UNCONFIRMED',
+      unavailable ? 'bank_unavailable' : 'read_' + why,
+      speak(s.lang, unavailable ? 'bank_unavailable' : 'read_failed'),
       { op, idemKey },
     );
   }

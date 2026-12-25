@@ -35,6 +35,12 @@ export interface FineractBankAdapterOptions {
   /** TTL for accounts/detail GET caching. The adapter performs no writes, so
    *  a short TTL only bounds staleness against out-of-band Fineract changes. */
   cacheTtlMs?: number;
+  /** Per-REST-call timeout. Kept under the gateway bank deadline (1.5s) so an
+   *  outage surfaces as FINERACT_UNAVAILABLE inside the turn, not a hang. */
+  requestTimeoutMs?: number;
+  /** Consecutive REST failures before the breaker fast-fails reads. */
+  breakerThreshold?: number;
+  breakerCooldownMs?: number;
 }
 
 class FineractUnavailableError extends Error {}
@@ -73,6 +79,11 @@ export class FineractBankAdapter implements BankClient {
   private readonly fetchFn: typeof fetch;
   private readonly clientCacheTtlMs: number;
   private readonly cacheTtlMs: number;
+  private readonly requestTimeoutMs: number;
+  private readonly breakerThreshold: number;
+  private readonly breakerCooldownMs: number;
+  private consecutiveFailures = 0;
+  private breakerOpenUntil = 0;
   private readonly clientCache = new Map<string, { clientId: number; at: number }>();
   private readonly getCache = new Map<string, { at: number; val: unknown }>();
   private n = 0;
@@ -85,6 +96,9 @@ export class FineractBankAdapter implements BankClient {
     this.fetchFn = opts.fetchFn ?? fetch;
     this.clientCacheTtlMs = opts.clientCacheTtlMs ?? 60_000;
     this.cacheTtlMs = opts.cacheTtlMs ?? 10_000;
+    this.requestTimeoutMs = opts.requestTimeoutMs ?? 1200;
+    this.breakerThreshold = opts.breakerThreshold ?? 5;
+    this.breakerCooldownMs = opts.breakerCooldownMs ?? 30_000;
   }
 
   /** Env-driven construction. Throws (presence only, never values) when the
@@ -148,6 +162,14 @@ export class FineractBankAdapter implements BankClient {
   }
 
   private async j(path: string): Promise<unknown> {
+    // Circuit breaker: after repeated REST failures, fast-fail reads for a
+    // cooldown window instead of piling timeouts onto live calls. The next
+    // call after cooldown is a half-open trial (success closes, failure reopens).
+    if (Date.now() < this.breakerOpenUntil) {
+      throw new FineractUnavailableError(`Fineract circuit breaker open at ${path}`);
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.requestTimeoutMs);
     let res: Response;
     try {
       res = await this.fetchFn(`${this.baseUrl}${path}`, {
@@ -156,14 +178,44 @@ export class FineractBankAdapter implements BankClient {
           'Fineract-Platform-TenantId': this.tenantId,
           Accept: 'application/json',
         },
+        signal: controller.signal,
       });
     } catch {
+      this.noteFineractFailure();
       throw new FineractUnavailableError(`Fineract unreachable at ${path}`);
+    } finally {
+      clearTimeout(timer);
     }
     if (!res.ok) {
+      this.noteFineractFailure();
       throw new FineractUnavailableError(`Fineract HTTP ${res.status} at ${path}`);
     }
+    this.consecutiveFailures = 0;
+    this.breakerOpenUntil = 0;
     return res.json();
+  }
+
+  private noteFineractFailure(): void {
+    this.consecutiveFailures += 1;
+    if (this.consecutiveFailures >= this.breakerThreshold) {
+      this.breakerOpenUntil = Date.now() + this.breakerCooldownMs;
+    }
+  }
+
+  /** Ops visibility for health/runbooks (no credentials, no customer data). */
+  fineractHealth(): { breaker: 'closed' | 'open'; consecutiveFailures: number } {
+    return {
+      breaker: Date.now() < this.breakerOpenUntil ? 'open' : 'closed',
+      consecutiveFailures: this.consecutiveFailures,
+    };
+  }
+
+  private trimCache<K, V>(cache: Map<K, V>, max = 500): void {
+    while (cache.size > max) {
+      const oldest = cache.keys().next().value;
+      if (oldest === undefined) break;
+      cache.delete(oldest);
+    }
   }
 
   /** Short-TTL cached GET for read paths (accounts/details repeat within a
@@ -173,6 +225,7 @@ export class FineractBankAdapter implements BankClient {
     if (hit && Date.now() - hit.at < this.cacheTtlMs) return hit.val;
     const val = await this.j(path);
     this.getCache.set(path, { at: Date.now(), val });
+    this.trimCache(this.getCache);
     return val;
   }
 
@@ -187,7 +240,10 @@ export class FineractBankAdapter implements BankClient {
     const items = Array.isArray(body.pageItems) ? body.pageItems : [];
     const first = items.length > 0 ? asRecord(items[0]) : undefined;
     const id = typeof first?.id === 'number' ? first.id : undefined;
-    if (id !== undefined) this.clientCache.set(customerId, { clientId: id, at: Date.now() });
+    if (id !== undefined) {
+      this.clientCache.set(customerId, { clientId: id, at: Date.now() });
+      this.trimCache(this.clientCache);
+    }
     return id;
   }
 

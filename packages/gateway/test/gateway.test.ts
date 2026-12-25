@@ -709,6 +709,44 @@ test('normaliser no longer maps English "man" to "mother" and BANK_READ_UNCONFIR
   assert.equal(explanation.reasonCode, 'UNCONFIRMED_BANK');
 });
 
+test('bank FINERACT_UNAVAILABLE read maps to BANK_UNAVAILABLE transfer with unavailable speak', async () => {
+  const w = makeWorld();
+  const s = w.gw.startCall(lineOf('A'));
+  await w.gw.onCallerUtterance(s, 'debit 4821');
+  // Replace the recording bank's inner bank with one whose reads always
+  // reject as unavailable (simulates a Fineract outage behind the adapter).
+  const origInner = w.rec.inner;
+  w.rec.inner = {
+    card: (req) => origInner.card(req),
+    status: (idemKey) => origInner.status(idemKey),
+    read: async (req) => ({
+      echo: { idemKey: req.idemKey, op: req.op, cardId: null },
+      ref: 'BNK-TEST',
+      simulated: true,
+      status: 'REJECTED',
+      code: 'FINERACT_UNAVAILABLE',
+    }),
+  } as typeof origInner;
+  try {
+    const staged = await w.gw.onLlmIntent(s, {
+      intent: 'balance_read',
+      slots: { account: 'savings' },
+      subject: fixtureSubject(s),
+      session_id: s.id,
+    }, 'Please check the balance in savings today');
+    assert.equal(staged.kind, 'needs_otp');
+    const res = await w.gw.onKeypad(s, w.phone.latest(s.mobile)!);
+    const out = res;
+    assert.equal(out?.ruleId, 'BANK_UNAVAILABLE');
+    assert.equal(out?.decision, 'TRANSFER');
+    assert.match(out?.speak ?? '', /temporarily unavailable/i);
+    const explanation = explainPolicyDecision({ ruleId: 'BANK_UNAVAILABLE', decision: 'TRANSFER', lang: 'en' });
+    assert.equal(explanation.reasonCode, 'UNCONFIRMED_BANK');
+  } finally {
+    w.rec.inner = origInner;
+  }
+});
+
 test('permanent block speech guides caller to reversible alternative, names card kind on confirm2, and lists next steps', async () => {
   const w = makeWorld();
   const s = w.gw.startCall(lineOf('A'));

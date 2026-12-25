@@ -201,6 +201,10 @@ const T: Record<string, { en: (v: V) => string; hi: (v: V) => string }> = {
     en: () => "I couldn't get that from the bank right now, so I won't guess. I can connect you to a colleague. Shall I transfer you?",
     hi: () => 'Abhi bank se yeh nahi mil paaya, isliye main andaza nahi lagaunga. Main colleague se jod sakta hoon. Kya main transfer karun?',
   },
+  bank_unavailable: {
+    en: () => "Our banking system is temporarily unavailable, so I can't confirm that right now and I won't guess. I'm connecting you to a colleague who can help.",
+    hi: () => 'Hamara banking system abhi asthayi roop se uplabdh nahi hai, isliye main abhi yeh confirm nahi kar sakta aur andaza bhi nahi lagaunga. Main aapko colleague se jod raha hoon.',
+  },
   kb: {
     en: (v) => `${v.text} (As of ${v.asOf}.)`,
     hi: (v) => `${v.text} (${v.asOf} tak ki jaankari.)`,

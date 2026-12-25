@@ -220,3 +220,90 @@ test('fineract adapter: card ops delegate to the overlay with terminal-state rul
     fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 });
+
+test('fineract adapter: request timeout surfaces as FINERACT_UNAVAILABLE', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-fineract-test-'));
+  const overlay = new SqliteMockBank(path.join(dir, 'overlay.db'));
+  const hangingFetch = ((_url: string, init?: { signal?: AbortSignal }) =>
+    new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+    })) as typeof fetch;
+  const adapter = new FineractBankAdapter({
+    overlay,
+    baseUrl: 'https://fineract.example/api/v1',
+    username: 'test-user',
+    password: 'test-password-value',
+    fetchFn: hangingFetch,
+    requestTimeoutMs: 25,
+  });
+  try {
+    const t0 = Date.now();
+    const res = await read(adapter, {});
+    assert.equal(res.status, 'REJECTED');
+    assert.equal(res.code, 'FINERACT_UNAVAILABLE');
+    assert.ok(Date.now() - t0 < 1500, 'timeout must bound the call well under the gateway deadline');
+  } finally {
+    adapter.overlay.close();
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
+
+test('fineract adapter: circuit breaker fast-fails after repeated failures', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-fineract-test-'));
+  const overlay = new SqliteMockBank(path.join(dir, 'overlay.db'));
+  let fetchCalls = 0;
+  const failingFetch = (async () => {
+    fetchCalls += 1;
+    return new Response('{}', { status: 500 });
+  }) as typeof fetch;
+  const adapter = new FineractBankAdapter({
+    overlay,
+    baseUrl: 'https://fineract.example/api/v1',
+    username: 'test-user',
+    password: 'test-password-value',
+    fetchFn: failingFetch,
+    breakerThreshold: 3,
+    breakerCooldownMs: 60_000,
+  });
+  try {
+    for (let i = 0; i < 3; i += 1) {
+      const res = await read(adapter, {});
+      assert.equal(res.code, 'FINERACT_UNAVAILABLE');
+    }
+    assert.equal(adapter.fineractHealth().breaker, 'open');
+    const callsWhenOpen = fetchCalls;
+    const blocked = await read(adapter, {});
+    assert.equal(blocked.code, 'FINERACT_UNAVAILABLE');
+    assert.equal(fetchCalls, callsWhenOpen, 'open breaker must not call Fineract');
+  } finally {
+    adapter.overlay.close();
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
+
+test('fineract adapter: caches stay bounded under many distinct customers', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-fineract-test-'));
+  const overlay = new SqliteMockBank(path.join(dir, 'overlay.db'));
+  const resolvingFetch = (async (url: string) => {
+    const m = /externalId=([^&]+)/.exec(String(url));
+    const id = m ? Math.abs([...m[1]].reduce((a, c) => a + c.charCodeAt(0), 0)) % 100000 + 1 : 1;
+    return new Response(JSON.stringify({ pageItems: [{ id }] }), { status: 200, headers: { 'content-type': 'application/json' } });
+  }) as typeof fetch;
+  const adapter = new FineractBankAdapter({
+    overlay,
+    baseUrl: 'https://fineract.example/api/v1',
+    username: 'test-user',
+    password: 'test-password-value',
+    fetchFn: resolvingFetch,
+  });
+  try {
+    const internals = adapter as unknown as { resolveClientId(id: string): Promise<unknown>; clientCache: Map<string, unknown> };
+    for (let i = 0; i < 600; i += 1) {
+      await internals.resolveClientId(`BULK${i}`);
+    }
+    assert.ok(internals.clientCache.size <= 500, `client cache bounded, got ${internals.clientCache.size}`);
+  } finally {
+    adapter.overlay.close();
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});

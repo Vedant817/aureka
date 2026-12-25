@@ -22,3 +22,35 @@ jobs:
       - run: npm run test:tooling
       - run: npm run build
       - run: node scripts/build-vercel-function.mjs
+
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.18.0"
+          cache: npm
+      - run: npm ci
+      # Capacity smoke (25 Dec 2026): functional floors, not tight budgets —
+      # CI hardware varies. Fails if any bench reports failures, or if the
+      # health endpoint collapses below a regression floor that the 1s
+      # memoization (152 -> 948 RPS locally) was added to protect.
+      - run: |
+          node --no-warnings scripts/bench-capacity.mjs > bench-output.jsonl 2>&1
+          node -e "
+          const fs = require('fs');
+          const lines = fs.readFileSync('bench-output.jsonl', 'utf8').split('\n').filter(l => l.startsWith('{'));
+          let healthRps = 0;
+          for (const line of lines) {
+            const j = JSON.parse(line);
+            if (j.totalReqs !== undefined) {
+              if (j.ok !== j.totalReqs) { console.error('BENCH FAILURES', j); process.exit(1); }
+              if (j.name.startsWith('GET /api/health')) healthRps = j.rps;
+            }
+          }
+          console.log('health rps (CI runner):', healthRps);
+          if (healthRps < 200) { console.error('health rps below regression floor 200'); process.exit(1); }
+          console.log('BENCH SMOKE PASS');
+          "

@@ -214,6 +214,10 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     bodyLimit: 64 * 1024,
     keepAliveTimeout: 65_000,
     requestTimeout: 30_000,
+    // Behind a trusted LB/Vercel proxy, key rate limits (and logs) by the
+    // real client IP from X-Forwarded-For instead of the proxy's single IP.
+    // Off by default: XFF from untrusted clients is then ignored, not spoofable.
+    trustProxy: process.env.AUREKA_TRUST_PROXY === '1',
   });
 
   const rateLimitPerMin = Math.max(20, Number(process.env.AUREKA_RATE_LIMIT_PER_MIN || 300) || 300);

@@ -1,59 +1,59 @@
 {
   "tool": "scripts/soak.mjs",
-  "startedAt": "2026-12-25T08:17:31.094Z",
-  "finishedAt": "2026-12-25T08:17:35.724Z",
+  "startedAt": "2026-12-25T08:30:47.321Z",
+  "finishedAt": "2026-12-25T08:32:00.342Z",
   "mode": {
     "speechProviderId": "browser_local",
     "llmProviderId": "offline_deterministic",
     "note": "explicit degraded mode: typed input, deterministic NLU + gateway, no cloud LLM/TTS/ASR"
   },
-  "calls": 200,
+  "calls": 2000,
   "idleSecondsBeforeFirstCall": 0,
-  "succeeded": 200,
+  "succeeded": 2000,
   "failures": [],
   "byKind": [
     {
       "kind": "info_kb",
-      "count": 50,
-      "ok": 50,
-      "p50ms": 8,
-      "p95ms": 11
+      "count": 500,
+      "ok": 500,
+      "p50ms": 9,
+      "p95ms": 13
     },
     {
       "kind": "personalised_fd",
-      "count": 50,
-      "ok": 50,
-      "p50ms": 9,
-      "p95ms": 12
+      "count": 500,
+      "ok": 500,
+      "p50ms": 11,
+      "p95ms": 15
     },
     {
       "kind": "card_perm_block",
-      "count": 50,
-      "ok": 50,
-      "p50ms": 17,
-      "p95ms": 24
+      "count": 500,
+      "ok": 500,
+      "p50ms": 21,
+      "p95ms": 32
     },
     {
       "kind": "human_transfer",
-      "count": 50,
-      "ok": 50,
-      "p50ms": 13,
-      "p95ms": 18
+      "count": 500,
+      "ok": 500,
+      "p50ms": 17,
+      "p95ms": 22
     }
   ],
   "turnLatencyMs": {
-    "p50": 11,
-    "p95": 23,
-    "max": 79
+    "p50": 13,
+    "p95": 25,
+    "max": 75
   },
   "memory": {
     "rssStartMB": 120,
-    "rssMaxMB": 204,
-    "rssEndMB": 208
+    "rssMaxMB": 284,
+    "rssEndMB": 240
   },
   "auditChain": {
     "ok": true,
-    "entries": 3250
+    "entries": 32500
   },
   "valid": true
 }

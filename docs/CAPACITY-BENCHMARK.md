@@ -127,37 +127,52 @@ run (JIT/code caches included; watch item, not proven leak).
 
 ## 5. Improvements
 
-**Implemented this session (measured above):**
+**Implemented 25 Dec 2026 (measured above):**
 
 1. `/api/health` 1 s memoization — 152 → 948 RPS, p50 133 → 20 ms.
 2. Fineract adapter GET cache (10 s: accounts, details, schedule) +
    parallel detail fetches — relationship read cold p50 228 ms → 94 ms;
    repeated in-call reads ~0 ms.
 3. Sticky LB gzip-aware affinity learning — multi-instance errors 61 → 0.
+4. Adapter resilience: per-request timeout (1.2 s, under the gateway's
+   1.5 s deadline), circuit breaker (5 failures → 30 s fast-fail with
+   half-open trial), bounded caches (500-entry trim). Outages now surface
+   as a distinct `BANK_UNAVAILABLE` transfer outcome with its own speak
+   ("Our banking system is temporarily unavailable…") instead of the
+   generic read-failure path. Covered by new bank + gateway tests.
+5. Rate limiting behind proxies: `AUREKA_TRUST_PROXY=1` opts into Fastify
+   `trustProxy` so buckets key on the real client IP from
+   `X-Forwarded-For` instead of one shared proxy IP (off by default —
+   untrusted XFF stays ignored).
+6. CI capacity smoke (`bench` job): `bench-capacity.mjs` must report zero
+   failures and health ≥200 RPS on the runner (loose floor — the point is
+   catching collapses like the pre-memoization 152 RPS local / LB gzip
+   affinity bugs, not tight budgets).
+7. Measured, deliberately not changed: proposer-only p50 0.17 ms vs full
+   in-process turn p50 11 ms — NLU is ~2% of turn cost, so worker threads
+   for NLU are unjustified; the remainder is gateway/audit/sync-SQLite.
+   Fineract Hikari pool 10 → 30 showed no measurable gain (post-restart
+   noise dominates; CPU/JPA is the limit) — compose stays at defaults.
+   Soak RSS: 120 MB start → 208 MB @200 calls → 240 MB @2,000 calls
+   (slope flattening; watch item, not a proven leak).
 
 **Next, prioritized (not yet done):**
 
-1. **Adapter timeouts + circuit breaker** with a defined fallback policy:
-   today a Fineract outage returns `FINERACT_UNAVAILABLE`, which the gateway
-   speaks generically. Decide explicitly: stale-cache-then-transfer beats
-   mystery outcomes. Add per-turn bank-time budget so a slow loan schedule
-   can't stall a call.
-2. **Fineract pool/read scaling for real environments:** raise
-   `FINERACT_HIKARI_MAXIMUM_POOL_SIZE`, put Postgres read replicas and
-   Fineract read-only tenants (properties already support RO hosts) behind
-   the adapter; load-test COB (nightly jobs) overlap.
-3. **Turn-path CPU:** profile-driven fixes in order — proposer regex
-   hotspots (worker thread for NLU/KB if CPU-bound at >200 turns/s),
-   directory caching is already in; consider `worker_threads` for the KB
-   index build/queries.
-4. **Rate-limit shape:** per-IP → per-caller/token buckets at the LB;
-   document burst allowances so salary-day peaks don't 429 real customers.
-5. **Continuous benchmarks:** run `bench-capacity`, `bench-fineract`,
-   multi-instance load and a short soak in CI/nightly with regression
-   budgets (the LB gzip bug is the cautionary tale — it only showed under
-   multi-instance load).
-6. **Memory:** track RSS slope in soak (`--calls=2000` trend); session-array
-   trimming exists, verify no unbounded growth in audit/KB caches.
-7. **WebSocket/media path:** serverless WS still 404s in production
+1. **Fineract read scaling for real environments:** Postgres read replicas
+   and Fineract read-only tenants (properties already support RO hosts)
+   behind the adapter; load-test COB (nightly jobs) overlap. Local pool
+   sizing showed no gain — measure again at production concurrency.
+2. **Turn-path CPU:** the remaining ~11 ms/turn is gateway + audit +
+   sync-SQLite. Profile there next (audit append batching already landed
+   21 Dec); worker threads only if a measured hotspot warrants it.
+3. **Rate-limit shape:** per-caller/token buckets at the LB on top of the
+   proxy-aware IP keying; document burst allowances so salary-day peaks
+   don't 429 real customers.
+4. **Continuous benchmarks:** nightly full runs (`bench-fineract`,
+   multi-instance load, soak slope) on top of the CI smoke — the LB gzip
+   bug is the cautionary tale: it only showed under multi-instance load.
+5. **Memory:** extend soak trend to 10k calls; adapter caches are now
+   bounded (500 entries), verify no other unbounded growth.
+6. **WebSocket/media path:** serverless WS still 404s in production
    (known limitation) — telephony media needs the always-on host that
    Fineract would also need; plan both together.
