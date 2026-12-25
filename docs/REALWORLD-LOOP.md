@@ -265,6 +265,43 @@ Loop extended to **47/47 PASS**:
   needs `--device emulator-5554` (it otherwise tries a second
   instance of the same AVD and fails).
 
+## Round 10 (2026-12-25) — prod provider/session truth
+
+- **ElevenLabs free credits exhausted**: subscription read showed
+  tier=free, 9992/10000 used, 8 remaining, no overage. The
+  account-proof gate therefore correctly throws `BLOCKED_BILLING`
+  for STT and TTS (reservation ≥ 11 > 8). Protective behaviour, not
+  a bug; resets monthly. Until then Sarvam carries voice.
+- **Dual-provider fallback was OFF in prod**: `AUREKA_DUAL_PROVIDER`
+  unset made ElevenLabs single-provider, so the billing block was
+  final and greeting TTS silently absent. Enabled
+  `AUREKA_DUAL_PROVIDER=1` on Vercel Production + redeploy. Verified
+  live: greeting TTS via CLOUD_SARVAM, WAV and m4a turns fall through
+  ElevenLabs → Sarvam (fallback itself already unit-covered in
+  `provider-router.test.ts`).
+- **Sarvam accepts m4a** (both moov-at-end and moov-front ffmpeg
+  probes returned HTTP 200 on prod) — the earlier device 400 was the
+  Hermes `fetch(fileUri).blob()` read path, fixed in round 9 closeout
+  with `new File(uri).base64()`. Device voice turn then completed
+  end-to-end (silence → transcript → gateway reply).
+- **Session persistence is ephemeral in prod**: Vercel env has no
+  `AUREKA_SHARED_SESSION_STORE`, so sessions live per serverless
+  instance; one device session was lost to instance churn right
+  after redeploy (graceful expired-call handling worked). Health
+  now exposes `sessionStore: 'postgres'|'sqlite-file'|'ephemeral'`
+  (label only) so this is observable; prod currently reports
+  `ephemeral`. Durable fix = provision Postgres and set
+  `AUREKA_SHARED_SESSION_STORE=postgres://…` on Vercel Production
+  (bundle already carries pg + PgSessionStore, so env-only; then
+  redeploy and confirm health reports `postgres`). Owner-creds step:
+  the DSN must not transit chat — owner either sets it in the
+  Vercel dashboard or drops it in the local `.env` for piped
+  `vercel env add`.
+- **Judge-flow probe (prod, timed)**: KB FD rates 340ms (no OTP),
+  balance→OTP→₹48,250, FD maturity→15 Mar 2027 ₹2,00,000, Hindi
+  balance end-to-end, temp-block correctly asks debit-vs-credit
+  first — all pass, each leg <0.4s API time.
+
 ## Standing rules from this loop
 
 - Scenario batteries must reset through `orch.resetDemoWorld()` (bank +
