@@ -1,5 +1,6 @@
 import http from 'node:http';
 import net from 'node:net';
+import { gunzipSync } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 
 /**
@@ -84,7 +85,10 @@ export function startStickyLb(instances, { host = '127.0.0.1', port = 0, learnAf
           proxyRes.on('end', () => {
             const body = Buffer.concat(chunks);
             try {
-              const parsed = JSON.parse(body.toString('utf8'));
+              // Start responses are gzip-compressed by the server (>1KB);
+              // decompress only for affinity learning, forward bytes as-is.
+              const plain = proxyRes.headers['content-encoding'] === 'gzip' ? gunzipSync(body) : body;
+              const parsed = JSON.parse(plain.toString('utf8'));
               const sid = parsed?.snapshot?.sessionId;
               if (typeof sid === 'string') learn(sid, idx);
             } catch { /* non-JSON start response: affinity falls back to hash */ }

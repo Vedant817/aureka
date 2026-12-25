@@ -25,6 +25,16 @@ const adapter = new FineractBankAdapter({
   username: process.env.FINERACT_USERNAME,
   password: process.env.FINERACT_PASSWORD,
 });
+// Cold path: every read goes to REST (no client/accounts/detail caching).
+const adapterCold = new FineractBankAdapter({
+  overlay,
+  baseUrl: (process.env.FINERACT_BASE_URL ?? 'https://localhost:8443/fineract-provider/api/v1').replace(/\/+$/, ''),
+  tenantId: process.env.FINERACT_TENANT_ID ?? 'default',
+  username: process.env.FINERACT_USERNAME,
+  password: process.env.FINERACT_PASSWORD,
+  cacheTtlMs: 0,
+  clientCacheTtlMs: 0,
+});
 
 function stats(samples) {
   const sorted = [...samples].sort((a, b) => a - b);
@@ -57,6 +67,33 @@ try {
     const req = () => ({ idemKey: `bench-${label}`, customerId: 'C001', ...partial });
     await bench(`mock     ${label}`, () => overlay.read(req()));
     await bench(`fineract ${label}`, () => adapter.read(req()));
+    await bench(`cold     ${label}`, () => adapterCold.read(req()));
+  }
+
+  // Raw Fineract REST: what does one savings-detail GET cost under concurrency?
+  const baseUrl = (process.env.FINERACT_BASE_URL ?? 'https://localhost:8443/fineract-provider/api/v1').replace(/\/+$/, '');
+  const headers = {
+    Authorization: `Basic ${Buffer.from(`${process.env.FINERACT_USERNAME}:${process.env.FINERACT_PASSWORD}`).toString('base64')}`,
+    'Fineract-Platform-TenantId': process.env.FINERACT_TENANT_ID ?? 'default',
+  };
+  // Resolve C001 savings account id once via REST.
+  const accountsBody = await (await fetch(`${baseUrl}/clients?externalId=C001&limit=2`, { headers })).json();
+  const finaClientId = accountsBody.pageItems?.[0]?.id;
+  const accounts = await (await fetch(`${baseUrl}/clients/${finaClientId}/accounts`, { headers })).json();
+  const savingsId = accounts.savingsAccounts.find((a) => a.depositType?.id === 100)?.id;
+  for (const conc of [1, 10, 30]) {
+    const times = [];
+    let next = 0;
+    await Promise.all(Array.from({ length: conc }, async () => {
+      while (next < 90) {
+        next += 1;
+        const t0 = performance.now();
+        const r = await fetch(`${baseUrl}/savingsaccounts/${savingsId}`, { headers });
+        await r.text();
+        times.push(performance.now() - t0);
+      }
+    }));
+    console.log(`raw      GET /savingsaccounts/{id} c=${conc}`, JSON.stringify(stats(times)));
   }
 } finally {
   overlay.close();

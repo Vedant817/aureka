@@ -357,7 +357,13 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
   });
 
   let localProbe = orch.getProviderStatus().llm.id === 'ollama' ? await checkLocalModel() : undefined;
+  // 1s memo: health used to re-verify the whole audit chain and re-scan the
+  // usage ledger on every probe (measured p50 ~133ms under c=20, 25 Dec 2026).
+  // Probe consumers tolerate 1s staleness; readiness below stays uncached.
+  let healthCacheAt = 0;
+  let healthCachePayload: AurekaHealthPayload | null = null;
   const getHealth = (): AurekaHealthPayload => {
+    if (healthCachePayload && Date.now() - healthCacheAt < 1000) return healthCachePayload;
     const chain = auditStore.verifyChain();
     const providers = orch.getProviderStatus();
     const usage = new UsageLedger();
@@ -369,7 +375,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
     }
     const row = usageRows.find((entry) => entry.service === 'elevenlabs');
     const cap = serviceLimits('elevenlabs').cap;
-    return {
+    const payload: AurekaHealthPayload = {
       instanceId: process.env.AUREKA_INSTANCE_ID ?? `pid-${process.pid}`,
       ok: true,
       elevenLabsBudget: { cap, reservedCredits: Number(row?.units ?? 0), remaining: Math.max(0, cap - Number(row?.units ?? 0)), classification: 'LOCAL_CONSERVATIVE_RESERVATION' },
@@ -385,6 +391,9 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<AurekaAppContex
       providers,
       providerSummary: buildProviderSummary(providers, localProbe, usageRows),
     };
+    healthCacheAt = Date.now();
+    healthCachePayload = payload;
+    return payload;
   };
 
   const refreshHealth = async () => {

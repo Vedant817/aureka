@@ -32,6 +32,9 @@ export interface FineractBankAdapterOptions {
   password: string;
   fetchFn?: typeof fetch;
   clientCacheTtlMs?: number;
+  /** TTL for accounts/detail GET caching. The adapter performs no writes, so
+   *  a short TTL only bounds staleness against out-of-band Fineract changes. */
+  cacheTtlMs?: number;
 }
 
 class FineractUnavailableError extends Error {}
@@ -69,7 +72,9 @@ export class FineractBankAdapter implements BankClient {
   private readonly authHeader: string;
   private readonly fetchFn: typeof fetch;
   private readonly clientCacheTtlMs: number;
+  private readonly cacheTtlMs: number;
   private readonly clientCache = new Map<string, { clientId: number; at: number }>();
+  private readonly getCache = new Map<string, { at: number; val: unknown }>();
   private n = 0;
 
   constructor(opts: FineractBankAdapterOptions) {
@@ -79,6 +84,7 @@ export class FineractBankAdapter implements BankClient {
     this.authHeader = `Basic ${Buffer.from(`${opts.username}:${opts.password}`).toString('base64')}`;
     this.fetchFn = opts.fetchFn ?? fetch;
     this.clientCacheTtlMs = opts.clientCacheTtlMs ?? 60_000;
+    this.cacheTtlMs = opts.cacheTtlMs ?? 10_000;
   }
 
   /** Env-driven construction. Throws (presence only, never values) when the
@@ -160,6 +166,16 @@ export class FineractBankAdapter implements BankClient {
     return res.json();
   }
 
+  /** Short-TTL cached GET for read paths (accounts/details repeat within a
+   *  single call: balance -> txns -> relationship). */
+  private async jCached(path: string): Promise<unknown> {
+    const hit = this.getCache.get(path);
+    if (hit && Date.now() - hit.at < this.cacheTtlMs) return hit.val;
+    const val = await this.j(path);
+    this.getCache.set(path, { at: Date.now(), val });
+    return val;
+  }
+
   /** AUreka customer id (e.g. C001) ↔ Fineract client id, resolved by the
    *  externalId the seed script writes at client creation. Cached briefly
    *  because the clients list endpoint supports externalId filtering. */
@@ -176,7 +192,7 @@ export class FineractBankAdapter implements BankClient {
   }
 
   private async clientAccounts(clientId: number): Promise<FineractAccountRef[]> {
-    const body = asRecord(await this.j(`/clients/${clientId}/accounts`));
+    const body = asRecord(await this.jCached(`/clients/${clientId}/accounts`));
     const list = Array.isArray(body.savingsAccounts) ? body.savingsAccounts : [];
     return list
       .map((raw) => {
@@ -193,19 +209,19 @@ export class FineractBankAdapter implements BankClient {
   }
 
   private async savingsDetail(accountId: number): Promise<Record<string, unknown>> {
-    return asRecord(await this.j(`/savingsaccounts/${accountId}`));
+    return asRecord(await this.jCached(`/savingsaccounts/${accountId}`));
   }
 
   private async savingsWithTransactions(accountId: number): Promise<Record<string, unknown>> {
-    return asRecord(await this.j(`/savingsaccounts/${accountId}?associations=transactions`));
+    return asRecord(await this.jCached(`/savingsaccounts/${accountId}?associations=transactions`));
   }
 
   private async fdDetail(accountId: number): Promise<Record<string, unknown>> {
-    return asRecord(await this.j(`/fixeddepositaccounts/${accountId}`));
+    return asRecord(await this.jCached(`/fixeddepositaccounts/${accountId}`));
   }
 
   private async loanDetail(loanId: number): Promise<Record<string, unknown>> {
-    return asRecord(await this.j(`/loans/${loanId}?associations=repaymentSchedule`));
+    return asRecord(await this.jCached(`/loans/${loanId}?associations=repaymentSchedule`));
   }
 
   // ---------------------------------------------------------- read mapping
@@ -252,7 +268,7 @@ export class FineractBankAdapter implements BankClient {
   private async assembledLoan(
     clientId: number,
   ): Promise<{ last4: string | null; amount: number; emi: number; paid: number; left: number; due: string } | null> {
-    const listBody = asRecord(await this.j(`/loans?clientId=${clientId}&limit=5`));
+    const listBody = asRecord(await this.jCached(`/loans?clientId=${clientId}&limit=5`));
     const list = Array.isArray(listBody.pageItems) ? listBody.pageItems : Array.isArray(listBody) ? listBody : [];
     if (list.length === 0) return null;
     const first = asRecord(list[0]);

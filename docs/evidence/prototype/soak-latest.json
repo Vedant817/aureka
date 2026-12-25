@@ -1,7 +1,7 @@
 {
   "tool": "scripts/soak.mjs",
-  "startedAt": "2026-12-13T19:33:19.504Z",
-  "finishedAt": "2026-12-13T19:33:43.368Z",
+  "startedAt": "2026-12-25T08:17:31.094Z",
+  "finishedAt": "2026-12-25T08:17:35.724Z",
   "mode": {
     "speechProviderId": "browser_local",
     "llmProviderId": "offline_deterministic",
@@ -16,44 +16,44 @@
       "kind": "info_kb",
       "count": 50,
       "ok": 50,
-      "p50ms": 67,
-      "p95ms": 78
+      "p50ms": 8,
+      "p95ms": 11
     },
     {
       "kind": "personalised_fd",
       "count": 50,
       "ok": 50,
-      "p50ms": 81,
-      "p95ms": 97
+      "p50ms": 9,
+      "p95ms": 12
     },
     {
       "kind": "card_perm_block",
       "count": 50,
       "ok": 50,
-      "p50ms": 147,
-      "p95ms": 169
+      "p50ms": 17,
+      "p95ms": 24
     },
     {
       "kind": "human_transfer",
       "count": 50,
       "ok": 50,
-      "p50ms": 119,
-      "p95ms": 135
+      "p50ms": 13,
+      "p95ms": 18
     }
   ],
   "turnLatencyMs": {
-    "p50": 97,
-    "p95": 158,
-    "max": 180
+    "p50": 11,
+    "p95": 23,
+    "max": 79
   },
   "memory": {
-    "rssStartMB": 93,
-    "rssMaxMB": 150,
-    "rssEndMB": 149
+    "rssStartMB": 120,
+    "rssMaxMB": 204,
+    "rssEndMB": 208
   },
   "auditChain": {
     "ok": true,
-    "entries": 2700
+    "entries": 3250
   },
   "valid": true
 }
