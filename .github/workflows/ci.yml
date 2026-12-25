@@ -132,3 +132,16 @@ jobs:
       - name: Check benchmark trend slope
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: node --no-warnings scripts/check-bench-trend.mjs
+      # Trend dashboard (25 Dec 2026): self-contained HTML regenerated from
+      # the just-committed trend file and persisted as a 90-day artifact.
+      - name: Generate trend dashboard
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: node --no-warnings scripts/build-trend-dashboard.mjs --out dashboard.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-dashboard-${{ github.run_id }}
+          path: |
+            dashboard.html
+            docs/evidence/benchmark-trend.jsonl
+          retention-days: 90

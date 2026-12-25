@@ -162,6 +162,29 @@ in round 3 + nightly CI):
   `run:android`) caused wrong-bundle ANRs; AUreka now uses dedicated
   port 8082 + `adb reverse` for device passes.
 
+## Round 7 — trend dashboard, mobile chip journeys, visual regression (25 Dec 2026)
+
+- **Trend dashboard**: `scripts/build-trend-dashboard.mjs` renders
+  `benchmark-trend.jsonl` into one self-contained HTML (sparklines for
+  health/turn/load-multi RPS + soak growth/1k with the slope bound
+  dashed). Nightly CI generates it after the trend commit-back and
+  uploads `benchmark-dashboard-<run_id>` (90d) alongside the trend file.
+  Rendered and eyeballed locally: bound 139 MB/1k, slope PASS.
+- **Mobile chip journeys** (emulator, vs production): Card-options chip →
+  KB credit-card lineup bubble with citation + Verified chip;
+  Block-a-card chip → "I misplaced my debit card…" → OTP sheet scoped
+  "Temporarily block debit card ending 4821" → Tap demo SMS →
+  Confirm-action sheet (ACTIVE→TEMP_BLOCKED table) → "Yes, confirm" →
+  verified receipt bubble BNK-F38B2F4536. Screenshots captured.
+  Environment note: a foreign Metro repeatedly squats :8081 — AUreka
+  device passes now use dedicated :8082 + `adb reverse`.
+- **Web visual regression**: fresh E2E captures pixel-compared (PIL,
+  sampled every 4th pixel) against committed baselines:
+  call1 0.04%, call2 0.05%, call4 0.03%, closing 0.05% differing pixels;
+  call3 3.26% — inspected both frames: layout identical, delta is the
+  deliberate Dec-24 readback copy change (longer final-check text, one
+  extra bubble in scroll). call3 baseline refreshed; no layout regression.
+
 ## Standing rules from this loop
 
 - Scenario batteries must reset through `orch.resetDemoWorld()` (bank +
