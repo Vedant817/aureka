@@ -51,6 +51,22 @@ import { createLlmProposer, detectLanguageHeuristic, OfflineDeterministicPropose
 import { OFF_TOPIC_PROMPT, SECRET_DISCLOSURE_PROMPT, detectSecretDisclosureRequest } from './llmCommon.ts';
 import { createSpeechProviders } from './speechProviders.ts';
 import { resolveSpeechRoles, SpeechProviderRouter } from './providerRouter.ts';
+
+// Probe instances for getProviderStatus: constructors have filesystem
+// side effects (cache-dir mkdir), so construct once per id and reuse;
+// isAvailable() still reads live env presence on every call.
+const speechProbeCache = new Map<string, ReturnType<typeof createSpeechProviders>>();
+function probeSpeechProviders(id: SpeechProviderId) {
+  let hit = speechProbeCache.get(id);
+  if (!hit) { hit = createSpeechProviders(id); speechProbeCache.set(id, hit); }
+  return hit;
+}
+const llmProbeCache = new Map<string, ReturnType<typeof createLlmProposer>>();
+function probeLlmProposer(id: LlmProviderId) {
+  let hit = llmProbeCache.get(id);
+  if (!hit) { hit = createLlmProposer(id); llmProbeCache.set(id, hit); }
+  return hit;
+}
 import {
   deserializeSessionBundle,
   serializeSessionBundle,
@@ -252,7 +268,7 @@ export class CallOrchestrator {
         available: sttCheck.ok,
         missingKey: sttCheck.missingKey,
         availableProviders: speechIds.map((id) => {
-          const { stt } = createSpeechProviders(id);
+          const { stt } = probeSpeechProviders(id);
           const avail = stt.isAvailable();
           return {
             id,
@@ -270,7 +286,7 @@ export class CallOrchestrator {
         missingKey: llmCheck.missingKey,
         availableProviders: llmIds.map((id) => {
           try {
-          const p = createLlmProposer(id);
+          const p = probeLlmProposer(id);
           const avail = p.isAvailable();
           return {
             id,
@@ -2331,7 +2347,7 @@ export class CallOrchestrator {
             : st.pendingClarification
               ? 'clarification'
               : 'none';
-    const sessionEntries = this.auditStore.listAuditEntriesForSession(s.id);
+    const sessionEntries = this.auditStore.listRecentAuditEntriesForSession(s.id, 6);
     return {
       sessionId: s.id,
       turn: s.turn,
@@ -2359,7 +2375,7 @@ export class CallOrchestrator {
       appRequests: this.gw.appRequests.filter(
         (a) => a.session === s.id && !st.erasedTxnIds.some((id) => JSON.stringify(a).includes(id)),
       ),
-      auditTail: sessionEntries.slice(-6),
+      auditTail: sessionEntries,
     };
   }
 

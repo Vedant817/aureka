@@ -194,6 +194,15 @@ export class SqliteAuditAndFrictionStore {
     return rows.map((r) => this.mapAuditRow(r));
   }
 
+  /** Latest N entries for one session (hot path: per-turn auditTail). Same
+   *  flush-first read-your-writes semantics, but bounded at the SQL level
+   *  instead of loading up to 5000 rows per turn. */
+  listRecentAuditEntriesForSession(sessionId: string, limit = 6): AuditEntry[] {
+    this.flushPendingAudit();
+    const rows = this.db.prepare('SELECT * FROM audit_entries WHERE session = ? ORDER BY seq DESC LIMIT ?').all(sessionId, limit) as Record<string, unknown>[];
+    return rows.map((r) => this.mapAuditRow(r)).reverse();
+  }
+
   createSyncedAuditLog(now: () => number = () => Date.now(), anchorEvery = 5, opts: { maxRetainedEntries?: number } = {}): AuditLog {
     const retention = Math.max(16, opts.maxRetainedEntries ?? Number(process.env.AUREKA_AUDIT_RETAINED_ENTRIES ?? 5000));
     this.pendingAnchorEvery = anchorEvery;

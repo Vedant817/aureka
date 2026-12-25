@@ -22,7 +22,11 @@ export function formatTxnSpeech(lang: Lang, t: { date: string; desc: string; amo
   return txnId ? `${txnId}, ${dateLabel}, ${safeDesc}, ${amt} ${dirLabel}` : `${dateLabel} ${safeDesc} ${dirLabel} ${amt}`;
 }
 
+const customerNameFormsCache = new Map<string, string[]>();
+
 export function customerNameForms(rawFirst: string): string[] {
+    const hit = customerNameFormsCache.get(rawFirst);
+    if (hit) return [...hit];
     const bases = [...new Set([rawFirst.toLowerCase().trim(), normaliseForRisk(rawFirst).canonical.trim()].filter(Boolean))];
     const variants = new Set<string>();
     for (const f of bases) {
@@ -36,7 +40,10 @@ export function customerNameForms(rawFirst: string): string[] {
         if (v.startsWith('b')) variants.add('v' + v.slice(1));
       }
     }
-    return [...variants].filter((v) => v.length >= 2 && /^[\p{L}\p{N}]+$/u.test(v));
+    const forms = [...variants].filter((v) => v.length >= 2 && /^[\p{L}\p{N}]+$/u.test(v));
+    if (customerNameFormsCache.size > 4096) customerNameFormsCache.clear();
+    customerNameFormsCache.set(rawFirst, forms);
+    return [...forms];
   }
 
   /**

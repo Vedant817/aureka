@@ -364,6 +364,18 @@ export class PgAuditStore {
     return [...this.tail, ...this.pendingAudit].filter((e) => e.session === sessionId).slice(0, limit);
   }
 
+  /** Latest N entries for one session from the in-memory tail (hot path). */
+  listRecentAuditEntriesForSession(sessionId: string, limit = 6): AuditEntry[] {
+    this.assertReady();
+    const all = [...this.tail, ...this.pendingAudit];
+    const out: AuditEntry[] = [];
+    for (let i = all.length - 1; i >= 0 && out.length < limit; i--) {
+      const e = all[i]!;
+      if (e.session === sessionId) out.push(e);
+    }
+    return out.reverse();
+  }
+
   async listAuditEntriesForSessionAsync(sessionId: string, limit = 5000): Promise<AuditEntry[]> {
     await this.flushPendingAudit();
     const res = await this.pool.query('SELECT * FROM audit_entries WHERE session = $1 ORDER BY seq ASC LIMIT $2', [sessionId, limit]);
