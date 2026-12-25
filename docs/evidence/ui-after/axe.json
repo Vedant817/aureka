@@ -1,7 +1,7 @@
 {
   "phase": "after",
   "classification": "LOCAL_EDGE_OFFLINE_DEV_SYNTHETIC_BANK",
-  "timestamp": "2026-12-25T10:33:12.238Z",
+  "timestamp": "2026-12-25T14:39:54.877Z",
   "screens": [
     {
       "width": 360,
@@ -96,7 +96,7 @@
       "/Audit chain/i",
       "Refresh Verification"
     ],
-    "tabPresses": 49,
+    "tabPresses": 48,
     "visibleFocusAtEveryAction": true
   },
   "pageErrors": [],

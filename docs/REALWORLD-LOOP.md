@@ -302,6 +302,30 @@ Loop extended to **47/47 PASS**:
   balance end-to-end, temp-block correctly asks debit-vs-credit
   first — all pass, each leg <0.4s API time.
 
+## Round 11 (2026-12-25) — remaining surfaces sweep
+
+- **UI audit**: `npm run test:ui-audit` exit 0, zero violations
+  across all audited states.
+- **Capacity bench smoke (local)**: exit 0 — health 428 RPS
+  (p95 87ms), KB chunks gzip 549 RPS (p95 45ms), utterance
+  (KB+NLU+gateway) 86 RPS (p95 184ms), deterministic providers.
+- **Hindi audio turn (prod API)**: valid m4a on a `hi` session →
+  HTTP 200 in 1.8s via Sarvam-first chain; transcript → Hinglish
+  gateway clarification. Server-side hi chain proven; the
+  `setLanguage` route is covered by server tests (Cycle 23).
+- **Device Hindi UI — Expo Go overlay occlusion**: Expo Go's own
+  blue dev-menu button overlays the app header's menu button in
+  the same top-right corner, so the language menu cannot be
+  reached in Expo Go via adb taps (dev-only artifact; production
+  builds have no overlay). Device Hindi voice remains verified
+  at API level; on-device lang-toggle is the one unexercised path.
+- **Full loop, default soak**: 50/50 PASS; soak 2000 calls RSS
+  130→254MB (growth 124MB, bound 250MB), 32,500 audit entries.
+- **Environment**: Docker Desktop not running → local Fineract
+  stack unreachable (dormant by design; prod uses mock bank).
+  An unowned node/vite process chain from another session was
+  observed and left untouched (ownership unverifiable).
+
 ## Standing rules from this loop
 
 - Scenario batteries must reset through `orch.resetDemoWorld()` (bank +
