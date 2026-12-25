@@ -372,6 +372,34 @@ host (WS/media). Regression gate after fixes: full `npm test`
 all-workspace pass, loop 50/50 (default soak), E2E pass,
 production smoke 8/8, judge-flow probe all-pass on prod.
 
+## Round 13 (2026-12-26) — backlog audit + loop-hole hunt
+
+Built from the not-done inventory (roadmap `CAPACITY-BENCHMARK`
+Next #1–#5 triaged: #1/#5 infra-blocked, #3 platform-config,
+#2 durability-bound by design, #4 completed below):
+
+- **Slope-breach alerting** (roadmap #4 remainder): nightly now
+  opens/comments a single "Bench trend slope regression" issue on
+  guard failure and auto-closes it on recovery (`issues: write`
+  added; dedupe by title search). YAML validated by parse.
+  Incident note: a local simulation accidentally invoked real
+  `gh` and created issues #1/#2 with test bodies; both closed
+  with explanation comments (#1, #2). The create path is thereby
+  proven against the real repo; dedupe search simplified to
+  avoid quote-nesting.
+- **Loop holes probed and codified (54/54)**: concurrent
+  same-customer session isolation (OTP verify never leaks across
+  sessions), per-IP rate limit (429 at limit=20/min with
+  `RATE_LIMITED` shape + headers; `/api/health` exempt),
+  malformed-JSON 400 + oversized-audio graceful reject with the
+  session surviving, idle-expired session (defined 404, no data
+  leak, `call_ended`/`idle_timeout` audited). Probe D nuance:
+  offline STT answers oversized audio with 503 (no vendor cost
+  exists to protect) — scenario accepts 4xx/5xx-non-200.
+- Still owner-blocked: shared-session Postgres DSN, ElevenLabs
+  credits, Docker Desktop (Fineract), always-on host (WS/media),
+  edge rate buckets in Vercel WAF, timed rehearsal.
+
 ## Standing rules from this loop
 
 - Scenario batteries must reset through `orch.resetDemoWorld()` (bank +

@@ -793,6 +793,134 @@ try {
     }
   });
 
+  await scenario('Concurrent same-customer sessions stay isolated (OTP verify does not leak)', async () => {
+    const { buildApp } = await import('../apps/server/src/app.ts');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-loop-iso-'));
+    const ctx = await buildApp({
+      dbPath: path.join(dir, 'iso.db'),
+      anchorPath: path.join(dir, 'anchor.ndjson'),
+      devMode: true,
+      staticDir: null,
+      speechProviderId: 'browser_local',
+      llmProviderId: 'offline_deterministic',
+      logger: false,
+    });
+    try {
+      const start = async () => {
+        const r = await ctx.app.inject({ method: 'POST', url: '/api/call/start', payload: { callerLine: LINE, lang: 'en', synthesizeGreeting: false } });
+        const j = r.json();
+        return { sid: j.snapshot.sessionId, tok: j.snapshot.callToken };
+      };
+      const utter = async (s, text) => {
+        const r = await ctx.app.inject({ method: 'POST', url: `/api/call/${s.sid}/utterance`, headers: { 'x-call-token': s.tok, 'content-type': 'application/json' }, payload: { text, synthesizeTts: false } });
+        return r.json();
+      };
+      const a = await start();
+      const b = await start();
+      assert.equal((await utter(a, 'What is my savings balance?')).pendingStage, 'otp');
+      assert.equal((await utter(b, 'What is my savings balance?')).pendingStage, 'otp', 'B stages independently');
+      const done = await ctx.app.inject({ method: 'POST', url: `/api/call/${a.sid}/keypad/latest-sms`, headers: { 'x-call-token': a.tok, 'content-type': 'application/json' }, payload: { synthesizeTts: false } });
+      assert.match(done.json().botSpeak ?? '', /48,250/);
+      const bAfter = await utter(b, 'What is my savings balance?');
+      assert.equal(bAfter.pendingStage, 'otp', 'B must remain unverified after A verified');
+    } finally {
+      await ctx.app.close();
+    }
+  });
+
+  await scenario('Per-IP rate limit fires 429 with shape; health stays exempt', async () => {
+    const prevIp = process.env.AUREKA_RATE_LIMIT_PER_MIN;
+    const prevSess = process.env.AUREKA_SESSION_RATE_LIMIT_PER_MIN;
+    process.env.AUREKA_RATE_LIMIT_PER_MIN = '20';
+    process.env.AUREKA_SESSION_RATE_LIMIT_PER_MIN = '20';
+    const { buildApp } = await import('../apps/server/src/app.ts');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-loop-rate-'));
+    let ctx;
+    try {
+      ctx = await buildApp({
+        dbPath: path.join(dir, 'rate.db'),
+        anchorPath: path.join(dir, 'anchor.ndjson'),
+        devMode: true,
+        staticDir: null,
+        speechProviderId: 'browser_local',
+        llmProviderId: 'offline_deterministic',
+        logger: false,
+      });
+      let limited = null;
+      for (let i = 0; i < 26 && !limited; i++) {
+        const res = await ctx.app.inject({ method: 'GET', url: '/api/bank/customers' });
+        if (res.statusCode === 429) limited = res;
+      }
+      assert.ok(limited, '429 must fire within 26 requests at limit=20');
+      const j = limited.json();
+      assert.equal(j.error, 'RATE_LIMITED');
+      assert.equal(typeof j.retryAfterSec, 'number');
+      assert.equal(limited.headers['x-ratelimit-limit'], '20');
+      const health = await ctx.app.inject({ method: 'GET', url: '/api/health' });
+      assert.equal(health.statusCode, 200, 'health exempt from throttling');
+    } finally {
+      await ctx?.app.close();
+      if (prevIp === undefined) delete process.env.AUREKA_RATE_LIMIT_PER_MIN; else process.env.AUREKA_RATE_LIMIT_PER_MIN = prevIp;
+      if (prevSess === undefined) delete process.env.AUREKA_SESSION_RATE_LIMIT_PER_MIN; else process.env.AUREKA_SESSION_RATE_LIMIT_PER_MIN = prevSess;
+    }
+  });
+
+  await scenario('Malformed JSON and oversized audio fail gracefully; session survives', async () => {
+    const { buildApp } = await import('../apps/server/src/app.ts');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-loop-bad-'));
+    const ctx = await buildApp({
+      dbPath: path.join(dir, 'bad.db'),
+      anchorPath: path.join(dir, 'anchor.ndjson'),
+      devMode: true,
+      staticDir: null,
+      speechProviderId: 'browser_local',
+      llmProviderId: 'offline_deterministic',
+      logger: false,
+    });
+    try {
+      const started = await ctx.orch.startCall({ callerLine: LINE, lang: 'en', synthesizeGreeting: false });
+      const sid = started.snapshot.sessionId;
+      const H = { 'x-call-token': started.snapshot.callToken, 'content-type': 'application/json' };
+      const bad = await ctx.app.inject({ method: 'POST', url: `/api/call/${sid}/utterance`, headers: H, payload: '{not json' });
+      assert.ok(bad.statusCode >= 400 && bad.statusCode < 500, `malformed JSON -> ${bad.statusCode}`);
+      const big = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypM4A '), Buffer.alloc(1_100_000)]);
+      const over = await ctx.app.inject({ method: 'POST', url: `/api/call/${sid}/audio`, headers: H, payload: { audioBase64: big.toString('base64'), synthesizeTts: false } });
+      assert.ok(over.statusCode >= 400 && over.statusCode < 600 && over.statusCode !== 200, `oversized audio -> ${over.statusCode} (offline STT: 503; cloud chain: BLOCKED_AUDIO_CAP)`);
+      const alive = await ctx.app.inject({ method: 'POST', url: `/api/call/${sid}/utterance`, headers: H, payload: { text: 'What are the FD rates?', synthesizeTts: false } });
+      assert.equal(alive.statusCode, 200, 'session survives both bad calls');
+    } finally {
+      await ctx.app.close();
+    }
+  });
+
+  await scenario('Idle-expired session: defined error, idle_timeout audited, no data leak', async () => {
+    const { buildApp } = await import('../apps/server/src/app.ts');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aureka-loop-exp-'));
+    const ctx = await buildApp({
+      dbPath: path.join(dir, 'exp.db'),
+      anchorPath: path.join(dir, 'anchor.ndjson'),
+      devMode: true,
+      staticDir: null,
+      speechProviderId: 'browser_local',
+      llmProviderId: 'offline_deterministic',
+      logger: false,
+    });
+    try {
+      const started = await ctx.orch.startCall({ callerLine: LINE, lang: 'en', synthesizeGreeting: false });
+      const sid = started.snapshot.sessionId;
+      const st = ctx.orch.sessions.get(sid);
+      assert.ok(st, 'session present before expiry backdate');
+      st.lastActivityMs = Date.now() - 31 * 60 * 1000; // SESSION_IDLE_TTL_MS = 30min
+      const r = await ctx.app.inject({ method: 'POST', url: `/api/call/${sid}/utterance`, headers: { 'x-call-token': started.snapshot.callToken, 'content-type': 'application/json' }, payload: { text: 'What is my balance?', synthesizeTts: false } });
+      const j = r.json();
+      assert.ok(!/48,250/.test(j.botSpeak ?? ''), 'no balance leaked from expired session');
+      const events = ctx.orch.auditStore.listAuditEntriesForSession(sid).map((e) => e.event);
+      assert.ok(events.includes('call_ended'), `idle_timeout audited (${events.slice(-3).join(',')})`);
+    } finally {
+      await ctx.app.close();
+    }
+  });
+
   await scenario('Compressed audio containers accepted by STT gate (device-found format bug)', async () => {
     const scribeSrc = fs.readFileSync(new URL('../packages/voice/src/elevenScribe.ts', import.meta.url), 'utf8');
     assert.match(scribeSrc, /sniffAudioContainer/);

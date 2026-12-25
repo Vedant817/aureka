@@ -76,6 +76,7 @@ jobs:
     timeout-minutes: 40
     permissions:
       contents: write
+      issues: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -130,8 +131,36 @@ jobs:
       # so the just-appended record is compared against same-source history.
       # Fails the job (visible red) without rolling back the recorded data.
       - name: Check benchmark trend slope
+        id: slope-check
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: node --no-warnings scripts/check-bench-trend.mjs
+      # Slope alerting (26 Dec 2026): a breach opens (or comments on) a
+      # single tracking issue; a passing check closes it as recovered.
+      # Dedupe by exact title search so nightly runs never spam issues.
+      - name: Alert on trend slope breach
+        if: failure() && steps.slope-check.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ALERT_TITLE: "Bench trend slope regression"
+          ALERT_BODY: "Nightly RSS-slope guard failed (run ${{ github.run_id }}, event ${{ github.event_name }}). Inspect docs/evidence/benchmark-trend.jsonl and the run log; the guard bound is documented at the top of scripts/check-bench-trend.mjs."
+        run: |
+          EXISTING=$(gh issue list --state open --search "in:title slope regression" --json number --jq '.[0].number' 2>/dev/null || true)
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" --body "$ALERT_BODY"
+          else
+            gh issue create --title "$ALERT_TITLE" --body "$ALERT_BODY"
+          fi
+      - name: Close slope alert on recovery
+        if: success() && steps.slope-check.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ALERT_TITLE: "Bench trend slope regression"
+        run: |
+          EXISTING=$(gh issue list --state open --search "in:title slope regression" --json number --jq '.[0].number' 2>/dev/null || true)
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" --body "Recovered: slope check passed on run ${{ github.run_id }}. Closing."
+            gh issue close "$EXISTING"
+          fi
       # Trend dashboard (25 Dec 2026): self-contained HTML regenerated from
       # the just-committed trend file and persisted as a 90-day artifact.
       - name: Generate trend dashboard
