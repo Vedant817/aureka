@@ -400,6 +400,34 @@ Next #1–#5 triaged: #1/#5 infra-blocked, #3 platform-config,
   credits, Docker Desktop (Fineract), always-on host (WS/media),
   edge rate buckets in Vercel WAF, timed rehearsal.
 
+## Round 14 (2026-12-26) — Docker resolved, ElevenLabs live proof, Neon created
+
+- **Docker**: Desktop launched, engine 29.10.2 up; Fineract stack
+  (`docker/fineract/`) healthy with seeded volume intact. Local
+  `mifos` password had been reset in an earlier session and was
+  not in any env file (401 on defaults too); reset per runbook
+  SQL template with a generated password written to the local
+  gitignored `.env` (never printed). Auth verified 200.
+- **Fineract through-check: 13/13 PASS** against the live stack
+  (savings/FD/loan/txn reads via adapter, third-party refusal).
+- **ElevenLabs last credits spent as a live STT proof**: remaining
+  was 8→7 during probing; a 0.58s spoken "Balance" WAV (16kHz
+  mono PCM, reservation 7) transcribed via ElevenLabs
+  (`CLOUD_ELEVENLABS`, 473ms prod) and staged the balance OTP
+  correctly. Vendor billed ~0 for sub-second clips; 7 credits
+  remain. Earlier 0.72s attempt fell through to Sarvam because
+  reservation (8) exceeded remaining (7) — gates working as
+  designed; `AUREKA_VERIFIED_FREE_SERVICES` does include
+  elevenlabs (proven by the successful call).
+- **Neon project created**: `aureka` (`proud-band-97489518`,
+  aws-ap-southeast-1, PG17) via Executor; connection string
+  fetched in-program only. Setting
+  `AUREKA_SHARED_SESSION_STORE` on Vercel via the Executor vercel
+  tool returned 403 (team-scope re-auth needed); the local
+  Vercel CLI path needs the DSN in the local `.env` first
+  (owner paste from Neon console → Connect), then one piped
+  `vercel env add` + redeploy. Pending owner paste.
+
 ## Standing rules from this loop
 
 - Scenario batteries must reset through `orch.resetDemoWorld()` (bank +
